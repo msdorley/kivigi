@@ -211,6 +211,69 @@ function Copy-JsonObject {
     return ($Object | ConvertTo-Json -Depth 12 | ConvertFrom-Json)
 }
 
+function Get-DemoSources {
+    # The log files a real report of this machine would cite. The sample's own
+    # block used to be copied as it stood, so every machine of the fleet named
+    # SAMPLE-WS01's logs, dated weeks before its report: the mix-up of two
+    # machines the product exists to rule out, on its provenance page.
+    param([string]$Hostname, [datetime]$ReportedAt)
+    $ci = [System.Globalization.CultureInfo]::InvariantCulture
+    $out = @()
+    $before = 12
+    foreach ($engine in @('SecurityScan', 'PCHealth', 'NetRepair')) {
+        $at = $ReportedAt.AddMinutes(-$before)
+        $before -= 4
+        $file = '{0}_{1}_{2}.json' -f $engine, $Hostname, $at.ToString('yyyyMMdd_HHmmss', $ci)
+        # No log exists behind a fictional machine, so the digest is that of
+        # the file name: well formed, stable for a seed, different per file.
+        $sha = [System.Security.Cryptography.SHA256]::Create()
+        $hex = ([BitConverter]::ToString($sha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($file))) -replace '-', '').ToLowerInvariant()
+        $sha.Dispose()
+        $out += [PSCustomObject]@{
+            Engine          = $engine
+            File            = $file
+            Sha256          = $hex
+            ObservedAt      = $at.ToString('yyyy-MM-ddTHH:mm:ss+02:00', $ci)
+            ObservedAtHuman = $at.ToString('dd/MM/yyyy HH:mm', $ci)
+            AgeDays         = 0
+        }
+    }
+    return $out
+}
+
+function Get-DemoVerdictDigest {
+    # Build-ANSSIData's canonical digest, over this machine's own verdicts. The
+    # sample's was copied too, so ten different machines shared one fingerprint.
+    param($ModuleDetails)
+    $rules = @($ModuleDetails | ForEach-Object { $_.Rules } | Sort-Object { [int]($_.Id -replace '\D', '') })
+    $sb = New-Object System.Text.StringBuilder
+    foreach ($r in $rules) { [void]$sb.Append("$($r.Id)|$($r.Status)|$($r.FindingClass)|$($r.Severity)|$($r.Evidence)").Append("`n") }
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    $hex = ([BitConverter]::ToString($sha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($sb.ToString()))) -replace '-', '').ToLowerInvariant()
+    $sha.Dispose()
+    return $hex
+}
+
+function Get-DemoTopFindings {
+    param($ModuleDetails)
+    $rank = @{ 'defect' = 0; 'blind' = 1; 'gap' = 2; 'partial' = 3 }
+    $worst = @($ModuleDetails | ForEach-Object { $_.Rules } |
+        Where-Object { $_.Status -eq 'pv' -and $rank.ContainsKey("$($_.FindingClass)") } |
+        Sort-Object @{ Expression = { $rank["$($_.FindingClass)"] } }, @{ Expression = { [int]($_.Id -replace '\D', '') } } |
+        Select-Object -First 3)
+    return @($worst | ForEach-Object {
+        $n = $_.Id -replace '\D', ''
+        $fr = "$($_.Meta)"; $en = "$($_.Meta)"
+        if ($_.Meta -isnot [string]) { $fr = "$($_.Meta.fr)"; $en = "$($_.Meta.en)" }
+        [PSCustomObject]@{
+            Title    = $_.Name
+            RuleNote = [PSCustomObject]@{ fr = ([regex]::Unescape('R\u00e8gle ') + "$n - $fr"); en = "Rule $n - $en" }
+            RuleId   = $_.Id
+            Status   = $_.Status
+        }
+    })
+}
+
 function Set-DemoEvidence {
     param($Rule, [string]$NewStatus, [string]$OriginalStatus, [string]$Language, [string]$FindingClass = '')
 
@@ -466,6 +529,7 @@ for ($i = 1; $i -le $Count; $i++) {
         $machine.Report.GeneratedAtHuman = $stamp.ToString('dd/MM/yyyy HH:mm', [System.Globalization.CultureInfo]::InvariantCulture)
         $machine.Report.Technician       = $DemoTechnician[$Language]
         $machine.Report.CustomerContact  = $DemoCustomer[$Language]
+        $machine.Report.Sources          = @(Get-DemoSources -Hostname $hostname -ReportedAt $stamp)
 
         $machine.Machine.Hostname  = $hostname
         $machine.Machine.MakeModel = $DemoModels[$prof.ModelIdx]
@@ -509,6 +573,8 @@ for ($i = 1; $i -le $Count; $i++) {
         $machine.Summary.CountPV = $pv
         $machine.Summary.CountHP = $hp
         $machine.Summary.Total   = $cv + $pv + $hp
+        $machine.Report.VerdictDigest = Get-DemoVerdictDigest -ModuleDetails $machine.ModuleDetails
+        $machine.TopFindings          = @(Get-DemoTopFindings -ModuleDetails $machine.ModuleDetails)
 
         $name = 'report-data.{0}.json' -f $hostname.ToLower()
         if ($History -gt 1) { $name = 'report-data.{0}.{1}.json' -f $hostname.ToLower(), $stamp.ToString('yyyyMMdd', [System.Globalization.CultureInfo]::InvariantCulture) }

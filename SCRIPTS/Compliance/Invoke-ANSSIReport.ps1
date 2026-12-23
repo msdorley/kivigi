@@ -1,0 +1,309 @@
+#Requires -Version 5.1
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Ousman Dorley. See LICENSE at the repository root.
+<#
+.SYNOPSIS
+    Kivigi -- the ANSSI report of this machine, from collection to PDF.
+.DESCRIPTION
+    One command for what used to take five:
+
+      1. runs Security Scan, PC Health and Network Repair in read-only mode,
+         unless this machine already has a recent result for them;
+      2. evaluates the 42 rules (Build-ANSSIData.ps1);
+      3. writes the HTML report and its PDF (Invoke-ANSSIDiagnostic-POC.ps1).
+
+    Nothing is repaired or changed on the machine: every menu the engines
+    offer is answered with SKIP.
+
+    Each step runs in its own process. The collector switches language to
+    write both versions of the report, which would otherwise change the
+    language of the launcher it was started from.
+.PARAMETER Client
+    Organisation the report is for. Printed on the report, and used to keep
+    that customer's scan history apart (REPORTS\Fleet-<Client>).
+.PARAMETER AskClient
+    Ask for the organisation on the console. The launcher uses this.
+.PARAMETER MaxAgeHours
+    A result younger than this is reused. Default 12.
+.PARAMETER Refresh
+    Collect again whatever the age of the results.
+.PARAMETER FleetStore
+    Scan history folder. Default REPORTS\Fleet, or the customer's own.
+.PARAMETER OutputDir
+    Where the report is written. Default REPORTS\.
+.PARAMETER Language
+    'en' or 'fr'. Empty inherits the launcher's language, or detects it.
+.PARAMETER NoPdf
+    HTML only.
+.PARAMETER NoOpen
+    Do not open the report at the end.
+.EXAMPLE
+    .\Invoke-ANSSIReport.ps1
+    .\Invoke-ANSSIReport.ps1 -Client 'Cabinet Exemple' -Refresh -Language fr
+#>
+[CmdletBinding()]
+param(
+    [string]$Client = '',
+    [switch]$AskClient,
+    [ValidateRange(0, 8760)][int]$MaxAgeHours = 12,
+    [switch]$Refresh,
+    [string]$FleetStore = '',
+    [string]$OutputDir = '',
+    [ValidateSet('', 'en', 'fr')][string]$Language = '',
+    [switch]$NoPdf,
+    [switch]$NoOpen
+)
+
+Set-StrictMode -Version 1.0
+$ErrorActionPreference = 'Stop'
+
+# ==============================================================
+# PATHS -- SCRIPTS\Compliance -> SCRIPTS -> root
+# ==============================================================
+$scriptDir  = Split-Path -Parent $MyInvocation.MyCommand.Path
+$scriptsDir = Split-Path -Parent $scriptDir
+$usbRoot    = Split-Path -Parent $scriptsDir
+$configDir  = Join-Path $usbRoot 'CONFIG'
+$logsDir    = Join-Path $usbRoot 'LOGS'
+$reportsDir = Join-Path $usbRoot 'REPORTS'
+foreach ($d in @($logsDir, $reportsDir)) { if (-not (Test-Path -LiteralPath $d)) { New-Item -ItemType Directory -Path $d -Force | Out-Null } }
+if (-not $OutputDir) { $OutputDir = $reportsDir }
+$OutputDir = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDir)
+
+# ==============================================================
+# CONSOLE LANGUAGE
+# ==============================================================
+$script:ArLocaleReady = $false
+try {
+    if ((Get-Module -Name 'Kivigi-Locale') -and $Language -eq '') {
+        $script:ArLocaleReady = $true
+    } else {
+        $localeModPath = Join-Path (Join-Path $scriptsDir 'Core') 'Kivigi-Locale.psm1'
+        if (Test-Path $localeModPath) {
+            Import-Module $localeModPath -DisableNameChecking -ErrorAction Stop
+            $null = Initialize-Locale -Language $Language -ConfigDir $configDir
+            $script:ArLocaleReady = $true
+        }
+    }
+} catch {
+    Write-Host "  [WARN] Locale module unavailable, using English: $_" -ForegroundColor Yellow
+}
+try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }
+
+function L {
+    # Bundle lookup with an English default; {name} tokens substituted
+    # literally (a '$' in a path is not a regex group here).
+    param(
+        [Parameter(Mandatory)] [string]$Key,
+        [Parameter(Mandatory)] [string]$Default,
+        [hashtable]$Vars
+    )
+    $text = $Default
+    if ((Test-Path variable:script:ArLocaleReady) -and $script:ArLocaleReady) {
+        try { $text = Get-LocaleString -Key $Key -Default $Default } catch { $text = $Default }
+    }
+    if ($Vars) {
+        foreach ($k in $Vars.Keys) { $text = $text.Replace('{' + $k + '}', [string]$Vars[$k]) }
+    }
+    return $text
+}
+
+$reportLanguage = 'en'
+if ($script:ArLocaleReady) {
+    try { if ("$(Get-CurrentLocale)" -like 'fr*') { $reportLanguage = 'fr' } } catch { }
+}
+
+# ==============================================================
+# HELPERS
+# ==============================================================
+$machine = $env:COMPUTERNAME
+if (-not $machine) { $machine = [Environment]::MachineName }
+
+function Get-RecentLog {
+    # Same file-name rule as Build-ANSSIData: another machine's log on the
+    # stick never counts as this machine's.
+    param([string]$Prefix)
+    $rx = '^' + [regex]::Escape($Prefix) + '_' + [regex]::Escape($machine) + '_\d{8}_\d{6}\.json$'
+    return @(Get-ChildItem -LiteralPath $logsDir -Filter "${Prefix}_*.json" -File -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -match $rx } | Sort-Object LastWriteTime -Descending) | Select-Object -First 1
+}
+
+function ConvertTo-Argument {
+    # Windows command-line quoting. A trailing backslash would escape the
+    # closing quote, and no value here can legitimately contain a quote.
+    param([string]$Value)
+    return '"' + ($Value -replace '"', '').TrimEnd('\') + '"'
+}
+
+function Invoke-Step {
+    # Runs a script in its own process and returns its exit code and text.
+    param([string]$Path, [string[]]$Arguments = @(), [hashtable]$Environment = @{}, [int]$TimeoutSec = 600)
+    $psi = New-Object System.Diagnostics.ProcessStartInfo
+    $psi.FileName = 'powershell.exe'
+    $psi.Arguments = (@('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (ConvertTo-Argument $Path)) + $Arguments) -join ' '
+    $psi.UseShellExecute = $false
+    $psi.CreateNoWindow = $true
+    $psi.RedirectStandardInput = $true
+    $psi.RedirectStandardOutput = $true
+    $psi.RedirectStandardError = $true
+    $psi.StandardOutputEncoding = [System.Text.Encoding]::UTF8
+    foreach ($k in $Environment.Keys) { $psi.EnvironmentVariables[$k] = "$($Environment[$k])" }
+    $p = [System.Diagnostics.Process]::Start($psi)
+    # Every menu is answered with SKIP, so no engine changes the machine.
+    try { for ($i = 0; $i -lt 10; $i++) { $p.StandardInput.WriteLine('SKIP') }; $p.StandardInput.Close() } catch { }
+    $out = $p.StandardOutput.ReadToEndAsync()
+    $err = $p.StandardError.ReadToEndAsync()
+    if (-not $p.WaitForExit($TimeoutSec * 1000)) {
+        try { $p.Kill() } catch { }
+        return [PSCustomObject]@{ ExitCode = -1; TimedOut = $true; Text = '' }
+    }
+    $text = ''
+    if ($out.Wait(10000)) { $text = $out.Result }
+    if ($err.Wait(10000) -and $err.Result) { $text += "`r`n" + $err.Result }
+    return [PSCustomObject]@{ ExitCode = $p.ExitCode; TimedOut = $false; Text = $text }
+}
+
+$traceFile = Join-Path $logsDir ("ANSSIReport_{0}_{1}.log" -f $machine, (Get-Date -Format 'yyyyMMdd_HHmmss'))
+function Add-Trace {
+    param([string]$Title, [string]$Text)
+    try { [System.IO.File]::AppendAllText($traceFile, "===== $Title =====`r`n$Text`r`n", (New-Object System.Text.UTF8Encoding($true))) } catch { }
+}
+
+# ==============================================================
+# BANNER
+# ==============================================================
+$W = 72
+Write-Host ''
+Write-Host ('=' * $W) -ForegroundColor Cyan
+Write-Host ('  ' + (L 'anssiReport.banner' 'KIVIGI -- ANSSI REPORT')) -ForegroundColor White
+Write-Host ('=' * $W) -ForegroundColor Cyan
+Write-Host ('  ' + (L 'anssiReport.intro' 'Read-only: nothing is changed on {machine}.' @{ machine = $machine }))
+
+$isAdmin = $false
+try { $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator) } catch { }
+if (-not $isAdmin) {
+    Write-Host ('  [!] ' + (L 'anssiReport.notAdmin' 'Not running as administrator: encryption, accounts and audit policy cannot be read, and their rules will be reported as not verified.')) -ForegroundColor Yellow
+}
+
+if ($AskClient -and -not $Client) {
+    Write-Host ''
+    try { $Client = "$(Read-Host ('  ' + (L 'anssiReport.askClient' 'Customer organisation (Enter to leave blank)')))".Trim() } catch { $Client = '' }
+}
+if (-not $FleetStore) {
+    $folder = 'Fleet'
+    # One history per customer, so that a dashboard never shows one customer
+    # the machines of another.
+    $safe = ($Client -replace '[^\p{L}\p{Nd}]+', '-').Trim('-')
+    if ($safe.Length -gt 60) { $safe = $safe.Substring(0, 60).Trim('-') }
+    if ($safe) { $folder = "Fleet-$safe" }
+    $FleetStore = Join-Path $reportsDir $folder
+}
+$FleetStore = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($FleetStore)
+
+# ==============================================================
+# 1. COLLECTION
+# ==============================================================
+$steps = @(
+    @{ Prefix = 'SecurityScan'; Path = 'Security\Invoke-SecurityScan.ps1';   Name = (L 'anssiReport.engine.security' 'Security Scan') }
+    @{ Prefix = 'PCHealth';     Path = 'Diagnostics\Invoke-PCHealth.ps1';    Name = (L 'anssiReport.engine.health' 'PC Health') }
+    @{ Prefix = 'NetRepair';    Path = 'Network\Invoke-NetRepair.ps1';       Name = (L 'anssiReport.engine.network' 'Network diagnostic') }
+)
+Write-Host ''
+Write-Host ('  ' + (L 'anssiReport.step.collect' '1/3  Collecting')) -ForegroundColor White
+$missing = @()
+foreach ($s in $steps) {
+    $before = Get-RecentLog -Prefix $s.Prefix
+    if ($before -and -not $Refresh) {
+        $age = ((Get-Date) - $before.LastWriteTime).TotalHours
+        if ($age -le $MaxAgeHours) {
+            Write-Host ('  [OK] ' + (L 'anssiReport.reused' '{name}: result of {date} reused' @{ name = $s.Name; date = $before.LastWriteTime.ToString('yyyy-MM-dd HH:mm') })) -ForegroundColor Green
+            continue
+        }
+    }
+    Write-Host ('  [..] ' + (L 'anssiReport.running' '{name}: running...' @{ name = $s.Name })) -ForegroundColor Cyan
+    $started = Get-Date
+    $r = Invoke-Step -Path (Join-Path $scriptsDir $s.Path) -Environment @{ KIVIGI_CONSOLE_LANGUAGE = 'en'; KIVIGI_REPORT_LANGUAGE = $reportLanguage }
+    Add-Trace -Title $s.Prefix -Text $r.Text
+    $after = Get-RecentLog -Prefix $s.Prefix
+    $isNew = $after -and ((-not $before) -or ($after.Name -ne $before.Name))
+    if ($isNew) {
+        Write-Host ('  [OK] ' + (L 'anssiReport.collected' '{name}: done in {sec} s' @{ name = $s.Name; sec = [int]((Get-Date) - $started).TotalSeconds })) -ForegroundColor Green
+    } elseif ($after) {
+        # The provenance page of the report prints the date of each source.
+        Write-Host ('  [!] ' + (L 'anssiReport.stale' '{name}: no new result, the one of {date} is used' @{ name = $s.Name; date = $after.LastWriteTime.ToString('yyyy-MM-dd HH:mm') })) -ForegroundColor Yellow
+    } else {
+        $missing += $s.Name
+        Write-Host ('  [X] ' + (L 'anssiReport.failed' '{name}: no result. Its rules will be reported as not verified.' @{ name = $s.Name })) -ForegroundColor Red
+    }
+}
+if ($missing.Count -eq $steps.Count) {
+    Write-Host ''
+    Write-Host ('  [X] ' + (L 'anssiReport.nothing' 'No engine produced a result, so no report was written. Details: {path}' @{ path = $traceFile })) -ForegroundColor Red
+    exit 1
+}
+
+# ==============================================================
+# 2. EVALUATION
+# ==============================================================
+Write-Host ''
+Write-Host ('  ' + (L 'anssiReport.step.evaluate' '2/3  Evaluating the 42 rules')) -ForegroundColor White
+$dataFile = Join-Path $reportsDir 'report-data.json'
+$stamp = (Get-Date).AddSeconds(-2)
+$buildArgs = @('-OutputFile', (ConvertTo-Argument $dataFile), '-FleetStore', (ConvertTo-Argument $FleetStore))
+if ($Client) { $buildArgs += @('-ClientOrganisation', (ConvertTo-Argument $Client)) }
+$r = Invoke-Step -Path (Join-Path $scriptDir 'Build-ANSSIData.ps1') -Arguments $buildArgs
+Add-Trace -Title 'Build-ANSSIData' -Text $r.Text
+$data = $null
+if ((Test-Path -LiteralPath $dataFile) -and ((Get-Item -LiteralPath $dataFile).LastWriteTime -ge $stamp)) {
+    try { $data = Get-Content -LiteralPath $dataFile -Raw -Encoding UTF8 | ConvertFrom-Json } catch { }
+}
+if (-not $data) {
+    Write-Host ('  [X] ' + (L 'anssiReport.evalFailed' 'The evaluation failed. Details: {path}' @{ path = $traceFile })) -ForegroundColor Red
+    exit 1
+}
+Write-Host ('  [OK] ' + (L 'anssiReport.counts' 'Verified: {cv} | Partial: {pv} | Out of scope: {hp}' @{ cv = $data.Summary.CountCV; pv = $data.Summary.CountPV; hp = $data.Summary.CountHP })) -ForegroundColor Green
+
+# ==============================================================
+# 3. REPORT
+# ==============================================================
+Write-Host ''
+Write-Host ('  ' + (L 'anssiReport.step.render' '3/3  Writing the report')) -ForegroundColor White
+$renderArgs = @('-DataFile', (ConvertTo-Argument $dataFile), '-OutputDir', (ConvertTo-Argument $OutputDir),
+    '-FleetStore', (ConvertTo-Argument $FleetStore), '-Language', $reportLanguage, '-NoOpen')
+if ($NoPdf) { $renderArgs += '-NoPdf' }
+$stamp = (Get-Date).AddSeconds(-2)
+$r = Invoke-Step -Path (Join-Path $scriptDir 'Invoke-ANSSIDiagnostic-POC.ps1') -Arguments $renderArgs
+Add-Trace -Title 'Invoke-ANSSIDiagnostic-POC' -Text $r.Text
+
+# The PDF takes a suffix when the previous one is open in a reader.
+$made = @(Get-ChildItem -LiteralPath $OutputDir -Filter "$($data.Report.Id)*" -File -ErrorAction SilentlyContinue |
+    Where-Object { $_.LastWriteTime -ge $stamp } | Sort-Object LastWriteTime -Descending)
+$html = @($made | Where-Object { $_.Extension -eq '.html' }) | Select-Object -First 1
+$pdf  = @($made | Where-Object { $_.Extension -eq '.pdf' }) | Select-Object -First 1
+if (-not $html) {
+    Write-Host ('  [X] ' + (L 'anssiReport.renderFailed' 'The report could not be written. Details: {path}' @{ path = $traceFile })) -ForegroundColor Red
+    exit 1
+}
+if ($pdf) {
+    Write-Host ('  [OK] PDF  : ' + $pdf.FullName) -ForegroundColor Green
+} elseif (-not $NoPdf) {
+    Write-Host ('  [!] ' + (L 'anssiReport.noPdf' 'No PDF: neither Edge nor Chrome could print it. Open the HTML and print it to PDF. Details: {path}' @{ path = $traceFile })) -ForegroundColor Yellow
+}
+Write-Host ('  [OK] HTML : ' + $html.FullName) -ForegroundColor Green
+
+# The three findings a manager reads first.
+$top = @(@($data.TopFindings) | Where-Object { $_.RuleId })
+if ($top.Count -gt 0) {
+    Write-Host ''
+    Write-Host ('  ' + (L 'anssiReport.top' 'To deal with first')) -ForegroundColor White
+    foreach ($t in $top) { Write-Host ('   - {0}' -f "$($t.RuleNote.$reportLanguage)") }
+}
+Write-Host ''
+Write-Host ('  ' + (L 'anssiReport.history' 'Scan history: {path}' @{ path = $FleetStore })) -ForegroundColor DarkGray
+
+if (-not $NoOpen) {
+    $target = $html.FullName
+    if ($pdf) { $target = $pdf.FullName }
+    try { Start-Process -FilePath $target } catch { Write-Host "  $target" }
+}
+exit 0

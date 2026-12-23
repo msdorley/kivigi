@@ -473,6 +473,7 @@ function Draw-Menu {
 
     # Wide row for the larger features
     MenuRowWide '9' Yellow   (L 'launcher.menu.compliance' 'Compliance Snapshot & Diff (16 categories, MITRE ATT&CK mappings, GZip)')
+    MenuRowWide 'H' Yellow   (L 'launcher.menu.anssi'      'ANSSI Report (42 hygiene rules, HTML and PDF)')
     MenuRowWide 'D' Yellow   (L 'launcher.menu.dashboard'  'Build HTML Dashboard (single-file report from latest snapshots)')
     MenuRowWide 'F' Yellow   (L 'launcher.menu.fleet'      'Fleet Report (multi-host rollup of last 90 days)')
     MenuRowWide 'R' Yellow   (L 'launcher.menu.fleetdrift' 'Fleet Drift Dashboard (machines and frameworks over time)')
@@ -799,6 +800,7 @@ while ($true) {
         '7' { Invoke-FieldScript 'Deployment\Invoke-VPNSetup.ps1'       (L 'launcher.menu.vpn'        'GlobalProtect VPN Setup') }
         '8' { Invoke-FieldScript 'Reporting\New-IncidentReport.ps1'     (L 'launcher.menu.incident'   'Incident Report (HTML)') }
         '9' { Invoke-FieldScript 'Core\Invoke-ComplianceDiff.ps1'       (L 'launcher.menu.compliance' 'Compliance Snapshot & Diff (16 categories, MITRE ATT&CK mappings, GZip)') }
+        'H' { Invoke-FieldScript 'Compliance\Invoke-ANSSIReport.ps1'    (L 'launcher.menu.anssi'      'ANSSI Report (42 hygiene rules, HTML and PDF)') @{ AskClient = $true } }
         'D' { Invoke-FieldScript 'Core\Invoke-Dashboard.ps1'            (L 'launcher.menu.dashboard'  'Build HTML Dashboard (single-file report from latest snapshots)') @{ OpenDashboard = $true } }
         'F' { Invoke-FieldScript 'Core\Invoke-FleetReport.ps1'          (L 'launcher.menu.fleet'      'Fleet Report (multi-host rollup of last 90 days)') }
         'R' { Invoke-FieldScript 'Fleet\Invoke-FleetDrift.ps1'          (L 'launcher.menu.fleetdrift' 'Fleet Drift Dashboard (machines and frameworks over time)') @{ OpenReport = $true } }

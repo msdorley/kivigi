@@ -133,6 +133,8 @@ BeforeDiscovery {
         @{ Name = 'fleet drift'; Prefix = 'fleetDrift.';
            Scripts = @('SCRIPTS\Fleet\Invoke-FleetDrift.ps1', 'SCRIPTS\Fleet\Kivigi-FleetDashboard.psm1');
            CheckDefaults = $true; CheckOrphans = $true; MinCalls = 80 }
+        @{ Name = 'ANSSI report'; Prefix = 'anssiReport.'; Scripts = @('SCRIPTS\Compliance\Invoke-ANSSIReport.ps1');
+           CheckDefaults = $true; CheckOrphans = $true; MinCalls = 20 }
         # The launcher's [T] menu, dot-sourced into the launcher: its lookup is TL
         # so that it does not replace the launcher's own L. hdr prints titles.
         @{ Name = 'portable tools menu'; Prefix = 'portableTools.'; Scripts = @('SCRIPTS\Core\Kivigi-Tools.ps1');

@@ -109,9 +109,9 @@ prévu, et votre retour détermine dans quel ordre.
 3. **Emporter la clé en intervention** pendant six semaines et s'en servir
    partout où elle a sa place. Nous n'imposons pas d'ordre : ce vers quoi vous
    allez spontanément nous en apprend davantage qu'une visite guidée.
-4. **Si la conformité vous concerne**, sur chaque poste : collecter avec
-   SecurityScan, PCHealth et NetRepair, puis produire le rapport sur ce même
-   poste (`Build-ANSSIData.ps1`, puis `Invoke-ANSSIDiagnostic-POC.ps1`).
+4. **Si la conformité vous concerne**, sur chaque poste : touche `H` du
+   lanceur, en administrateur. Elle collecte ce qui manque, évalue les
+   42 règles et écrit le rapport en HTML et en PDF.
    Remplir la page d'attestation et remettre le rapport à un client dans vos
    conditions habituelles.
 

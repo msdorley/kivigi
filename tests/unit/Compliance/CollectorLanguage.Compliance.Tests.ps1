@@ -56,7 +56,8 @@ Describe 'Build-ANSSIData writes both languages' -Tag 'Slow' {
         $script:Rules['R9'].Meta.en | Should -Match 'SMB share inventory'
     }
     It 'classes findings from the French text, whatever the OS language' {
-        $script:Rules['R9'].FindingClass | Should -Be 'gap'
+        # No log was collected, so the shares were not read.
+        $script:Rules['R9'].FindingClass | Should -Be 'blind'
     }
     It 'has no rule whose English name is its French name' {
         $same = @($script:Rules.Values | Where-Object { "$($_.Name.fr)" -eq "$($_.Name.en)" } | ForEach-Object { $_.Id })

@@ -38,6 +38,8 @@ if (Test-Path $LoggerPath) { Import-Module $LoggerPath -Force -DisableNameChecki
 else { function Write-Log { param([string]$LogEvent,[string]$Detail,[string]$Level='INFO',[switch]$Quiet); if (-not $Quiet) { Write-Host "[$(Get-Date -Format 'HH:mm:ss')] [$Level] $LogEvent - $Detail" } } }
 $UtilsPath = Join-Path $CorePath 'Utils.psm1'
 if (Test-Path $UtilsPath) { Import-Module $UtilsPath -Force -DisableNameChecking }
+# Probes that read the same on every Windows display language.
+Import-Module (Join-Path $CorePath 'Kivigi-WindowsProbes.psm1') -Force -DisableNameChecking -ErrorAction Stop
 
 # ============================================================
 # CONSOLE LANGUAGE (7.2c)
@@ -240,15 +242,25 @@ Save-SectionScore -Section 'Firmware' -Category 'Firmware'
 Write-Host ''
 Write-Host ('[2/15] ' + (L 'securityScan.section.defender' 'Windows Defender Deep Audit')) -ForegroundColor White
 
+# Another antivirus switches Defender off by design. Without this, a machine
+# protected by a third-party product was reported as having no protection.
+$script:OtherAntivirus = @()
+try {
+    $script:OtherAntivirus = @(Get-ActiveAntivirus)
+    Add-Check -Category 'Defender' -Check 'Third-Party Antivirus' -Status $(if($script:OtherAntivirus.Count -gt 0){'Pass'}else{'Info'}) `
+        -Value $(if($script:OtherAntivirus.Count -gt 0){$script:OtherAntivirus -join ', '}else{'None'}) -Detail 'Running products registered with Windows Security Center'
+} catch { Add-Check -Category 'Defender' -Check 'Third-Party Antivirus' -Status 'Undetermined' -Value 'Cannot query' -Detail $_.Exception.Message }
+
 try {
     $mpStatus = Get-MpComputerStatus -ErrorAction Stop
     $mpPref   = Get-MpPreference -ErrorAction Stop
 
     # Real-time protection
     $rtOn = $mpStatus.RealTimeProtectionEnabled
-    Add-Check -Category 'Defender' -Check 'Real-Time Protection' -Status $(if($rtOn){'Pass'}else{'Fail'}) `
-        -Value $(if($rtOn){'Active'}else{'DISABLED'}) -Detail 'Core antimalware engine'
-    if (-not $rtOn) {
+    $rtReplaced = (-not $rtOn) -and ($script:OtherAntivirus.Count -gt 0)
+    Add-Check -Category 'Defender' -Check 'Real-Time Protection' -Status $(if($rtOn){'Pass'}elseif($rtReplaced){'Info'}else{'Fail'}) `
+        -Value $(if($rtOn){'Active'}elseif($rtReplaced){'Replaced by another antivirus'}else{'DISABLED'}) -Detail 'Core antimalware engine'
+    if (-not $rtOn -and -not $rtReplaced) {
         Add-Finding -Severity 'Critical' -Title 'Defender Real-Time Protection DISABLED' `
             -Detail 'System has no active antimalware protection.' `
             -Action 'Enable immediately.' -FixCommands @(
@@ -274,11 +286,11 @@ try {
 
     # Definitions age
     $defAge = ((Get-Date) - $mpStatus.AntivirusSignatureLastUpdated).Days
-    $defSt = if ($defAge -le 1){'Pass'} elseif ($defAge -le 7){'Warning'} else {'Fail'}
+    $defSt = if ($rtReplaced){'Info'} elseif ($defAge -le 1){'Pass'} elseif ($defAge -le 7){'Warning'} else {'Fail'}
     Add-Check -Category 'Defender' -Check 'Definition Age' -Status $defSt `
         -Value "$defAge day(s) old ($($mpStatus.AntivirusSignatureLastUpdated.ToString('yyyy-MM-dd')))" `
         -Detail "Version: $($mpStatus.AntivirusSignatureVersion)"
-    if ($defAge -gt 7) {
+    if ($defAge -gt 7 -and -not $rtReplaced) {
         Add-Finding -Severity 'Critical' -Title "Defender definitions $defAge days old" `
             -Detail 'Antivirus signatures critically outdated.' -Action 'Update signatures.' `
             -FixCommands @(@{Desc='Update signatures';Cmd='Update-MpSignature; Write-Host "Update triggered"'}) -FixMinutes 3 -CIS 'CIS 18.9.47.9'
@@ -416,31 +428,30 @@ Write-Host ('[4/15] ' + (L 'securityScan.section.identity' 'Identity & Access Co
 
 # Local administrators
 try {
-    $admins = @(Get-LocalGroupMember -Group 'Administrators' -ErrorAction Stop)
-    $adminNames = ($admins | ForEach-Object { $_.Name }) -join ', '
-    $nonDefaultAdmins = @($admins | Where-Object { $_.Name -notmatch 'Administrator$' -and $_.Name -notmatch 'Domain Admins$' })
+    $admins = @(Get-LocalAdministratorMember)
+    $adminNames = $admins -join ', '
     $st = if ($admins.Count -le 2) {'Pass'} elseif ($admins.Count -le 4) {'Warning'} else {'Fail'}
     Add-Check -Category 'Identity' -Check 'Local Administrators' -Status $st `
         -Value "$($admins.Count) member(s)" -Detail $adminNames
     if ($admins.Count -gt 3) {
         Add-Finding -Severity 'Warning' -Title "$($admins.Count) local admin accounts" `
             -Detail "Members: $adminNames" -Action 'Review and remove unnecessary admin accounts.' `
-            -FixCommands @(@{Desc='List admin group members';Cmd='Get-LocalGroupMember -Group "Administrators" | Format-Table Name, ObjectClass, PrincipalSource -AutoSize'}) -CIS 'CIS 2.3.1'
+            -FixCommands @(@{Desc='List admin group members';Cmd='Get-LocalGroupMember -SID "S-1-5-32-544" | Format-Table Name, ObjectClass, PrincipalSource -AutoSize'}) -CIS 'CIS 2.3.1'
     }
 } catch { Add-Check -Category 'Identity' -Check 'Local Administrators' -Status 'Undetermined' -Value 'Cannot query' -Detail $_.Exception.Message }
 
 # Guest account
 try {
-    $guest = Get-LocalUser -Name 'Guest' -ErrorAction Stop
+    $guest = Get-GuestAccount
     $guestDisabled = -not $guest.Enabled
     Add-Check -Category 'Identity' -Check 'Guest Account' -Status $(if($guestDisabled){'Pass'}else{'Fail'}) `
         -Value $(if($guestDisabled){'Disabled'}else{'ENABLED'}) -Detail 'CIS requires Guest account disabled'
     if (-not $guestDisabled) {
         Add-Finding -Severity 'Critical' -Title 'Guest account ENABLED' -Detail 'Unauthorized access possible.' `
             -Action 'Disable the Guest account.' `
-            -FixCommands @(@{Desc='Disable Guest';Cmd='Disable-LocalUser -Name "Guest"; Write-Host "Guest disabled"'}) -FixMinutes 1 -CIS 'CIS 2.3.1.1'
+            -FixCommands @(@{Desc='Disable Guest';Cmd='Get-LocalUser | Where-Object { "$($_.SID)" -like "*-501" } | Disable-LocalUser; Write-Host "Guest disabled"'}) -FixMinutes 1 -CIS 'CIS 2.3.1.1'
     }
-} catch {}
+} catch { Add-Check -Category 'Identity' -Check 'Guest Account' -Status 'Undetermined' -Value 'Cannot query' -Detail $_.Exception.Message }
 
 # Auto-logon check
 try {
@@ -461,7 +472,8 @@ try {
 # LSA Protection
 try {
     $lsaReg = Get-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Lsa' -ErrorAction SilentlyContinue
-    $lsaPPL = ($lsaReg.RunAsPPL -eq 1)
+    # 1 = with a UEFI lock, 2 = without (Windows 11 22H2 and later).
+    $lsaPPL = ($lsaReg.RunAsPPL -in @(1, 2))
     Add-Check -Category 'Identity' -Check 'LSA Protection (PPL)' -Status $(if($lsaPPL){'Pass'}else{'Warning'}) `
         -Value $(if($lsaPPL){'Enabled'}else{'Disabled'}) -Detail 'Protects LSASS from credential dumping (Mimikatz)'
     if (-not $lsaPPL) {
@@ -475,10 +487,10 @@ try {
 # Stored credentials
 try {
     $cmdkey = cmdkey /list 2>$null
-    $storedCreds = @($cmdkey | Where-Object { $_ -match 'Target:' })
-    $st = if ($storedCreds.Count -eq 0) {'Pass'} elseif ($storedCreds.Count -le 3) {'Info'} else {'Warning'}
+    $storedCount = Get-StoredCredentialCount -Lines @($cmdkey)
+    $st = if ($storedCount -eq 0) {'Pass'} elseif ($storedCount -le 3) {'Info'} else {'Warning'}
     Add-Check -Category 'Identity' -Check 'Stored Credentials (cmdkey)' -Status $st `
-        -Value "$($storedCreds.Count) stored credential(s)" -Detail 'Credentials Manager vault'
+        -Value "$storedCount stored credential(s)" -Detail 'Credentials Manager vault'
 } catch {}
 
 # Azure AD / Domain join status
@@ -491,6 +503,15 @@ try {
         -Value "Azure AD: $azureJoined | Domain: $domainJoined | Workplace: $workplaceJoined" `
         -Detail 'Enterprise directory membership'
 } catch {}
+
+# Central management (ANSSI R16): a directory join alone does not manage a
+# machine; an MDM enrolment or a domain, through group policy, does.
+try {
+    $mdm = @(Get-MdmProvider)
+    Add-Check -Category 'Identity' -Check 'Device Management' -Status 'Info' `
+        -Value "MDM=$(if($mdm.Count -gt 0){($mdm -join ', ') -replace '[;=]',' '}else{'None'}); GroupPolicy=$(if($domainJoined -eq 'Yes'){'Domain'}else{'None'})" `
+        -Detail 'Active MDM enrolments and domain membership'
+} catch { Add-Check -Category 'Identity' -Check 'Device Management' -Status 'Undetermined' -Value 'Cannot query' -Detail $_.Exception.Message }
 
 # Password and lockout policy (ANSSI R10, v0.11)
 # Read through NetUserModalsGet rather than `net accounts`, whose output is
@@ -561,8 +582,16 @@ try {
     $uacLevel = $uacReg.ConsentPromptBehaviorAdmin
     $uacDesc = switch ($uacLevel) { 0 {'Elevate without prompting (DANGEROUS)'} 1 {'Prompt on secure desktop'} 2 {'Prompt on secure desktop (default)'} 3 {'Prompt for credentials'} 4 {'Prompt for consent'} 5 {'Prompt for consent (non-Windows)'} default {"Unknown ($uacLevel)"} }
     $uacSt = if ($uacLevel -ge 1 -and $uacLevel -le 5) {'Pass'} else {'Fail'}
-    Add-Check -Category 'PrivEsc' -Check 'UAC Level' -Status $uacSt -Value $uacDesc -Detail "ConsentPromptBehaviorAdmin: $uacLevel"
-    if ($uacLevel -eq 0) {
+    # EnableLUA = 0 turns UAC off whatever the prompt setting says.
+    $uacOff = ($uacReg.EnableLUA -eq 0)
+    if ($uacOff) { $uacSt = 'Fail'; $uacDesc = 'UAC disabled (EnableLUA=0)' }
+    Add-Check -Category 'PrivEsc' -Check 'UAC Level' -Status $uacSt -Value $uacDesc -Detail "ConsentPromptBehaviorAdmin: $uacLevel | EnableLUA: $($uacReg.EnableLUA)"
+    if ($uacOff) {
+        Add-Finding -Severity 'Critical' -Title 'UAC turned off (EnableLUA=0)' `
+            -Detail 'Every program an administrator starts runs with full rights.' `
+            -Action 'Turn UAC back on, then restart.' `
+            -FixCommands @(@{Desc='Turn UAC on (restart required)';Cmd="Set-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System' -Name 'EnableLUA' -Value 1 -Type DWord; Write-Host 'UAC on. RESTART REQUIRED.'"}) -FixMinutes 5 -CIS 'CIS 2.3.17.6'
+    } elseif ($uacLevel -eq 0) {
         Add-Finding -Severity 'Critical' -Title 'UAC disabled (elevate without prompt)' `
             -Detail 'Any program can get admin rights silently.' `
             -Action 'Set UAC to prompt.' `
@@ -713,6 +742,69 @@ try {
     }
 } catch {}
 
+# Legacy protocols (ANSSI R21). Registry and CIM only, so readable without
+# elevation. TLS 1.0/1.1 is 'Default' when nothing sets it: whether Windows
+# then allows it depends on the build, and that is said rather than guessed.
+try {
+    $sch = 'HKLM:\SYSTEM\CurrentControlSet\Control\SecurityProviders\SCHANNEL\Protocols'
+    $tlsState = @{}
+    foreach ($ver in @('1.0', '1.1')) {
+        $vals = @()
+        foreach ($side in @('Client', 'Server')) {
+            $p = Get-ItemProperty -LiteralPath "$sch\TLS $ver\$side" -ErrorAction SilentlyContinue
+            if (-not $p) { $vals += 'Default'; continue }
+            $pn = @($p.PSObject.Properties.Name)
+            if ($pn -contains 'Enabled') { $vals += $(if ($p.Enabled -eq 0) {'Off'} else {'On'}) }
+            elseif (($pn -contains 'DisabledByDefault') -and $p.DisabledByDefault -eq 1) { $vals += 'Off' }
+            else { $vals += 'Default' }
+        }
+        $tlsState[$ver] = if ($vals -contains 'On') {'On'} elseif ($vals -contains 'Default') {'Default'} else {'Off'}
+    }
+    $llmnrReg = (Get-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\DNSClient' -Name 'EnableMulticast' -ErrorAction SilentlyContinue).EnableMulticast
+    $llmnr = if ($llmnrReg -eq 0) {'Off'} else {'On'}
+    $nics = @(Get-CimInstance Win32_NetworkAdapterConfiguration -Filter 'IPEnabled = TRUE' -ErrorAction Stop)
+    $netbios = if ($nics.Count -eq 0) {'Unknown'} elseif (@($nics | Where-Object { $_.TcpipNetbiosOptions -ne 2 }).Count -gt 0) {'On'} else {'Off'}
+    # Absent means 3 on every supported Windows: NTLMv2 only is sent.
+    $lmReg = (Get-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Lsa' -Name 'LmCompatibilityLevel' -ErrorAction SilentlyContinue).LmCompatibilityLevel
+    $ntlmv1 = if (($null -ne $lmReg) -and ([int]$lmReg -lt 3)) {'On'} else {'Off'}
+    $legacyBad  = ($tlsState['1.0'] -eq 'On') -or ($tlsState['1.1'] -eq 'On') -or ($ntlmv1 -eq 'On')
+    $legacySoft = ($llmnr -eq 'On') -or ($netbios -eq 'On')
+    Add-Check -Category 'Surface' -Check 'Legacy Protocols' -Status $(if($legacyBad){'Fail'}elseif($legacySoft){'Warning'}else{'Pass'}) `
+        -Value "TLS10=$($tlsState['1.0']); TLS11=$($tlsState['1.1']); LLMNR=$llmnr; NetBIOS=$netbios; NTLMv1=$ntlmv1" `
+        -Detail 'SCHANNEL, DNSClient policy, adapter NetBIOS option, LmCompatibilityLevel'
+    if ($legacyBad -or $legacySoft) {
+        Add-Finding -Severity 'Warning' -Title 'Legacy network protocols allowed' `
+            -Detail "TLS 1.0: $($tlsState['1.0']) | TLS 1.1: $($tlsState['1.1']) | LLMNR: $llmnr | NetBIOS: $netbios | NTLMv1: $ntlmv1" `
+            -Action 'Turn off LLMNR and NetBIOS name resolution, TLS 1.0/1.1 and NTLMv1 after checking that no older equipment depends on them.' `
+            -FixCommands @(
+                @{Desc='Turn off LLMNR';Cmd="New-Item -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\DNSClient' -Force -ErrorAction SilentlyContinue | Out-Null; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\DNSClient' -Name 'EnableMulticast' -Value 0 -Type DWord; Write-Host 'LLMNR off'"}
+                @{Desc='Turn off NetBIOS over TCP/IP';Cmd="Get-CimInstance Win32_NetworkAdapterConfiguration -Filter 'IPEnabled = TRUE' | Invoke-CimMethod -MethodName SetTcpipNetbios -Arguments @{TcpipNetbiosOptions=[uint32]2} | Out-Null; Write-Host 'NetBIOS off'"}
+            ) -FixMinutes 10 -CIS 'CIS 18.6.4.1'
+    }
+} catch { Add-Check -Category 'Surface' -Check 'Legacy Protocols' -Status 'Undetermined' -Value 'Cannot query' -Detail $_.Exception.Message }
+
+# Shared folders (ANSSI R9). "Everyone" is translated by Windows, so it is
+# resolved from its SID. Reading permissions needs elevation.
+try {
+    $shares = @(Get-SmbShare -Special $false -ErrorAction Stop | Where-Object { "$($_.ShareType)" -eq 'FileSystemDirectory' })
+    $openShares = 'Unknown'
+    if ($shares.Count -eq 0) { $openShares = '0' }
+    elseif ($script:IsAdmin) {
+        $everyone = (New-Object System.Security.Principal.SecurityIdentifier('S-1-1-0')).Translate([System.Security.Principal.NTAccount]).Value
+        $openShares = "$(@($shares | Where-Object {
+            @(Get-SmbShareAccess -Name $_.Name -ErrorAction Stop | Where-Object { "$($_.AccountName)" -eq $everyone -and "$($_.AccessControlType)" -eq 'Allow' }).Count -gt 0
+        }).Count)"
+    }
+    Add-Check -Category 'Surface' -Check 'Shared Folders' -Status $(if($shares.Count -eq 0){'Pass'}elseif($openShares -notin @('0','Unknown')){'Warning'}else{'Info'}) `
+        -Value "Shares=$($shares.Count); Everyone=$openShares" -Detail (($shares | ForEach-Object { $_.Name }) -join ', ')
+    if ($openShares -notin @('0', 'Unknown')) {
+        Add-Finding -Severity 'Warning' -Title "$openShares shared folder(s) open to everyone" `
+            -Detail 'The share permission grants access to every account.' `
+            -Action 'Replace it with a named group; folder permissions still apply but should not be the only barrier.' `
+            -FixCommands @(@{Desc='List share permissions';Cmd='Get-SmbShare -Special $false | Get-SmbShareAccess | Format-Table Name, AccountName, AccessRight -AutoSize'}) -FixMinutes 15
+    }
+} catch { Add-Check -Category 'Surface' -Check 'Shared Folders' -Status 'Undetermined' -Value 'Cannot query' -Detail $_.Exception.Message }
+
 # RDP Status
 try {
     $rdpReg = Get-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server' -ErrorAction SilentlyContinue
@@ -802,6 +894,9 @@ Write-Host ('[8/15] ' + (L 'securityScan.section.encryption' 'Encryption Status'
 try {
     $null = Get-Command Get-BitLockerVolume -ErrorAction Stop
     $blVols = @(Get-BitLockerVolume -ErrorAction Stop)
+    # The stick this toolkit runs from is a volume too. Removable drives are
+    # listed but not scored: they are not the machine's own storage.
+    $removable = @(Get-CimInstance Win32_LogicalDisk -Filter 'DriveType = 2' -ErrorAction SilentlyContinue | ForEach-Object { "$($_.DeviceID)" })
     foreach ($bv in $blVols) {
         try {
             $isOn = ($bv.ProtectionStatus -eq 'On')
@@ -809,9 +904,10 @@ try {
             $method = if ($bv.EncryptionMethod) {$bv.EncryptionMethod.ToString()} else {'None'}
             $keyTypes = if ($bv.KeyProtector) { ($bv.KeyProtector | ForEach-Object {$_.KeyProtectorType.ToString()}) -join ', ' } else {'None'}
 
-            $st = if ($isOn) {'Pass'} elseif ($isOs) {'Fail'} else {'Warning'}
+            $isRemovable = ($removable -contains "$($bv.MountPoint)".TrimEnd('\'))
+            $st = if ($isRemovable) {'Info'} elseif ($isOn) {'Pass'} elseif ($isOs) {'Fail'} else {'Warning'}
             Add-Check -Category 'Encryption' -Check "BitLocker $($bv.MountPoint) ($($bv.VolumeType))" `
-                -Status $st -Value "$(if($isOn){'Encrypted'}else{'NOT encrypted'}) | $method" -Detail "Keys: $keyTypes"
+                -Status $st -Value "$(if($isOn){'Encrypted'}else{'NOT encrypted'}) | $method$(if($isRemovable){' | removable'})" -Detail "Keys: $keyTypes"
 
             # Check if recovery key is backed to AD/AAD
             $hasRecoveryPw = ($bv.KeyProtector | Where-Object {$_.KeyProtectorType -eq 'RecoveryPassword'})
@@ -841,10 +937,33 @@ try {
     Add-Check -Category 'Patching' -Check 'OS Version' -Status 'Info' -Value "$($os.Caption) ($osVer)" -Detail "Build: $osBuild"
 } catch {}
 
+# Support state of this Windows version (ANSSI R35), from the dates in
+# CONFIG\windows-lifecycle.json. A version the file does not know is unknown.
+try {
+    $lifeTable = Get-Content -LiteralPath (Join-Path $ProjectRoot 'CONFIG\windows-lifecycle.json') -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json
+    $cv = Get-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -ErrorAction Stop
+    $life = Get-OsLifecycle -Table $lifeTable -Build ([int]$cv.CurrentBuildNumber) -EditionId "$($cv.EditionID)" -On (Get-Date)
+    $esu = 'None'
+    if ($life.Status -eq 'Unsupported' -and [int]$cv.CurrentBuildNumber -eq [int]$lifeTable.windows10Esu.build) {
+        try { $y = Get-Windows10EsuLicense -Table $lifeTable; if ($y) { $esu = $y } } catch { $esu = 'Unknown' }
+    }
+    $lifeSt = switch ($life.Status) { 'Supported' {'Pass'} 'EndingSoon' {'Warning'} 'Unsupported' { if ($esu -like 'Year*') {'Warning'} else {'Fail'} } default {'Undetermined'} }
+    Add-Check -Category 'Patching' -Check 'OS Lifecycle' -Status $lifeSt `
+        -Value "Status=$($life.Status); Product=$($life.Product); EndDate=$($life.EndDate); DaysLeft=$($life.DaysLeft); Esu=$esu" `
+        -Detail "Edition: $($cv.EditionID) | dates checked on $($lifeTable._meta.checkedOn)"
+    if ($lifeSt -in @('Fail', 'Warning')) {
+        Add-Finding -Severity $(if($lifeSt -eq 'Fail'){'Critical'}else{'Warning'}) -Title "$($life.Product): $(if($life.Status -eq 'EndingSoon'){'support ends soon'}else{'out of standard support'})" `
+            -Detail "End of servicing: $($life.EndDate). Extended updates (ESU) licence: $esu." `
+            -Action 'Move to a supported Windows version; Extended Security Updates only buy time.' `
+            -FixCommands @(@{Desc='Open Windows Update';Cmd='Start-Process "ms-settings:windowsupdate"'}) -FixMinutes 60
+    }
+} catch { Add-Check -Category 'Patching' -Check 'OS Lifecycle' -Status 'Undetermined' -Value 'Cannot query' -Detail $_.Exception.Message }
+
 # Last Windows Update
 try {
-    $lastHF = Get-HotFix -ErrorAction Stop | Sort-Object InstalledOn -Descending | Select-Object -First 1
-    $daysSinceUpdate = if ($lastHF.InstalledOn) { ((Get-Date) - $lastHF.InstalledOn).Days } else { 999 }
+    $lastHF = Get-HotFix -ErrorAction Stop | Where-Object { $_.InstalledOn } | Sort-Object InstalledOn -Descending | Select-Object -First 1
+    if (-not $lastHF) { throw 'No dated update in the update list.' }
+    $daysSinceUpdate = ((Get-Date) - $lastHF.InstalledOn).Days
     $st = if ($daysSinceUpdate -le 30) {'Pass'} elseif ($daysSinceUpdate -le 60) {'Warning'} else {'Fail'}
     Add-Check -Category 'Patching' -Check 'Last Windows Update' -Status $st `
         -Value "$daysSinceUpdate day(s) ago ($($lastHF.HotFixID) on $($lastHF.InstalledOn.ToString('yyyy-MM-dd')))" `
@@ -858,7 +977,7 @@ try {
                 @{Desc='Force update scan';Cmd='usoclient StartInteractiveScan; Write-Host "Update scan initiated"'}
             ) -FixMinutes 30 -CIS 'CIS 18.9.101'
     }
-} catch {}
+} catch { Add-Check -Category 'Patching' -Check 'Last Windows Update' -Status 'Undetermined' -Value 'Cannot query' -Detail $_.Exception.Message }
 
 # PowerShell version
 $psVer = $PSVersionTable.PSVersion.ToString()
@@ -892,7 +1011,7 @@ try {
                 -Action 'Enable firewall.' -FixCommands @(@{Desc="Enable $($fw.Name) firewall";Cmd="Set-NetFirewallProfile -Profile $($fw.Name) -Enabled True; Write-Host 'Enabled'"}) -FixMinutes 1 -CIS 'CIS 9.1.1'
         }
     }
-} catch {}
+} catch { Add-Check -Category 'NetSec' -Check 'Firewall' -Status 'Undetermined' -Value 'Cannot query' -Detail $_.Exception.Message }
 
 # Wi-Fi security protocol
 try {
@@ -1056,20 +1175,17 @@ Write-Host ('[14/15] ' + (L 'securityScan.section.features' 'Windows Security Fe
 
 # Windows Hello
 try {
-    $whReg = Get-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\PolicyManager\default\Settings\AllowSignInOptions' -ErrorAction SilentlyContinue
-    $ngcPath = "$env:SystemRoot\ServiceProfiles\LocalService\AppData\Local\Microsoft\Ngc"
-    $helloConfigured = (Test-Path $ngcPath -ErrorAction SilentlyContinue) -and ((Get-ChildItem $ngcPath -ErrorAction SilentlyContinue -ErrorAction SilentlyContinue -Recurse -ErrorAction SilentlyContinue | Measure-Object).Count -gt 0)
+    $helloConfigured = Test-WindowsHelloEnrolled
     Add-Check -Category 'WinSec' -Check 'Windows Hello' -Status $(if($helloConfigured){'Pass'}else{'Info'}) `
-        -Value $(if($helloConfigured){'Configured'}else{'Not configured'}) -Detail 'Passwordless authentication'
-} catch {}
+        -Value $(if($helloConfigured){'Configured'}else{'Not detected'}) -Detail 'Windows Hello credential of the user running the scan'
+} catch { Add-Check -Category 'WinSec' -Check 'Windows Hello' -Status 'Undetermined' -Value 'Cannot query' -Detail $_.Exception.Message }
 
 # Audit Policy
 try {
-    $auditpol = auditpol /get /category:* 2>$null | Out-String
-    $logonAudit = if ($auditpol -match 'Logon.*Success and Failure') {'Full'} elseif ($auditpol -match 'Logon.*Success') {'Success only'} else {'Minimal'}
-    Add-Check -Category 'WinSec' -Check 'Logon Audit Policy' -Status $(if($logonAudit -eq 'Full'){'Pass'}elseif($logonAudit -eq 'Success only'){'Warning'}else{'Fail'}) `
+    $logonAudit = Get-LogonAuditSetting
+    Add-Check -Category 'WinSec' -Check 'Logon Audit Policy' -Status $(if($logonAudit -eq 'Full'){'Pass'}elseif($logonAudit -in @('Success only','Failure only')){'Warning'}else{'Fail'}) `
         -Value $logonAudit -Detail 'Logon event auditing level'
-} catch {}
+} catch { Add-Check -Category 'WinSec' -Check 'Logon Audit Policy' -Status 'Undetermined' -Value 'Cannot query' -Detail $_.Exception.Message }
 
 # BitLocker PIN
 try {

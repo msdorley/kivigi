@@ -326,17 +326,24 @@ Describe 'R34 - Windows Update (mechanism-operational = cv even with failures)' 
     }
 }
 
-Describe 'R35 - drivers / support (always cv, two notes)' -Tag 'Fast' {
-    It 'cv with obsolete-driver note when warnings present' {
+Describe 'R35 - Windows support and drivers' -Tag 'Fast' {
+    # Nothing said whether this Windows version still receives fixes, and the
+    # rule read 'verified' all the same.
+    BeforeAll {
+        $script:Supported = & $script:NewEngine @(, (& $script:NewCheck 'Patching' 'OS Lifecycle' 'Status=Supported; Product=Windows 11 25H2; EndDate=2027-10-12; DaysLeft=290; Esu=None' 'Pass'))
+    }
+    It 'pv when the support state was not read' {
+        (Get-R35 -Pch (& $script:NewEngine @()) -Sec $null).Status | Should -Be 'pv'
+    }
+    It 'old drivers are reported on a supported Windows' {
         $eng = & $script:NewEngine @(
             (& $script:NewCheck 'Drivers' 'Chipset Driver' 'Old' 'Warning')
         )
-        $r = Get-R35 -Pch $eng -Sec $null
-        $r.Status | Should -Be 'cv'
-        $r.Detail | Should -Match 'obsolete'
+        $r = Get-R35 -Pch $eng -Sec $script:Supported
+        $r.Detail | Should -Match 'pilote'
     }
-    It 'cv clean when no driver warnings' {
-        (Get-R35 -Pch (& $script:NewEngine @()) -Sec $null).Status | Should -Be 'cv'
+    It 'cv when Windows is supported and no driver is old' {
+        (Get-R35 -Pch (& $script:NewEngine @((& $script:NewCheck 'Drivers' 'Driver Age' 'ok' 'Pass'))) -Sec $script:Supported).Status | Should -Be 'cv'
     }
 }
 

@@ -94,6 +94,8 @@ $_loggerMod   = Join-Path $_coreDir 'Logger.psm1'
 if (Test-Path $_profileMod) { Import-Module $_profileMod -Force -DisableNameChecking -EA SilentlyContinue }
 if (Test-Path $_sessionMod) { Import-Module $_sessionMod -Force -DisableNameChecking -EA SilentlyContinue }
 if (Test-Path $_loggerMod)  { Import-Module $_loggerMod  -Force -DisableNameChecking -EA SilentlyContinue }
+# Probes that read the same on every Windows display language.
+Import-Module (Join-Path $_coreDir 'Kivigi-WindowsProbes.psm1') -Force -DisableNameChecking -ErrorAction Stop
 
 # Load technician config
 $_tech = $null
@@ -370,13 +372,18 @@ function Invoke-PCHealth {
     # BitLocker
     nl; cn ('  ' + (L 'pcHealth.bitlockerEncryption' 'BitLocker Encryption:')) DarkGray
     try {
+        # Removable drives, the Kivigi stick included, are listed but not scored.
+        $removable = @(Get-CimInstance Win32_LogicalDisk -Filter 'DriveType = 2' -EA SilentlyContinue | ForEach-Object { "$($_.DeviceID)" })
         Get-BitLockerVolume -EA SilentlyContinue | ForEach-Object {
+            $isRemovable = ($removable -contains "$($_.MountPoint)".TrimEnd('\'))
             $blStatus = $_.ProtectionStatus.ToString()
-            $blBadge  = if ($blStatus -eq 'On') { 'PASS' } else { 'WARN' }
+            $blBadge  = if ($blStatus -eq 'On') { 'PASS' } elseif ($isRemovable) { 'INFO' } else { 'WARN' }
             $blColor  = if ($blStatus -eq 'On') { 'Green' } else { 'Yellow' }
             Status "  $($_.MountPoint)" (L 'pcHealth.protectionEncrypted' 'Protection: {blStatus} | {encryptionPercentage}% encrypted' @{ blStatus = $blStatus; encryptionPercentage = $_.EncryptionPercentage }) $blColor $blBadge
 
-            if ($blStatus -ne 'On') {
+            if ($isRemovable) {
+                Add-Check 'Storage' "BitLocker $($_.MountPoint)" 'Info' $(if ($blStatus -eq 'On') { 'Encrypted | removable' } else { 'Not encrypted | removable' })
+            } elseif ($blStatus -ne 'On') {
                 Add-Check 'Storage' "BitLocker $($_.MountPoint)" 'Warning' "Not encrypted" 'Enable BitLocker for data protection compliance'
             } else {
                 Add-Check 'Storage' "BitLocker $($_.MountPoint)" 'Pass' 'Encrypted and protected'
@@ -512,12 +519,19 @@ function Invoke-PCHealth {
             $defsColor = if ($defsAge -gt 7) { 'Red' } elseif ($defsAge -gt 3) { 'Yellow' } else { 'Green' }
             Status (L 'pcHealth.definitionsAge' 'Definitions Age') (L 'pcHealth.daysOld' '{defsAge} days old ({dd})' @{ defsAge = $defsAge; dd = ($mpStatus.AntivirusSignatureLastUpdated.ToString('yyyy-MM-dd')) }) $defsColor $defsBadge
 
-            if (-not $mpStatus.RealTimeProtectionEnabled) {
+            # Another running antivirus switches Defender off by design.
+            $otherAv = @()
+            if (-not $mpStatus.RealTimeProtectionEnabled) { try { $otherAv = @(Get-ActiveAntivirus) } catch { } }
+            if ($otherAv.Count -gt 0) {
+                Add-Check 'Security' 'Defender RTP' 'Info' "Replaced by $($otherAv -join ', ')"
+            } elseif (-not $mpStatus.RealTimeProtectionEnabled) {
                 Add-Check 'Security' 'Defender RTP' 'Critical' 'Real-time protection is DISABLED' 'Enable Windows Defender immediately'
             } else {
                 Add-Check 'Security' 'Defender RTP' 'Pass' 'Active'
             }
-            if ($defsAge -gt 7) {
+            if ($otherAv.Count -gt 0) {
+                Add-Check 'Security' 'Defender Definitions' 'Info' 'Not used: another antivirus is running'
+            } elseif ($defsAge -gt 7) {
                 Add-Check 'Security' 'Defender Definitions' 'Critical' "$defsAge days out of date" 'Run Windows Update or manual definition update'
             } elseif ($defsAge -gt 3) {
                 Add-Check 'Security' 'Defender Definitions' 'Warning' "$defsAge days old" 'Update definitions soon'
@@ -550,7 +564,7 @@ function Invoke-PCHealth {
     # Observed 30/08 on a Workplace-joined machine, where SecurityScan reported
     # 'Cannot query' for the same group in the same minute.
     try {
-        $admins = @(Get-LocalGroupMember -Group 'Administrators' -ErrorAction Stop)
+        $admins = @(Get-LocalAdministratorMember)
         $adminCount = $admins.Count
         $adminBadge = if ($adminCount -gt 5) { 'WARN' } else { 'PASS' }
         Status (L 'pcHealth.localAdmins' 'Local Admins') (L 'pcHealth.accounts' '{adminCount} accounts' @{ adminCount = $adminCount }) $(if ($adminCount -gt 5) { 'Yellow' } else { 'Green' }) $adminBadge
@@ -571,11 +585,13 @@ function Invoke-PCHealth {
     # ------------------------------------------------------------------
     cn ('  [8/9] ' + (L 'pcHealth.section.driversWindowsUpdate' 'DRIVERS & WINDOWS UPDATE')) Cyan; nl
 
-    # Oldest drivers
+    # Oldest drivers. Windows' own drivers all carry the date 2006-06-21 by
+    # design, so they filled the list on every machine; they are updated with
+    # Windows itself and are left out.
     cn ('  ' + (L 'pcHealth.oldestDrivers' 'Oldest 5 drivers:')) DarkGray
     try {
         Get-CimInstance Win32_PnPSignedDriver -EA SilentlyContinue |
-        Where-Object { $_.DriverDate -and $_.DeviceName -and $_.DriverDate -gt [datetime]'2000-01-01' } |
+        Where-Object { $_.DriverDate -and $_.DeviceName -and $_.DriverDate -gt [datetime]'2000-01-01' -and "$($_.DriverProviderName)" -ne 'Microsoft' } |
         Sort-Object DriverDate |
         Select-Object -First 5 |
         ForEach-Object {
@@ -593,21 +609,32 @@ function Invoke-PCHealth {
     # Recent Windows Update failures
     nl; cn ('  ' + (L 'pcHealth.recentUpdateFailures' 'Recent Update Failures:')) DarkGray
     $updateFails = @()
+    $updatesRead = $false
     try {
         $session = New-Object -ComObject Microsoft.Update.Session
         $searcher = $session.CreateUpdateSearcher()
         $count = $searcher.GetTotalHistoryCount()
         if ($count -gt 0) {
-            $searcher.QueryHistory(0, [Math]::Min($count, 50)) |
-            Where-Object { $_.ResultCode -eq 4 -or $_.ResultCode -eq 5 } |
+            # Newest first. A failure that a later attempt repaired is not one.
+            $history = @($searcher.QueryHistory(0, [Math]::Min($count, 100)))
+            $since   = (Get-Date).AddDays(-30)
+            $fixed   = @{}
+            $history | ForEach-Object {
+                if ($_.ResultCode -in @(2, 3)) { $fixed["$($_.Title)"] = $true }
+                elseif ($_.ResultCode -in @(4, 5) -and $_.Date -gt $since -and -not $fixed["$($_.Title)"]) { $fixed["$($_.Title)"] = $true; $_ }
+            } |
             Select-Object -First 5 | ForEach-Object {
                 $updateFails += $_
                 Status "  $($_.Date.ToString('yyyy-MM-dd'))" $_.Title 'Yellow' 'WARN'
                 Add-Check 'Updates' $_.Title 'Warning' "Failed on $($_.Date.ToString('yyyy-MM-dd'))" 'Retry via Windows Update or WSUS'
             }
         }
+        $updatesRead = $true
     } catch {}
-    if ($updateFails.Count -eq 0) {
+    if (-not $updatesRead) {
+        Status (L 'pcHealth.updateHistory' 'Update history') (L 'pcHealth.cannotQuery' 'Cannot query') 'DarkYellow' 'UNDET'
+        Add-Check 'Updates' 'Windows Update' 'Undetermined' 'Cannot query' 'Open Windows Update and check its history'
+    } elseif ($updateFails.Count -eq 0) {
         cn ('    ' + (L 'pcHealth.noRecentFailures' 'No recent failures.')) Green
         Add-Check 'Updates' 'Windows Update' 'Pass' 'No recent failures detected'
     }
@@ -622,7 +649,7 @@ function Invoke-PCHealth {
     $lastBoot = $os.LastBootUpTime
     $uptime   = (Get-Date) - $lastBoot
     $uptimeDays = [int]$uptime.TotalDays
-    $uptimeBadge = if ($uptimeDays -gt 14) { 'WARN' } elseif ($uptimeDays -gt 30) { 'FAIL' } else { 'PASS' }
+    $uptimeBadge = if ($uptimeDays -gt 30) { 'FAIL' } elseif ($uptimeDays -gt 14) { 'WARN' } else { 'PASS' }
     Status (L 'pcHealth.label.uptime' 'Uptime') (L 'pcHealth.hMDays' '{totalHours}h {minutes}m ({uptimeDays} days)' @{ totalHours = ([int]$uptime.TotalHours); minutes = $uptime.Minutes; uptimeDays = $uptimeDays }) $(if ($uptimeDays -gt 14) { 'Yellow' } else { 'Green' }) $uptimeBadge
     Status (L 'pcHealth.lastBoot' 'Last Boot') $lastBoot.ToString('yyyy-MM-dd HH:mm') 'DarkGray' 'INFO'
 

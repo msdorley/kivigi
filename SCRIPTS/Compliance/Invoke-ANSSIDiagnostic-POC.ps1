@@ -7,7 +7,7 @@
     Reads report-data.json and the premium HTML template, generates the
     compliance spectrum, module bars, module detail pages and findings,
     writes a rendered HTML file, then converts to PDF via headless Edge
-    (primary) with wkhtmltopdf fallback.
+    (primary), Chrome, then wkhtmltopdf.
 
     Opens the resulting PDF by default. -NoOpen for batch runs.
 
@@ -22,11 +22,15 @@
         scope, conclusion, attestation. Pagination is measured, not assumed.
       - Carries the v0.3 fixes: --headless=new, call-operator invocation,
         Set-StrictMode 1.0, reports auto-open by default.
-.PARAMETER DataFile      JSON data file. Default: bundled sample.
+.PARAMETER DataFile      JSON data file. Default: REPORTS\report-data.json, the last
+                         collection; the bundled sample, said as such, when
+                         nothing has been collected.
 .PARAMETER TemplateFile  HTML template. Default: SCRIPTS\Templates\anssi-diagnostic.html
 .PARAMETER OutputDir     Output directory. Default: REPORTS\
 .PARAMETER NoOpen        Do not open the resulting PDF.
-.PARAMETER PdfEngine     'Auto' (default), 'Edge', 'Wkhtmltopdf'.
+.PARAMETER PdfEngine     'Auto' (default), 'Edge', 'Chrome', 'Wkhtmltopdf'.
+                         KIVIGI_PDF_BROWSER names a portable Chromium browser
+                         to use before any installed one.
 .PARAMETER NoPdf         Generate only the rendered HTML.
 .NOTES
     Author : Kivigi
@@ -41,7 +45,7 @@ param(
     [string]$TemplateFile,
     [string]$OutputDir,
     [switch]$NoOpen,
-    [ValidateSet('Auto','Edge','Wkhtmltopdf')]
+    [ValidateSet('Auto','Edge','Chrome','Wkhtmltopdf')]
     [string]$PdfEngine = 'Auto',
     [switch]$NoPdf,
     [string]$Language = 'fr',
@@ -69,13 +73,25 @@ $ScriptRoot  = $PSScriptRoot
 if (-not $ScriptRoot) { $ScriptRoot = Split-Path -Parent $MyInvocation.MyCommand.Path }
 $ProjectRoot = Split-Path (Split-Path $ScriptRoot -Parent) -Parent
 
-if (-not $DataFile)     { $DataFile     = Join-Path $ScriptRoot 'report-data.sample.json' }
+# Without -DataFile the script used to render the bundled sample without a
+# word: a fictional machine, in a file that looks like the real report.
+$script:UsingSample = $false
+if (-not $DataFile) {
+    $DataFile = Join-Path $ProjectRoot 'REPORTS\report-data.json'
+    if (-not (Test-Path -LiteralPath $DataFile)) {
+        $DataFile = Join-Path $ScriptRoot 'report-data.sample.json'
+        $script:UsingSample = $true
+    }
+}
 if (-not $TemplateFile) { $TemplateFile = Join-Path $ProjectRoot 'SCRIPTS\Templates\anssi-diagnostic.html' }
 if (-not $OutputDir)    { $OutputDir    = Join-Path $ProjectRoot 'REPORTS' }
 
 if (-not (Test-Path $DataFile))     { throw "Data file not found: $DataFile" }
 if (-not (Test-Path $TemplateFile)) { throw "Template not found: $TemplateFile" }
 if (-not (Test-Path $OutputDir))    { New-Item -Path $OutputDir -ItemType Directory -Force | Out-Null }
+# Browsers and .NET ignore PowerShell's current folder: a relative -OutputDir
+# produced the HTML and then no PDF.
+$OutputDir = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDir)
 
 # ===========================================================================
 # HELPERS
@@ -118,13 +134,27 @@ function Get-LocalizedValue {
     return "$Value"
 }
 
-function Get-EdgePath {
-    $candidates = @(
-        "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe",
-        "${env:ProgramFiles}\Microsoft\Edge\Application\msedge.exe",
-        "${env:LocalAppData}\Microsoft\Edge\Application\msedge.exe"
-    )
-    foreach ($c in $candidates) { if ($c -and (Test-Path $c)) { return $c } }
+function Get-BrowserPath {
+    param([ValidateSet('Portable', 'Edge', 'Chrome')] [string]$Name)
+    if ($Name -eq 'Portable') {
+        if ($env:KIVIGI_PDF_BROWSER -and (Test-Path -LiteralPath $env:KIVIGI_PDF_BROWSER)) { return "$env:KIVIGI_PDF_BROWSER" }
+        return $null
+    }
+    $rel = 'Microsoft\Edge\Application\msedge.exe'
+    if ($Name -eq 'Chrome') { $rel = 'Google\Chrome\Application\chrome.exe' }
+    foreach ($base in @(${env:ProgramFiles(x86)}, $env:ProgramFiles, $env:LocalAppData)) {
+        if (-not $base) { continue }
+        $c = Join-Path $base $rel
+        if (Test-Path -LiteralPath $c) { return $c }
+    }
+    # Installed somewhere else: Windows keeps the path under App Paths.
+    foreach ($hive in @('HKLM:', 'HKCU:')) {
+        try {
+            $k = Get-ItemProperty -LiteralPath "$hive\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\$(Split-Path $rel -Leaf)" -ErrorAction Stop
+            $p = "$($k.'(default)')".Trim('"')
+            if ($p -and (Test-Path -LiteralPath $p)) { return $p }
+        } catch { }
+    }
     return $null
 }
 
@@ -750,7 +780,7 @@ function Get-EvolutionBlocks {
     param($Evolution)
     $b = @()
     if ($null -eq $Evolution) { return ,@($b) }
-    $b += New-Block -Html ('<h3 style="margin-top:var(--u)">' + (ConvertTo-HtmlSafe (TX 'summary.evolution.title')) + '</h3>') -HeightMm 8.0
+    $b += New-Block -Html ('<h3 style="margin-top:var(--u)">' + (ConvertTo-HtmlSafe (TX 'summary.evolution.title')) + '</h3>') -HeightMm 8.0 -IsHead $true
     if (-not $Evolution.HasPrior) {
         $t = TX 'summary.evolution.first'
         $b += New-Block -Html ('<p class="sm">' + (ConvertTo-HtmlSafe $t) + '</p>') -HeightMm ((Get-TextMm -Text $t -Pt 9.2 -Lh 1.5 -Cpl 96) + 3.0)
@@ -880,7 +910,7 @@ function Get-SummaryBlocks {
 
     $b += Get-EvolutionBlocks -Evolution $Evolution
 
-    $b += New-Block -Html ('<h3 style="margin-top:var(--u)">' + (ConvertTo-HtmlSafe (TX 'summary.urgentTitle')) + '</h3>') -HeightMm 8.0
+    $b += New-Block -Html ('<h3 style="margin-top:var(--u)">' + (ConvertTo-HtmlSafe (TX 'summary.urgentTitle')) + '</h3>') -HeightMm 8.0 -IsHead $true
     $urgent = @($Ranked | Where-Object { [int]$_.Severity -ge 3 })
     if (@($urgent).Count -eq 0) {
         $b += New-Block -Html ('<p class="none">' + (ConvertTo-HtmlSafe (TX 'summary.noUrgent')) + '</p>') -HeightMm 8.0
@@ -898,7 +928,7 @@ function Get-SummaryBlocks {
         }
     }
 
-    $b += New-Block -Html ('<h3 style="margin-top:var(--u)">' + (ConvertTo-HtmlSafe (TX 'overview.moduleCoverageTitle')) + '</h3>') -HeightMm 8.0
+    $b += New-Block -Html ('<h3 style="margin-top:var(--u)">' + (ConvertTo-HtmlSafe (TX 'overview.moduleCoverageTitle')) + '</h3>') -HeightMm 8.0 -IsHead $true
     Register-TableWrap -Name 'coverage' -Class 'tbl tight' -Headers @(
         (TX 'summary.thModule'), (TX 'summary.thTitle'),
         (TX 'status.cvAbbrev'), (TX 'status.pvAbbrev'), (TX 'status.hpAbbrev'))
@@ -941,7 +971,7 @@ function Get-ActionPlanBlocks {
         if (-not $unknown) { $tot = Format-EffortTotal -Minutes $mins -Language $Language }
         $count = @($groups[$who]).Count
         $head = "<div class=`"pl3`"><h4>$(ConvertTo-HtmlSafe $who) &mdash; $count $(ConvertTo-HtmlSafe (TX 'actionPlan.unit')) &middot; $tot</h4></div>"
-        $b += New-Block -Html $head -HeightMm 10.0
+        $b += New-Block -Html $head -HeightMm 10.0 -IsHead $true
         foreach ($f in $groups[$who]) {
             $rid  = ConvertTo-HtmlSafe $f.Rule.Id
             $name = ConvertTo-HtmlSafe $f.Name
@@ -1328,7 +1358,7 @@ function Get-ConclusionBlocks {
         $html = '<h3 style="margin-top:var(--u)">' + (ConvertTo-HtmlSafe (TX $pair[0])) + '</h3><p>' + $body + '</p>'
         $b += New-Block -Html $html -HeightMm (12.0 + (Get-TextMm -Text $body -Pt 10.5 -Lh 1.5 -Cpl 88) + 4.5)
     }
-    $b += New-Block -Html ('<h3 style="margin-top:var(--u)">' + (ConvertTo-HtmlSafe (TX 'conclusion.limitsLabel')) + '</h3>') -HeightMm 12.0
+    $b += New-Block -Html ('<h3 style="margin-top:var(--u)">' + (ConvertTo-HtmlSafe (TX 'conclusion.limitsLabel')) + '</h3>') -HeightMm 12.0 -IsHead $true
     $li = ''
     $liH = 0.0
     foreach ($k in @('conclusion.limit1','conclusion.limit2','conclusion.limit3','conclusion.limit4','conclusion.limit5')) {
@@ -1684,66 +1714,100 @@ function Clear-PdfTarget {
     }
 }
 
-function ConvertTo-PdfWithEdge {
-    param([string]$HtmlPath, [string]$PdfPath)
-    $edge = Get-EdgePath
-    if (-not $edge) { return $false }
-    $uri = ([System.Uri]$HtmlPath).AbsoluteUri
-    Write-Step "Edge: $edge"
+# A PDF ends with %%EOF. A file that merely exists may still be being written,
+# or be what a killed browser left behind.
+function Test-PdfComplete {
+    param([string]$Path)
+    if (-not (Test-Path -LiteralPath $Path)) { return $false }
+    try {
+        $fs = [System.IO.File]::Open($Path, 'Open', 'Read', 'ReadWrite')
+        try {
+            if ($fs.Length -lt 100) { return $false }
+            $n = [int][Math]::Min(1024, $fs.Length)
+            $buf = New-Object byte[] $n
+            [void]$fs.Seek(-$n, 'End')
+            $read = $fs.Read($buf, 0, $n)
+            return ([System.Text.Encoding]::ASCII.GetString($buf, 0, $read) -match '%%EOF\s*$')
+        } finally { $fs.Dispose() }
+    } catch { return $false }
+}
+
+function ConvertTo-PdfWithBrowser {
+    param([string]$Browser, [string]$HtmlPath, [string]$PdfPath, [int]$TimeoutSec = 120)
+    if (-not $Browser) { return $false }
+    $full = $HtmlPath
+    if ($full.StartsWith('/')) { $full = 'file://' + $full }   # PowerShell 7 off Windows
+    $uri = ([System.Uri]$full).AbsoluteUri
+    # With no address the browser prints its start page, and that is a valid PDF.
+    if (-not $uri) { Write-Warn "No file address for $HtmlPath"; return $false }
+    Write-Step "Browser: $Browser"
 
     $tempRoot   = [System.IO.Path]::GetTempPath()
     $stamp      = [guid]::NewGuid().ToString('N').Substring(0,8)
     $profileDir = Join-Path $tempRoot "fo-edge-profile-$stamp"
     $errLog     = Join-Path $tempRoot "fo-edge-$stamp.log"
 
-    $edgeArgs = @(
+    # Start-Process joins these with spaces and does not quote them. A Windows
+    # account named "Jean Dupont", or a folder with a space, split the path in
+    # two and the browser wrote no PDF.
+    $browserArgs = @(
         '--headless=new'
         '--disable-gpu'
+        '--no-first-run'
+        '--no-default-browser-check'
+        '--disable-extensions'
+        # Started elevated, Edge relaunches itself without the elevation and
+        # the process waited on here ends at once.
+        '--do-not-de-elevate'
         '--no-pdf-header-footer'
         # A private profile directory is not optional. When headless Edge shares
         # the default profile with a running Edge it attaches to that instance,
         # returns exit code 0 and writes nothing -- a success code and no file,
         # which is precisely the silent failure this function used to report.
-        "--user-data-dir=$profileDir"
+        "--user-data-dir=`"$profileDir`""
         # The conclusion page describes a fingerprint that the template draws
         # from the report hash in script. Printing before script has run yields
         # a document whose own text refers to something not on the page.
         '--virtual-time-budget=15000'
-        "--print-to-pdf=$PdfPath"
-        $uri
+        "--print-to-pdf=`"$PdfPath`""
+        "`"$uri`""
     )
 
-    $exitCode = -1
+    $exitCode = 'unknown'
     try {
-        $proc = Start-Process -FilePath $edge -ArgumentList $edgeArgs -NoNewWindow -Wait -PassThru `
+        $proc = Start-Process -FilePath $Browser -ArgumentList $browserArgs -NoNewWindow -PassThru `
                               -RedirectStandardError $errLog -ErrorAction Stop
-        $exitCode = $proc.ExitCode
+        # Without a cached handle, PowerShell 5.1 loses the exit code.
+        $null = $proc.Handle
+        if ($proc.WaitForExit($TimeoutSec * 1000)) { $exitCode = $proc.ExitCode }
+        else {
+            Write-Warn "The browser did not finish within $TimeoutSec seconds and was stopped."
+            try { $proc.Kill(); [void]$proc.WaitForExit(5000) } catch { }
+        }
     } catch {
-        Write-Warn "Edge could not be started: $($_.Exception.Message)"
+        Write-Warn "The browser could not be started: $($_.Exception.Message)"
         Remove-Item -LiteralPath $profileDir -Recurse -Force -ErrorAction SilentlyContinue
         return $false
     }
 
-    # Poll instead of sleeping a fixed 500 ms. Edge returns before the write has
-    # landed, and a 15-page render on a cold profile takes longer than that, so
-    # the old fixed wait declared failure for PDFs that arrived a moment later.
-    $deadline = (Get-Date).AddSeconds(30)
-    while (((Get-Date) -lt $deadline) -and -not (Test-Path -LiteralPath $PdfPath)) {
-        Start-Sleep -Milliseconds 250
-    }
-    $ok = Test-Path -LiteralPath $PdfPath
+    # Edge can return before the write has landed, so completion is read from
+    # the file. Thirty seconds at most after the process ends.
+    $limit = (Get-Date).AddSeconds(30)
+    if ($exitCode -eq 'unknown') { $limit = (Get-Date).AddSeconds(2) }
+    while (-not ($ok = Test-PdfComplete -Path $PdfPath) -and ((Get-Date) -lt $limit)) { Start-Sleep -Milliseconds 250 }
 
     if (-not $ok) {
-        Write-Warn "Edge exited with code $exitCode and wrote no PDF."
-        # Report what Edge said. The previous version piped stderr to Out-Null,
-        # so every failure looked identical and none of them were diagnosable.
+        Write-Warn "The browser exited with code $exitCode and wrote no complete PDF."
+        Remove-Item -LiteralPath $PdfPath -Force -ErrorAction SilentlyContinue
+        # Report what the browser said. An earlier version piped stderr to
+        # Out-Null, so every failure looked identical and none could be diagnosed.
         if (Test-Path -LiteralPath $errLog) {
             $text = Get-Content -LiteralPath $errLog -Raw -ErrorAction SilentlyContinue
             if ($text) {
                 $lines = @($text -split "`r?`n" | Where-Object { $_ -match '\S' })
                 if ($lines.Count -gt 0) {
                     $tail = ($lines | Select-Object -Last 4) -join ' | '
-                    Write-Warn "Edge reported: $tail"
+                    Write-Warn "The browser reported: $tail"
                 }
             }
         }
@@ -1781,6 +1845,10 @@ Write-Host '  |            KIVIGI - ANSSI Diagnostic Report Builder            |
 Write-Host '  +----------------------------------------------------------------+' -ForegroundColor White
 Write-Host ''
 Write-Step "Data    : $DataFile"
+if ($script:UsingSample) {
+    Write-Warn 'SAMPLE DATA. Nothing has been collected yet: this report describes a fictional machine.'
+    Write-Warn 'Run Build-ANSSIData.ps1 first, or use the ANSSI report option of the launcher.'
+}
 Write-Step "Template: $TemplateFile"
 Write-Step "Output  : $OutputDir"
 Write-Host ''
@@ -2205,13 +2273,17 @@ Write-Host ''
 Write-Step "Converting HTML to PDF (engine: $PdfEngine)..."
 $pdfSuccess = $false
 $engineUsed = ''
-if ($PdfEngine -eq 'Edge' -or $PdfEngine -eq 'Auto') {
+foreach ($b in @('Portable', 'Edge', 'Chrome')) {
+    if ($pdfSuccess) { break }
+    if ($PdfEngine -ne 'Auto' -and $PdfEngine -ne $b) { continue }
+    $browser = Get-BrowserPath -Name $b
+    if (-not $browser) { continue }
     $pdfOutPath = Clear-PdfTarget -Path $pdfOutPath
-    $pdfSuccess = ConvertTo-PdfWithEdge -HtmlPath $htmlOutPath -PdfPath $pdfOutPath
-    if ($pdfSuccess) { $engineUsed = 'Edge headless' }
+    $pdfSuccess = ConvertTo-PdfWithBrowser -Browser $browser -HtmlPath $htmlOutPath -PdfPath $pdfOutPath
+    if ($pdfSuccess) { $engineUsed = "$b headless" }
 }
 if (-not $pdfSuccess -and ($PdfEngine -eq 'Wkhtmltopdf' -or $PdfEngine -eq 'Auto')) {
-    Write-Warn 'Edge failed or unavailable, trying wkhtmltopdf...'
+    Write-Warn 'No browser produced the PDF, trying wkhtmltopdf...'
     $pdfOutPath = Clear-PdfTarget -Path $pdfOutPath
     $pdfSuccess = ConvertTo-PdfWithWkhtmltopdf -HtmlPath $htmlOutPath -PdfPath $pdfOutPath
     if ($pdfSuccess) { $engineUsed = 'wkhtmltopdf' }

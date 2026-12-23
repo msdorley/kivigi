@@ -54,6 +54,9 @@ try {
 # launcher, which sets the same thing.
 try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }
 
+# Probes that read the same on every Windows display language.
+Import-Module (Join-Path $ScriptRoot 'Kivigi-WindowsProbes.psm1') -Force -DisableNameChecking -ErrorAction Stop
+
 function L {
     # Bundle lookup with an English default. {name} tokens are substituted
     # here, literally, rather than by Get-LocaleString: its -replace treats a
@@ -105,10 +108,10 @@ $script:FixRules = @(
     # ===== SECURITY DOMAIN =====
     @{Id='SEC-001'; Name='Disable Guest Account'; Domain='Security'; Level='Safe'; Impact=3; Reboot=$false
       Desc='Guest account allows unauthorized access.'
-      Detect={try{$g=Get-LocalUser -Name 'Guest' -EA Stop; $g.Enabled}catch{$false}}
-      Fix={Disable-LocalUser -Name 'Guest' -EA Stop}
-      Verify={try{$g=Get-LocalUser -Name 'Guest' -EA Stop; -not $g.Enabled}catch{$true}}
-      Rollback='Enable-LocalUser -Name "Guest"'}
+      Detect={try{(Get-GuestAccount).Enabled}catch{$false}}
+      Fix={Get-GuestAccount | Disable-LocalUser -EA Stop}
+      Verify={try{-not (Get-GuestAccount).Enabled}catch{$false}}
+      Rollback='Get-LocalUser | Where-Object { "$($_.SID)" -like "*-501" } | Enable-LocalUser'}
 
     @{Id='SEC-002'; Name='Disable SMBv1 Protocol'; Domain='Security'; Level='Safe'; Impact=5; Reboot=$false
       Desc='SMBv1 is the WannaCry/EternalBlue attack vector.'
@@ -119,7 +122,7 @@ $script:FixRules = @(
 
     @{Id='SEC-003'; Name='Enable Defender Real-Time Protection'; Domain='Security'; Level='Safe'; Impact=8; Reboot=$false
       Desc='Core antimalware engine must be active.'
-      Detect={try{-not (Get-MpComputerStatus -EA Stop).RealTimeProtectionEnabled}catch{$false}}
+      Detect={try{$other=try{@(Get-ActiveAntivirus)}catch{@()}; ($other.Count -eq 0) -and -not (Get-MpComputerStatus -EA Stop).RealTimeProtectionEnabled}catch{$false}}
       Fix={Set-MpPreference -DisableRealtimeMonitoring $false}
       Verify={try{(Get-MpComputerStatus -EA Stop).RealTimeProtectionEnabled}catch{$false}}
       Rollback='Set-MpPreference -DisableRealtimeMonitoring $true'}
@@ -175,9 +178,9 @@ $script:FixRules = @(
 
     @{Id='SEC-011'; Name='Enable LSA Protection (RunAsPPL)'; Domain='Security'; Level='Moderate'; Impact=4; Reboot=$true
       Desc='Protects LSASS from credential dumping (Mimikatz).'
-      Detect={$r=Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Lsa' -EA SilentlyContinue; -not ($r -and $r.RunAsPPL -eq 1)}
+      Detect={$r=Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Lsa' -EA SilentlyContinue; -not ($r -and $r.RunAsPPL -in @(1,2))}
       Fix={Set-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Lsa' -Name 'RunAsPPL' -Value 1 -Type DWord -Force}
-      Verify={$r=Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Lsa' -EA SilentlyContinue; $r -and $r.RunAsPPL -eq 1}
+      Verify={$r=Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Lsa' -EA SilentlyContinue; $r -and $r.RunAsPPL -in @(1,2)}
       Rollback='Set-ItemProperty "HKLM:\SYSTEM\CurrentControlSet\Control\Lsa" -Name "RunAsPPL" -Value 0 -Force'}
 
     @{Id='SEC-012'; Name='Enable HVCI (Memory Integrity)'; Domain='Security'; Level='Moderate'; Impact=3; Reboot=$true
@@ -217,14 +220,15 @@ $script:FixRules = @(
 
     @{Id='SEC-017'; Name='Enable Logon Auditing'; Domain='Security'; Level='Safe'; Impact=2; Reboot=$false
       Desc='Audit login attempts for security monitoring.'
-      Detect={$a=auditpol /get /subcategory:"Logon" 2>$null|Out-String; -not ($a -match 'Success and Failure')}
-      Fix={auditpol /set /subcategory:"Logon" /success:enable /failure:enable|Out-Null}
-      Verify={$a=auditpol /get /subcategory:"Logon" 2>$null|Out-String; $a -match 'Success and Failure'}
-      Rollback='auditpol /set /subcategory:"Logon" /success:enable /failure:disable'}
+      Detect={try{(Get-LogonAuditSetting) -ne 'Full'}catch{$false}}
+      Fix={auditpol /set "/subcategory:{0CCE9215-69AE-11D9-BED3-505054503030}" /success:enable /failure:enable|Out-Null}
+      Verify={try{(Get-LogonAuditSetting) -eq 'Full'}catch{$false}}
+      Rollback='auditpol /set "/subcategory:{0CCE9215-69AE-11D9-BED3-505054503030}" /success:enable /failure:disable'}
 
     # ===== NETWORK DOMAIN =====
-    @{Id='NET-001'; Name='Set Network to Private Profile'; Domain='Network'; Level='Safe'; Impact=1; Reboot=$false
-      Desc='Public profile restricts network discovery and sharing.'
+    # Moderate: the private profile opens more of the firewall than the public one.
+    @{Id='NET-001'; Name='Set Network to Private Profile'; Domain='Network'; Level='Moderate'; Impact=1; Reboot=$false
+      Desc='Allows discovery and sharing. Only on a network you trust.'
       Detect={try{$p=Get-NetConnectionProfile -EA Stop|Where-Object{$_.IPv4Connectivity -eq 'Internet' -and $_.NetworkCategory -eq 'Public'}; $p -ne $null}catch{$false}}
       Fix={Get-NetConnectionProfile|Where-Object{$_.IPv4Connectivity -eq 'Internet' -and $_.NetworkCategory -eq 'Public'}|Set-NetConnectionProfile -NetworkCategory Private -EA SilentlyContinue}
       Verify={try{$p=Get-NetConnectionProfile -EA Stop|Where-Object{$_.IPv4Connectivity -eq 'Internet' -and $_.NetworkCategory -eq 'Public'}; $p -eq $null}catch{$true}}
@@ -284,7 +288,8 @@ $script:FixRules = @(
     @{Id='ID-001'; Name='NTP Sync for Token Validation'; Domain='Identity'; Level='Safe'; Impact=2; Reboot=$false
       Desc='Azure AD tokens require accurate system clock.'
       Detect={try{$n=w32tm /stripchart /computer:time.windows.com /dataonly /samples:1 2>$null|Select-Object -Last 1; if($n -match '([+-]?\d+[\.,]\d+)s'){[math]::Abs([double]($Matches[1]-replace',','.'))-gt 30}else{$false}}catch{$false}}
-      Fix={w32tm /config /manualpeerlist:"time.windows.com" /syncfromflags:manual /update 2>$null|Out-Null; w32tm /resync /force 2>$null|Out-Null}
+      # A domain member takes its time from the domain; changing that source breaks sign-in.
+      Fix={if(-not (Get-CimInstance Win32_ComputerSystem -EA Stop).PartOfDomain){w32tm /config /manualpeerlist:"time.windows.com" /syncfromflags:manual /update 2>$null|Out-Null}; w32tm /resync /force 2>$null|Out-Null}
       Verify={try{$n=w32tm /stripchart /computer:time.windows.com /dataonly /samples:1 2>$null|Select-Object -Last 1; if($n -match '([+-]?\d+[\.,]\d+)s'){[math]::Abs([double]($Matches[1]-replace',','.'))-lt 30}else{$true}}catch{$true}}
       Rollback='# Time sync is always safe'}
 )

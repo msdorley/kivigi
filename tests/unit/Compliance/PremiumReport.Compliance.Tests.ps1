@@ -88,7 +88,7 @@ Describe 'Evaluators state their finding class where the prose would mislead' -T
         (Get-R32 -Net $e).FindingClass | Should -Be 'blind'
     }
     It 'R21: SMBv1 absent leaves an aspect unassessed, not a defect' {
-        (Get-R21 -Sec (& $script:NewEng @())).FindingClass | Should -Be 'gap'
+        (Get-R21 -Sec (& $script:NewEng @())).FindingClass | Should -Be 'blind'
         $e = & $script:NewEng @((& $script:NewChk 'Surface' 'SMBv1' 'Disabled' 'Pass'))
         (Get-R21 -Sec $e).FindingClass | Should -Be 'gap'
     }

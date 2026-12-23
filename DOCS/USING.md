@@ -25,6 +25,7 @@ powershell.exe -ExecutionPolicy Bypass -File E:\SCRIPTS\Kivigi-Launcher.ps1
 | **9** | Compliance Snapshot & Diff |
 | **D** | Build HTML Dashboard |
 | **F** | Fleet Report |
+| **H** | ANSSI Hygiene Report (HTML + PDF) |
 | **P** | Run Playbook |
 | **A** | AutoFix (guided remediation) |
 | **N** | AutoFix Plan-Before-Execute |
@@ -42,7 +43,7 @@ use. The launcher is a convenience, not a dependency.
 This is the deliverable a customer keeps. Everything else supports it.
 
 Kivigi evaluates the machine against the **42 rules of the ANSSI Guide
-d'hygiene informatique** and produces a signed, bilingual HTML report.
+d'hygiene informatique** and produces a bilingual report, as HTML and as PDF.
 
 ### Three outcomes, and why there are three
 
@@ -69,11 +70,30 @@ to hand to a third party who needs to know it is the one you produced.
 
 ### Running it
 
-Menu key `9`, or directly:
+Menu key `H`, or directly, from an administrator PowerShell:
 
 ```powershell
-.\SCRIPTS\Core\Invoke-ComplianceDiff.ps1
+.\SCRIPTS\Compliance\Invoke-ANSSIReport.ps1 -Client "Customer name"
 ```
+
+It reuses Security Scan, PC Health and Network Repair results less than 12
+hours old and runs whichever is missing, then evaluates the 42 rules and writes
+the report to `REPORTS\`. It reads the machine and changes nothing.
+
+| Option | Effect |
+|--------|--------|
+| `-Refresh` | run the three collections again, whatever their age |
+| `-MaxAgeHours <n>` | accept results up to that old |
+| `-Client <name>` | keep this customer's history in its own folder, `REPORTS\Fleet-<Client>\` |
+| `-Language fr` or `en` | language of the report |
+| `-NoPdf` | HTML only |
+
+Without administrator rights the encryption, accounts and audit policy cannot be
+read; the report then names those rules as not verified.
+
+**The PDF** is printed by Microsoft Edge, or Google Chrome when Edge is missing.
+To use a browser carried on the stick, set `KIVIGI_PDF_BROWSER` to the full path
+of its executable. When no browser can print, the HTML report is still written.
 
 ---
 
