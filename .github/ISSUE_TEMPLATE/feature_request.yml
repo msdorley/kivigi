@@ -1,0 +1,22 @@
+name: Feature request
+description: Suggest a check, a report change or a new capability
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: The situation in the field, and what is missing today. Leave out client details; this issue is public.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would help?
+    validations:
+      required: true
+  - type: textarea
+    id: reference
+    attributes:
+      label: Reference
+      description: For a compliance check, the ANSSI rule, NIS2 article or ISO 27001 control it relates to.

@@ -1,0 +1,50 @@
+name: Bug report
+description: Something does not work as documented
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. Remove machine names, serial numbers, user names, client names and API keys before you paste anything.
+        For a security vulnerability, stop here and follow SECURITY.md instead.
+  - type: input
+    id: version
+    attributes:
+      label: Kivigi version
+      description: Shown in the launcher banner and in CONFIG\version.json.
+      placeholder: 0.12.0
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version and display language
+      placeholder: Windows 11 24H2, French
+    validations:
+      required: true
+  - type: dropdown
+    id: elevated
+    attributes:
+      label: Was it run as Administrator?
+      options: ["Yes", "No", "Not sure"]
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The menu option or the exact command, then what you did.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected, and what happened instead
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Console output
+      description: With client and machine details removed.
+      render: text

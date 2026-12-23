@@ -22,7 +22,7 @@ By contributing, you agree that your contribution is licensed under the project'
 | Code change (fix, feature, refactor) | Pull request against `main`          |
 | New language translation           | Pull request adding `CONFIG/lang/<lang>.json` |
 | Documentation improvement          | Pull request — typo fixes welcome without prior discussion |
-| Question, idea, design discussion  | GitHub Discussions                     |
+| Question, idea, design discussion  | GitHub Issues                          |
 
 For anything larger than a typo fix or a small bug, **open an issue first** so we can agree on the approach before you spend time on a PR.
 
@@ -41,8 +41,8 @@ Kivigi is a Windows-only, PowerShell 5.1 project that runs from removable media.
 Clone the repository to a working directory on disk first; do not develop directly on the USB. Copy to the USB only when you are ready to test.
 
 ```powershell
-git clone https://github.com/<org>/<repo>.git
-cd <repo>
+git clone https://github.com/msdorley/kivigi.git
+cd kivigi
 ```
 
 There is no build step. Scripts run as-is from `SCRIPTS/`.
@@ -170,14 +170,14 @@ This bug has been fixed twice. Do not reintroduce it.
 - **Comments.** Comment *why*, not *what*. The code already says what.
 - **Comment-based help.** Every public function gets a `<# .SYNOPSIS / .DESCRIPTION / .PARAMETER / .EXAMPLE #>` block. The dashboard and the help system read these.
 - **Strict mode.** New modules should run cleanly under `Set-StrictMode -Version 3.0`. Existing modules are being migrated; do not regress what is already strict.
-- **Encoding.** All `.ps1` and `.psm1` files are UTF-8 with BOM (PS 5.1 requires the BOM to read non-ASCII characters correctly — this is critical for French strings). Enforced via `.gitattributes`.
+- **Encoding.** `.ps1`, `.psm1` and `.psd1` files are ASCII only, with no BOM. French text lives in `CONFIG/lang/*.json`, which is UTF-8 **with** BOM because PS 5.1 needs it to read accents. Enforced by the A1 and A2 audits; see `DOCS/EXTENDING.md`.
 - **Line endings.** CRLF on Windows files, LF on JSON and Markdown. Enforced via `.gitattributes`; do not override.
 
 ---
 
 ## Localization
 
-The toolkit is bilingual (English, French) via `SCRIPTS/Core/Kivigi-Locale.psm1`. Translation files live in `CONFIG/lang/`. There are currently 275 translation keys per language.
+The toolkit is bilingual (English, French) via `SCRIPTS/Core/Kivigi-Locale.psm1`. Translation files live in `CONFIG/lang/`.
 
 ### Adding a new user-facing string
 
@@ -199,7 +199,15 @@ The toolkit is bilingual (English, French) via `SCRIPTS/Core/Kivigi-Locale.psm1`
 
 ## Testing
 
-There is currently no automated test suite (this is a known gap; contributions welcome). Until there is, every PR must include a manual test plan in the PR description, covering at minimum:
+The full Pester suite runs on Windows PowerShell 5.1 for every pull request to `main`, and it must pass before a merge. Run the same entry point locally before you push:
+
+```powershell
+.\tests\Run-AllTests.ps1
+```
+
+`DOCS/TESTING.md` describes how the suite is organized. Add or update tests with the change they cover.
+
+The suite cannot see everything, so every PR also includes a manual test plan in its description, covering at minimum:
 
 - The exact command(s) you ran
 - The Windows version, PowerShell version (`$PSVersionTable.PSVersion`), and locale you tested under
@@ -254,20 +262,18 @@ Changes to `SCRIPTS/Core/Invoke-ComplianceDiff.ps1` additionally require:
 
 ## Releases and versioning
 
-Releases use **semantic versioning** at the per-script level. Each major component has its own version (`Invoke-ComplianceDiff.ps1` v1.2.x, `Invoke-Dashboard.ps1` v3.2.x, `Kivigi-Locale.psm1` v1.0.x). The repository tag reflects the toolkit-wide release and is set by the maintainer.
+Releases use **semantic versioning** for the toolkit as a whole, as qualified in [`VERSIONING.md`](VERSIONING.md). The version lives in `CONFIG/version.json`, and the maintainer sets the matching tag.
 
-Changelogs live in `CHANGELOG.md` at the repo root, organized by date and component. Add an entry to the *Unreleased* section in the same PR that introduces the change.
+Changelogs live in `CHANGELOG.md` at the repo root, organized by release. Add an entry to the *Unreleased* section in the same PR that introduces the change.
 
 ---
 
 ## Getting help
 
-- **Project questions, design discussions:** GitHub Discussions
+- **Project questions, design discussions:** GitHub Issues
 - **Bug reports:** GitHub Issues
 - **Security:** see [`SECURITY.md`](SECURITY.md)
 - **Other contact:** `contact@stackfaro.com`
-
-<!-- TODO: contact@domotikchezvous.com is a temporary inbox. Replace with a permanent address once the project domain is finalized. -->
 
 We try to acknowledge new issues and PRs within seven days. This is a small-team project — patience appreciated.
 
