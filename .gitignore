@@ -38,6 +38,7 @@ SCRIPTS/REPORTS/
 **/*~
 **/*.orig
 **/Kivigi-Tools-BACKUP.txt
+**/FieldOps-Tools-BACKUP.txt
 
 # ---- Third-party binaries (NOT redistributed in repo) ----------------------
 # These are fetched by the operator from upstream. See DOCS/Tools.md.
@@ -101,6 +102,8 @@ _archive/
 reports-draft/
 *.config.local.json
 Kivigi.config.json
+# Pre-rename names: a leftover copy can hold an API key.
+FieldOps.config.json
 
 # ---- Pester offline bundle (D2) -- intentionally tracked for air-gap USB ---
 !TOOLS/
