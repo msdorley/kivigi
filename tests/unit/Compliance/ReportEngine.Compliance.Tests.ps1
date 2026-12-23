@@ -91,6 +91,7 @@ Describe 'One-command report and demo fleet' -Tag 'Slow' {
         $script:Root = Join-Path ([System.IO.Path]::GetTempPath()) ('kv report ' + [guid]::NewGuid().ToString('N').Substring(0, 8))
         $null = New-Item -ItemType Directory -Path (Join-Path $script:Root 'LOGS') -Force
         foreach ($d in 'SCRIPTS', 'CONFIG') { Copy-Item -LiteralPath (Join-Path $script:RepoRoot $d) -Destination $script:Root -Recurse }
+        $script:Unset = $false
         $script:Machine = $env:COMPUTERNAME
         if (-not $script:Machine) { $script:Machine = 'KV-TEST'; $env:COMPUTERNAME = 'KV-TEST'; $script:Unset = $true }
         $checks = @{
@@ -131,5 +132,48 @@ Describe 'One-command report and demo fleet' -Tag 'Slow' {
             $digests += "$($d.Report.VerdictDigest)"
         }
         $digests | Should -Not -Contain ''
+    }
+}
+
+# The parsing tests above never ask Windows anything. This one does: the three
+# scans, the 42 rules and the PDF, on the machine that runs the suite.
+Describe 'The whole chain on a real Windows' -Tag 'Slow' {
+    BeforeDiscovery { $script:OffWindows = ($env:OS -ne 'Windows_NT') }
+    BeforeAll {
+        $script:Root = ''
+        if ($env:OS -ne 'Windows_NT') { return }
+        $id = [Security.Principal.WindowsIdentity]::GetCurrent()
+        $script:Elevated = ([Security.Principal.WindowsPrincipal]$id).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+        $script:Root = Join-Path ([System.IO.Path]::GetTempPath()) ('kv real ' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+        $null = New-Item -ItemType Directory -Path (Join-Path $script:Root 'LOGS') -Force
+        foreach ($d in 'SCRIPTS', 'CONFIG', 'ASSETS') { Copy-Item -LiteralPath (Join-Path $script:RepoRoot $d) -Destination $script:Root -Recurse }
+        $script:Out = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $script:Root 'SCRIPTS\Compliance\Invoke-ANSSIReport.ps1') -Client 'Test' -Language fr -Refresh -NoOpen 2>&1 | Out-String
+        $script:Code = $LASTEXITCODE
+        $script:Checks = @()
+        $scan = @(Get-ChildItem -LiteralPath (Join-Path $script:Root 'LOGS') -Filter 'SecurityScan_*.json') | Select-Object -First 1
+        if ($scan) { $script:Checks = @((Get-Content -LiteralPath $scan.FullName -Raw -Encoding UTF8 | ConvertFrom-Json).Checks) }
+        if ($env:CI) {
+            Write-Host $script:Out
+            foreach ($c in $script:Checks) { Write-Host ("    {0} | {1} | {2} | {3}" -f $c.Category, $c.Check, $c.Value, $c.Status) }
+        }
+    }
+    AfterAll { if ($script:Root) { Remove-Item -LiteralPath $script:Root -Recurse -Force -ErrorAction SilentlyContinue } }
+    It 'scans, evaluates and writes the HTML report' -Skip:$script:OffWindows {
+        $script:Code | Should -Be 0 -Because $script:Out
+        @(Get-ChildItem -LiteralPath (Join-Path $script:Root 'REPORTS') -Filter 'KVG-*.html').Count | Should -Be 1 -Because $script:Out
+    }
+    It 'prints the PDF when Edge or Chrome is installed' -Skip:$script:OffWindows {
+        if (-not (Get-BrowserPath -Name Edge) -and -not (Get-BrowserPath -Name Chrome)) { Set-ItResult -Skipped -Because 'no browser on this machine'; return }
+        $pdf = @(Get-ChildItem -LiteralPath (Join-Path $script:Root 'REPORTS') -Filter 'KVG-*.pdf')
+        $pdf.Count | Should -Be 1 -Because $script:Out
+        $pdf[0].Length | Should -BeGreaterThan 100000
+    }
+    It 'gets an answer from the probes that depended on the Windows language' -Skip:$script:OffWindows {
+        if (-not $script:Elevated) { Set-ItResult -Skipped -Because 'needs administrator rights'; return }
+        foreach ($n in 'Local Administrators', 'Guest Account', 'Logon Audit Policy') {
+            $c = @($script:Checks | Where-Object { "$($_.Check)" -like "$n*" })
+            $c.Count | Should -BeGreaterThan 0 -Because "$n is part of every scan"
+            "$($c[0].Status)" | Should -Not -Be 'Undetermined' -Because "$n answered: $($c[0].Value)"
+        }
     }
 }
