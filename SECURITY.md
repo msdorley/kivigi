@@ -21,9 +21,7 @@ Versions are toolkit releases, as shown in `CONFIG/version.json` and the launche
 Report privately via one of these channels:
 
 - **GitHub Security Advisories** — use the "Report a vulnerability" button on the Security tab of this repository. This is the preferred channel: it creates a private coordination thread with the maintainers and supports CVE assignment.
-- **Email** — `contact@domotikchezvous.com`
-
-<!-- TODO: contact@domotikchezvous.com is a temporary inbox. Replace with a permanent address (e.g. security@<final-domain>) once the project domain is finalized, and consider publishing a dedicated PGP key at https://<final-domain>/pgp.asc. -->
+- **Email** — `contact@stackfaro.com`
 
 Include in your report:
 

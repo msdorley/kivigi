@@ -23,6 +23,7 @@ only lists additions is a marketing document.
 - `SECURITY.md` and `CONTRIBUTING.md` described an older state: per-script
   versions, no automated tests, scripts saved with a BOM. They now match the
   code.
+- The public contact address is `contact@stackfaro.com` in every document.
 
 ### Added
 

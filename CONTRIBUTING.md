@@ -275,8 +275,6 @@ Changelogs live in `CHANGELOG.md` at the repo root, organized by release. Add an
 - **Security:** see [`SECURITY.md`](SECURITY.md)
 - **Other contact:** `contact@stackfaro.com`
 
-<!-- TODO: contact@domotikchezvous.com is a temporary inbox. Replace with a permanent address once the project domain is finalized. -->
-
 We try to acknowledge new issues and PRs within seven days. This is a small-team project — patience appreciated.
 
 Thanks for contributing.
