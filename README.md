@@ -57,7 +57,7 @@ Windows PowerShell as administrator. Replace `E:\` with your USB drive.
 
 ```powershell
 # 1. Extract the release to the root of the USB stick
-Expand-Archive .\kivigi-v0.12.0.zip -DestinationPath E:\ -Force
+Expand-Archive .\kivigi-v0.13.0.zip -DestinationPath E:\ -Force
 
 # 2. Check the stick before you rely on it
 powershell.exe -ExecutionPolicy Bypass -File E:\SCRIPTS\Core\Test-Installation.ps1
@@ -110,21 +110,16 @@ English, as HTML and PDF, with a signature page.
 - Each report carries a SHA-256 fingerprint, so you can check a copy against
   the content it was issued with.
 
-The report is built from the command line. In Windows PowerShell, as
-administrator, on the machine you are assessing:
+In the launcher, started as administrator on the machine you are assessing,
+press **H**. It collects what is missing, evaluates the rules and writes the
+report. The same thing from Windows PowerShell:
 
 ```powershell
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 Set-Location E:\
 
-# Collect
-.\SCRIPTS\Security\Invoke-SecurityScan.ps1
-.\SCRIPTS\Diagnostics\Invoke-PCHealth.ps1
-.\SCRIPTS\Network\Invoke-NetRepair.ps1
-
-# Build the report (-Language fr for French)
-.\SCRIPTS\Compliance\Build-ANSSIData.ps1
-.\SCRIPTS\Compliance\Invoke-ANSSIDiagnostic-POC.ps1 -DataFile .\REPORTS\report-data.json -Language en
+# -Language fr for French
+.\SCRIPTS\Compliance\Invoke-ANSSIReport.ps1 -Client "Customer name" -Language en
 ```
 
 ---
@@ -238,7 +233,7 @@ Details: [DOCS/TESTING.md](DOCS/TESTING.md)
 
 ## Project status
 
-Kivigi is at **v0.12.0** and has not reached 1.0. Report formats, verdicts,
+Kivigi is at **v0.13.0** and has not reached 1.0. Report formats, verdicts,
 script parameters and the folder layout are treated as a public contract, and
 breaking changes are called out in the [changelog](CHANGELOG.md). See
 [VERSIONING.md](VERSIONING.md).

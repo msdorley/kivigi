@@ -16,6 +16,12 @@ only lists additions is a marketing document.
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-24
+
+MINOR release: the engines read any Windows language, and the ANSSI report is
+one launcher key. Verdicts can change on an unchanged machine: see "Behaviour
+changes" below.
+
 ### Added
 
 - **ANSSI report in one step.** Launcher key `H`, or
@@ -62,8 +68,11 @@ only lists additions is a marketing document.
 
 ### Behaviour changes
 
-- Verdicts can change on an unchanged machine, for the reasons above. The first
-  comparison with an older report shows those differences.
+- Verdicts can change on an unchanged machine, and the first comparison with an
+  older report shows those differences. R16 and R35 can go from verified to
+  partial. R9, R12, R21 and R29 can go from a gap to a defect. Any rule whose
+  check could not run is now "not read" instead of a gap. On a French Windows,
+  rules that read as unknown can now have an answer.
 
 ## [0.12.0] - 2026-12-23
 
@@ -916,7 +925,8 @@ Initial release.
 
 ---
 
-[Unreleased]: https://github.com/msdorley/kivigi/compare/v0.12.0...HEAD
+[Unreleased]: https://github.com/msdorley/kivigi/compare/v0.13.0...HEAD
+[0.13.0]: https://github.com/msdorley/kivigi/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/msdorley/kivigi/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/msdorley/kivigi/compare/v0.10.1...v0.11.0
 [0.10.1]: https://github.com/msdorley/kivigi/compare/v0.10.0...v0.10.1
