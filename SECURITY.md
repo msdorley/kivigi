@@ -6,16 +6,13 @@ Kivigi is a portable IT diagnostics and compliance toolkit that reads sensitive 
 
 Security fixes are applied to the current minor release and, where feasible, the immediately preceding minor release. Older versions are end-of-life and will not receive patches — upgrade to continue receiving security updates.
 
-| Component                      | Version   | Status        |
-| ------------------------------ | --------- | ------------- |
-| `Invoke-Dashboard.ps1`         | 3.2.x     | Supported     |
-| `Invoke-Dashboard.ps1`         | 3.1.x     | Supported     |
-| `Invoke-Dashboard.ps1`         | < 3.1     | End-of-life   |
-| `Invoke-ComplianceDiff.ps1`    | 1.2.x     | Supported     |
-| `Invoke-ComplianceDiff.ps1`    | < 1.2     | End-of-life   |
-| `Kivigi-Locale.psm1`         | 1.0.x     | Supported     |
+| Release | Status      |
+| ------- | ----------- |
+| 0.12.x  | Supported   |
+| 0.11.x  | Supported where feasible |
+| < 0.11  | End-of-life |
 
-> **Note on ComplianceDiff.** Version 1.2 is the initial public release. There is no preceding minor version to support; the policy applies once 1.3 ships.
+Versions are toolkit releases, as shown in `CONFIG/version.json` and the launcher banner.
 
 ## Reporting a Vulnerability
 
@@ -86,7 +83,7 @@ This project is maintained by a small team. We will keep you updated throughout 
 ## Hardening Recommendations
 
 - **Run from read-only media.** Ventoy is not read-only by default; enable read-only mode in the Ventoy configuration (or use a hardware-write-protected USB) to prevent tampering between field uses.
-- **Verify SHA256 of each script** against the signed release manifest before the first use on a new engagement.
+- **Verify the files against the release manifest** before the first use on a new engagement: `SCRIPTS\Core\Test-Installation.ps1` compares every shipped file with the SHA-256 in `MANIFEST.json`.
 - **Store report output on an encrypted volume** (BitLocker, VeraCrypt, or an enterprise-managed equivalent).
 - **Review AI analysis prompts and outputs** before sharing externally or storing them long-term.
 - **Rotate the Anthropic API key** used for AI analysis regularly; scope it to the minimum required.

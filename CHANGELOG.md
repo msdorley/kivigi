@@ -16,6 +16,19 @@ only lists additions is a marketing document.
 
 ## [Unreleased]
 
+### Changed
+
+- The test workflow uses current GitHub actions pinned to exact commits, and no
+  longer leaves a token in the checkout.
+- `SECURITY.md` and `CONTRIBUTING.md` described an older state: per-script
+  versions, no automated tests, scripts saved with a BOM. They now match the
+  code.
+
+### Added
+
+- Issue forms and a pull request template, which `CONTRIBUTING.md` already
+  referred to.
+
 ## [0.12.0] - 2026-12-23
 
 MINOR release: the product is renamed. No diagnostic, rule or verdict changes.

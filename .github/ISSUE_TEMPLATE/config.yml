@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/msdorley/kivigi/security/policy
+    about: Please never open a public issue for a vulnerability. The policy explains how to report it privately.
