@@ -1,6 +1,6 @@
 #Requires -Version 5.1
 <#
-    FieldOps Pro - Phase 8.1b
+    Kivigi - Phase 8.1b
 
     THE NIS2 / ISO 27001 SECTION OF THE REPORT
 
@@ -34,7 +34,7 @@ BeforeAll {
         $a = @{ DataFile = $script:Data; OutputDir = $out; Language = $Language; NoPdf = $true; NoOpen = $true }
         if ($Frameworks) { $a.Frameworks = $Frameworks }
         & $Poc @a *>&1 | Out-Null
-        $html = Get-ChildItem -LiteralPath $out -Filter 'FOPS-*.html' -ErrorAction SilentlyContinue | Select-Object -First 1
+        $html = Get-ChildItem -LiteralPath $out -Filter 'KVG-*.html' -ErrorAction SilentlyContinue | Select-Object -First 1
         $text = ''
         if ($html) { $text = [System.IO.File]::ReadAllText($html.FullName) }
         Remove-Item -LiteralPath $out -Recurse -Force -ErrorAction SilentlyContinue

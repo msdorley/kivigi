@@ -2,13 +2,13 @@
 # Copyright 2026 Ousman Dorley. See LICENSE at the repository root.
 <#
 .SYNOPSIS
-    FieldOps Pro - Disk Analysis Engine v3.0
+    Kivigi - Disk Analysis Engine v3.0
 .DESCRIPTION
     Comprehensive disk analysis with interactive remediation.
     Every finding includes smart fix commands. Console offers live fix menu.
     HTML report has copy-to-clipboard fix blocks and remediation script generator.
 .NOTES
-    Author  : FieldOps Pro
+    Author  : Kivigi
     Version : 3.0
     Requires: PowerShell 5.1, Administrator privileges recommended
     Location: E:\SCRIPTS\Diagnostics\Invoke-DiskAnalysis.ps1
@@ -60,14 +60,14 @@ if (Test-Path $UtilsPath) { Import-Module $UtilsPath -Force -DisableNameChecking
 # language again, so a loaded module is used as it stands.
 $script:DaLocaleReady = $false
 try {
-    # Invoke-FieldOps runs this engine headless and reads its console output
+    # Invoke-Kivigi runs this engine headless and reads its console output
     # (Grade:, Pass: | Warn: ...). It pins that run to English through
-    # FIELDOPS_CONSOLE_LANGUAGE, which wins over every other source.
-    $consoleLang = if ($env:FIELDOPS_CONSOLE_LANGUAGE) { [string]$env:FIELDOPS_CONSOLE_LANGUAGE } else { '' }
-    if ((Get-Module -Name 'FieldOps-Locale') -and $consoleLang -eq '') {
+    # KIVIGI_CONSOLE_LANGUAGE, which wins over every other source.
+    $consoleLang = if ($env:KIVIGI_CONSOLE_LANGUAGE) { [string]$env:KIVIGI_CONSOLE_LANGUAGE } else { '' }
+    if ((Get-Module -Name 'Kivigi-Locale') -and $consoleLang -eq '') {
         $script:DaLocaleReady = $true
     } else {
-        $localeModPath = Join-Path $CorePath 'FieldOps-Locale.psm1'
+        $localeModPath = Join-Path $CorePath 'Kivigi-Locale.psm1'
         if (Test-Path $localeModPath) {
             Import-Module $localeModPath -DisableNameChecking -ErrorAction Stop
             $null = Initialize-Locale -Language $consoleLang -ConfigDir (Join-Path $ProjectRoot 'CONFIG')
@@ -189,7 +189,7 @@ $DateHuman = Get-Date -Format 'yyyy-MM-dd HH:mm:ss'
 
 Write-Host ''
 Write-Host '============================================================' -ForegroundColor Cyan
-Write-Host ('  ' + (L 'diskAnalysis.fieldopsProDiskAnalysis' 'FieldOps Pro - Disk Analysis Engine')) -ForegroundColor Cyan
+Write-Host ('  ' + (L 'diskAnalysis.kivigiDiskAnalysis' 'Kivigi - Disk Analysis Engine')) -ForegroundColor Cyan
 Write-Host ('  ' + (L 'diskAnalysis.host' 'Host: {hostname} | {dateHuman}' @{ hostname = $Hostname; dateHuman = $DateHuman })) -ForegroundColor Gray
 Write-Host '============================================================' -ForegroundColor Cyan
 Write-Host ''
@@ -815,7 +815,7 @@ if ($actionableFindings.Count -gt 0) {
             # Generate combined script file
             $remScriptPath = Join-Path $ReportsPath "Remediation_${Hostname}_${Timestamp}.ps1"
             $remLines = [System.Collections.ArrayList]::new()
-            $null = $remLines.Add("# FieldOps Pro - Remediation Script")
+            $null = $remLines.Add("# Kivigi - Remediation Script")
             $null = $remLines.Add("# Generated: $DateHuman | Host: $Hostname")
             $null = $remLines.Add("# Review each command before running. Some require elevation.")
             $null = $remLines.Add("#Requires -RunAsAdministrator")
@@ -886,8 +886,8 @@ Write-Host (L 'diskAnalysis.generatingHtmlReport' 'Generating HTML report...') -
 
 $ReportFile = Join-Path $ReportsPath "DiskAnalysis_${Hostname}_${Timestamp}.html"
 
-# The report follows the operator's language, even when Invoke-FieldOps
-# pinned this run's console to English (FIELDOPS_REPORT_LANGUAGE).
+# The report follows the operator's language, even when Invoke-Kivigi
+# pinned this run's console to English (KIVIGI_REPORT_LANGUAGE).
 $reportLocalePrev = ''
 if ($script:DaLocaleReady) { try { $reportLocalePrev = Enter-ReportLocale } catch { } }
 # Machine-readable summary for New-IncidentReport (v0.10.1). The visible
@@ -896,7 +896,7 @@ $reportDataBlock = ''
 try {
     $rdFindings = @(@($script:Results) | Where-Object { $_.Status -eq 'Warning' -or $_.Status -eq 'Fail' } | Select-Object -First 20 | ForEach-Object { [ordered]@{ check = [string]$_.Check; value = [string]$_.Value } })
     $rdJson = [ordered]@{ schema = 1; engine = 'DiskAnalysis'; grade = [string]$grade; pct = [int]$scorePct; pass = [int]$passCount; warn = [int]$warnCount; fail = [int]$failCount; checks = [int]($passCount + $warnCount + $failCount); findings = $rdFindings } | ConvertTo-Json -Depth 4 -Compress
-    $reportDataBlock = '<script type="application/json" id="fieldops-report-data">' + ($rdJson -replace '</', '<\/') + '</script>'
+    $reportDataBlock = '<script type="application/json" id="kivigi-report-data">' + ($rdJson -replace '</', '<\/') + '</script>'
 } catch { }
 $reportLang = 'en'
 if ($script:DaLocaleReady) { try { $reportLang = Get-CurrentLocale } catch { } }
@@ -1087,7 +1087,7 @@ $HtmlContent = @"
 <head>
 <meta charset="UTF-8">$reportDataBlock
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>$(L 'diskAnalysis.html.htmlTitle' 'FieldOps Pro - Disk Analysis | {host}' @{ host = $Hostname })</title>
+<title>$(L 'diskAnalysis.html.htmlTitle' 'Kivigi - Disk Analysis | {host}' @{ host = $Hostname })</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Segoe UI',Tahoma,sans-serif;background:#08081a;color:#d8dce6;padding:28px;line-height:1.55}
@@ -1194,7 +1194,7 @@ details .sect-body{padding:16px 20px;overflow-x:auto}
 <div class="rc">
 
 <div class="hdr">
-  <div class="hdr-title">$(L 'diskAnalysis.html.title' 'FieldOps Pro -- Disk Analysis Report')</div>
+  <div class="hdr-title">$(L 'diskAnalysis.html.title' 'Kivigi -- Disk Analysis Report')</div>
   <div class="hdr-sub">$(L 'diskAnalysis.html.subtitle' 'Comprehensive storage health, encryption, space analysis &amp; remediation')</div>
   <div class="hdr-bar">
     <div class="hdr-item"><span class="hdr-lbl">$(L 'diskAnalysis.html.meta.host' 'Hostname')</span> <span class="hdr-val">$Hostname</span></div>
@@ -1267,7 +1267,7 @@ $(if ($script:DuplicateData.Count -gt 0) { "<table><tr><th>" + (L 'diskAnalysis.
   </div>
 </details>
 
-<div class="ftr">$(L 'diskAnalysis.html.footer' 'FieldOps Pro {version} -- Disk Analysis Engine | {date} | {checks} checks in {sec}s | {host}' @{ version = $ProductVersion; date = $DateHuman; checks = $script:CheckCount; sec = $ElapsedSec; host = $Hostname })</div>
+<div class="ftr">$(L 'diskAnalysis.html.footer' 'Kivigi {version} -- Disk Analysis Engine | {date} | {checks} checks in {sec}s | {host}' @{ version = $ProductVersion; date = $DateHuman; checks = $script:CheckCount; sec = $ElapsedSec; host = $Hostname })</div>
 
 </div>
 
@@ -1287,7 +1287,7 @@ function toggleFix(header){
   else{body.style.display='none';arrow.classList.remove('open')}
 }
 function generateScript(){
-  var cmds='# FieldOps Pro - Combined Remediation Script\n# Generated: $DateHuman | Host: $Hostname\n# Review each command before running.\n\n';
+  var cmds='# Kivigi - Combined Remediation Script\n# Generated: $DateHuman | Host: $Hostname\n# Review each command before running.\n\n';
   document.querySelectorAll('.fix-cmd').forEach(function(el){cmds+=el.textContent+'\n\n'});
   if(navigator.clipboard){navigator.clipboard.writeText(cmds).then(function(){
     var btn=document.querySelector('.gen-script-btn');btn.textContent='$(L 'diskAnalysis.html.copiedClipboard' 'Copied to Clipboard!')';btn.style.background='linear-gradient(135deg,#2e7d32,#4caf50)';

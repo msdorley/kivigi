@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Ousman Dorley. See LICENSE at the repository root.
 <#
-    Audit-SelfTest.Tests.ps1 -- FieldOps Pro Phase 6, Stream 6.4 (6.4-D17)
+    Audit-SelfTest.Tests.ps1 -- Kivigi Phase 6, Stream 6.4 (6.4-D17)
 
     Test-Installation.ps1 is the first thing a customer runs, and its verdict
     is their first impression of the product. It has now twice reported a
@@ -24,8 +24,8 @@ BeforeAll {
     # these tests read them in English. On a French machine they printed
     # "PRET" and failed, so every run below is pinned to English; the child
     # powershell.exe inherits the variable. Restored in AfterAll.
-    $script:SavedConsoleLang = $env:FIELDOPS_CONSOLE_LANGUAGE
-    $env:FIELDOPS_CONSOLE_LANGUAGE = 'en'
+    $script:SavedConsoleLang = $env:KIVIGI_CONSOLE_LANGUAGE
+    $env:KIVIGI_CONSOLE_LANGUAGE = 'en'
 
     # The verdict tests below assert a CLEAN run: zero warnings, READY. On a
     # developer's unelevated shell (the pre-push hook) the Elevation check
@@ -34,8 +34,8 @@ BeforeAll {
     # elevated. The self-test's seam skips that one check, and says so in its
     # line. The real check is covered on its own in 'Elevation is still
     # checked for real' below. Restored in AfterAll.
-    $script:SavedAssumeElevated = $env:FIELDOPS_SELFTEST_ASSUME_ELEVATED
-    $env:FIELDOPS_SELFTEST_ASSUME_ELEVATED = '1'
+    $script:SavedAssumeElevated = $env:KIVIGI_SELFTEST_ASSUME_ELEVATED
+    $env:KIVIGI_SELFTEST_ASSUME_ELEVATED = '1'
 
     $script:RepoRoot = Split-Path -Parent $PSCommandPath
     while ($script:RepoRoot -and -not (Test-Path -LiteralPath (Join-Path $script:RepoRoot 'LICENSE'))) {
@@ -77,13 +77,13 @@ BeforeAll {
     # renamed, this list fails loudly instead of quietly standing in for a
     # path that no longer exists.
     $script:FixtureFiles = @(
-        'SCRIPTS\FieldOps-Launcher.ps1'
+        'SCRIPTS\Kivigi-Launcher.ps1'
         'SCRIPTS\Core\Invoke-ComplianceDiff.ps1'
         'SCRIPTS\Core\Test-Installation.ps1'
         'SCRIPTS\Core\Utils.psm1'
         'SCRIPTS\Core\Logger.psm1'
-        'SCRIPTS\Core\FieldOps-Locale.psm1'
-        'SCRIPTS\Core\FieldOps-Manifest.psm1'
+        'SCRIPTS\Core\Kivigi-Locale.psm1'
+        'SCRIPTS\Core\Kivigi-Manifest.psm1'
         'SCRIPTS\Compliance\Build-ANSSIData.ps1'
         'SCRIPTS\Templates\anssi-diagnostic.html'
         'CONFIG\lang\fr.json'
@@ -114,7 +114,7 @@ BeforeAll {
 
     # A real release carries MANIFEST.json (7.3-D2), written by the build as its
     # last step. The fixture is a freshly extracted release, so it has one too.
-    Import-Module (Join-Path $script:Fresh 'SCRIPTS\Core\FieldOps-Manifest.psm1') -Force -DisableNameChecking
+    Import-Module (Join-Path $script:Fresh 'SCRIPTS\Core\Kivigi-Manifest.psm1') -Force -DisableNameChecking
     $null = New-ReleaseManifest -Root $script:Fresh -Version '0.0.0-test'
 
     function Invoke-SelfTest {
@@ -128,8 +128,8 @@ BeforeAll {
 }
 
 AfterAll {
-    $env:FIELDOPS_CONSOLE_LANGUAGE = $script:SavedConsoleLang
-    $env:FIELDOPS_SELFTEST_ASSUME_ELEVATED = $script:SavedAssumeElevated
+    $env:KIVIGI_CONSOLE_LANGUAGE = $script:SavedConsoleLang
+    $env:KIVIGI_SELFTEST_ASSUME_ELEVATED = $script:SavedAssumeElevated
     if ($script:Fresh -and (Test-Path -LiteralPath $script:Fresh)) {
         Remove-Item -LiteralPath $script:Fresh -Recurse -Force -ErrorAction SilentlyContinue
     }
@@ -183,7 +183,7 @@ Describe 'A freshly extracted release reports no caveats (6.4-D17)' {
 
 Describe 'Elevation is still checked for real (test seam)' {
 
-    # The verdict tests run with FIELDOPS_SELFTEST_ASSUME_ELEVATED=1. These
+    # The verdict tests run with KIVIGI_SELFTEST_ASSUME_ELEVATED=1. These
     # guard the seam from the other side: without it the check really runs,
     # and with it the output admits the check was skipped.
 
@@ -195,14 +195,14 @@ Describe 'Elevation is still checked for real (test seam)' {
             $script:IsAdmin = ([Security.Principal.WindowsPrincipal]$id).IsInRole(
                                 [Security.Principal.WindowsBuiltInRole]::Administrator)
         } catch { $script:IsAdmin = $false }
-        $saved = $env:FIELDOPS_SELFTEST_ASSUME_ELEVATED
+        $saved = $env:KIVIGI_SELFTEST_ASSUME_ELEVATED
         try {
-            Remove-Item Env:\FIELDOPS_SELFTEST_ASSUME_ELEVATED -ErrorAction SilentlyContinue
+            Remove-Item Env:\KIVIGI_SELFTEST_ASSUME_ELEVATED -ErrorAction SilentlyContinue
             $script:RealOut = Invoke-SelfTest -Root $script:Fresh
-            $env:FIELDOPS_SELFTEST_ASSUME_ELEVATED = 'yes'
+            $env:KIVIGI_SELFTEST_ASSUME_ELEVATED = 'yes'
             $script:NotOneOut = Invoke-SelfTest -Root $script:Fresh
         }
-        finally { $env:FIELDOPS_SELFTEST_ASSUME_ELEVATED = $saved }
+        finally { $env:KIVIGI_SELFTEST_ASSUME_ELEVATED = $saved }
     }
 
     It 'reports the real elevation state when the seam is not set' {
@@ -213,21 +213,21 @@ Describe 'Elevation is still checked for real (test seam)' {
             $script:RealOut | Should -Match 'USABLE, WITH CAVEATS' -Because `
                 'an unelevated technician must still be told before running diagnostics'
         }
-        $script:RealOut | Should -Not -Match 'FIELDOPS_SELFTEST_ASSUME_ELEVATED'
+        $script:RealOut | Should -Not -Match 'KIVIGI_SELFTEST_ASSUME_ELEVATED'
     }
 
     It 'honours only the exact value 1' {
-        $script:NotOneOut | Should -Not -Match 'FIELDOPS_SELFTEST_ASSUME_ELEVATED'
+        $script:NotOneOut | Should -Not -Match 'KIVIGI_SELFTEST_ASSUME_ELEVATED'
     }
 
     It 'names the seam in the Elevation line when it is set' {
         $out = Invoke-SelfTest -Root $script:Fresh
-        $out | Should -Match '\[OK\s*\]\s*Elevation\s+not checked: FIELDOPS_SELFTEST_ASSUME_ELEVATED=1'
+        $out | Should -Match '\[OK\s*\]\s*Elevation\s+not checked: KIVIGI_SELFTEST_ASSUME_ELEVATED=1'
     }
 
     It 'is never set by a shipped script' {
         $hits = Get-ChildItem -LiteralPath (Join-Path $script:RepoRoot 'SCRIPTS') -Recurse -File -Include '*.ps1','*.psm1','*.psd1','*.cmd','*.bat' |
-            Select-String -SimpleMatch 'FIELDOPS_SELFTEST_ASSUME_ELEVATED' |
+            Select-String -SimpleMatch 'KIVIGI_SELFTEST_ASSUME_ELEVATED' |
             Where-Object { $_.Path -notlike '*\Core\Test-Installation.ps1' -and $_.Path -notlike '*/Core/Test-Installation.ps1' }
         @($hits).Count | Should -Be 0 -Because 'the seam is for the test harness; a launcher that set it would hide the warning from technicians'
     }

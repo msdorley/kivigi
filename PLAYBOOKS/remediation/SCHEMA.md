@@ -12,12 +12,12 @@ this document explains the reasoning the schema cannot carry.
 > every reader to be told which is which, and the design doc path was amended
 > to match.
 
-FieldOps Pro - Phase 6, Stream 6.5 (6.5-D5, 6.5-R8)
+Kivigi - Phase 6, Stream 6.5 (6.5-D5, 6.5-R8)
 
 ## Why playbooks are validated
 
 The AI client can be asked to validate that a response cites a real remediation
-procedure (`Invoke-FieldOpsAI -ExpectPlaybookReference`). When it is, the client
+procedure (`Invoke-KivigiAI -ExpectPlaybookReference`). When it is, the client
 extracts the playbook ID from the response, resolves it to a file, parses the
 front matter, and checks conformance. The outcome lands on the result object as
 `PlaybookRef` / `PlaybookValid` and in the audit record as `playbook_ref` /

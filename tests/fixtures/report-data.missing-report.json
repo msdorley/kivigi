@@ -525,9 +525,9 @@
                                                 "Name":  "Proceder a des controles et audits de securite reguliers",
                                                 "Status":  "cv",
                                                 "StatusLabel":  "Verifie",
-                                                "Meta":  "L\u0027execution de FieldOps Pro constitue elle-meme un controle d\u0027audit technique regulier.",
+                                                "Meta":  "L\u0027execution de Kivigi constitue elle-meme un controle d\u0027audit technique regulier.",
                                                 "Detail":  "",
-                                                "Evidence":  "FieldOps Pro"
+                                                "Evidence":  "Kivigi"
                                             },
                                             {
                                                 "Id":  "R39",

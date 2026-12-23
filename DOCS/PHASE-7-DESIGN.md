@@ -1,6 +1,6 @@
 # Phase 7 - Design
 
-FieldOps Pro - authoritative specification for Phase 7
+Kivigi - authoritative specification for Phase 7
 
 Phase 6 made the product testable, documented and licensed. Phase 7 makes it
 **true, verifiable and sellable under someone else's name** -- in that order,
@@ -52,7 +52,7 @@ fixture.
 
 - `technician.template.json` says the API key lives in Windows Credential Manager. `Get-AIApiKey` reads the environment variable then config files; no Credential Manager path exists in the client. Correct the template, or implement it -- but do not ship a template that describes software you do not have.
 - `DOCS/INSTALL.md` documents a flat config schema; the shipped template is the v2.0 nested one.
-- Check whether `FieldOps-RiskPlanner.psm1`'s Credential Manager reference is dead code from the PR #27 reroute.
+- Check whether `Kivigi-RiskPlanner.psm1`'s Credential Manager reference is dead code from the PR #27 reroute.
 
 ### 7.0-D5 -- Display honesty
 
@@ -199,7 +199,7 @@ name, colours, logo, report letterhead. (It already existed when 7.3 started;
 the design first called it `branding.json`. No second file was added.)
 
 **Brand and version become tokens, not literals.** Today `common.appName` is
-`"FieldOps Pro"` and `launcher.banner.title` contains `"FIELDOPS PRO v2.1"`.
+`"Kivigi"` and `launcher.banner.title` contains `"KIVIGI v2.1"`.
 Both must become substitutions, which simultaneously fixes 7.0-D2 -- the
 version literal in both bundles -- and makes white-labelling a config change
 rather than a translation edit.

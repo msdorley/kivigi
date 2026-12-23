@@ -1,6 +1,6 @@
 #Requires -Version 5.1
 <#
-    FieldOps Pro - Chapter 6.6 Continuous Validation
+    Kivigi - Chapter 6.6 Continuous Validation
     Get-EvaluatorSource.ps1 (D11 support)
 
     Extracts ONLY the function definitions from Build-ANSSIData.ps1 and returns

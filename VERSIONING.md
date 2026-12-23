@@ -1,8 +1,8 @@
 # Versioning policy
 
-FieldOps Pro - Phase 6, Stream 6.4 (6.4-D11)
+Kivigi - Phase 6, Stream 6.4 (6.4-D11)
 
-FieldOps Pro follows [Semantic Versioning 2.0.0](https://semver.org/), with the
+Kivigi follows [Semantic Versioning 2.0.0](https://semver.org/), with the
 qualifications below. The qualifications exist because "the public API" of a
 diagnostic toolkit is not obvious, and leaving it undefined would make the
 version number meaningless.
@@ -91,7 +91,7 @@ its schema cannot silently disagree about what is required.
 
 ## 5. Pre-1.0
 
-FieldOps Pro is pre-1.0. Under SemVer, `0.x` makes no compatibility promise at
+Kivigi is pre-1.0. Under SemVer, `0.x` makes no compatibility promise at
 all.
 
 **We do not use that latitude as an excuse.** The rules above are applied as

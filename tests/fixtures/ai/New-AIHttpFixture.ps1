@@ -1,6 +1,6 @@
 #Requires -Version 5.1
 <#
-    FieldOps Pro - Phase 6, Stream 6.5 (6.5-D15)
+    Kivigi - Phase 6, Stream 6.5 (6.5-D15)
 
     Builds transport-shaped objects for mocking Invoke-AIHttpRequest.
 

@@ -2,13 +2,13 @@
 # Copyright 2026 Ousman Dorley. See LICENSE at the repository root.
 <#
 .SYNOPSIS
-    FieldOps Pro - Network Diagnostic & Repair Engine v2.0
+    Kivigi - Network Diagnostic & Repair Engine v2.0
 .DESCRIPTION
     12-section network analysis with context-aware scoring, interactive remediation,
     and professional visual HTML report. Detects network profile, firewall status,
     GlobalProtect from registry, MTU issues, and active connections.
 .NOTES
-    Author  : FieldOps Pro
+    Author  : Kivigi
     Version : 2.0
     Requires: PowerShell 5.1, Administrator recommended
     Location: E:\SCRIPTS\Network\Invoke-NetRepair.ps1
@@ -47,14 +47,14 @@ if (Test-Path $UtilsPath) { Import-Module $UtilsPath -Force -DisableNameChecking
 # again, so a loaded module is used as it stands.
 $script:NrLocaleReady = $false
 try {
-    # Invoke-FieldOps runs this engine headless and reads its console output
+    # Invoke-Kivigi runs this engine headless and reads its console output
     # (Grade:, Pass: | Warn: ...). It pins that run to English through
-    # FIELDOPS_CONSOLE_LANGUAGE, which wins over every other source.
-    $consoleLang = if ($env:FIELDOPS_CONSOLE_LANGUAGE) { [string]$env:FIELDOPS_CONSOLE_LANGUAGE } else { '' }
-    if ((Get-Module -Name 'FieldOps-Locale') -and $consoleLang -eq '') {
+    # KIVIGI_CONSOLE_LANGUAGE, which wins over every other source.
+    $consoleLang = if ($env:KIVIGI_CONSOLE_LANGUAGE) { [string]$env:KIVIGI_CONSOLE_LANGUAGE } else { '' }
+    if ((Get-Module -Name 'Kivigi-Locale') -and $consoleLang -eq '') {
         $script:NrLocaleReady = $true
     } else {
-        $localeModPath = Join-Path $CorePath 'FieldOps-Locale.psm1'
+        $localeModPath = Join-Path $CorePath 'Kivigi-Locale.psm1'
         if (Test-Path $localeModPath) {
             Import-Module $localeModPath -DisableNameChecking -ErrorAction Stop
             $null = Initialize-Locale -Language $consoleLang -ConfigDir (Join-Path $ProjectRoot 'CONFIG')
@@ -187,7 +187,7 @@ $DateHuman = Get-Date -Format 'yyyy-MM-dd HH:mm:ss'
 
 Write-Host ''
 Write-Host '============================================================' -ForegroundColor Cyan
-Write-Host ('  ' + (L 'netRepair.banner.title' 'FieldOps Pro - Network Diagnostic & Repair Engine')) -ForegroundColor Cyan
+Write-Host ('  ' + (L 'netRepair.banner.title' 'Kivigi - Network Diagnostic & Repair Engine')) -ForegroundColor Cyan
 Write-Host ('  ' + (L 'netRepair.banner.host' 'Host: {host} | {date}' @{ host = $Hostname; date = $DateHuman })) -ForegroundColor Gray
 Write-Host '============================================================' -ForegroundColor Cyan
 Write-Host ''
@@ -879,7 +879,7 @@ if ($actionableFindings.Count -gt 0) {
         elseif ($ct -eq 'ALL' -or $ct -eq 'TOUT') {
             $rp2 = Join-Path $ReportsPath "NetRemediation_${Hostname}_${Timestamp}.ps1"
             $lns = [System.Collections.ArrayList]::new()
-            $null = $lns.Add("# FieldOps Pro - Network Remediation | $DateHuman | $Hostname")
+            $null = $lns.Add("# Kivigi - Network Remediation | $DateHuman | $Hostname")
             $null = $lns.Add("#Requires -RunAsAdministrator`n")
             $fi2 = 0; foreach ($af in $sortedFindings) { $fi2++; $null = $lns.Add("# === [$fi2] $($af.Severity.ToUpper()): $($af.Title) ===")
                 foreach ($fc in $af.FixCommands) { $null = $lns.Add("`n# $($fc.Desc)"); $null = $lns.Add($fc.Cmd) }; $null = $lns.Add("") }
@@ -914,10 +914,10 @@ $reportDataBlock = ''
 try {
     $rdFindings = @(@($script:Results) | Where-Object { $_.Status -eq 'Warning' -or $_.Status -eq 'Fail' } | Select-Object -First 20 | ForEach-Object { [ordered]@{ check = [string]$_.Check; value = [string]$_.Value } })
     $rdJson = [ordered]@{ schema = 1; engine = 'NetRepair'; grade = [string]$grade; pct = [int]$scorePct; pass = [int]$passCount; warn = [int]$warnCount; fail = [int]$failCount; checks = [int]($passCount + $warnCount + $failCount); findings = $rdFindings } | ConvertTo-Json -Depth 4 -Compress
-    $reportDataBlock = '<script type="application/json" id="fieldops-report-data">' + ($rdJson -replace '</', '<\/') + '</script>'
+    $reportDataBlock = '<script type="application/json" id="kivigi-report-data">' + ($rdJson -replace '</', '<\/') + '</script>'
 } catch { }
 # Run from the master, the console is pinned to English; the report follows
-# the operator's language (FIELDOPS_REPORT_LANGUAGE).
+# the operator's language (KIVIGI_REPORT_LANGUAGE).
 $reportLocalePrev = ''
 if ($script:NrLocaleReady) { try { $reportLocalePrev = Enter-ReportLocale } catch { } }
 $ReportLang = 'en'
@@ -1033,7 +1033,7 @@ $crHtml = foreach($r in $script:Results){
 
 $HtmlContent = @"
 <!DOCTYPE html><html lang="$ReportLang"><head><meta charset="UTF-8">$reportDataBlock<meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>$(L 'netRepair.report.htmlTitle' 'FieldOps Pro - Network | {host}' @{ host = $Hostname })</title>
+<title>$(L 'netRepair.report.htmlTitle' 'Kivigi - Network | {host}' @{ host = $Hostname })</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}body{font-family:'Segoe UI',Tahoma,sans-serif;background:#08081a;color:#d8dce6;padding:24px;line-height:1.5}.rc{max-width:1200px;margin:0 auto}
 .hdr{background:linear-gradient(135deg,#0c1638,#162450);border-radius:14px;padding:28px 32px;margin-bottom:24px;border:1px solid #253068}.hdr-title{font-size:1.6em;font-weight:800;color:#82b1ff}.hdr-sub{font-size:0.88em;color:#7888aa;margin-top:2px}.hdr-bar{display:flex;flex-wrap:wrap;gap:20px;margin-top:16px;padding-top:14px;border-top:1px solid #253068}.hdr-item{font-size:0.8em}.hdr-lbl{color:#5a7090}.hdr-val{color:#b8c8e0;font-weight:600}
@@ -1054,7 +1054,7 @@ details{background:#0c0c24;border:1px solid #1a1a44;border-radius:10px;margin-bo
 .ftr{text-align:center;padding:18px;color:#2a3a5a;font-size:0.75em;border-top:1px solid #151538;margin-top:24px}
 @media print{body{background:#fff!important;color:#222!important;padding:8px}.hdr,.grade,.exec,details,.finding-card,.gauge-card,.port-chip,.fw-badge{background:#f8f8fc!important;border-color:#ddd!important;color:#222!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}.fix-cmd{background:#f0f0f0!important;color:#1a3a1a!important}.fix-header{background:#eef!important;color:#1a3a6a!important}.copy-btn{display:none!important}th{background:#eef!important;color:#1a3a6a!important}td{border-color:#ddd!important;color:#333!important}.status-pass{color:#1b7a1b!important}.status-warn{color:#b36b00!important}.status-fail{color:#c62828!important}.status-info{color:#1565c0!important}}
 </style></head><body><div class="rc">
-<div class="hdr"><div class="hdr-title">$(L 'netRepair.report.title' 'FieldOps Pro -- Network Diagnostic Report')</div><div class="hdr-sub">$(L 'netRepair.report.subtitle' '12-section analysis with context-aware scoring, remediation and visual diagnostics')</div><div class="hdr-bar"><div class="hdr-item"><span class="hdr-lbl">$(L 'netRepair.report.hdr.host' 'Host')</span> <span class="hdr-val">$Hostname</span></div><div class="hdr-item"><span class="hdr-lbl">$(L 'netRepair.report.hdr.date' 'Date')</span> <span class="hdr-val">$DateHuman</span></div><div class="hdr-item"><span class="hdr-lbl">$(L 'netRepair.report.hdr.checks' 'Checks')</span> <span class="hdr-val">$($script:CheckCount)</span></div><div class="hdr-item"><span class="hdr-lbl">$(L 'netRepair.report.hdr.duration' 'Duration')</span> <span class="hdr-val">${ElapsedSec}s</span></div><div class="hdr-item"><span class="hdr-lbl">$(L 'netRepair.report.hdr.version' 'Version')</span> <span class="hdr-val">FieldOps Pro $ProductVersion</span></div><div class="hdr-item"><span class="hdr-lbl">$(L 'netRepair.report.hdr.profile' 'Profile')</span> <span class="hdr-val">$profPh</span></div></div></div>
+<div class="hdr"><div class="hdr-title">$(L 'netRepair.report.title' 'Kivigi -- Network Diagnostic Report')</div><div class="hdr-sub">$(L 'netRepair.report.subtitle' '12-section analysis with context-aware scoring, remediation and visual diagnostics')</div><div class="hdr-bar"><div class="hdr-item"><span class="hdr-lbl">$(L 'netRepair.report.hdr.host' 'Host')</span> <span class="hdr-val">$Hostname</span></div><div class="hdr-item"><span class="hdr-lbl">$(L 'netRepair.report.hdr.date' 'Date')</span> <span class="hdr-val">$DateHuman</span></div><div class="hdr-item"><span class="hdr-lbl">$(L 'netRepair.report.hdr.checks' 'Checks')</span> <span class="hdr-val">$($script:CheckCount)</span></div><div class="hdr-item"><span class="hdr-lbl">$(L 'netRepair.report.hdr.duration' 'Duration')</span> <span class="hdr-val">${ElapsedSec}s</span></div><div class="hdr-item"><span class="hdr-lbl">$(L 'netRepair.report.hdr.version' 'Version')</span> <span class="hdr-val">Kivigi $ProductVersion</span></div><div class="hdr-item"><span class="hdr-lbl">$(L 'netRepair.report.hdr.profile' 'Profile')</span> <span class="hdr-val">$profPh</span></div></div></div>
 <div class="grade"><div class="grade-circle" style="background:${gradeColor}18;border-color:$gradeColor;color:$gradeColor">$grade</div><div class="grade-det"><div class="grade-score">$(L 'netRepair.report.health' 'Network Health: {pct}%' @{ pct = $scorePct })</div><div class="grade-track"><div class="grade-fill" style="width:${scorePct}%;background:linear-gradient(90deg,$gradeColor,${gradeColor}66)"></div></div><div class="grade-stats"><span class="st-p">$(L 'netRepair.report.stat.pass' '{count} Pass' @{ count = $passCount })</span><span class="st-w">$(L 'netRepair.report.stat.warn' '{count} Warn' @{ count = $warnCount })</span><span class="st-f">$(L 'netRepair.report.stat.fail' '{count} Fail' @{ count = $failCount })</span><span class="st-i">$(L 'netRepair.report.stat.info' '{count} Info' @{ count = $infoCount })</span></div></div></div>
 <div class="exec"><div class="exec-title">$(L 'netRepair.report.section.execSummary' 'Executive Summary')</div>$ExecSummary</div>
 <div class="stitle">$(L 'netRepair.report.section.chain' 'Connectivity Chain')</div><div class="chain-wrap">$chainHtml</div>
@@ -1065,7 +1065,7 @@ details{background:#0c0c24;border:1px solid #1a1a44;border-radius:10px;margin-bo
 <div class="stitle">$(L 'netRepair.report.section.ports' 'Port Reachability') <span class="badge">$($script:PortData.Count)</span></div><div class="port-grid">$pGrid</div>
 $(if($script:TopConnections.Count -gt 0){"<details><summary>$((L 'netRepair.report.section.connections' 'Active Connections (top {count})' @{ count = $script:TopConnections.Count }))</summary><div class='sect-body'><table><tr><th>$((L 'netRepair.report.col.remoteIp' 'Remote IP'))</th><th>$((L 'netRepair.report.col.hostname' 'Hostname'))</th><th>$((L 'netRepair.report.col.connections' 'Connections'))</th></tr>$connHtml</table></div></details>"})
 <details><summary>$(L 'netRepair.report.section.allChecks' 'All Checks ({count})' @{ count = $script:CheckCount })</summary><div class="sect-body"><table><tr><th>#</th><th>$(L 'netRepair.report.col.category' 'Category')</th><th>$(L 'netRepair.report.col.check' 'Check')</th><th>$(L 'netRepair.report.col.status' 'Status')</th><th>$(L 'netRepair.report.col.value' 'Value')</th><th>$(L 'netRepair.report.col.detail' 'Detail')</th></tr>$($crHtml -join '')</table></div></details>
-<div class="ftr">FieldOps Pro $ProductVersion -- NetRepair | $DateHuman | $(L 'netRepair.report.footerChecks' '{count} checks in {sec}s' @{ count = $script:CheckCount; sec = $ElapsedSec }) | $Hostname</div>
+<div class="ftr">Kivigi $ProductVersion -- NetRepair | $DateHuman | $(L 'netRepair.report.footerChecks' '{count} checks in {sec}s' @{ count = $script:CheckCount; sec = $ElapsedSec }) | $Hostname</div>
 </div><script>
 function copyCmd(id){var el=document.getElementById(id);if(navigator.clipboard)navigator.clipboard.writeText(el.textContent).then(function(){var b=event.target;b.textContent='$((L 'netRepair.report.copied' 'Copied!'))';setTimeout(function(){b.textContent='$((L 'netRepair.report.copy' 'Copy'))'},2000)})}
 function toggleFix(h){var b=h.nextElementSibling,a=h.querySelector('.fix-arrow');if(b.style.display==='none'){b.style.display='block';a.classList.add('open')}else{b.style.display='none';a.classList.remove('open')}}
@@ -1075,7 +1075,7 @@ function toggleFix(h){var b=h.nextElementSibling,a=h.querySelector('.fix-arrow')
 $HtmlContent | Out-File -FilePath $ReportFile -Encoding UTF8 -Force
 if ($script:NrLocaleReady) { try { Exit-ReportLocale -Previous $reportLocalePrev } catch { } }
 
-# FieldOps-ANSSI-JSON-Sidecar-Marker - DO NOT REMOVE (idempotency check anchor)
+# Kivigi-ANSSI-JSON-Sidecar-Marker - DO NOT REMOVE (idempotency check anchor)
 try {
     $jsonFile = Join-Path $LogsPath ("NetRepair_${Hostname}_${Timestamp}.json")
     $allChecks = @()

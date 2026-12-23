@@ -3,7 +3,7 @@
 # Copyright 2026 Ousman Dorley. See LICENSE at the repository root.
 <#
 .SYNOPSIS
-    FieldOps Pro -- Unified Operations Dashboard v3.1
+    Kivigi -- Unified Operations Dashboard v3.1
 .DESCRIPTION
     Bulletproof rewrite. Every data collector is isolated in its own
     try/catch and returns a safe default on failure. The HTML renderer
@@ -19,7 +19,7 @@
 .PARAMETER OpenDashboard
     Open the generated dashboard in the default browser.
 .PARAMETER NoProtocol
-    Disable fieldops:// links (force click-to-copy mode).
+    Disable kivigi:// links (force click-to-copy mode).
 #>
 [CmdletBinding()]
 param(
@@ -157,14 +157,14 @@ $NOW      = Get-Date
 $HOSTNAME = $env:COMPUTERNAME
 
 # ==============================================================
-# LOCALIZATION -- load FieldOps-Locale module if present
+# LOCALIZATION -- load Kivigi-Locale module if present
 # ==============================================================
 # Graceful degradation: if the locale module isn't installed, we fall back
 # to hardcoded English strings via the Get-Default function.
 $script:LocaleLoaded = $false
 $script:CurrentLocale = 'en'
 
-$localeModule = Join-Path $scriptDir 'FieldOps-Locale.psm1'
+$localeModule = Join-Path $scriptDir 'Kivigi-Locale.psm1'
 if (Test-Path $localeModule) {
     try {
         Import-Module $localeModule -Force -ErrorAction Stop
@@ -204,7 +204,7 @@ function T {
 $protocolRegistered = $false
 if (-not $NoProtocol) {
     $protocolRegistered = Invoke-SafeGather 'Protocol Check' {
-        Test-Path 'HKLM:\SOFTWARE\Classes\fieldops' -ErrorAction SilentlyContinue
+        Test-Path 'HKLM:\SOFTWARE\Classes\kivigi' -ErrorAction SilentlyContinue
     } -Default $false
 }
 
@@ -240,13 +240,13 @@ $state = [ordered]@{
 }
 
 Write-Host ''
-Write-Host "  FIELDOPS PRO -- $(T 'dashboard.generating' 'GENERATING UNIFIED DASHBOARD') v$VERSION" -ForegroundColor Cyan
+Write-Host "  KIVIGI -- $(T 'dashboard.generating' 'GENERATING UNIFIED DASHBOARD') v$VERSION" -ForegroundColor Cyan
 if ($script:LocaleLoaded) {
     Write-Host ('    ' + (T 'dashboard.localeLine' 'Locale     : {locale}' @{ locale = $script:CurrentLocale })) -ForegroundColor DarkGray
 }
 Write-Host ''
 $protoLabel = if ($protocolRegistered) {
-    T 'dashboard.protocolRegistered' 'REGISTERED (fieldops://)'
+    T 'dashboard.protocolRegistered' 'REGISTERED (kivigi://)'
 } else {
     T 'dashboard.protocolNotRegistered' 'NOT REGISTERED (click-to-copy)'
 }
@@ -255,12 +255,12 @@ Write-Host ('    ' + (T 'dashboard.protocolLine' 'Protocol   : {status}' @{ stat
 # --- Config ---
 $state.Config = Invoke-SafeGather 'Config Load' {
     $techName = if ($env:USERNAME) { $env:USERNAME } else { 'Field Technician' }
-    $orgName  = 'FieldOps Pro'
+    $orgName  = 'Kivigi'
     $brand    = '#06b6d4'
 
     $candidates = @(
         (Join-Path $configDir 'technician.json'),
-        (Join-Path $configDir 'FieldOps.config.json')
+        (Join-Path $configDir 'Kivigi.config.json')
     )
     $cfgFile = $candidates | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
     if ($cfgFile) {
@@ -288,7 +288,7 @@ $state.Config = Invoke-SafeGather 'Config Load' {
         }
     }
     return [PSCustomObject]@{ TechName = $techName; OrgName = $orgName; Brand = $brand }
-} -Default ([PSCustomObject]@{ TechName = $env:USERNAME; OrgName = 'FieldOps Pro'; Brand = '#06b6d4' })
+} -Default ([PSCustomObject]@{ TechName = $env:USERNAME; OrgName = 'Kivigi'; Brand = '#06b6d4' })
 
 # --- System Info (every sub-collector isolated) ---
 Write-Host ("    " + (T 'dashboard.gatheringSysInfo' 'Gathering system info...')) -ForegroundColor DarkGray
@@ -444,7 +444,7 @@ function Get-LatestReport {
         # NetRepair     : "A+ Network Health: 98%"
         # SecurityScan  : "B Security Score: 79%"  (also "B (79%)" in summary)
         # AzureADJoin   : "B+ Enrollment: 83%"
-        # FieldOps_Mstr : "A- Unified: 85%" OR "Grade: A- (85%)"
+        # Kivigi_Mstr : "A- Unified: 85%" OR "Grade: A- (85%)"
         # ComplianceDiff: IMPROVED|DEGRADED|NEUTRAL|SUSPICIOUS (no letter grade)
         # PCHealth      : uses CSS class .grade.healthy / .grade.warning /
         #                 .grade.critical rather than a letter grade
@@ -541,7 +541,7 @@ $state.Engines = [ordered]@{
     AzureADJoin    = @{ Label=(T 'engines.identity'   'Identity');   Icon='&#128272;'; Desc=(T 'engines.identityDesc'   'Entra ID, Autopilot');         Report = Get-LatestReport 'AzureADJoin_*.html' }
     ComplianceDiff = @{ Label=(T 'engines.compliance' 'Compliance'); Icon='&#128203;'; Desc=(T 'engines.complianceDesc' 'Diff, MITRE, risk score');     Report = Get-LatestReport 'ComplianceDiff_*.html' }
 }
-$state.MasterReport = Get-LatestReport 'FieldOps_Master_*.html'
+$state.MasterReport = Get-LatestReport 'Kivigi_Master_*.html'
 
 $state.AllReports = Invoke-SafeGather 'All Reports' {
     @(Get-ChildItem -Path $reportsDir -Filter "*.html" -ErrorAction Stop |
@@ -568,7 +568,7 @@ Write-Host ("    " + (T 'dashboard.scanningTools' 'Scanning all SCRIPTS subfolde
 
 $state.AllTools = Invoke-SafeGather 'Tools Scan' {
     @(Get-ChildItem -Path $scriptsDir -Filter "Invoke-*.ps1" -Recurse -File -ErrorAction Stop |
-      Where-Object { $_.Name -ne 'Invoke-FieldOpsHandler.ps1' } |
+      Where-Object { $_.Name -ne 'Invoke-KivigiHandler.ps1' } |
       Sort-Object Name)
 } -Default @()
 
@@ -656,7 +656,7 @@ Write-Host ('    ' + (T 'dashboard.inventoryLine' 'Playbooks: {playbooks} | ISOs
 function Get-ActionHtml {
     param([string]$ScriptName, [string]$ArgString = '', [string]$DisplayCmd)
     if ($protocolRegistered) {
-        $url = "fieldops://run?script=$ScriptName"
+        $url = "kivigi://run?script=$ScriptName"
         if ($ArgString) {
             $b64 = [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes($ArgString))
             $url += "&args=$b64"
@@ -675,7 +675,7 @@ $toolDesc = @{
     'Invoke-ComplianceDiff.ps1'     = (T 'tools.complianceDiff'   'Compliance diff with MITRE mapping')
     'Invoke-Dashboard.ps1'          = (T 'tools.dashboard'        'This dashboard')
     'Invoke-DiskAnalysis.ps1'       = (T 'tools.diskAnalysis'     'Storage, SMART, BitLocker, duplicates')
-    'Invoke-FieldOps.ps1'           = (T 'tools.fieldOps'         'Master command center (all 5 engines)')
+    'Invoke-Kivigi.ps1'           = (T 'tools.kivigi'         'Master command center (all 5 engines)')
     'Invoke-FleetReport.ps1'        = (T 'tools.fleetReport'      'Fleet intelligence report')
     'Invoke-NetRepair.ps1'          = (T 'tools.netRepair'        'Network diagnostics and repair')
     'Invoke-PCHealth.ps1'           = (T 'tools.pcHealth'         'Hardware health check')
@@ -683,7 +683,7 @@ $toolDesc = @{
     'Invoke-SecurityScan.ps1'       = (T 'tools.securityScan'     'Security posture audit')
     'Invoke-SoftwareDeploy.ps1'     = (T 'tools.softwareDeploy'   'Software deployment + download center')
     'Invoke-VPNSetup.ps1'           = (T 'tools.vpnSetup'         'GlobalProtect VPN setup')
-    'Register-FieldOpsProtocol.ps1' = (T 'tools.registerProtocol' 'Register fieldops:// (run once as admin)')
+    'Register-KivigiProtocol.ps1' = (T 'tools.registerProtocol' 'Register kivigi:// (run once as admin)')
 }
 
 # --- Master hero block ---
@@ -714,7 +714,7 @@ foreach ($key in $state.Engines.Keys) {
 
 # --- Quick Launch ---
 $quickCmds = @(
-    @{L=(T 'quickCmds.fullScan'   'Full Scan');  S='Invoke-FieldOps.ps1';       C='.\Invoke-FieldOps.ps1';                                                                                 D=(T 'quickCmds.fullScanDesc'   'Run all 5 engines'); X='#eab308'}
+    @{L=(T 'quickCmds.fullScan'   'Full Scan');  S='Invoke-Kivigi.ps1';       C='.\Invoke-Kivigi.ps1';                                                                                 D=(T 'quickCmds.fullScanDesc'   'Run all 5 engines'); X='#eab308'}
     @{L=(T 'quickCmds.compliance' 'Compliance'); S='Invoke-ComplianceDiff.ps1'; C='.\Invoke-ComplianceDiff.ps1';                                                                           D=(T 'quickCmds.complianceDesc' 'Interactive menu');  X='#ec4899'}
     @{L=(T 'quickCmds.quickDiff'  'Quick Diff'); S='Invoke-ComplianceDiff.ps1'; C='.\Invoke-ComplianceDiff.ps1 -Mode QuickDiff -Action ".\Invoke-AutoFix.ps1" -OpenReport'; A='-Mode QuickDiff -Action .\Invoke-AutoFix.ps1 -OpenReport'; D=(T 'quickCmds.quickDiffDesc' 'Before+Fix+After'); X='#22c55e'}
     @{L=(T 'quickCmds.autoFix'    'Auto Fix');   S='Invoke-AutoFix.ps1';        C='.\Invoke-AutoFix.ps1';                                                                                  D=(T 'quickCmds.autoFixDesc'    'Self-heal issues');  X='#38bdf8'}
@@ -796,7 +796,7 @@ $tDisplay = @{
     'Dashboard'  = (T 'reportTypes.dashboard'  'Dashboard')
     'Other'      = (T 'reportTypes.other'      'Other')
 }
-$tMap = @{'PCHealth'='Health';'DiskAnal'='Disk';'NetRepair'='Network';'Security'='Security';'AzureAD'='Identity';'Compliance'='Compliance';'FieldOps'='Master';'Rollback'='Rollback';'Fleet'='Fleet';'Incident'='Incident';'SoftwareDeploy'='Deploy';'Dashboard'='Dashboard'}
+$tMap = @{'PCHealth'='Health';'DiskAnal'='Disk';'NetRepair'='Network';'Security'='Security';'AzureAD'='Identity';'Compliance'='Compliance';'Kivigi'='Master';'Rollback'='Rollback';'Fleet'='Fleet';'Incident'='Incident';'SoftwareDeploy'='Deploy';'Dashboard'='Dashboard'}
 $cMap = @{'Health'='#22c55e';'Disk'='#38bdf8';'Network'='#a78bfa';'Security'='#f97316';'Identity'='#06b6d4';'Compliance'='#ec4899';'Master'='#eab308';'Rollback'='#ef4444';'Fleet'='#14b8a6';'Incident'='#f43f5e';'Deploy'='#8b5cf6';'Dashboard'='#06b6d4'}
 foreach ($r in $state.AllReports) {
     $rtKey = 'Other'; $rc = '#64748b'
@@ -841,7 +841,7 @@ if ($state.Playbooks -and $state.Playbooks.Items) { $pbList = @($state.Playbooks
 foreach ($pb in $pbList) {
     $pbName = $pb.Name
     $pbAction = if ($protocolRegistered) {
-        "href=`"fieldops://playbook?name=$([System.Uri]::EscapeDataString($pbName))`""
+        "href=`"kivigi://playbook?name=$([System.Uri]::EscapeDataString($pbName))`""
     } else {
         $fp = $pb.FullName -replace '\\','/'
         "href=`"file:///$fp`""
@@ -873,10 +873,10 @@ if ($script:gatherErrors.Count -gt 0) {
 }
 
 $protocolBanner = if ($protocolRegistered) {
-    $msg = T 'dashboard.protocolActive' 'fieldops:// protocol active &mdash; clicks run scripts directly'
+    $msg = T 'dashboard.protocolActive' 'kivigi:// protocol active &mdash; clicks run scripts directly'
     "<div class=""pb-ok"">&#10003; $msg</div>"
 } else {
-    $msg = T 'dashboard.protocolInactive' 'fieldops:// NOT registered &mdash; clicks copy commands only. Run <code>Register-FieldOpsProtocol.ps1</code> as Admin to enable direct execution.'
+    $msg = T 'dashboard.protocolInactive' 'kivigi:// NOT registered &mdash; clicks copy commands only. Run <code>Register-KivigiProtocol.ps1</code> as Admin to enable direct execution.'
     "<div class=""pb-warn"">&#9888; $msg</div>"
 }
 
@@ -922,7 +922,7 @@ $html = @"
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>FieldOps Pro Dashboard v$VERSION</title>
+<title>Kivigi Dashboard v$VERSION</title>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -1130,7 +1130,7 @@ $sHtml
 </div>
 
 <div class="ft">
-FieldOps Pro v$VERSION &middot; $(Escape-Html $techName) &middot; $($state.Sys.Hostname) &middot; $(Escape-Html "$($state.Sys.Manufacturer) $($state.Sys.Model)") &middot; SN:$(Escape-Html $state.Sys.Serial) &middot; $($NOW.ToString('yyyy-MM-dd HH:mm:ss'))
+Kivigi v$VERSION &middot; $(Escape-Html $techName) &middot; $($state.Sys.Hostname) &middot; $(Escape-Html "$($state.Sys.Manufacturer) $($state.Sys.Model)") &middot; SN:$(Escape-Html $state.Sys.Serial) &middot; $($NOW.ToString('yyyy-MM-dd HH:mm:ss'))
 </div>
 
 </div>
@@ -1180,7 +1180,7 @@ $lblWarnings  = T 'summary.warnings'  'WARNINGS'
 $lblAcross    = T 'summary.across'    'across'
 $lblFolders   = T 'summary.folders'   'folders'
 $lblWithData  = T 'summary.withData'  'with data'
-$lblActive    = T 'summary.protoActive'   'ACTIVE (fieldops://)'
+$lblActive    = T 'summary.protoActive'   'ACTIVE (kivigi://)'
 $lblInactive  = T 'summary.protoInactive' 'INACTIVE (copy mode)'
 $lblNone      = T 'common.none' 'none'
 $lblFailedMsg = T 'summary.collectorsFailed' 'collector(s) failed (shown as banner in dashboard)'

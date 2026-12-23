@@ -3,14 +3,14 @@
 # Copyright 2026 Ousman Dorley. See LICENSE at the repository root.
 <#
 .SYNOPSIS
-    FieldOps Pro - Machine Auto-Discovery Profile Engine
+    Kivigi - Machine Auto-Discovery Profile Engine
 .DESCRIPTION
     Builds a comprehensive machine profile in under 10 seconds.
-    Every FieldOps script references $Global:MachineProfile instead of
+    Every Kivigi script references $Global:MachineProfile instead of
     re-querying WMI/CIM. Profile is built once at Launcher startup and
     available everywhere.
 
-    Author: Ousman Dorley | EU Deployment | FieldOps Pro
+    Author: Ousman Dorley | EU Deployment | Kivigi
 #>
 
 function Get-MachineProfile {

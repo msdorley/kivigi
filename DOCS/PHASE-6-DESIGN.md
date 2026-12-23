@@ -1,4 +1,4 @@
-# FieldOps Pro
+# Kivigi
 ## Phase 6 Design Document
 ### From Working Toolkit to Defensible Commercial Product
 
@@ -10,13 +10,13 @@
 | **Document status** | Design — Not Yet Approved for Execution |
 | **Document date** | 25 May 2026 |
 | **Document author** | Ousman Dorley |
-| **Predecessor release** | FieldOps Pro v0.5.2 (public `main` at commit `cac1ae9`; annotated tag `v0.5.2` peels to commit `3d3c85c14f42ad80e53e7cf541c540c82eb5e9d2`) |
+| **Predecessor release** | Kivigi v0.5.2 (public `main` at commit `cac1ae9`; annotated tag `v0.5.2` peels to commit `3d3c85c14f42ad80e53e7cf541c540c82eb5e9d2`) |
 | **Target release** | v0.6.0 (Phase 6 complete), projected late August 2026 |
-| **Repository** | github.com/msdorley/fieldops-pro |
+| **Repository** | github.com/msdorley/kivigi |
 | **License (Community)** | Apache License 2.0 (effective from v0.6.0; chapter 6.4) |
 | **License (Enterprise)** | Commercial license (effective from v0.6.0; chapter 6.4) |
 | **Document length** | 30+ pages markdown · ~55 pages typeset Word (A4, 11 pt body, 1.15 line) |
-| **Distribution** | Public via repository; this document is itself a deliverable artifact of the FieldOps Pro design rigor |
+| **Distribution** | Public via repository; this document is itself a deliverable artifact of the Kivigi design rigor |
 | **Citation convention** | Primary-authority references in §F (Citation Bibliography); inline citations use bracketed short-form `[NIS2-Dir]`, `[ISO27001-2022]`, `[ANSSI-Hyg]`, `[RGS-v2]` resolving to full bibliographic entries |
 
 ---
@@ -27,11 +27,11 @@
 
 ## Executive Summary
 
-Phase 6 transitions FieldOps Pro from a working personal IT toolkit into a defensible, commercially viable enterprise product calibrated for forty years of relevance. Six work streams, executed in the verified-foundation-first order **6.6 → 6.1 → 6.5 → 6.2 → 6.3 → 6.4**, deliver the following capabilities to v0.6.0:
+Phase 6 transitions Kivigi from a working personal IT toolkit into a defensible, commercially viable enterprise product calibrated for forty years of relevance. Six work streams, executed in the verified-foundation-first order **6.6 → 6.1 → 6.5 → 6.2 → 6.3 → 6.4**, deliver the following capabilities to v0.6.0:
 
 A tested foundation (Stream 6.6) under which all subsequent work is verifiable rather than hopeful; complete internationalization (6.1) closing Phase 5.2's deferred rich-text routing and Block 3 work; production-grade AI integration (6.5) with cost ceilings, audit logging, severity classification, remediation-playbook validation, and tiered-model selection across Opus 4.7, Opus 4.6, Sonnet 4.6, and Haiku 4.5 — prerequisites for offering AI-augmented capabilities in customer hands at fleet scale; four-framework compliance coverage (6.2) mapping technical findings to ANSSI's Guide d'hygiène informatique [ANSSI-Hyg], NIS2 Directive Article 21 with concrete entity-type detail from Implementing Regulation (EU) 2024/2690 [NIS2-Dir, NIS2-IR], ISO/IEC 27001:2022 Annex A [ISO27001-2022], and RGS v2.0 [RGS-v2] — the latter scoped honestly to French public-sector entities and positioned as a Public Sector Edition differentiator; AI-narrated fleet drift dashboarding (6.3) — a capability no incumbent USB toolkit offers; and commercial packaging (6.4) with dual licensing, brand separation, customer-facing documentation, anonymized demo dataset, and a v0.6.0 GitHub Release.
 
-Total engineering investment: **~220 risk-adjusted hours** (5.5 weeks full-time, 9 calendar weeks with realistic contingency). On delivery, FieldOps Pro will hold a defensible position on three axes the incumbents (MediCat USB, Hiren's BootCD PE, NHV Boot) cannot reach without rebuilding their architectures: framework-mapped compliance reporting traceable to primary authority, AI-narrated fleet drift detection bounded by per-invocation and per-fleet cost ceilings, and production-grade audit logging suitable for compliance demonstration.
+Total engineering investment: **~220 risk-adjusted hours** (5.5 weeks full-time, 9 calendar weeks with realistic contingency). On delivery, Kivigi will hold a defensible position on three axes the incumbents (MediCat USB, Hiren's BootCD PE, NHV Boot) cannot reach without rebuilding their architectures: framework-mapped compliance reporting traceable to primary authority, AI-narrated fleet drift detection bounded by per-invocation and per-fleet cost ceilings, and production-grade audit logging suitable for compliance demonstration.
 
 The recommended sequence prioritizes risk reduction before value addition. Stream 6.6 (testing) and 6.5 (AI hardening) come early because their absence forces costly rework of dependent streams; 6.4 (commercial packaging) comes last because it crystallizes the technical reality of all prior streams into customer-facing artifacts, and crystallizing too early creates rewrite tax as underlying features shift.
 
@@ -47,7 +47,7 @@ This document itself is a deliverable. Its existence and rigor are intended to s
 
 ### 1.1 The Goal, Restated for Forty-Year Calibration
 
-FieldOps Pro is a portable, USB-based enterprise IT toolkit designed to be the definitive instrument for field IT technicians servicing enterprise endpoints — diagnostics, remediation, deployment, security, compliance reporting, and fleet visibility from a single Ventoy USB drive [Ventoy] without hardcoded dependencies. The explicit competitive intent is to **surpass** MediCat USB [MediCat], NHV Boot [NHV], and Hiren's BootCD PE [Hirens] in capability, durability, and professionalism.
+Kivigi is a portable, USB-based enterprise IT toolkit designed to be the definitive instrument for field IT technicians servicing enterprise endpoints — diagnostics, remediation, deployment, security, compliance reporting, and fleet visibility from a single Ventoy USB drive [Ventoy] without hardcoded dependencies. The explicit competitive intent is to **surpass** MediCat USB [MediCat], NHV Boot [NHV], and Hiren's BootCD PE [Hirens] in capability, durability, and professionalism.
 
 The relevant horizon for that surpassing is forty years. This is not rhetorical framing. It is a design lens. Every architectural decision in Phase 6 is judged against the question: *would this choice still be defensible if this codebase shipped in 2066?* Where decisions trade short-term convenience for long-term architectural debt, durability wins. Concretely, this lens drives the following Phase 6 commitments:
 
@@ -61,10 +61,10 @@ The relevant horizon for that surpassing is forty years. This is not rhetorical 
 
 ### 1.2 What v0.5.2 Established
 
-The predecessor release, FieldOps Pro v0.5.2 (publicly merged to `main` on 25 May 2026 at `cac1ae9`, annotated tag peeling to anonymization commit `3d3c85c`), shipped the following capabilities:
+The predecessor release, Kivigi v0.5.2 (publicly merged to `main` on 25 May 2026 at `cac1ae9`, annotated tag peeling to anonymization commit `3d3c85c`), shipped the following capabilities:
 
 - A toolkit orchestrator (`Launcher.ps1` v3.2) and 17+ portable diagnostic tools operating from a Ventoy USB
-- The Phase 5.2 internationalization foundation — `FieldOps-Locale.psm1` module, French and English locale bundles totalling 221 `report.anssi.*` keys, `Resolve-LocaleTokens.ps1` template post-processor
+- The Phase 5.2 internationalization foundation — `Kivigi-Locale.psm1` module, French and English locale bundles totalling 221 `report.anssi.*` keys, `Resolve-LocaleTokens.ps1` template post-processor
 - An ANSSI compliance diagnostic (`Build-ANSSIData.ps1`) routing all dynamic strings through the locale bundle, with French-accent-correct rendering of status labels (VERIFIE, HORS PERIMETRE) and cover labels (POSTE AUDITE, POINTS D'ATTENTION PRIORITAIRES)
 - Public anonymized history (no real workstation identifiers reachable through any commit on any branch or tag — verified by `git filter-repo` rewrite and post-rewrite cryptographic audit)
 - Documented hard-won infrastructure rules — Foundations §2 below carries them forward unchanged
@@ -77,15 +77,15 @@ The Phase 6 design is calibrated to two customer profiles. Both shape the design
 
 **Profile A — The Field IT Technician.** Services enterprise endpoints (typically Dell Latitude, HP EliteBook, Lenovo ThinkPad, Surface, Acer Nitro for SOHO) in Azure AD / Microsoft Intune / GlobalProtect VPN-bound environments. Operates in French-language workplaces with French data-protection compliance obligations (RGPD, NIS2 national transposition, ANSSI Guide d'hygiène informatique guidance). Needs: fast, reliable, repeatable diagnostics that produce defensible reports a customer's IT manager can review.
 
-**Profile B — The IT Services Firm / Managed Service Provider.** Operates fleets of 50–5,000 endpoints across multiple client organizations. Needs: standardized field operations across many technicians, audit-grade reporting for compliance demonstrations to their own clients, fleet-level drift detection with executive-readable summaries, and explicit AI cost controls that make consumption predictable at scale. This profile is the primary commercial revenue source for FieldOps Pro Enterprise (chapter 6.4).
+**Profile B — The IT Services Firm / Managed Service Provider.** Operates fleets of 50–5,000 endpoints across multiple client organizations. Needs: standardized field operations across many technicians, audit-grade reporting for compliance demonstrations to their own clients, fleet-level drift detection with executive-readable summaries, and explicit AI cost controls that make consumption predictable at scale. This profile is the primary commercial revenue source for Kivigi Enterprise (chapter 6.4).
 
 Stream 6.4 builds the deliverables that translate the toolkit's value into a purchase decision for Profile B without compromising the experience of Profile A. Stream 6.2's RGS coverage additionally addresses **Profile C — the French Public Sector IT Function** as a specialized differentiated market segment (chapter 6.2.4.7).
 
 ### 1.4 The Incumbents, and the Defensible Gap
 
-A direct view of what FieldOps Pro is competing against, with citations to each project's own published feature description.
+A direct view of what Kivigi is competing against, with citations to each project's own published feature description.
 
-| Capability | MediCat USB [MediCat] | Hiren's BootCD PE [Hirens] | NHV Boot [NHV] | FieldOps Pro v0.6.0 (target) |
+| Capability | MediCat USB [MediCat] | Hiren's BootCD PE [Hirens] | NHV Boot [NHV] | Kivigi v0.6.0 (target) |
 |---|:---:|:---:|:---:|:---:|
 | Multi-tool bootable USB | yes | yes | yes | yes |
 | Windows PE environment | yes | yes | yes | yes |
@@ -119,7 +119,7 @@ These cross-cutting concerns apply to every chapter in this document. They are d
 
 ### 2.1 Runtime Target
 
-All FieldOps Pro Community and Enterprise scripts target **Windows PowerShell 5.1** as the universally available shell on managed enterprise Windows 10 and Windows 11 endpoints across the EU. PowerShell 7+ is not assumed even where present. Locale assumption: `fr-FR` for primary user-facing output, `en-US` for log files and machine-readable artifacts. Phase 6 does not introduce a PowerShell 7 dependency.
+All Kivigi Community and Enterprise scripts target **Windows PowerShell 5.1** as the universally available shell on managed enterprise Windows 10 and Windows 11 endpoints across the EU. PowerShell 7+ is not assumed even where present. Locale assumption: `fr-FR` for primary user-facing output, `en-US` for log files and machine-readable artifacts. Phase 6 does not introduce a PowerShell 7 dependency.
 
 ### 2.2 ASCII-Only Source
 
@@ -135,7 +135,7 @@ All scripts use the established logger pattern: `Write-Log -Level INFO|OK|WARN|E
 
 ### 2.5 AI Integration Constraints
 
-Anthropic API calls [Anthropic-Pricing] are made only from scripts that explicitly declare AI dependency in their header and route exclusively through the hardened client `FieldOps-AIClient.psm1` (chapter 6.5). Direct `Invoke-RestMethod` calls to `api.anthropic.com` are forbidden anywhere in the codebase and enforced by an audit test. API keys live in `<USB>:\CONFIG\FieldOps.config.json` under `AnthropicApiKey` and never appear in source files, audit logs, or error messages.
+Anthropic API calls [Anthropic-Pricing] are made only from scripts that explicitly declare AI dependency in their header and route exclusively through the hardened client `Kivigi-AIClient.psm1` (chapter 6.5). Direct `Invoke-RestMethod` calls to `api.anthropic.com` are forbidden anywhere in the codebase and enforced by an audit test. API keys live in `<USB>:\CONFIG\Kivigi.config.json` under `AnthropicApiKey` and never appear in source files, audit logs, or error messages.
 
 Phase 6 default model selection is **tiered by call-site cost-sensitivity**:
 
@@ -144,14 +144,14 @@ Phase 6 default model selection is **tiered by call-site cost-sensitivity**:
 - **Compliance-diff reasoning, cross-framework interpretation, complex remediation analysis**: Claude Opus 4.7 (`claude-opus-4-7`) at $5/$25 per million tokens
 - **Backward compatibility**: Claude Opus 4.6 (`claude-opus-4-6`) remains a supported configuration value for operators with workflows tuned to its tokenizer
 
-Per-call-site model selection is documented in chapter 6.5.4 with rationale; operators may override defaults via `CONFIG/FieldOps.config.json`. This tiered approach is estimated to reduce AI operating costs by 40–60% at fleet scale compared to a uniform-Opus model policy, without sacrificing quality on calls where flagship reasoning is necessary.
+Per-call-site model selection is documented in chapter 6.5.4 with rationale; operators may override defaults via `CONFIG/Kivigi.config.json`. This tiered approach is estimated to reduce AI operating costs by 40–60% at fleet scale compared to a uniform-Opus model policy, without sacrificing quality on calls where flagship reasoning is necessary.
 
 ### 2.6 Commercial / Open-Source Boundary
 
 By end of Phase 6 the codebase splits into two licensed components:
 
-- **FieldOps Pro Community** under the Apache License 2.0 [Apache-2.0]: toolkit framework, ANSSI single-framework compliance reporting, core diagnostics, documentation, sample skills
-- **FieldOps Pro Enterprise** under a commercial license: multi-framework cross-reference engine and additional framework data files (chapter 6.2), fleet drift dashboard (chapter 6.3), the hardened AI client with tiered model selection and audit-log compliance pack (chapter 6.5), enterprise documentation pack
+- **Kivigi Community** under the Apache License 2.0 [Apache-2.0]: toolkit framework, ANSSI single-framework compliance reporting, core diagnostics, documentation, sample skills
+- **Kivigi Enterprise** under a commercial license: multi-framework cross-reference engine and additional framework data files (chapter 6.2), fleet drift dashboard (chapter 6.3), the hardened AI client with tiered model selection and audit-log compliance pack (chapter 6.5), enterprise documentation pack
 
 The boundary is enforced by directory layout (chapter 6.4.4.1) and per-file SPDX license headers [SPDX]. Until Phase 6.4 executes the split, the entire codebase is treated as commercial-trajectory and developed against the higher quality bar.
 
@@ -161,7 +161,7 @@ From v0.6.0 forward, every pull request must pass the test suite established in 
 
 ### 2.8 Citation Posture
 
-This document and all FieldOps Pro deliverables cite primary authority where compliance frameworks are referenced. Secondary commentary (industry guides, consultancy publications, ENISA technical guidance) is permissible as supporting material but never as sole authority. All primary-authority references resolve to entries in Appendix F (Citation Bibliography) with publication date, retrieval date, and where available a permanent identifier (ELI for EU legal acts, ISO standard number, ANSSI guide reference number).
+This document and all Kivigi deliverables cite primary authority where compliance frameworks are referenced. Secondary commentary (industry guides, consultancy publications, ENISA technical guidance) is permissible as supporting material but never as sole authority. All primary-authority references resolve to entries in Appendix F (Citation Bibliography) with publication date, retrieval date, and where available a permanent identifier (ELI for EU legal acts, ISO standard number, ANSSI guide reference number).
 
 ---
 
@@ -277,7 +277,7 @@ Establish a test infrastructure under which every subsequent Phase 6 stream is v
 
 ## 6.6.2 Context
 
-FieldOps Pro through v0.5.2 ships zero automated tests. Every verification has been manual: run the script, read the output, compare against expectation, ship if it looks right. This worked because there is one developer, the project is small enough to hold in one head, and the developer has high domain knowledge. It does not scale to Phase 6.
+Kivigi through v0.5.2 ships zero automated tests. Every verification has been manual: run the script, read the output, compare against expectation, ship if it looks right. This worked because there is one developer, the project is small enough to hold in one head, and the developer has high domain knowledge. It does not scale to Phase 6.
 
 The codebase will roughly double in size across Phase 6 (multi-framework data structures, fleet aggregation, AI cost ceiling, audit log schema, dual-license refactor). The number of plausible failure modes grows combinatorially. Manual verification under those conditions becomes either prohibitively slow or unreliably skipped. Defects introduced in 6.1's rich-text locale routing would break 6.2's framework-localized labels; defects in 6.5's audit log schema would break 6.3's fleet drift report; defects in 6.3's aggregation arithmetic would corrupt the executive summaries that 6.4's commercial materials showcase. Catching these defects manually at the end of Phase 6 means finding them under release pressure with maximum repair cost. Catching them automatically as they are introduced means finding them in the minute they were committed, with minimum cost.
 
@@ -369,7 +369,7 @@ Installed by `tests/Install-PreCommitHook.ps1` (one-time per clone). The hook is
 
 For locked-down enterprise endpoints where PSGallery access is blocked, Pester 5.7.1 is bundled at `<USB>:\TOOLS\PowerShellModules\Pester\5.7.1\` with full module contents. `Install-PesterIfMissing.ps1` falls back to this bundled copy after PSGallery fetch failure.
 
-The bundled Pester is updated only at major FieldOps Pro releases, not auto-updated, per the forty-year-stability principle. v0.6.0 ships with Pester 5.7.1 bundled.
+The bundled Pester is updated only at major Kivigi releases, not auto-updated, per the forty-year-stability principle. v0.6.0 ships with Pester 5.7.1 bundled.
 
 ### 6.6.4.6 Audit Tests as First-Class Citizens
 
@@ -466,7 +466,7 @@ Note: base sub-task sum is 34 hours; chapter top-line of 24 hours base reflects 
 
 | ID | Question | Recommendation |
 |----|----------|----------------|
-| 6.6-OQ-1 | Should the bundled Pester copy auto-update or remain frozen? | **Freeze.** Update only at major FieldOps Pro releases. |
+| 6.6-OQ-1 | Should the bundled Pester copy auto-update or remain frozen? | **Freeze.** Update only at major Kivigi releases. |
 | 6.6-OQ-2 | Should integration tests run against a live machine, VM, or never? | **Never automatically.** Manual invocation only. |
 | 6.6-OQ-3 | Should the property-testing shim support shrinking? | **No, for Phase 6.6.** Phase 7 candidate if value warrants. |
 
@@ -500,7 +500,7 @@ Close the locale-routing work begun in Phase 5.2 by completing three deferred cl
 
 ## 6.1.2 Context
 
-Phase 5.2 (v0.5.2) delivered the i18n foundation: 221 `report.anssi.*` keys in `fr.json` and `en.json` [ANSSI-Hyg structure mapped 1:1], a `FieldOps-Locale.psm1` module with `Get-LocaleString`, a `Build-ANSSIData.ps1` script that routes dynamic strings through the bundle, and a `Resolve-LocaleTokens.ps1` post-processor for static `{{t:locale.key}}` template tokens.
+Phase 5.2 (v0.5.2) delivered the i18n foundation: 221 `report.anssi.*` keys in `fr.json` and `en.json` [ANSSI-Hyg structure mapped 1:1], a `Kivigi-Locale.psm1` module with `Get-LocaleString`, a `Build-ANSSIData.ps1` script that routes dynamic strings through the bundle, and a `Resolve-LocaleTokens.ps1` post-processor for static `{{t:locale.key}}` template tokens.
 
 Three classes of string were intentionally deferred from v0.5.2 because they required architectural decisions that would have delayed the release without proportional benefit:
 
@@ -510,7 +510,7 @@ Three classes of string were intentionally deferred from v0.5.2 because they req
 
 **Class 3 — Hidden template strings discovered post-CSS-merge.** During v0.5.2.5 renderer work, the audit found strings embedded in inline style attributes, `aria-label`, `title`, `alt`, or `data-*` attributes consumed by client-side print logic. Documented in commit `47e7353` and left for Stream 6.1.
 
-Until Stream 6.1 lands, FieldOps Pro cannot truthfully claim "fully internationalized" — which matters for Stream 6.2 (NIS2 / RGS / ISO 27001 frameworks need clean i18n hooks) and Stream 6.4 (commercial English-language customer documentation references an English-capable product).
+Until Stream 6.1 lands, Kivigi cannot truthfully claim "fully internationalized" — which matters for Stream 6.2 (NIS2 / RGS / ISO 27001 frameworks need clean i18n hooks) and Stream 6.4 (commercial English-language customer documentation references an English-capable product).
 
 ## 6.1.3 Requirements
 
@@ -535,7 +535,7 @@ Two design options evaluated.
 **Option A — HTML embedded in bundle value:**
 
 ```json
-"cover.title": "Diagnostic ANSSI<br>FieldOps Pro"
+"cover.title": "Diagnostic ANSSI<br>Kivigi"
 ```
 
 *Pros:* simplest; no template changes.
@@ -545,7 +545,7 @@ Two design options evaluated.
 
 ```json
 "cover.title": {
-  "parts": ["Diagnostic ANSSI", "FieldOps Pro"],
+  "parts": ["Diagnostic ANSSI", "Kivigi"],
   "separator": "br"
 }
 ```
@@ -560,8 +560,8 @@ Two design options evaluated.
 ```json
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://github.com/msdorley/fieldops-pro/schemas/rich-text-bundle-value.json",
-  "title": "FieldOps Pro Rich-Text Bundle Value",
+  "$id": "https://github.com/msdorley/kivigi/schemas/rich-text-bundle-value.json",
+  "title": "Kivigi Rich-Text Bundle Value",
   "type": "object",
   "required": ["parts", "separator"],
   "properties": {
@@ -722,7 +722,7 @@ Transform the existing Anthropic API integration into a hardened production loop
 
 ## 6.5.2 Context
 
-FieldOps Pro v0.5.2 calls the Anthropic API [Anthropic-Pricing] in two places: `Invoke-ComplianceDiff.ps1` v1.0 (using `claude-opus-4-6`) and `Invoke-AutoFix.ps1` v2.0. Both call sites are single-call, unhardened, and adequate for solo developer use against one machine at a time.
+Kivigi v0.5.2 calls the Anthropic API [Anthropic-Pricing] in two places: `Invoke-ComplianceDiff.ps1` v1.0 (using `claude-opus-4-6`) and `Invoke-AutoFix.ps1` v2.0. Both call sites are single-call, unhardened, and adequate for solo developer use against one machine at a time.
 
 They are not adequate for three downstream commitments:
 
@@ -730,7 +730,7 @@ They are not adequate for three downstream commitments:
 
 **Fleet scale.** Fleet drift dashboarding (Stream 6.3) runs AI calls per machine per scan cycle. Without per-day and per-month ceilings, cost is unbounded.
 
-**Compliance positioning.** Selling AI-augmented compliance tooling to NIS2-regulated [NIS2-Dir] or ISO 27001-certified [ISO27001-2022] customers requires demonstrable audit trails. Without structured audit logging, FieldOps Pro cannot honestly claim that capability.
+**Compliance positioning.** Selling AI-augmented compliance tooling to NIS2-regulated [NIS2-Dir] or ISO 27001-certified [ISO27001-2022] customers requires demonstrable audit trails. Without structured audit logging, Kivigi cannot honestly claim that capability.
 
 Phase 6.5 is sequenced before Stream 6.3 specifically because retrofitting cost ceilings and audit logging into a feature already calling the API at scale is materially harder than building those primitives first.
 
@@ -738,7 +738,7 @@ Phase 6.5 is sequenced before Stream 6.3 specifically because retrofitting cost 
 
 | ID | Requirement |
 |---|---|
-| 6.5-R1 | **Centralized AI client.** All Anthropic API calls route through `FieldOps-AIClient.psm1`. Direct calls forbidden, enforced by audit test. |
+| 6.5-R1 | **Centralized AI client.** All Anthropic API calls route through `Kivigi-AIClient.psm1`. Direct calls forbidden, enforced by audit test. |
 | 6.5-R2 | **Tiered model selection.** Call-site specifies `TaskTier`: `Classification` -> Haiku 4.5, `Narration` -> Sonnet 4.6, `Reasoning` -> Opus 4.7. |
 | 6.5-R3 | **Per-invocation cost ceiling.** Default `0.50` USD; refuses call if estimated cost exceeds ceiling. |
 | 6.5-R4 | **Per-session cost ceiling.** Default `5.00` USD; further calls refused, graceful degradation signaled. |
@@ -748,7 +748,7 @@ Phase 6.5 is sequenced before Stream 6.3 specifically because retrofitting cost 
 | 6.5-R8 | **Playbook reference validation.** When `ExpectPlaybookReference` set, client validates referenced playbook exists and conforms to schema. |
 | 6.5-R9 | **Retry with exponential backoff.** Transient failures retry: 1s, 2s, 4s, max 4 attempts (7s worst-case). Non-transient fail fast. |
 | 6.5-R10 | **Graceful degradation.** No feature is hard AI dependency. Fallback path always available with clear user message. |
-| 6.5-R11 | **Model selection abstraction.** Tier-to-model mapping configurable via `CONFIG/FieldOps.config.json`. |
+| 6.5-R11 | **Model selection abstraction.** Tier-to-model mapping configurable via `CONFIG/Kivigi.config.json`. |
 | 6.5-R12 | **No API key leakage.** Never appears in any log file or error message. Enforced by audit test scanning for `sk-ant-` prefix. |
 | 6.5-R13 | **Backward compatibility for Opus 4.6.** Remains supported configuration value. |
 | 6.5-R14 | **Audit log retention.** 12 months online, 7 years archived; rotation at 10 MB or monthly. Configurable. |
@@ -759,7 +759,7 @@ Phase 6.5 is sequenced before Stream 6.3 specifically because retrofitting cost 
 ### 6.5.4.1 Module Public API
 
 ```powershell
-Invoke-FieldOpsAI `
+Invoke-KivigiAI `
     -Prompt                   <string>
     -SystemPrompt             <string>
     -CallingContext           <string>     # e.g., "Invoke-ComplianceDiff/Narration"
@@ -770,12 +770,12 @@ Invoke-FieldOpsAI `
     -Verbose                  <switch>
     -Model                    <string>     # optional override
 
-Get-FieldOpsAISessionCost
-Get-FieldOpsAIDailyCost
-Get-FieldOpsAIMonthlyCost
-Reset-FieldOpsAISession
-Test-FieldOpsAIAvailability
-Get-FieldOpsAIAuditLogPath
+Get-KivigiAISessionCost
+Get-KivigiAIDailyCost
+Get-KivigiAIMonthlyCost
+Reset-KivigiAISession
+Test-KivigiAIAvailability
+Get-KivigiAIAuditLogPath
 ```
 
 Return shape (success):
@@ -831,7 +831,7 @@ $response = Invoke-RestMethod -Uri 'https://api.anthropic.com/v1/messages' `
     -Body ($body | ConvertTo-Json -Depth 10)
 
 # After (v0.6.0)
-$result = Invoke-FieldOpsAI `
+$result = Invoke-KivigiAI `
     -Prompt $userPrompt `
     -SystemPrompt $systemPrompt `
     -CallingContext 'Invoke-ComplianceDiff/Narration' `
@@ -883,8 +883,8 @@ Pricing config (`CONFIG/AIModelPricing.json`):
 ```json
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://github.com/msdorley/fieldops-pro/schemas/ai-audit-record.json",
-  "title": "FieldOps Pro AI Audit Record",
+  "$id": "https://github.com/msdorley/kivigi/schemas/ai-audit-record.json",
+  "title": "Kivigi AI Audit Record",
   "type": "object",
   "required": [
     "schemaVersion", "ts", "ctx", "tier", "model", "in_tok", "out_tok",
@@ -1013,7 +1013,7 @@ Rotation at 10 MB or monthly, whichever first. Online retention 12 months, archi
 
 | ID | Artifact | Path |
 |----|----------|------|
-| 6.5-D1 | AI client module | `SCRIPTS/AI/FieldOps-AIClient.psm1` |
+| 6.5-D1 | AI client module | `SCRIPTS/AI/Kivigi-AIClient.psm1` |
 | 6.5-D2 | Audit record JSON Schema | `schemas/ai-audit-record.json` |
 | 6.5-D3 | Severity keywords config | `CONFIG/AISeverityKeywords.json` |
 | 6.5-D4 | Model pricing config | `CONFIG/AIModelPricing.json` |
@@ -1021,9 +1021,9 @@ Rotation at 10 MB or monthly, whichever first. Online retention 12 months, archi
 | 6.5-D6 | Initial playbook set (10) | `PLAYBOOKS/remediation/RB-*.md` |
 | 6.5-D7 | Refactored Invoke-ComplianceDiff | `SCRIPTS/Core/Invoke-ComplianceDiff.ps1` |
 | 6.5-D8 | Refactored Invoke-AutoFix | *(satisfied -- see note below)* |
-| 6.5-D9 | AI client unit tests | `tests/unit/AI/FieldOps-AIClient.Tests.ps1` |
+| 6.5-D9 | AI client unit tests | `tests/unit/AI/Kivigi-AIClient.Tests.ps1` |
 | 6.5-D10 | Severity classifier tests | `tests/unit/AI/AISeverity.Tests.ps1` |
-| 6.5-D11 | Cost ceiling tests | `tests/unit/AI/FieldOps-AIClient.Tests.ps1` |
+| 6.5-D11 | Cost ceiling tests | `tests/unit/AI/Kivigi-AIClient.Tests.ps1` |
 | 6.5-D12 | Audit-NoDirectAnthropicCalls | `tests/audit/Audit-NoDirectAnthropicCalls.Tests.ps1` |
 | 6.5-D13 | Audit-NoApiKeyInLogs | `tests/audit/Audit-NoApiKeyInLogs.Tests.ps1` |
 | 6.5-D14 | AI pricing freshness test | `tests/audit/AIModelPricing.Audit.Tests.ps1` |
@@ -1061,7 +1061,7 @@ changes:
   the transport. Marked satisfied rather than inventing work to justify a row.
 
 - **D10, D11, D14 paths.** Test filenames differ from the specification.
-  Cost-ceiling tests (D11) live inside `FieldOps-AIClient.Tests.ps1` under a
+  Cost-ceiling tests (D11) live inside `Kivigi-AIClient.Tests.ps1` under a
   `[D11]` describe block rather than a standalone file; splitting them would move
   code without adding coverage.
 
@@ -1090,7 +1090,7 @@ changes:
 
 | ID | Criterion | Verification |
 |----|-----------|--------------|
-| 6.5-SC-1 | All Anthropic calls route through FieldOps-AIClient | Audit test pass |
+| 6.5-SC-1 | All Anthropic calls route through Kivigi-AIClient | Audit test pass |
 | 6.5-SC-2 | Cost ceiling refusal testable | Unit test pass |
 | 6.5-SC-3 | Audit log writes conforming record on every call | Schema-validation test |
 | 6.5-SC-4 | Audit record schema validates | JSON Schema validation |
@@ -1165,7 +1165,7 @@ Risk contingency: 25% buffer (9 hours). Buffered total 44 hours (35 base + 9 buf
 
 ## 6.2.1 Goal
 
-Extend compliance reporting beyond ANSSI's Guide d'hygiene informatique [ANSSI-Hyg] to include NIS2 Directive Article 21 [NIS2-Dir] with concrete technical detail from Implementing Regulation (EU) 2024/2690 [NIS2-IR], ISO/IEC 27001:2022 Annex A [ISO27001-2022], and RGS v2.0 [RGS-v2]. Build a cross-reference engine that maps individual FieldOps Pro technical findings to the controls of each framework with documented confidence ratings, so that a single machine scan produces a multi-framework compliance posture. Position RGS coverage explicitly as a French Public Sector Edition differentiator.
+Extend compliance reporting beyond ANSSI's Guide d'hygiene informatique [ANSSI-Hyg] to include NIS2 Directive Article 21 [NIS2-Dir] with concrete technical detail from Implementing Regulation (EU) 2024/2690 [NIS2-IR], ISO/IEC 27001:2022 Annex A [ISO27001-2022], and RGS v2.0 [RGS-v2]. Build a cross-reference engine that maps individual Kivigi technical findings to the controls of each framework with documented confidence ratings, so that a single machine scan produces a multi-framework compliance posture. Position RGS coverage explicitly as a French Public Sector Edition differentiator.
 
 ## 6.2.2 Context
 
@@ -1195,7 +1195,7 @@ The technical significance: the cross-reference engine, once built, applies to e
 | 6.2-R7 | **Framework-specific scoring.** ANSSI binary, NIS2 risk-based, ISO 27001 applicability-based, RGS maturity-scale. |
 | 6.2-R8 | **Framework version pinning.** Specific version rendered in report. |
 | 6.2-R9 | **Confidence-rated cross-references.** Every entry carries `high` / `medium` / `low` confidence rating. |
-| 6.2-R10 | **Coverage-gap honesty.** Controls without FieldOps mapping listed explicitly with reason. |
+| 6.2-R10 | **Coverage-gap honesty.** Controls without Kivigi mapping listed explicitly with reason. |
 | 6.2-R11 | **RGS scope honesty.** RGS section explicitly states public-administration scope. |
 | 6.2-R12 | **Disclaimer presence.** Every multi-framework report carries explicit disclaimer: technical posture, not compliance certification. |
 | 6.2-R13 | **NIS2 dual-citation.** Both Article 21(2) [NIS2-Dir] and IR 2024/2690 [NIS2-IR] cited where applicable. |
@@ -1209,8 +1209,8 @@ The technical significance: the cross-reference engine, once built, applies to e
 ```json
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://github.com/msdorley/fieldops-pro/schemas/framework-data.json",
-  "title": "FieldOps Pro Framework Data File",
+  "$id": "https://github.com/msdorley/kivigi/schemas/framework-data.json",
+  "title": "Kivigi Framework Data File",
   "type": "object",
   "required": ["framework", "controls"],
   "properties": {
@@ -1274,7 +1274,7 @@ CONFIG/frameworks/
 ```json
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://github.com/msdorley/fieldops-pro/schemas/cross-references.json",
+  "$id": "https://github.com/msdorley/kivigi/schemas/cross-references.json",
   "version": "1.0",
   "lastUpdated": "2026-05-25",
   "confidenceLevels": ["high", "medium", "low"],
@@ -1373,7 +1373,7 @@ RGS v2.0 applies specifically to autorites administratives. The commercial respo
 
 - For French public-sector IT functions and IT services firms with public-administration clients: RGS coverage materially valuable
 - For general commercial customers: RGS available with honest scope advisory, excluded from default activation
-- Positioning: "FieldOps Pro is the only USB toolkit that maps to French public-sector RGS framework"
+- Positioning: "Kivigi is the only USB toolkit that maps to French public-sector RGS framework"
 
 The constraint becomes the moat. Honest scope treatment is both ethical and commercially advantageous.
 
@@ -1383,7 +1383,7 @@ The constraint becomes the moat. Honest scope treatment is both ethical and comm
 
 NIS2 Article 21(2) [NIS2-Dir] establishes 10 measures applicable to all in-scope entities. Implementing Regulation (EU) 2024/2690 [NIS2-IR] specifies concrete technical requirements for 10 specific entity types (DNS providers, TLD registries, cloud, datacenters, CDN, MSPs, MSSPs, marketplaces, search engines, social platforms, trust services).
 
-Most FieldOps Pro Profile B customers (MSPs) fall under "managed service providers" per the IR. Dual-citation:
+Most Kivigi Profile B customers (MSPs) fall under "managed service providers" per the IR. Dual-citation:
 
 - **Directive Article 21(2)** for breadth
 - **Implementing Regulation 2024/2690 Annex** for concrete entity-type-specific requirements
@@ -1409,11 +1409,11 @@ This methodology produces the most concretely-mapped NIS2 coverage available in 
 > - Art21-2-f (Effectiveness policies): requires review of organizational policy documents
 > - Art21-2-i (HR security): partial; technical aspects assessed, HR-policy aspects out of scope
 >
-> *FieldOps Pro covers technical endpoint controls. Organizational process controls require complementary assessment.*
+> *Kivigi covers technical endpoint controls. Organizational process controls require complementary assessment.*
 
 ### 6.2.4.10 Disclaimer
 
-> *FieldOps Pro reports technical posture against framework controls based on automated endpoint telemetry. This is not a compliance certification. Conformity declarations for NIS2, ISO/IEC 27001, RGS, or any other regulatory regime require qualified human assessment and, where applicable, accredited audit. FieldOps Pro is an aid to compliance work, not a substitute for it.*
+> *Kivigi reports technical posture against framework controls based on automated endpoint telemetry. This is not a compliance certification. Conformity declarations for NIS2, ISO/IEC 27001, RGS, or any other regulatory regime require qualified human assessment and, where applicable, accredited audit. Kivigi is an aid to compliance work, not a substitute for it.*
 
 ## 6.2.5 Deliverables
 
@@ -1442,7 +1442,7 @@ This methodology produces the most concretely-mapped NIS2 coverage available in 
 | ID | Risk | Severity | Mitigation |
 |----|------|----------|------------|
 | 6.2-Risk-1 | Framework interpretation requires legal expertise | High | Confidence rating field; primary-authority citations; recommend qualified practitioner for audit-grade engagements |
-| 6.2-Risk-2 | Framework versions drift faster than FieldOps updates | Medium | Explicit version pinning; Phase 7 tracking process |
+| 6.2-Risk-2 | Framework versions drift faster than Kivigi updates | Medium | Explicit version pinning; Phase 7 tracking process |
 | 6.2-Risk-3 | Cross-reference table unwieldy at scale | Low | Flat JSON; revisit at 200+ findings |
 | 6.2-Risk-4 | Translation quality below professional standard | Medium | Use official translations (AFNOR, EUR-Lex); Phase 6.4 reviewer pass |
 | 6.2-Risk-5 | "Compliant" vs "posture" misreading by customers | High | Explicit disclaimer on every report; wording reviewed |
@@ -1537,7 +1537,7 @@ Build the fleet-level capability that allows an IT services firm or internal IT 
 
 ## 6.3.2 Context
 
-FieldOps Pro v0.5.2 produces excellent per-machine reports but has no fleet dimension. A technician scanning 50 machines produces 50 reports; the operator has to read 50 documents to understand fleet state. This is the inflection point where FieldOps Pro stops being a per-machine technician tool and becomes a fleet management instrument — at which Profile B (MSP) willingness to pay rises by approximately an order of magnitude.
+Kivigi v0.5.2 produces excellent per-machine reports but has no fleet dimension. A technician scanning 50 machines produces 50 reports; the operator has to read 50 documents to understand fleet state. This is the inflection point where Kivigi stops being a per-machine technician tool and becomes a fleet management instrument — at which Profile B (MSP) willingness to pay rises by approximately an order of magnitude.
 
 Two existing components anchor the work: `Invoke-FleetReport.ps1` v2.1 (aggregates per-machine scans into fleet summary; no time-series dimension) and `Invoke-ComplianceDiff.ps1` v1.0 (compares two scan results, narrates delta; per-machine only). Phase 6.3 extends both: aggregation over time, fleet-level drift narration. The work depends critically on Stream 6.5's hardened AI client and Stream 6.2's multi-framework data.
 
@@ -1622,7 +1622,7 @@ Aggregate to fleet level (compliance score, regressions, silent machines, new fi
 Build aggregate metrics package (NO machine identifiers per R12)
     |
     v
-FieldOps-AIClient (Narration tier, Sonnet 4.6, MaxCost 1.00 USD)
+Kivigi-AIClient (Narration tier, Sonnet 4.6, MaxCost 1.00 USD)
     |
     v
 ai-summary-original.txt
@@ -1676,7 +1676,7 @@ function Invoke-FleetDrift {
 
     Assert-NoMachineIdentifiersInInput -Input $aiInput  # privacy enforcement
 
-    $narration = Invoke-FieldOpsAI `
+    $narration = Invoke-KivigiAI `
         -Prompt (Format-FleetDriftPrompt -Data $aiInput) `
         -SystemPrompt (Get-Content "$ScriptRoot/AI/prompts/FleetDriftSummary.md" -Raw) `
         -CallingContext 'Invoke-FleetDrift/ExecutiveSummary' `
@@ -2028,11 +2028,11 @@ Highest risk drivers: SVG chart library (9h), HTML template (7h), scan history s
 
 ## 6.4.1 Goal
 
-Transform the technical reality delivered by Streams 6.1, 6.2, 6.3, 6.5, and 6.6 into a defensible commercial product. Execute the dual-license repository split (Apache 2.0 Community / commercial Enterprise), establish brand identity separation, publish customer-facing documentation calibrated to a 30-minute time-to-first-scan, prepare an anonymized demo fleet for prospective customer evaluation, document release and contribution governance for forty-year maintainability, and ship the v0.6.0 GitHub Release. Position FieldOps Pro Public Sector Edition as a deliberate market segment differentiator.
+Transform the technical reality delivered by Streams 6.1, 6.2, 6.3, 6.5, and 6.6 into a defensible commercial product. Execute the dual-license repository split (Apache 2.0 Community / commercial Enterprise), establish brand identity separation, publish customer-facing documentation calibrated to a 30-minute time-to-first-scan, prepare an anonymized demo fleet for prospective customer evaluation, document release and contribution governance for forty-year maintainability, and ship the v0.6.0 GitHub Release. Position Kivigi Public Sector Edition as a deliberate market segment differentiator.
 
 ## 6.4.2 Context
 
-Phase 6 Streams 6.1 through 6.3 plus 6.5 and 6.6 produce a technically excellent product. They do not, on their own, produce a sellable one. The technical work is necessary but not sufficient for commercial viability. Phase 6.4 supplies what is missing: license model (open-source-credible for trust, commercial for revenue durability); brand identity (FieldOps Pro is distinct from any individual person or future commercial entity); customer-facing documentation (INSTALL, USING, EXTENDING for buyer evaluation, not developer reference); demo dataset (prospective customers see product working without risking real machines); operational scaffolding (release process, security disclosure, contribution governance, versioning commitment, brand declaration).
+Phase 6 Streams 6.1 through 6.3 plus 6.5 and 6.6 produce a technically excellent product. They do not, on their own, produce a sellable one. The technical work is necessary but not sufficient for commercial viability. Phase 6.4 supplies what is missing: license model (open-source-credible for trust, commercial for revenue durability); brand identity (Kivigi is distinct from any individual person or future commercial entity); customer-facing documentation (INSTALL, USING, EXTENDING for buyer evaluation, not developer reference); demo dataset (prospective customers see product working without risking real machines); operational scaffolding (release process, security disclosure, contribution governance, versioning commitment, brand declaration).
 
 This is the chapter that turns "I built a tool" into "you can buy this tool." Sequenced last because every prior stream feeds into it; writing customer-facing prose before underlying features stabilize creates rewrite tax.
 
@@ -2041,7 +2041,7 @@ This is the chapter that turns "I built a tool" into "you can buy this tool." Se
 | ID | Requirement |
 |---|---|
 | 6.4-R1 | **Dual-license split.** Codebase splits into Community (Apache 2.0 [Apache-2.0]) and Enterprise (commercial). Boundary enforced by directory layout and SPDX per-file headers [SPDX]. |
-| 6.4-R2 | **Brand separation.** "FieldOps Pro" owned by declared Brand Owner; `BRAND.md` declares ownership, licensing posture, fork-naming policy. |
+| 6.4-R2 | **Brand separation.** "Kivigi" owned by declared Brand Owner; `BRAND.md` declares ownership, licensing posture, fork-naming policy. |
 | 6.4-R3 | **Customer install guide.** `docs/INSTALL.md`; under 30 minutes to first scan for IT-literate reader on clean Windows host. |
 | 6.4-R4 | **Customer usage guide.** `docs/USING.md`; scenarios reproducible against demo fleet. |
 | 6.4-R5 | **Developer extension guide.** `docs/EXTENDING.md`; sufficient for developer to add diagnostic/framework/rule/AI prompt without consulting author. |
@@ -2064,7 +2064,7 @@ This is the chapter that turns "I built a tool" into "you can buy this tool." Se
 ### 6.4.4.1 Repository Topology After Split
 
 ```
-github.com/msdorley/fieldops-pro                  (Community, Apache 2.0, public)
+github.com/msdorley/kivigi                  (Community, Apache 2.0, public)
 ├── LICENSE                                        Apache License 2.0
 ├── README.md
 ├── CONTRIBUTING.md
@@ -2097,14 +2097,14 @@ github.com/msdorley/fieldops-pro                  (Community, Apache 2.0, public
 ├── CONFIG/
 │   ├── lang/                                      Community (French, English)
 │   ├── frameworks/anssi.json                      Community (ANSSI only)
-│   └── FieldOps.config.json.example
+│   └── Kivigi.config.json.example
 ├── PLAYBOOKS/                                     Community (open-source set)
 ├── templates/anssi-diagnostic.html                Community
 ├── TOOLS/PowerShellModules/Pester/5.7.1/          bundled offline
 ├── tests/                                         Community test suite
 └── tools/
 
-github.com/msdorley/fieldops-pro-enterprise       (Enterprise, commercial, PRIVATE)
+github.com/msdorley/kivigi-enterprise       (Enterprise, commercial, PRIVATE)
 ├── LICENSE-COMMERCIAL
 ├── README.md
 ├── SCRIPTS/
@@ -2112,7 +2112,7 @@ github.com/msdorley/fieldops-pro-enterprise       (Enterprise, commercial, PRIVA
 │   │   ├── Invoke-CrossReference.ps1              (Stream 6.2)
 │   │   └── Build-MultiFrameworkData.ps1
 │   ├── Fleet/                                     (all Stream 6.3)
-│   └── AI/FieldOps-AIClient.psm1                  (Stream 6.5)
+│   └── AI/Kivigi-AIClient.psm1                  (Stream 6.5)
 ├── CONFIG/
 │   ├── frameworks/nis2.json, rgs.json, iso27001.json
 │   ├── frameworks/cross-references.json
@@ -2125,16 +2125,16 @@ github.com/msdorley/fieldops-pro-enterprise       (Enterprise, commercial, PRIVA
 └── SCRIPTS/AI/prompts/
 ```
 
-Community remains at `github.com/msdorley/fieldops-pro`. Enterprise is new, private, with access under commercial license. Community's docs reference Enterprise with "contact for commercial license" pointer; no Enterprise source ships in public repo.
+Community remains at `github.com/msdorley/kivigi`. Enterprise is new, private, with access under commercial license. Community's docs reference Enterprise with "contact for commercial license" pointer; no Enterprise source ships in public repo.
 
-**Rationale for Stream 6.5 (`FieldOps-AIClient.psm1`) in Enterprise.** Hardened client with cost ceilings, audit logging, tiered selection is the production-grade integration meeting audit-trail requirements Profile B customers value. Community customers integrating AI in own deployments build their own client (API is documented). Protects commercial differentiation while keeping Community meaningfully complete.
+**Rationale for Stream 6.5 (`Kivigi-AIClient.psm1`) in Enterprise.** Hardened client with cost ceilings, audit logging, tiered selection is the production-grade integration meeting audit-trail requirements Profile B customers value. Community customers integrating AI in own deployments build their own client (API is documented). Protects commercial differentiation while keeping Community meaningfully complete.
 
 ### 6.4.4.2 License Header Convention
 
 **Community:**
 
 ```powershell
-# FieldOps Pro - Community Edition
+# Kivigi - Community Edition
 # Copyright 2026 Ousman Dorley (Brand Owner per BRAND.md)
 # Licensed under the Apache License, Version 2.0
 # See LICENSE in the project root for full terms.
@@ -2144,10 +2144,10 @@ Community remains at `github.com/msdorley/fieldops-pro`. Enterprise is new, priv
 **Enterprise:**
 
 ```powershell
-# FieldOps Pro - Enterprise Edition
+# Kivigi - Enterprise Edition
 # Copyright 2026 Ousman Dorley (Brand Owner per BRAND.md)
 # Commercial license. See LICENSE-COMMERCIAL for terms.
-# SPDX-License-Identifier: LicenseRef-FieldOpsPro-Commercial
+# SPDX-License-Identifier: LicenseRef-Kivigi-Commercial
 ```
 
 `tools/Apply-LicenseHeaders.ps1` walks `.ps1`/`.psm1`/`.psd1` files, detects edition by repo, inserts appropriate header (preserving existing below), idempotent. `Audit-LicenseHeaders.Tests.ps1` enforces presence.
@@ -2155,7 +2155,7 @@ Community remains at `github.com/msdorley/fieldops-pro`. Enterprise is new, priv
 ### 6.4.4.3 INSTALL.md Structure (Customer-Facing, 30-Minute Target)
 
 ```markdown
-# Installing FieldOps Pro
+# Installing Kivigi
 
 ## Prerequisites (verify before you start, 5 minutes)
 - USB drive >= 32 GB (USB 3.0+ recommended)
@@ -2167,11 +2167,11 @@ Community remains at `github.com/msdorley/fieldops-pro`. Enterprise is new, priv
 ## Step 1: Prepare the USB with Ventoy (5 minutes)
 [Screenshots]
 
-## Step 2: Copy the FieldOps Pro Release Artifact (3 minutes)
-Download fieldops-pro-v0.6.0.zip; extract to Ventoy USB root.
+## Step 2: Copy the Kivigi Release Artifact (3 minutes)
+Download kivigi-v0.6.0.zip; extract to Ventoy USB root.
 
 ## Step 3: First-Run Configuration (5 minutes)
-Open CONFIG/FieldOps.config.json.example; save as FieldOps.config.json.
+Open CONFIG/Kivigi.config.json.example; save as Kivigi.config.json.
 Edit Technician.Id, Technician.PreferredLanguage, Anthropic.ApiKey.
 
 ## Step 4: License Activation (1 minute)
@@ -2229,10 +2229,10 @@ Each scenario reproducible against demo fleet; screenshots included.
 ### 6.4.4.7 Brand Declaration (BRAND.md)
 
 ```markdown
-# FieldOps Pro - Brand Declaration
+# Kivigi - Brand Declaration
 
 ## Brand Ownership
-The name "FieldOps Pro" and any associated marks, logos, or trade dress
+The name "Kivigi" and any associated marks, logos, or trade dress
 are owned by Ousman Dorley.
 
 ## Brand Mark and Codebase Licensing
@@ -2246,7 +2246,7 @@ purposes.
 
 ## Fork Naming Policy
 Forks of the Community Edition are welcome under Apache 2.0 terms.
-Forks may NOT use "FieldOps Pro" name, logo, or other marks in their
+Forks may NOT use "Kivigi" name, logo, or other marks in their
 project name, branding, or marketing without written permission from
 the Brand Owner. Forks are encouraged to choose a distinct name.
 
@@ -2262,7 +2262,7 @@ evolves. Material revisions are noted in CHANGELOG.md with effective date.
 
 Public API surface protected by SemVer from v0.6.0:
 
-- `Invoke-FieldOpsAI` module signature
+- `Invoke-KivigiAI` module signature
 - Framework data file schema (`schemas/framework-data.json`)
 - Cross-reference table schema (`schemas/cross-references.json`)
 - Locale bundle key namespace conventions
@@ -2293,12 +2293,12 @@ Internal (may change without SemVer bump): implementation details; HTML template
 ### 6.4.4.11 v0.6.0 Release Notes (Draft)
 
 ```markdown
-# FieldOps Pro v0.6.0
+# Kivigi v0.6.0
 Released: <date TBD>
 Codename: Phase 6 — From Toolkit to Product
 
 ## Overview
-v0.6.0 transitions FieldOps Pro from working personal toolkit into
+v0.6.0 transitions Kivigi from working personal toolkit into
 defensible, commercially viable enterprise product. Six work streams
 delivered: tested foundation; complete internationalization; production-grade
 AI with tiered model selection; four-framework compliance (ANSSI, NIS2,
@@ -2348,7 +2348,7 @@ dual-license commercial packaging.
 
 ## Breaking changes
 - Repository split: Enterprise in private repo (commercial license required)
-- Direct calls to api.anthropic.com forbidden; must route through FieldOps-AIClient
+- Direct calls to api.anthropic.com forbidden; must route through Kivigi-AIClient
 - Locale bundle keys for module titles / rule names changed
 
 ## Acknowledgments
@@ -2556,19 +2556,19 @@ Deferrable if overrun: ARCHITECTURE.md (brief overview, expand Phase 7); externa
 
 **Anonymization** — Replacement of identifying machine attributes with synthetic non-identifying placeholders. Applied at rendering time (anonymized export mode) or at history rewrite time (v0.5.2 anonymization commit).
 
-**Audit log** — JSON Lines record produced by `FieldOps-AIClient.psm1` (Stream 6.5) capturing one line per AI invocation, with sufficient information for compliance review without exposing prompt/response content (only SHA-256 hashes stored by default).
+**Audit log** — JSON Lines record produced by `Kivigi-AIClient.psm1` (Stream 6.5) capturing one line per AI invocation, with sufficient information for compliance review without exposing prompt/response content (only SHA-256 hashes stored by default).
 
 **Bundle** — Locale-specific JSON file containing translated strings keyed by namespace (e.g., `fr.json`, `en.json` under `CONFIG/lang/`).
 
-**Community Edition** — Apache 2.0-licensed portion of FieldOps Pro: framework, core diagnostics, ANSSI single-framework reporting. Publicly distributed.
+**Community Edition** — Apache 2.0-licensed portion of Kivigi: framework, core diagnostics, ANSSI single-framework reporting. Publicly distributed.
 
-**Confidence rating** — Field on every cross-reference entry (`high`, `medium`, `low`) declaring strength of semantic mapping between FieldOps Pro finding and compliance framework control.
+**Confidence rating** — Field on every cross-reference entry (`high`, `medium`, `low`) declaring strength of semantic mapping between Kivigi finding and compliance framework control.
 
-**Cross-reference** — Mapping between one FieldOps Pro technical finding and one or more compliance framework controls. Cross-reference table is canonical artifact.
+**Cross-reference** — Mapping between one Kivigi technical finding and one or more compliance framework controls. Cross-reference table is canonical artifact.
 
 **Drift** — Change over time in machine's or fleet's compliance posture, measured by comparing scan results at two timestamps.
 
-**Enterprise Edition** — Commercially licensed portion of FieldOps Pro: multi-framework support, fleet drift dashboard, hardened AI client with playbook validation, audit log compliance pack.
+**Enterprise Edition** — Commercially licensed portion of Kivigi: multi-framework support, fleet drift dashboard, hardened AI client with playbook validation, audit log compliance pack.
 
 **Finding** — Specific assessable technical condition identified by scan (e.g., `BitLockerEnabledSystemDrive`). Unit of cross-reference to frameworks.
 
@@ -2588,13 +2588,13 @@ Deferrable if overrun: ARCHITECTURE.md (brief overview, expand Phase 7); externa
 
 **Property test** — Test verifying property holds across generated range of inputs ("for any registry input, rule evaluator never throws"), distinct from test verifying behavior on specific inputs.
 
-**Severity classification** — Automatic assignment by `FieldOps-AIClient.psm1` of AI response to `INFORMATIONAL` / `ADVISORY` / `ACTION_REQUIRED` / `CRITICAL`. Two-tier classifier: keyword + structural.
+**Severity classification** — Automatic assignment by `Kivigi-AIClient.psm1` of AI response to `INFORMATIONAL` / `ADVISORY` / `ACTION_REQUIRED` / `CRITICAL`. Two-tier classifier: keyword + structural.
 
-**SPDX identifier** — Machine-readable license identifier in source file headers (e.g., `Apache-2.0`, `LicenseRef-FieldOpsPro-Commercial`). Enables automated license auditing.
+**SPDX identifier** — Machine-readable license identifier in source file headers (e.g., `Apache-2.0`, `LicenseRef-Kivigi-Commercial`). Enables automated license auditing.
 
 **TaskTier** — Stream 6.5 parameter specifying call-site cost-sensitivity. Three values: `Classification` -> Haiku 4.5, `Narration` -> Sonnet 4.6, `Reasoning` -> Opus 4.7. Operator-overridable.
 
-**USB toolkit** — In competitive landscape (MediCat, Hiren's, NHV, FieldOps Pro), software bundle deployed on bootable USB for technician use against target machines.
+**USB toolkit** — In competitive landscape (MediCat, Hiren's, NHV, Kivigi), software bundle deployed on bootable USB for technician use against target machines.
 
 ---
 
@@ -2805,7 +2805,7 @@ Document amendments after initial publication are logged here with date, section
 
 Extended view of competitive analysis from §1.4.
 
-| Capability | MediCat USB [MediCat] | Hiren's BootCD PE [Hirens] | NHV Boot [NHV] | FieldOps Pro Community v0.6.0 | FieldOps Pro Enterprise v0.6.0 |
+| Capability | MediCat USB [MediCat] | Hiren's BootCD PE [Hirens] | NHV Boot [NHV] | Kivigi Community v0.6.0 | Kivigi Enterprise v0.6.0 |
 |-----------|:---:|:---:|:---:|:---:|:---:|
 | **Boot & toolkit** | | | | | |
 | Multi-tool bootable USB | yes | yes | yes | yes | yes |
@@ -2857,9 +2857,9 @@ Extended view of competitive analysis from §1.4.
 | English language support | yes | yes | yes | yes | yes |
 | Locale routing architecture | — | — | — | yes | yes |
 
-**Methodological note.** Capability assessments for the three incumbents reflect publicly documented features as of May 2026, drawn from each project's own homepage and documentation. Where assessments could be contested, the assessment is conservative: only ticked where the incumbent's documentation explicitly describes the capability. FieldOps Pro assessments reflect the target state at v0.6.0 ship per this design document.
+**Methodological note.** Capability assessments for the three incumbents reflect publicly documented features as of May 2026, drawn from each project's own homepage and documentation. Where assessments could be contested, the assessment is conservative: only ticked where the incumbent's documentation explicitly describes the capability. Kivigi assessments reflect the target state at v0.6.0 ship per this design document.
 
-**The defensible gap.** Of the ~40 capabilities listed, the three incumbents collectively address ~13 (basic toolkit, diagnostics, English support). FieldOps Pro Community addresses ~22 capabilities at v0.6.0 (adding ANSSI compliance, locale architecture, tested foundation, governance documents). FieldOps Pro Enterprise addresses all ~40 capabilities. The 27-capability gap between FieldOps Pro Enterprise and the closest incumbent is the commercial moat.
+**The defensible gap.** Of the ~40 capabilities listed, the three incumbents collectively address ~13 (basic toolkit, diagnostics, English support). Kivigi Community addresses ~22 capabilities at v0.6.0 (adding ANSSI compliance, locale architecture, tested foundation, governance documents). Kivigi Enterprise addresses all ~40 capabilities. The 27-capability gap between Kivigi Enterprise and the closest incumbent is the commercial moat.
 
 ---
 

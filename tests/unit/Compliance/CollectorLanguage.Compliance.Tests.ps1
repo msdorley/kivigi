@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Ousman Dorley. See LICENSE at the repository root.
 <#
-    FieldOps Pro - continuous validation
+    Kivigi - continuous validation
     The collector writes French AND English, whatever the Windows language.
 
     Build-ANSSIData.ps1 runs a French pass and an English pass so that one

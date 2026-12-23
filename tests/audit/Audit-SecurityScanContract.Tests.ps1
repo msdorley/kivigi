@@ -1,6 +1,6 @@
 #Requires -Version 5.1
 <#
-    FieldOps Pro - Phase 7, Stream 7.2
+    Kivigi - Phase 7, Stream 7.2
 
     Audit: the contract between SecurityScan and the compliance evaluators.
 

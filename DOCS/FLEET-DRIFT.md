@@ -1,6 +1,6 @@
 # Fleet drift dashboard
 
-FieldOps Pro - Phase 8.2 (from design 6.3)
+Kivigi - Phase 8.2 (from design 6.3)
 
 A single ANSSI report describes one machine on one day. The fleet drift
 dashboard puts every machine a stick has visited side by side and over time,

@@ -1,6 +1,6 @@
 ﻿#Requires -Version 5.1
 <#
-    FieldOps Pro - Chapter 6.6 Continuous Validation
+    Kivigi - Chapter 6.6 Continuous Validation
     Unit tests for SCRIPTS\Core\Utils.psm1
 
     Coverage:
@@ -92,9 +92,9 @@ Describe 'Get-USBBase' -Tag 'Fast' {
     }
 
     It 'works with a deep nested path' {
-        $scriptRoot = 'C:\Dev\fieldops-pro\SCRIPTS\Compliance'
+        $scriptRoot = 'C:\Dev\kivigi\SCRIPTS\Compliance'
         $result = Get-USBBase -ScriptRoot $scriptRoot
-        $result | Should -Be 'C:\Dev\fieldops-pro'
+        $result | Should -Be 'C:\Dev\kivigi'
     }
 
     It 'returns a non-empty string' {

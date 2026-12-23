@@ -1,6 +1,6 @@
 #Requires -Version 5.1
 <#
-    FieldOps Pro - Phase 6, Stream 6.5 (6.5-D15, 6.5-D16)
+    Kivigi - Phase 6, Stream 6.5 (6.5-D15, 6.5-D16)
 
     Tests for the fixtures themselves.
 
@@ -71,11 +71,11 @@ Describe 'Transport fixtures match the contract they stand in for (6.5-D15)' -Ta
     It 'the success fixture parses through the client response reader' {
         # Round-trips the fixture through the real parser rather than trusting
         # its shape by eye.
-        $module = Join-Path $script:RepoRoot 'SCRIPTS\AI\FieldOps-AIClient.psm1'
+        $module = Join-Path $script:RepoRoot 'SCRIPTS\AI\Kivigi-AIClient.psm1'
         Import-Module $module -Force -DisableNameChecking
         try {
             $body = (New-AIHttpFixture -Kind Success).Body
-            $parsed = InModuleScope 'FieldOps-AIClient' -Parameters @{ B = $body } {
+            $parsed = InModuleScope 'Kivigi-AIClient' -Parameters @{ B = $body } {
                 param($B)
                 ConvertFrom-AIResponseBody -Body $B
             }
@@ -83,23 +83,23 @@ Describe 'Transport fixtures match the contract they stand in for (6.5-D15)' -Ta
             $parsed.Text         | Should -Not -BeNullOrEmpty
             $parsed.InputTokens  | Should -BeGreaterThan 0
         } finally {
-            Remove-Module 'FieldOps-AIClient' -Force -ErrorAction SilentlyContinue
+            Remove-Module 'Kivigi-AIClient' -Force -ErrorAction SilentlyContinue
         }
     }
 
     It 'the malformed fixture is genuinely unusable, not merely odd' {
-        $module = Join-Path $script:RepoRoot 'SCRIPTS\AI\FieldOps-AIClient.psm1'
+        $module = Join-Path $script:RepoRoot 'SCRIPTS\AI\Kivigi-AIClient.psm1'
         Import-Module $module -Force -DisableNameChecking
         try {
             $body = (New-AIHttpFixture -Kind Malformed).Body
-            $parsed = InModuleScope 'FieldOps-AIClient' -Parameters @{ B = $body } {
+            $parsed = InModuleScope 'Kivigi-AIClient' -Parameters @{ B = $body } {
                 param($B)
                 ConvertFrom-AIResponseBody -Body $B
             }
             # If this ever returns Ok, the fixture stopped testing what it claims.
             $parsed.Ok | Should -BeFalse
         } finally {
-            Remove-Module 'FieldOps-AIClient' -Force -ErrorAction SilentlyContinue
+            Remove-Module 'Kivigi-AIClient' -Force -ErrorAction SilentlyContinue
         }
     }
 

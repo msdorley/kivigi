@@ -1,8 +1,8 @@
 #Requires -Version 5.1
 <#
-    FieldOps Pro - Phase 6, Stream 6.5 (PR 3: audit logging)
+    Kivigi - Phase 6, Stream 6.5 (PR 3: audit logging)
 
-    Tests for the audit layer added to FieldOps-AIClient.psm1.
+    Tests for the audit layer added to Kivigi-AIClient.psm1.
 
     WHAT AN AUDITOR ACTUALLY CHECKS
 
@@ -27,7 +27,7 @@
 BeforeAll {
     $script:TestsRoot  = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
     $script:RepoRoot   = Split-Path $script:TestsRoot -Parent
-    $script:ModulePath = Join-Path $script:RepoRoot 'SCRIPTS\AI\FieldOps-AIClient.psm1'
+    $script:ModulePath = Join-Path $script:RepoRoot 'SCRIPTS\AI\Kivigi-AIClient.psm1'
     $script:SchemaPath = Join-Path $script:RepoRoot 'schemas\ai-audit-record.json'
 
     Import-Module $script:ModulePath -Force -DisableNameChecking
@@ -61,7 +61,7 @@ BeforeAll {
 }
 
 AfterAll {
-    Remove-Module 'FieldOps-AIClient' -Force -ErrorAction SilentlyContinue
+    Remove-Module 'Kivigi-AIClient' -Force -ErrorAction SilentlyContinue
 }
 
 # ==============================================================================
@@ -99,10 +99,10 @@ Describe 'Audit schema is published and well-formed (6.5-D2)' -Tag 'Fast' {
 Describe 'Every call writes a conformant record (6.5-R6)' -Tag 'Fast' {
 
     BeforeEach {
-        Reset-FieldOpsAISession
-        Mock -ModuleName 'FieldOps-AIClient' Get-AIApiKey { 'unit-test-key-value' }
-        Mock -ModuleName 'FieldOps-AIClient' Get-AITechnicianId { 'testtech0001' }
-        Mock -ModuleName 'FieldOps-AIClient' Invoke-AIHttpRequest {
+        Reset-KivigiAISession
+        Mock -ModuleName 'Kivigi-AIClient' Get-AIApiKey { 'unit-test-key-value' }
+        Mock -ModuleName 'Kivigi-AIClient' Get-AITechnicianId { 'testtech0001' }
+        Mock -ModuleName 'Kivigi-AIClient' Invoke-AIHttpRequest {
             [PSCustomObject]@{
                 Success=$true; StatusCode=200; ErrorMessage=''
                 Body=[PSCustomObject]@{
@@ -119,7 +119,7 @@ Describe 'Every call writes a conformant record (6.5-R6)' -Tag 'Fast' {
     }
 
     It 'writes a record for a successful call' {
-        $r = Invoke-FieldOpsAI -Prompt 'analyse this' -CallingContext 'Test/Success' `
+        $r = Invoke-KivigiAI -Prompt 'analyse this' -CallingContext 'Test/Success' `
                 -TaskTier 'Narration' -LogsDir $script:LogDir
         $r.AuditRecordPath | Should -Not -BeNullOrEmpty
 
@@ -135,7 +135,7 @@ Describe 'Every call writes a conformant record (6.5-R6)' -Tag 'Fast' {
     It 'writes a record for a ceiling-refused call' {
         # The critical case: the call never reached the network, but the audit
         # trail must still show it was attempted and why it was refused.
-        $r = Invoke-FieldOpsAI -Prompt ('x' * 400000) -CallingContext 'Test/Refused' `
+        $r = Invoke-KivigiAI -Prompt ('x' * 400000) -CallingContext 'Test/Refused' `
                 -TaskTier 'Reasoning' -MaxCostUSD 0.01 -LogsDir $script:LogDir
         $r.AuditRecordPath | Should -Not -BeNullOrEmpty
 
@@ -146,10 +146,10 @@ Describe 'Every call writes a conformant record (6.5-R6)' -Tag 'Fast' {
     }
 
     It 'writes a record for a non-transient API failure' {
-        Mock -ModuleName 'FieldOps-AIClient' Invoke-AIHttpRequest {
+        Mock -ModuleName 'Kivigi-AIClient' Invoke-AIHttpRequest {
             [PSCustomObject]@{ Success=$false; StatusCode=401; Body=$null; ErrorMessage='Unauthorized' }
         }
-        $r = Invoke-FieldOpsAI -Prompt 'test' -CallingContext 'Test/401' `
+        $r = Invoke-KivigiAI -Prompt 'test' -CallingContext 'Test/401' `
                 -TaskTier 'Classification' -LogsDir $script:LogDir
         $rec = Get-LastRecord -LogDir $script:LogDir
         $rec              | Should -Not -BeNullOrEmpty
@@ -158,7 +158,7 @@ Describe 'Every call writes a conformant record (6.5-R6)' -Tag 'Fast' {
     }
 
     It 'the record carries every field the schema requires' {
-        $null = Invoke-FieldOpsAI -Prompt 'test' -TaskTier 'Narration' -LogsDir $script:LogDir
+        $null = Invoke-KivigiAI -Prompt 'test' -TaskTier 'Narration' -LogsDir $script:LogDir
         $rec = Get-LastRecord -LogDir $script:LogDir
         $names = @($rec.PSObject.Properties.Name)
         foreach ($req in @($script:Schema.required)) {
@@ -167,7 +167,7 @@ Describe 'Every call writes a conformant record (6.5-R6)' -Tag 'Fast' {
     }
 
     It 'the record contains no field the schema forbids' {
-        $null = Invoke-FieldOpsAI -Prompt 'test' -TaskTier 'Narration' -LogsDir $script:LogDir
+        $null = Invoke-KivigiAI -Prompt 'test' -TaskTier 'Narration' -LogsDir $script:LogDir
         $rec = Get-LastRecord -LogDir $script:LogDir
         $allowed = @($script:Schema.properties.PSObject.Properties.Name)
         $extra = @($rec.PSObject.Properties.Name | Where-Object { $allowed -notcontains $_ })
@@ -175,22 +175,22 @@ Describe 'Every call writes a conformant record (6.5-R6)' -Tag 'Fast' {
     }
 
     It 'severity is a value the schema enum permits' {
-        $null = Invoke-FieldOpsAI -Prompt 'test' -TaskTier 'Narration' -LogsDir $script:LogDir
+        $null = Invoke-KivigiAI -Prompt 'test' -TaskTier 'Narration' -LogsDir $script:LogDir
         $rec = Get-LastRecord -LogDir $script:LogDir
         @($script:Schema.properties.severity.enum) | Should -Contain $rec.severity
     }
 
     It 'writes exactly one line per call' {
-        $null = Invoke-FieldOpsAI -Prompt 'one'   -TaskTier 'Classification' -LogsDir $script:LogDir
-        $null = Invoke-FieldOpsAI -Prompt 'two'   -TaskTier 'Classification' -LogsDir $script:LogDir
-        $null = Invoke-FieldOpsAI -Prompt 'three' -TaskTier 'Classification' -LogsDir $script:LogDir
+        $null = Invoke-KivigiAI -Prompt 'one'   -TaskTier 'Classification' -LogsDir $script:LogDir
+        $null = Invoke-KivigiAI -Prompt 'two'   -TaskTier 'Classification' -LogsDir $script:LogDir
+        $null = Invoke-KivigiAI -Prompt 'three' -TaskTier 'Classification' -LogsDir $script:LogDir
         $lines = @(Get-Content (Join-Path $script:LogDir 'ai-audit.jsonl'))
         $lines.Count | Should -Be 3
         foreach ($l in $lines) { { $l | ConvertFrom-Json } | Should -Not -Throw }
     }
 
     It 'honours -NoAudit by writing nothing' {
-        $r = Invoke-FieldOpsAI -Prompt 'test' -TaskTier 'Narration' -LogsDir $script:LogDir -NoAudit
+        $r = Invoke-KivigiAI -Prompt 'test' -TaskTier 'Narration' -LogsDir $script:LogDir -NoAudit
         $r.AuditRecordPath | Should -BeNullOrEmpty
         Test-Path (Join-Path $script:LogDir 'ai-audit.jsonl') | Should -BeFalse
     }
@@ -200,10 +200,10 @@ Describe 'Every call writes a conformant record (6.5-R6)' -Tag 'Fast' {
 Describe 'Hashes are reproducible by an auditor (6.5-D2)' -Tag 'Fast' {
 
     BeforeEach {
-        Reset-FieldOpsAISession
-        Mock -ModuleName 'FieldOps-AIClient' Get-AIApiKey { 'unit-test-key-value' }
-        Mock -ModuleName 'FieldOps-AIClient' Get-AITechnicianId { 'testtech0001' }
-        Mock -ModuleName 'FieldOps-AIClient' Invoke-AIHttpRequest {
+        Reset-KivigiAISession
+        Mock -ModuleName 'Kivigi-AIClient' Get-AIApiKey { 'unit-test-key-value' }
+        Mock -ModuleName 'Kivigi-AIClient' Get-AITechnicianId { 'testtech0001' }
+        Mock -ModuleName 'Kivigi-AIClient' Invoke-AIHttpRequest {
             [PSCustomObject]@{
                 Success=$true; StatusCode=200; ErrorMessage=''
                 Body=[PSCustomObject]@{
@@ -219,34 +219,34 @@ Describe 'Hashes are reproducible by an auditor (6.5-D2)' -Tag 'Fast' {
 
     It 'prompt_sha256 recomputes from the original prompt' {
         $prompt = 'Analyse the compliance posture of this workstation against ANSSI rule 12.'
-        $null = Invoke-FieldOpsAI -Prompt $prompt -TaskTier 'Reasoning' `
+        $null = Invoke-KivigiAI -Prompt $prompt -TaskTier 'Reasoning' `
                     -MaxCostUSD 5.0 -LogsDir $script:LogDir
         $rec = Get-LastRecord -LogDir $script:LogDir
         $rec.prompt_sha256 | Should -Be (Get-Sha256HexNoBom -Text $prompt)
     }
 
     It 'response_sha256 recomputes from the response text' {
-        $null = Invoke-FieldOpsAI -Prompt 'test' -TaskTier 'Narration' -LogsDir $script:LogDir
+        $null = Invoke-KivigiAI -Prompt 'test' -TaskTier 'Narration' -LogsDir $script:LogDir
         $rec = Get-LastRecord -LogDir $script:LogDir
         $rec.response_sha256 | Should -Be (Get-Sha256HexNoBom -Text 'deterministic response text')
     }
 
     It 'system_sha256 recomputes when a system prompt is sent' {
         $sys = 'You are a compliance analysis assistant.'
-        $null = Invoke-FieldOpsAI -Prompt 'test' -SystemPrompt $sys `
+        $null = Invoke-KivigiAI -Prompt 'test' -SystemPrompt $sys `
                     -TaskTier 'Narration' -LogsDir $script:LogDir
         $rec = Get-LastRecord -LogDir $script:LogDir
         $rec.system_sha256 | Should -Be (Get-Sha256HexNoBom -Text $sys)
     }
 
     It 'system_sha256 is null when no system prompt is sent' {
-        $null = Invoke-FieldOpsAI -Prompt 'test' -TaskTier 'Narration' -LogsDir $script:LogDir
+        $null = Invoke-KivigiAI -Prompt 'test' -TaskTier 'Narration' -LogsDir $script:LogDir
         $rec = Get-LastRecord -LogDir $script:LogDir
         $rec.system_sha256 | Should -BeNullOrEmpty
     }
 
     It 'every hash present is lowercase 64-hex' {
-        $null = Invoke-FieldOpsAI -Prompt 'test' -SystemPrompt 'sys' `
+        $null = Invoke-KivigiAI -Prompt 'test' -SystemPrompt 'sys' `
                     -TaskTier 'Narration' -LogsDir $script:LogDir
         $rec = Get-LastRecord -LogDir $script:LogDir
         foreach ($h in @($rec.prompt_sha256, $rec.system_sha256, $rec.response_sha256)) {
@@ -259,12 +259,12 @@ Describe 'Hashes are reproducible by an auditor (6.5-D2)' -Tag 'Fast' {
 Describe 'API key never reaches the audit log (6.5-R12 / D13)' -Tag 'Fast' {
 
     It 'no record contains the key, even when the key appears in the prompt' {
-        Reset-FieldOpsAISession
+        Reset-KivigiAISession
         # The key value used here is a test literal, deliberately not in the
         # real key format, so the D13 audit scanner does not flag this file.
-        Mock -ModuleName 'FieldOps-AIClient' Get-AIApiKey { 'secret-key-abc123' }
-        Mock -ModuleName 'FieldOps-AIClient' Get-AITechnicianId { 'testtech0001' }
-        Mock -ModuleName 'FieldOps-AIClient' Invoke-AIHttpRequest {
+        Mock -ModuleName 'Kivigi-AIClient' Get-AIApiKey { 'secret-key-abc123' }
+        Mock -ModuleName 'Kivigi-AIClient' Get-AITechnicianId { 'testtech0001' }
+        Mock -ModuleName 'Kivigi-AIClient' Invoke-AIHttpRequest {
             [PSCustomObject]@{
                 Success=$true; StatusCode=200; ErrorMessage=''
                 Body=[PSCustomObject]@{
@@ -276,7 +276,7 @@ Describe 'API key never reaches the audit log (6.5-R12 / D13)' -Tag 'Fast' {
         $log = New-TempLogDir
         try {
             # Even if a careless prompt echoes the key, only its hash is stored.
-            $null = Invoke-FieldOpsAI -Prompt 'my key is secret-key-abc123' `
+            $null = Invoke-KivigiAI -Prompt 'my key is secret-key-abc123' `
                         -TaskTier 'Narration' -LogsDir $log
             $raw = Get-Content (Join-Path $log 'ai-audit.jsonl') -Raw
             $raw | Should -Not -Match 'secret-key-abc123'
@@ -290,9 +290,9 @@ Describe 'API key never reaches the audit log (6.5-R12 / D13)' -Tag 'Fast' {
 Describe 'Audit write failure does not fail the call (6.5-R10)' -Tag 'Fast' {
 
     It 'returns the response with a null audit path when the write fails' {
-        Reset-FieldOpsAISession
-        Mock -ModuleName 'FieldOps-AIClient' Get-AIApiKey { 'unit-test-key-value' }
-        Mock -ModuleName 'FieldOps-AIClient' Invoke-AIHttpRequest {
+        Reset-KivigiAISession
+        Mock -ModuleName 'Kivigi-AIClient' Get-AIApiKey { 'unit-test-key-value' }
+        Mock -ModuleName 'Kivigi-AIClient' Invoke-AIHttpRequest {
             [PSCustomObject]@{
                 Success=$true; StatusCode=200; ErrorMessage=''
                 Body=[PSCustomObject]@{
@@ -301,7 +301,7 @@ Describe 'Audit write failure does not fail the call (6.5-R10)' -Tag 'Fast' {
                 }
             }
         }
-        Mock -ModuleName 'FieldOps-AIClient' Write-AIAuditRecord { $null }
+        Mock -ModuleName 'Kivigi-AIClient' Write-AIAuditRecord { $null }
 
         # The API call already happened and was billed. Discarding its response
         # because the log could not be written would waste what the operator
@@ -309,11 +309,11 @@ Describe 'Audit write failure does not fail the call (6.5-R10)' -Tag 'Fast' {
         # Assign OUTSIDE the -Not -Throw scriptblock: Pester runs that block in
         # its own scope, so an assignment inside it does not escape and $r
         # stays null. (Same scope trap fixed in the PR2 client tests.)
-        $r = Invoke-FieldOpsAI -Prompt 'test' -TaskTier 'Narration'
+        $r = Invoke-KivigiAI -Prompt 'test' -TaskTier 'Narration'
         $r                 | Should -Not -BeNullOrEmpty
         $r.Success         | Should -BeTrue
         $r.Response        | Should -Be 'ok'
         $r.AuditRecordPath | Should -BeNullOrEmpty
-        { Invoke-FieldOpsAI -Prompt 'test' -TaskTier 'Narration' } | Should -Not -Throw
+        { Invoke-KivigiAI -Prompt 'test' -TaskTier 'Narration' } | Should -Not -Throw
     }
 }

@@ -34,7 +34,7 @@ git push
 
 ## Version policy
 
-The bundled version is updated only at major FieldOps Pro releases.
+The bundled version is updated only at major Kivigi releases.
 v0.6.0 ships with Pester **5.7.1**.  Do not auto-update the bundle between
 releases -- version pinning is intentional (forty-year-stability principle,
 Foundation 2.1).

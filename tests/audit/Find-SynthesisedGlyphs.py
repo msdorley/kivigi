@@ -14,7 +14,7 @@ WHY THIS EXISTS
     available", which is precisely what premium typography must never contain.
 
 USAGE
-    python3 Find-SynthesisedGlyphs.py REPORTS/FOPS-....pdf
+    python3 Find-SynthesisedGlyphs.py REPORTS/KVG-....pdf
 """
 import re, sys, zlib
 

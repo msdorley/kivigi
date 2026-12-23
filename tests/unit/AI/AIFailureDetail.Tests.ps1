@@ -1,6 +1,6 @@
 #Requires -Version 5.1
 <#
-    FieldOps Pro - Phase 6, Stream 6.5 (PR 5b-2a: failure detail)
+    Kivigi - Phase 6, Stream 6.5 (PR 5b-2a: failure detail)
 
     Tests for HttpStatus and FailureDetail on the AI client result object.
 
@@ -33,7 +33,7 @@
 BeforeAll {
     $script:TestsRoot  = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
     $script:RepoRoot   = Split-Path $script:TestsRoot -Parent
-    $script:ModulePath = Join-Path $script:RepoRoot 'SCRIPTS\AI\FieldOps-AIClient.psm1'
+    $script:ModulePath = Join-Path $script:RepoRoot 'SCRIPTS\AI\Kivigi-AIClient.psm1'
     Import-Module $script:ModulePath -Force -DisableNameChecking
 
     function New-SuccessHttp {
@@ -56,14 +56,14 @@ BeforeAll {
 }
 
 AfterAll {
-    Remove-Module 'FieldOps-AIClient' -Force -ErrorAction SilentlyContinue
+    Remove-Module 'Kivigi-AIClient' -Force -ErrorAction SilentlyContinue
 }
 
 # ==============================================================================
 Describe 'Error body parsing (6.5-R12)' -Tag 'Fast' {
 
     It 'extracts the message from the Anthropic error envelope' {
-        InModuleScope 'FieldOps-AIClient' {
+        InModuleScope 'Kivigi-AIClient' {
             $body = '{"type":"error","error":{"type":"invalid_request_error","message":"Your credit balance is too low to access the Anthropic API."}}'
             ConvertFrom-AIErrorBody -Body $body |
                 Should -Be 'Your credit balance is too low to access the Anthropic API.'
@@ -71,7 +71,7 @@ Describe 'Error body parsing (6.5-R12)' -Tag 'Fast' {
     }
 
     It 'returns a bounded slice when the body is not JSON' {
-        InModuleScope 'FieldOps-AIClient' {
+        InModuleScope 'Kivigi-AIClient' {
             # A proxy or gateway between the technician and the API returns HTML,
             # not JSON. Something is better than nothing here: the operator needs
             # to see that a captive portal is in the way.
@@ -82,7 +82,7 @@ Describe 'Error body parsing (6.5-R12)' -Tag 'Fast' {
     }
 
     It 'caps a huge body rather than carrying it into the result object' {
-        InModuleScope 'FieldOps-AIClient' {
+        InModuleScope 'Kivigi-AIClient' {
             $body = 'x' * 5000
             $out = ConvertFrom-AIErrorBody -Body $body
             $out.Length | Should -BeLessOrEqual 300
@@ -90,14 +90,14 @@ Describe 'Error body parsing (6.5-R12)' -Tag 'Fast' {
     }
 
     It 'returns empty for an empty body' {
-        InModuleScope 'FieldOps-AIClient' {
+        InModuleScope 'Kivigi-AIClient' {
             ConvertFrom-AIErrorBody -Body ''   | Should -Be ''
             ConvertFrom-AIErrorBody -Body $null | Should -Be ''
         }
     }
 
     It 'returns empty for JSON that is not an error envelope' {
-        InModuleScope 'FieldOps-AIClient' {
+        InModuleScope 'Kivigi-AIClient' {
             # Valid JSON, no error.message: fall through to the slice path, which
             # still yields the raw text rather than a misleading empty string.
             $out = ConvertFrom-AIErrorBody -Body '{"ok":true}'
@@ -110,7 +110,7 @@ Describe 'Error body parsing (6.5-R12)' -Tag 'Fast' {
 Describe 'Key redaction is unconditional (6.5-R12)' -Tag 'Fast' {
 
     It 'redacts an Anthropic key echoed back inside an error message' {
-        InModuleScope 'FieldOps-AIClient' {
+        InModuleScope 'Kivigi-AIClient' {
             $leak = '{"error":{"message":"invalid x-api-key: sk-ant-api03-AAAABBBBCCCCDDDDEEEEFFFFGGGGHHHHIIIIJJJJKKKKLLLLMMMM"}}'
             $out = ConvertFrom-AIErrorBody -Body $leak
             $out | Should -Not -Match 'sk-ant-api03-AAAA'
@@ -119,7 +119,7 @@ Describe 'Key redaction is unconditional (6.5-R12)' -Tag 'Fast' {
     }
 
     It 'redacts a key in a non-JSON body too' {
-        InModuleScope 'FieldOps-AIClient' {
+        InModuleScope 'Kivigi-AIClient' {
             $out = ConvertFrom-AIErrorBody -Body 'auth failed for sk-ant-api03-ZZZZYYYYXXXXWWWWVVVVUUUUTTTT'
             $out | Should -Not -Match 'ZZZZYYYY'
             $out | Should -Match 'REDACTED'
@@ -127,7 +127,7 @@ Describe 'Key redaction is unconditional (6.5-R12)' -Tag 'Fast' {
     }
 
     It 'redacts at the result boundary even if a detail slips through unredacted' {
-        InModuleScope 'FieldOps-AIClient' {
+        InModuleScope 'Kivigi-AIClient' {
             # Belt-and-braces: New-AIResult redacts on the way in, so no future
             # caller can construct a result carrying a key by passing one here.
             $r = New-AIResult -FailureDetail 'token sk-ant-api03-QQQQWWWWEEEERRRRTTTTYYYYUUUU rejected'
@@ -137,7 +137,7 @@ Describe 'Key redaction is unconditional (6.5-R12)' -Tag 'Fast' {
     }
 
     It 'leaves ordinary text untouched' {
-        InModuleScope 'FieldOps-AIClient' {
+        InModuleScope 'Kivigi-AIClient' {
             Get-AIRedactedText -Text 'rate limited, retry in 60s' |
                 Should -Be 'rate limited, retry in 60s'
         }
@@ -148,7 +148,7 @@ Describe 'Key redaction is unconditional (6.5-R12)' -Tag 'Fast' {
 Describe 'Detail propagates to the result object' -Tag 'Fast' {
 
     It 'carries status and detail on a non-transient failure' {
-        InModuleScope 'FieldOps-AIClient' {
+        InModuleScope 'Kivigi-AIClient' {
             Mock Invoke-AIHttpRequest {
                 [PSCustomObject]@{
                     Success=$false; StatusCode=400; Body=$null
@@ -158,7 +158,7 @@ Describe 'Detail propagates to the result object' -Tag 'Fast' {
             }
             Mock Get-AIApiKey { 'sk-ant-api03-testtesttesttesttesttesttesttest' }
 
-            $r = Invoke-FieldOpsAICall -Prompt 'hello' -TaskTier 'Narration'
+            $r = Invoke-KivigiAICall -Prompt 'hello' -TaskTier 'Narration'
 
             $r.Success       | Should -BeFalse
             $r.FailureReason | Should -Be 'NonTransientFailure'
@@ -168,7 +168,7 @@ Describe 'Detail propagates to the result object' -Tag 'Fast' {
     }
 
     It 'carries detail from the final attempt when transient retries are exhausted' {
-        InModuleScope 'FieldOps-AIClient' {
+        InModuleScope 'Kivigi-AIClient' {
             Mock Invoke-AIHttpRequest {
                 [PSCustomObject]@{
                     Success=$false; StatusCode=429; Body=$null
@@ -179,7 +179,7 @@ Describe 'Detail propagates to the result object' -Tag 'Fast' {
             Mock Get-AIApiKey { 'sk-ant-api03-testtesttesttesttesttesttesttest' }
             Mock Get-AIRetryDelaySeconds { 0 }   # keep the suite fast
 
-            $r = Invoke-FieldOpsAICall -Prompt 'hello' -TaskTier 'Narration'
+            $r = Invoke-KivigiAICall -Prompt 'hello' -TaskTier 'Narration'
 
             $r.FailureReason | Should -Be 'TransientFailureRetriesExhausted'
             $r.HttpStatus    | Should -Be 429
@@ -188,7 +188,7 @@ Describe 'Detail propagates to the result object' -Tag 'Fast' {
     }
 
     It 'carries detail from the last candidate when the whole chain 404s' {
-        InModuleScope 'FieldOps-AIClient' {
+        InModuleScope 'Kivigi-AIClient' {
             Mock Invoke-AIHttpRequest {
                 [PSCustomObject]@{
                     Success=$false; StatusCode=404; Body=$null
@@ -198,7 +198,7 @@ Describe 'Detail propagates to the result object' -Tag 'Fast' {
             }
             Mock Get-AIApiKey { 'sk-ant-api03-testtesttesttesttesttesttesttest' }
 
-            $r = Invoke-FieldOpsAICall -Prompt 'hello' -TaskTier 'Narration'
+            $r = Invoke-KivigiAICall -Prompt 'hello' -TaskTier 'Narration'
 
             $r.FailureReason | Should -Be 'ModelUnavailable'
             $r.HttpStatus    | Should -Be 404
@@ -207,7 +207,7 @@ Describe 'Detail propagates to the result object' -Tag 'Fast' {
     }
 
     It 'reports HttpStatus 200 and no detail on success' {
-        InModuleScope 'FieldOps-AIClient' {
+        InModuleScope 'Kivigi-AIClient' {
             Mock Invoke-AIHttpRequest {
                 [PSCustomObject]@{
                     Success=$true; StatusCode=200; ErrorMessage=''; ErrorDetail=''
@@ -219,7 +219,7 @@ Describe 'Detail propagates to the result object' -Tag 'Fast' {
             }
             Mock Get-AIApiKey { 'sk-ant-api03-testtesttesttesttesttesttesttest' }
 
-            $r = Invoke-FieldOpsAICall -Prompt 'hello' -TaskTier 'Narration'
+            $r = Invoke-KivigiAICall -Prompt 'hello' -TaskTier 'Narration'
 
             $r.Success       | Should -BeTrue
             $r.HttpStatus    | Should -Be 200
@@ -232,9 +232,9 @@ Describe 'Detail propagates to the result object' -Tag 'Fast' {
 Describe 'Failures that never reached the network report status 0' -Tag 'Fast' {
 
     It 'reports 0 when no API key is configured' {
-        InModuleScope 'FieldOps-AIClient' {
+        InModuleScope 'Kivigi-AIClient' {
             Mock Get-AIApiKey { '' }
-            $r = Invoke-FieldOpsAICall -Prompt 'hello' -TaskTier 'Narration'
+            $r = Invoke-KivigiAICall -Prompt 'hello' -TaskTier 'Narration'
 
             $r.FailureReason | Should -Be 'NoApiKey'
             # 0 is the signal "we never asked" -- distinct from any real status,
@@ -245,11 +245,11 @@ Describe 'Failures that never reached the network report status 0' -Tag 'Fast' {
     }
 
     It 'reports 0 when the cost ceiling refuses the call' {
-        InModuleScope 'FieldOps-AIClient' {
+        InModuleScope 'Kivigi-AIClient' {
             Mock Get-AIApiKey { 'sk-ant-api03-testtesttesttesttesttesttesttest' }
             Mock Invoke-AIHttpRequest { throw 'the transport must not be reached' }
 
-            $r = Invoke-FieldOpsAICall -Prompt ('x' * 20000) -TaskTier 'Reasoning' -MaxCostUSD 0.0001
+            $r = Invoke-KivigiAICall -Prompt ('x' * 20000) -TaskTier 'Reasoning' -MaxCostUSD 0.0001
 
             $r.Success    | Should -BeFalse
             $r.HttpStatus | Should -Be 0
@@ -261,7 +261,7 @@ Describe 'Failures that never reached the network report status 0' -Tag 'Fast' {
 Describe 'Existing result contract is unchanged (additive only)' -Tag 'Fast' {
 
     It 'still exposes every field call sites already depend on' {
-        InModuleScope 'FieldOps-AIClient' {
+        InModuleScope 'Kivigi-AIClient' {
             $r = New-AIResult
             $names = @($r.PSObject.Properties.Name)
             foreach ($f in @('Success','Response','FailureReason','Model','TaskTier',
@@ -275,7 +275,7 @@ Describe 'Existing result contract is unchanged (additive only)' -Tag 'Fast' {
     }
 
     It 'defaults the new fields so callers built before this PR still work' {
-        InModuleScope 'FieldOps-AIClient' {
+        InModuleScope 'Kivigi-AIClient' {
             $r = New-AIResult
             $r.HttpStatus    | Should -Be 0
             $r.FailureDetail | Should -Be ''
@@ -283,7 +283,7 @@ Describe 'Existing result contract is unchanged (additive only)' -Tag 'Fast' {
     }
 
     It 'tolerates a transport mock that predates ErrorDetail' {
-        InModuleScope 'FieldOps-AIClient' {
+        InModuleScope 'Kivigi-AIClient' {
             # Every 6.5 test written before this PR returns a transport object
             # with no ErrorDetail property. Those must keep passing untouched.
             Mock Invoke-AIHttpRequest {
@@ -291,7 +291,7 @@ Describe 'Existing result contract is unchanged (additive only)' -Tag 'Fast' {
             }
             Mock Get-AIApiKey { 'sk-ant-api03-testtesttesttesttesttesttesttest' }
 
-            $r = Invoke-FieldOpsAICall -Prompt 'hello' -TaskTier 'Narration'
+            $r = Invoke-KivigiAICall -Prompt 'hello' -TaskTier 'Narration'
 
             $r.FailureReason | Should -Be 'NonTransientFailure'
             $r.FailureDetail | Should -Be ''

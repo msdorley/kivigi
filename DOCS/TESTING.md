@@ -1,6 +1,6 @@
-# FieldOps Pro - Testing
+# Kivigi - Testing
 
-How the FieldOps Pro test suite is structured, how to run it, and how to extend
+How the Kivigi test suite is structured, how to run it, and how to extend
 it without breaking the invariants that keep it trustworthy. The suite is the
 project's correctness guarantee: it must run offline, on any Windows machine,
 under PowerShell 5.1, and it gates every commit and every push.

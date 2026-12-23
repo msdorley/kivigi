@@ -3,7 +3,7 @@
 # Copyright 2026 Ousman Dorley. See LICENSE at the repository root.
 <#
 .SYNOPSIS
-    FieldOps Pro -- AI Risk Planning Engine v1.0
+    Kivigi -- AI Risk Planning Engine v1.0
 .DESCRIPTION
     Generates plain-English risk analysis for AutoFix rules BEFORE they run.
 
@@ -23,9 +23,9 @@
     operators can re-view a plan without re-paying API tokens. Cache TTL: 7 days.
 
 .NOTES
-    Author  : FieldOps Pro
+    Author  : Kivigi
     Version : 1.0
-    Path    : SCRIPTS\Core\FieldOps-RiskPlanner.psm1
+    Path    : SCRIPTS\Core\Kivigi-RiskPlanner.psm1
     Requires: PowerShell 5.1
 #>
 
@@ -41,7 +41,7 @@ $script:Locale               = 'en'
 # audit logging, retry, and cross-model fallback. Path is ..\AI from Core.
 $script:AIClientLoaded = $false
 try {
-    $aiClientPath = Join-Path $PSScriptRoot '..\AI\FieldOps-AIClient.psm1'
+    $aiClientPath = Join-Path $PSScriptRoot '..\AI\Kivigi-AIClient.psm1'
     if (Test-Path $aiClientPath) {
         Import-Module $aiClientPath -Force -DisableNameChecking -ErrorAction Stop
         $script:AIClientLoaded = $true
@@ -90,14 +90,14 @@ function Initialize-RiskPlanner {
     # ----------------------------------------------------------------
     # Read API key. SECURITY: keys are NEVER read from JSON files.
     # Lookup priority:
-    #   Tier 0: Windows Credential Manager target 'FieldOpsPro:Anthropic'
+    #   Tier 0: Windows Credential Manager target 'Kivigi:Anthropic'
     #           (or whatever target name is configured in technician.json
     #           under ai.credentialTarget - useful for orgs with naming
     #           conventions like 'MyOrg:AI')
     #   Tier 1: Environment variable ANTHROPIC_API_KEY (CI/scripted use)
     #   Tier 2: None -- fall back to local mock plan in Get-FixRiskPlan
     # ----------------------------------------------------------------
-    $credTarget = 'FieldOpsPro:Anthropic'
+    $credTarget = 'Kivigi:Anthropic'
 
     # Optional: read model name and credential-target override from
     # technician.json. Model names are not secrets and are convenient
@@ -276,7 +276,7 @@ Return ONLY a single JSON object (no prose, no markdown fences) with these exact
     if (-not $script:AIClientLoaded) { return $null }
 
     try {
-        $aiResult = Invoke-FieldOpsAI -Prompt $userPrompt -TaskTier 'Reasoning' `
+        $aiResult = Invoke-KivigiAI -Prompt $userPrompt -TaskTier 'Reasoning' `
                         -MaxTokens 1200 -CallingContext 'RiskPlanner/FixRiskPlan'
 
         if (-not $aiResult.Success) {

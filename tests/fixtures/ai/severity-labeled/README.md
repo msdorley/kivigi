@@ -1,6 +1,6 @@
 # Labelled severity fixtures
 
-FieldOps Pro - Phase 6, Stream 6.5 (6.5-D16)
+Kivigi - Phase 6, Stream 6.5 (6.5-D16)
 
 These files are the **evidence** behind success criterion 6.5-SC-5: the severity
 classifier misclassifies no more than 10 percent of a labelled set of at least

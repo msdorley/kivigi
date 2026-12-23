@@ -1,6 +1,6 @@
 #Requires -Version 5.1
 <#
-    FieldOps Pro - Phase 6, Stream 6.5 (D13)
+    Kivigi - Phase 6, Stream 6.5 (D13)
 
     Standing guard: the Anthropic API key must never be written to the audit
     log (requirement 6.5-R12).
@@ -27,7 +27,7 @@ BeforeAll {
     $script:TestsRoot  = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
     # tests/audit -> tests -> repo
     $script:RepoRoot   = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
-    $script:ModulePath = Join-Path $script:RepoRoot 'SCRIPTS\AI\FieldOps-AIClient.psm1'
+    $script:ModulePath = Join-Path $script:RepoRoot 'SCRIPTS\AI\Kivigi-AIClient.psm1'
 
     # Assemble the forbidden prefix from parts so this file does not contain it.
     $script:KeyPrefix = 'sk' + '-' + 'ant' + '-'
@@ -107,10 +107,10 @@ Describe 'API key prefix is absent from produced logs (6.5-D13, dynamic)' -Tag '
         Import-Module $script:ModulePath -Force -DisableNameChecking
         try {
             $planted = $script:KeyPrefix + 'PLANTEDdummySecret000'
-            Reset-FieldOpsAISession
-            Mock -ModuleName 'FieldOps-AIClient' Get-AIApiKey { $planted }.GetNewClosure()
-            Mock -ModuleName 'FieldOps-AIClient' Get-AITechnicianId { 'testtech0001' }
-            Mock -ModuleName 'FieldOps-AIClient' Invoke-AIHttpRequest {
+            Reset-KivigiAISession
+            Mock -ModuleName 'Kivigi-AIClient' Get-AIApiKey { $planted }.GetNewClosure()
+            Mock -ModuleName 'Kivigi-AIClient' Get-AITechnicianId { 'testtech0001' }
+            Mock -ModuleName 'Kivigi-AIClient' Invoke-AIHttpRequest {
                 [PSCustomObject]@{
                     Success=$true; StatusCode=200; ErrorMessage=''
                     Body=[PSCustomObject]@{
@@ -125,7 +125,7 @@ Describe 'API key prefix is absent from produced logs (6.5-D13, dynamic)' -Tag '
             try {
                 # Plant the key in the prompt too, so we prove it is hashed, not
                 # copied, even when the caller is careless.
-                $null = Invoke-FieldOpsAI -Prompt ("token is " + $planted) `
+                $null = Invoke-KivigiAI -Prompt ("token is " + $planted) `
                             -TaskTier 'Narration' -LogsDir $log
                 $raw = Get-Content (Join-Path $log 'ai-audit.jsonl') -Raw
                 $raw | Should -Not -Match ([regex]::Escape($script:KeyPrefix))
@@ -133,7 +133,7 @@ Describe 'API key prefix is absent from produced logs (6.5-D13, dynamic)' -Tag '
                 Remove-Item $log -Recurse -Force -ErrorAction SilentlyContinue
             }
         } finally {
-            Remove-Module 'FieldOps-AIClient' -Force -ErrorAction SilentlyContinue
+            Remove-Module 'Kivigi-AIClient' -Force -ErrorAction SilentlyContinue
         }
     }
 }

@@ -1,6 +1,6 @@
 #Requires -Version 5.1
 <#
-    FieldOps Pro - Phase 6, Stream 6.1 (R4b)
+    Kivigi - Phase 6, Stream 6.1 (R4b)
 
     Template token resolution guard.
 

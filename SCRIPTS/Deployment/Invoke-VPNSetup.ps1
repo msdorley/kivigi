@@ -3,11 +3,11 @@
 # Copyright 2026 Ousman Dorley. See LICENSE at the repository root.
 <#
 .SYNOPSIS
-    FieldOps Pro - VPN Setup & Configuration v2.0
+    Kivigi - VPN Setup & Configuration v2.0
 .DESCRIPTION
     Resilient installer discovery -- never fails due to filename/folder changes.
     Supports: GlobalProtect, Windows Built-in VPN, Always-On Device Tunnel.
-    Author: Ousman Dorley | EU Deployment | FieldOps Pro v2.0
+    Author: Ousman Dorley | EU Deployment | Kivigi v2.0
 #>
 
 Import-Module (Join-Path $PSScriptRoot '..\Core\Logger.psm1') -Force -DisableNameChecking -EA SilentlyContinue
@@ -44,10 +44,10 @@ $deployPath  = Join-Path $toolsPath 'Deploy'
 # language again, so a loaded module is used as it stands.
 $script:VsLocaleReady = $false
 try {
-    if (Get-Module -Name 'FieldOps-Locale') {
+    if (Get-Module -Name 'Kivigi-Locale') {
         $script:VsLocaleReady = $true
     } else {
-        $localeModPath = Join-Path $scriptsRoot 'Core\FieldOps-Locale.psm1'
+        $localeModPath = Join-Path $scriptsRoot 'Core\Kivigi-Locale.psm1'
         if (Test-Path $localeModPath) {
             Import-Module $localeModPath -DisableNameChecking -ErrorAction Stop
             $null = Initialize-Locale -ConfigDir (Join-Path $usbRoot 'CONFIG')

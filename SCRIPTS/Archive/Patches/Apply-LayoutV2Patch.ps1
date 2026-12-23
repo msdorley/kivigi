@@ -1,21 +1,21 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    Layout v2 patch -- compact-pro visuals across all FieldOps Pro
+    Layout v2 patch -- compact-pro visuals across all Kivigi
     operator-facing screens (launcher, AutoFixPlan banner, risk plan box,
     log viewer, quit menu, tools menu pass-through).
 
 .DESCRIPTION
     Applies three changes:
 
-    1. REPLACES SCRIPTS\FieldOps-Launcher.ps1 with v2.1 (computed-padding
+    1. REPLACES SCRIPTS\Kivigi-Launcher.ps1 with v2.1 (computed-padding
        grid, serial number in header, perfect column alignment, [N] entry
        baked in).
 
     2. PATCHES SCRIPTS\Core\Invoke-AutoFixPlan.ps1's _Banner function to
        use the same compact-pro visual language as the launcher.
 
-    3. PATCHES SCRIPTS\Core\FieldOps-RiskPlanner.psm1's Show-FixRiskPlan
+    3. PATCHES SCRIPTS\Core\Kivigi-RiskPlanner.psm1's Show-FixRiskPlan
        function to render risk plans with the same border style.
 
     4. ADDS new locale keys (launcher.bar.serial, launcher.bar.model,
@@ -25,37 +25,37 @@
     Each step backs up before changing. Rollback is one-command per file.
 
 .NOTES
-    Run from C:\Dev\fieldops-pro\.
+    Run from C:\Dev\kivigi\.
     The patch verifies the launcher v2.0 + Flavor 3 patches are already
     applied before proceeding -- it will refuse to run on an un-patched
     base.
 #>
 
 $ErrorActionPreference = 'Stop'
-$dl = "$env:USERPROFILE\Downloads\fieldops-layout-v2"
+$dl = "$env:USERPROFILE\Downloads\kivigi-layout-v2"
 
 # ==============================================================================
 # PRE-FLIGHT CHECKS
 # ==============================================================================
 Write-Host ""
 Write-Host "=========================================================" -ForegroundColor Cyan
-Write-Host "  FieldOps Pro -- Layout v2 patch installer" -ForegroundColor Cyan
+Write-Host "  Kivigi -- Layout v2 patch installer" -ForegroundColor Cyan
 Write-Host "=========================================================" -ForegroundColor Cyan
 Write-Host ""
 
-if (-not (Test-Path '.\SCRIPTS\FieldOps-Launcher.ps1')) {
-    Write-Host "  [X] Run from the repo root (C:\Dev\fieldops-pro\)." -ForegroundColor Red
+if (-not (Test-Path '.\SCRIPTS\Kivigi-Launcher.ps1')) {
+    Write-Host "  [X] Run from the repo root (C:\Dev\kivigi\)." -ForegroundColor Red
     return
 }
 
 # Verify dependencies are present
 $reqs = @(
-    '.\SCRIPTS\FieldOps-Launcher.ps1',
+    '.\SCRIPTS\Kivigi-Launcher.ps1',
     '.\SCRIPTS\Core\Invoke-AutoFixPlan.ps1',
-    '.\SCRIPTS\Core\FieldOps-RiskPlanner.psm1',
+    '.\SCRIPTS\Core\Kivigi-RiskPlanner.psm1',
     '.\CONFIG\lang\en.json',
     '.\CONFIG\lang\fr.json',
-    "$dl\FieldOps-Launcher.ps1"
+    "$dl\Kivigi-Launcher.ps1"
 )
 $missing = @($reqs | Where-Object { -not (Test-Path $_) })
 if ($missing.Count -gt 0) {
@@ -68,10 +68,10 @@ if ($missing.Count -gt 0) {
 }
 
 # Verify base launcher has [N] entry (proves Flavor 3 was applied)
-$launcherContent = Get-Content '.\SCRIPTS\FieldOps-Launcher.ps1' -Raw
+$launcherContent = Get-Content '.\SCRIPTS\Kivigi-Launcher.ps1' -Raw
 if (-not $launcherContent.Contains("'N' { Invoke-FieldScript")) {
     Write-Host "  [X] Current launcher does not have the [N] entry." -ForegroundColor Red
-    Write-Host "      Apply Flavor 3 first (Phases A-G of fieldops-flavor3.zip)." -ForegroundColor Red
+    Write-Host "      Apply Flavor 3 first (Phases A-G of kivigi-flavor3.zip)." -ForegroundColor Red
     return
 }
 Write-Host "  [OK] Pre-flight checks passed." -ForegroundColor Green
@@ -84,9 +84,9 @@ Write-Host "--- Step 1: Backups ---" -ForegroundColor Cyan
 $ts = Get-Date -Format 'yyyyMMdd_HHmmss'
 
 $backups = @(
-    @{ Src = '.\SCRIPTS\FieldOps-Launcher.ps1';                Bak = ".\SCRIPTS\FieldOps-Launcher.layoutv1.bak"            },
+    @{ Src = '.\SCRIPTS\Kivigi-Launcher.ps1';                Bak = ".\SCRIPTS\Kivigi-Launcher.layoutv1.bak"            },
     @{ Src = '.\SCRIPTS\Core\Invoke-AutoFixPlan.ps1';          Bak = ".\SCRIPTS\Core\Invoke-AutoFixPlan.layoutv1.bak"      },
-    @{ Src = '.\SCRIPTS\Core\FieldOps-RiskPlanner.psm1';       Bak = ".\SCRIPTS\Core\FieldOps-RiskPlanner.layoutv1.bak"    },
+    @{ Src = '.\SCRIPTS\Core\Kivigi-RiskPlanner.psm1';       Bak = ".\SCRIPTS\Core\Kivigi-RiskPlanner.layoutv1.bak"    },
     @{ Src = '.\CONFIG\lang\en.json';                          Bak = ".\CONFIG\lang\en.json.layoutv1.bak"                  },
     @{ Src = '.\CONFIG\lang\fr.json';                          Bak = ".\CONFIG\lang\fr.json.layoutv1.bak"                  }
 )
@@ -100,13 +100,13 @@ foreach ($b in $backups) {
 # ==============================================================================
 Write-Host ""
 Write-Host "--- Step 2: Deploy new launcher ---" -ForegroundColor Cyan
-Copy-Item "$dl\FieldOps-Launcher.ps1" '.\SCRIPTS\FieldOps-Launcher.ps1' -Force
-Unblock-File '.\SCRIPTS\FieldOps-Launcher.ps1' -ErrorAction SilentlyContinue
-$newSize = (Get-Item '.\SCRIPTS\FieldOps-Launcher.ps1').Length
+Copy-Item "$dl\Kivigi-Launcher.ps1" '.\SCRIPTS\Kivigi-Launcher.ps1' -Force
+Unblock-File '.\SCRIPTS\Kivigi-Launcher.ps1' -ErrorAction SilentlyContinue
+$newSize = (Get-Item '.\SCRIPTS\Kivigi-Launcher.ps1').Length
 Write-Host "  [OK] Launcher v2.1 deployed ($newSize bytes)" -ForegroundColor Green
 
 # Verify it has the new key markers
-$check = Get-Content '.\SCRIPTS\FieldOps-Launcher.ps1' -Raw
+$check = Get-Content '.\SCRIPTS\Kivigi-Launcher.ps1' -Raw
 $hasNewMarker  = $check.Contains('Get-MachineIdentity')
 $hasOldMarker  = $check.Contains('cn (' + "'" + '  +-')   # old hand-counted dashes
 Write-Host "  [OK] Has Get-MachineIdentity (new layout): $hasNewMarker" -ForegroundColor $(if ($hasNewMarker) {'Green'} else {'Red'})
@@ -144,7 +144,7 @@ Add-LocaleKeys '.\CONFIG\lang\en.json' @{
     model  = 'MODEL'
     bios   = 'BIOS'
 } @{
-    title = 'QUIT FIELDOPS PRO'
+    title = 'QUIT KIVIGI'
 }
 Write-Host "  [OK] en.json updated" -ForegroundColor Green
 
@@ -153,7 +153,7 @@ Add-LocaleKeys '.\CONFIG\lang\fr.json' @{
     model  = 'MODELE'
     bios   = 'BIOS'
 } @{
-    title = 'QUITTER FIELDOPS PRO'
+    title = 'QUITTER KIVIGI'
 }
 Write-Host "  [OK] fr.json updated" -ForegroundColor Green
 
@@ -177,7 +177,7 @@ function _Banner {
     Clear-Host
     Write-Host ''
     Write-Host '  +======================================================================+' -ForegroundColor Cyan
-    Write-Host ('  |  ' + (L 'autofixplan.banner.title' 'FIELDOPS PRO  --  AUTOFIX  PLAN-BEFORE-EXECUTE  v1.0').PadRight(67) + '|') -ForegroundColor Cyan
+    Write-Host ('  |  ' + (L 'autofixplan.banner.title' 'KIVIGI  --  AUTOFIX  PLAN-BEFORE-EXECUTE  v1.0').PadRight(67) + '|') -ForegroundColor Cyan
     Write-Host '  +======================================================================+' -ForegroundColor Cyan
     Write-Host ''
     $hostname = $env:COMPUTERNAME
@@ -201,7 +201,7 @@ function _Banner {
     # Top rule
     Write-Host ('  +' + ('-' * $W) + '+') -ForegroundColor Cyan
     # Title
-    $title = (L 'autofixplan.banner.title' 'FIELDOPS PRO  --  AUTOFIX  PLAN-BEFORE-EXECUTE  v1.0')
+    $title = (L 'autofixplan.banner.title' 'KIVIGI  --  AUTOFIX  PLAN-BEFORE-EXECUTE  v1.0')
     if ($title.Length -gt $W) { $title = $title.Substring(0, $W - 1) + '~' }
     Write-Host ('  |' + $title.PadRight($W) + '|') -ForegroundColor Cyan
     Write-Host ('  +' + ('-' * $W) + '+') -ForegroundColor Cyan
@@ -236,7 +236,7 @@ if ($orchContent.Contains($oldBanner)) {
 Write-Host ""
 Write-Host "--- Step 5: Patch planner risk plan box ---" -ForegroundColor Cyan
 
-$plannerPath = '.\SCRIPTS\Core\FieldOps-RiskPlanner.psm1'
+$plannerPath = '.\SCRIPTS\Core\Kivigi-RiskPlanner.psm1'
 $plannerContent = Get-Content $plannerPath -Raw
 
 $oldBox = @'
@@ -300,6 +300,6 @@ Write-Host "=========================================================" -Foregrou
 Write-Host "  All patches applied." -ForegroundColor Green
 Write-Host "=========================================================" -ForegroundColor Cyan
 Write-Host ""
-Write-Host "  Next: run .\SCRIPTS\FieldOps-Launcher.ps1 to see the new layout." -ForegroundColor Cyan
+Write-Host "  Next: run .\SCRIPTS\Kivigi-Launcher.ps1 to see the new layout." -ForegroundColor Cyan
 Write-Host "  Rollback: each patched file has a *.layoutv1.bak alongside it." -ForegroundColor DarkGray
 Write-Host ""

@@ -3,7 +3,7 @@
 # Copyright 2026 Ousman Dorley. See LICENSE at the repository root.
 <#
 ================================================================================
-FieldOps-AIClient.psm1 -- FieldOps Pro Phase 6, Stream 6.5 (D1)
+Kivigi-AIClient.psm1 -- Kivigi Phase 6, Stream 6.5 (D1)
 ================================================================================
 Centralized client for all Anthropic API calls (requirement 6.5-R1).
 
@@ -40,7 +40,7 @@ FAIL-CLOSED ON MISSING PRICING
 
 NEVER THROWS
 
-    Invoke-FieldOpsAI always returns a result object. Callers branch on
+    Invoke-KivigiAI always returns a result object. Callers branch on
     .Success and use .FailureReason. No AI feature is a hard dependency
     (6.5-R10); an exception escaping this module would break that contract and
     take down a diagnostic run over an optional narration.
@@ -376,8 +376,8 @@ function Get-AIConfigCandidatePath {
     if (-not $dir) { return @() }
     return @(
         (Join-Path $dir 'technician.json'),
-        (Join-Path $dir 'FieldOps.config.json'),
-        (Join-Path $dir 'fieldops.json'),
+        (Join-Path $dir 'Kivigi.config.json'),
+        (Join-Path $dir 'kivigi.json'),
         (Join-Path $dir 'config.json')
     )
 }
@@ -445,7 +445,7 @@ function Get-AIApiKey {
         SEARCH. Each candidate file is tried in order; the first file that
         parses AND yields a key wins. A file that exists but has no key does
         not stop the search: a stub technician.json must not mask a real key
-        in FieldOps.config.json.
+        in Kivigi.config.json.
 
         The key is never placed in a result object or log record (6.5-R12).
     #>
@@ -775,7 +775,7 @@ function Get-AIModelFallbackChain {
 
     return $chain.ToArray()
 }
-function Invoke-FieldOpsAICall {
+function Invoke-KivigiAICall {
     <#
     .SYNOPSIS
         Make a cost-governed Anthropic API call, with cross-model fallback.
@@ -984,7 +984,7 @@ function Invoke-FieldOpsAICall {
                 -Model $resolvedModel -TaskTier $TaskTier `
                 -InputTokens $inputTokens -DurationMs $sw.ElapsedMilliseconds
 }
-function Get-FieldOpsAISessionCost {
+function Get-KivigiAISessionCost {
     <#
     .SYNOPSIS
         Total actual USD spent by this session, and the call count.
@@ -997,7 +997,7 @@ function Get-FieldOpsAISessionCost {
     }
 }
 
-function Reset-FieldOpsAISession {
+function Reset-KivigiAISession {
     <#
     .SYNOPSIS
         Zero the session cost accumulator.
@@ -1008,7 +1008,7 @@ function Reset-FieldOpsAISession {
     $script:SessionCallCount = 0
 }
 
-function Test-FieldOpsAIAvailability {
+function Test-KivigiAIAvailability {
     <#
     .SYNOPSIS
         Report whether an AI call could be attempted, without making one.
@@ -1658,7 +1658,7 @@ function Write-AIAuditRecord {
     }
 }
 
-function Get-FieldOpsAIAuditLogPath {
+function Get-KivigiAIAuditLogPath {
     <#
     .SYNOPSIS
         Path of the audit log, for operators and for 6.3 fleet aggregation.
@@ -1672,12 +1672,12 @@ function Get-FieldOpsAIAuditLogPath {
 # PUBLIC ENTRY POINT
 # ==============================================================================
 
-function Invoke-FieldOpsAI {
+function Invoke-KivigiAI {
     <#
     .SYNOPSIS
         Make a cost-governed Anthropic API call and record it (6.5-R1, R6).
     .DESCRIPTION
-        Thin wrapper over Invoke-FieldOpsAICall. Every outcome passes through
+        Thin wrapper over Invoke-KivigiAICall. Every outcome passes through
         this single exit, so no return path can skip the audit record. Never
         throws.
     #>
@@ -1702,7 +1702,7 @@ function Invoke-FieldOpsAI {
         [switch]$NoAudit
     )
 
-    $result = Invoke-FieldOpsAICall `
+    $result = Invoke-KivigiAICall `
                 -Prompt $Prompt -SystemPrompt $SystemPrompt `
                 -CallingContext $CallingContext -TaskTier $TaskTier `
                 -MaxCostUSD $MaxCostUSD -OutputMultiplier $OutputMultiplier `
@@ -1765,6 +1765,6 @@ function Invoke-FieldOpsAI {
 
     return $result
 }
-Export-ModuleMember -Function Invoke-FieldOpsAI, Get-FieldOpsAISessionCost,
-                              Reset-FieldOpsAISession, Test-FieldOpsAIAvailability,
-                              Get-FieldOpsAIAuditLogPath, Get-AISeverityClassification
+Export-ModuleMember -Function Invoke-KivigiAI, Get-KivigiAISessionCost,
+                              Reset-KivigiAISession, Test-KivigiAIAvailability,
+                              Get-KivigiAIAuditLogPath, Get-AISeverityClassification

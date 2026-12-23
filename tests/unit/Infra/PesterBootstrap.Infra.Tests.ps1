@@ -1,6 +1,6 @@
 #Requires -Version 5.1
 <#
-    FieldOps Pro - continuous validation
+    Kivigi - continuous validation
 
     The Pester bootstrap resolves a satisfying Pester in four steps:
 
@@ -53,7 +53,7 @@ BeforeAll {
     # A staged copy, laid out the way a real side-by-side install is:
     #   <root>\Pester\<version>\Pester.psd1
     # The versioned leaf is the whole point -- it is the shape that broke.
-    $script:Stage  = Join-Path ([System.IO.Path]::GetTempPath()) ("fops-boot-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
+    $script:Stage  = Join-Path ([System.IO.Path]::GetTempPath()) ("kivigi-boot-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
     $script:Target = Join-Path $script:Stage 'Pester\5.7.1'
 
     $script:Staged = $false

@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Ousman Dorley. See LICENSE at the repository root.
 <#
-    FieldOps Pro - Phase 8.2b
-    Tests for the fleet drift dashboard: SCRIPTS\Fleet\FieldOps-FleetDashboard.psm1
+    Kivigi - Phase 8.2b
+    Tests for the fleet drift dashboard: SCRIPTS\Fleet\Kivigi-FleetDashboard.psm1
     and SCRIPTS\Fleet\Invoke-FleetDrift.ps1.
 
     The claims the page makes about itself, each with a test:
@@ -19,8 +19,8 @@
 
 BeforeAll {
     $script:RepoRoot = Split-Path (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent) -Parent
-    Import-Module (Join-Path $script:RepoRoot 'SCRIPTS\Fleet\FieldOps-FleetDrift.psm1') -Force -DisableNameChecking
-    Import-Module (Join-Path $script:RepoRoot 'SCRIPTS\Fleet\FieldOps-FleetDashboard.psm1') -Force -DisableNameChecking
+    Import-Module (Join-Path $script:RepoRoot 'SCRIPTS\Fleet\Kivigi-FleetDrift.psm1') -Force -DisableNameChecking
+    Import-Module (Join-Path $script:RepoRoot 'SCRIPTS\Fleet\Kivigi-FleetDashboard.psm1') -Force -DisableNameChecking
     Set-FleetDashboardLookup -Lookup $null
 
     $script:T0 = [datetime]'2026-06-01T00:00:00'
@@ -66,8 +66,8 @@ BeforeAll {
 }
 
 AfterAll {
-    Remove-Module 'FieldOps-FleetDashboard' -Force -ErrorAction SilentlyContinue
-    Remove-Module 'FieldOps-FleetDrift' -Force -ErrorAction SilentlyContinue
+    Remove-Module 'Kivigi-FleetDashboard' -Force -ErrorAction SilentlyContinue
+    Remove-Module 'Kivigi-FleetDrift' -Force -ErrorAction SilentlyContinue
 }
 
 Describe 'The page is self-contained (6.3-R6, R11)' -Tag 'Fast' {
@@ -210,7 +210,7 @@ Describe 'Invoke-FleetDrift end to end (6.3-SC-1)' -Tag 'Slow' {
         # The tool runs in process and sets the console language; put the
         # caller's locale back afterwards so later evaluator tests (which
         # expect the default French wording) are not affected.
-        $script:HadLocale  = [bool](Get-Module -Name 'FieldOps-Locale')
+        $script:HadLocale  = [bool](Get-Module -Name 'Kivigi-Locale')
         $script:PrevLocale = if ($script:HadLocale) { "$(Get-CurrentLocale)" } else { '' }
         $script:Work = Join-Path ([System.IO.Path]::GetTempPath()) ('fofleetdash-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
         $gen = Join-Path $script:Work 'gen'
@@ -227,7 +227,7 @@ Describe 'Invoke-FleetDrift end to end (6.3-SC-1)' -Tag 'Slow' {
         if ($script:HadLocale) {
             $null = Initialize-Locale -Language $script:PrevLocale -ConfigDir (Join-Path $script:RepoRoot 'CONFIG')
         } else {
-            Remove-Module -Name 'FieldOps-Locale' -Force -ErrorAction SilentlyContinue
+            Remove-Module -Name 'Kivigi-Locale' -Force -ErrorAction SilentlyContinue
         }
     }
 

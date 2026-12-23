@@ -1,7 +1,7 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    Dump how each FieldOps report formats its grade, so we can fix
+    Dump how each Kivigi report formats its grade, so we can fix
     the dashboard grade extractor with certainty instead of guessing.
 .DESCRIPTION
     Reads the most recent report for each engine, strips HTML, and prints
@@ -19,7 +19,7 @@ $usbRoot    = Split-Path -Parent $scriptsDir
 $reportsDir = Join-Path $usbRoot 'REPORTS'
 
 Write-Host ''
-Write-Host '  FIELDOPS PRO -- GRADE EXTRACTION DIAGNOSTIC' -ForegroundColor Cyan
+Write-Host '  KIVIGI -- GRADE EXTRACTION DIAGNOSTIC' -ForegroundColor Cyan
 Write-Host '  ======================================================================' -ForegroundColor Cyan
 Write-Host ''
 
@@ -30,7 +30,7 @@ $engines = @(
     'SecurityScan'
     'AzureADJoin'
     'ComplianceDiff'
-    'FieldOps_Master'
+    'Kivigi_Master'
 )
 
 foreach ($engine in $engines) {

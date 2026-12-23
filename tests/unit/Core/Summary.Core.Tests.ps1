@@ -1,6 +1,6 @@
 ﻿#Requires -Version 5.1
 <#
-    FieldOps Pro - Chapter 6.6 Continuous Validation
+    Kivigi - Chapter 6.6 Continuous Validation
     Summary block invariant tests across all non-schema-breaking fixtures.
 
     These tests run every fixture that contains a Summary block and assert

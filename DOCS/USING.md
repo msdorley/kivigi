@@ -1,6 +1,6 @@
-# Using FieldOps Pro
+# Using Kivigi
 
-FieldOps Pro - Phase 6, Stream 6.4 (6.4-D5)
+Kivigi - Phase 6, Stream 6.4 (6.4-D5)
 
 What each tool does, when to reach for it, and what it leaves behind.
 
@@ -9,7 +9,7 @@ What each tool does, when to reach for it, and what it leaves behind.
 ## The launcher
 
 ```powershell
-powershell.exe -ExecutionPolicy Bypass -File E:\SCRIPTS\FieldOps-Launcher.ps1
+powershell.exe -ExecutionPolicy Bypass -File E:\SCRIPTS\Kivigi-Launcher.ps1
 ```
 
 | Key | Tool |
@@ -41,7 +41,7 @@ use. The launcher is a convenience, not a dependency.
 
 This is the deliverable a customer keeps. Everything else supports it.
 
-FieldOps Pro evaluates the machine against the **42 rules of the ANSSI Guide
+Kivigi evaluates the machine against the **42 rules of the ANSSI Guide
 d'hygiene informatique** and produces a signed, bilingual HTML report.
 
 ### Three outcomes, and why there are three
@@ -203,7 +203,7 @@ visible when each individual machine looked unremarkable.
 
 Launches third-party utilities carried on the stick -- HWiNFO64,
 CrystalDiskInfo, Nmap, Wireshark, Sysinternals, NirSoft. They are not part of
-FieldOps Pro and carry their own licences; the menu is a convenience for tools a
+Kivigi and carry their own licences; the menu is a convenience for tools a
 field technician already uses.
 
 ---
@@ -253,7 +253,7 @@ builds a dashboard comparing machines and their scans over time, and
 Set `Language` in `CONFIG\technician.json`, or per run:
 
 ```powershell
-.\FieldOps-Launcher.ps1 -Language en
+.\Kivigi-Launcher.ps1 -Language en
 ```
 
 French and English are complete and kept at parity -- a test asserts neither

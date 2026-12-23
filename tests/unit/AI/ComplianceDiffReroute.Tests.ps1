@@ -1,6 +1,6 @@
 #Requires -Version 5.1
 <#
-    FieldOps Pro - Phase 6, Stream 6.5 (PR 5b-2b: ComplianceDiff reroute)
+    Kivigi - Phase 6, Stream 6.5 (PR 5b-2b: ComplianceDiff reroute)
 
     Tests that Invoke-ComplianceDiff's AI analysis goes through the shared
     client and keeps its fallback contract.
@@ -45,7 +45,7 @@ BeforeAll {
     # CONSUMES a result object, not the client's own behaviour (covered by
     # AIFailureDetail/AIModelFallback). $script:NextAICall drives the outcome.
     $script:LastAICallArgs = $null
-    function Invoke-FieldOpsAI {
+    function Invoke-KivigiAI {
         [CmdletBinding()]
         param(
             [Parameter(Mandatory=$true)][string]$Prompt,

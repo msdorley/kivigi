@@ -86,7 +86,7 @@ function Invoke-WithRetry {
     return $false
 }
 
-function Get-FieldOpsVersion {
+function Get-KivigiVersion {
     <#
     .SYNOPSIS
         The product version, from CONFIG\version.json. Never throws.
@@ -110,7 +110,7 @@ function Get-FieldOpsVersion {
         Directory to start walking up from. Defaults to this module's location.
 
     .EXAMPLE
-        $VERSION = Get-FieldOpsVersion -From $PSScriptRoot
+        $VERSION = Get-KivigiVersion -From $PSScriptRoot
     #>
     param([string]$From = $PSScriptRoot)
 
@@ -168,4 +168,4 @@ function Protect-SensitiveFile {
     }
 }
 
-Export-ModuleMember -Function Test-AdminPrivilege, Assert-Admin, Get-SystemSummary, Wait-UserInput, Pause-Script, Get-RecentEvents, Test-WinPE, Get-USBBase, Invoke-WithRetry, Get-FieldOpsVersion, Protect-SensitiveFile
+Export-ModuleMember -Function Test-AdminPrivilege, Assert-Admin, Get-SystemSummary, Wait-UserInput, Pause-Script, Get-RecentEvents, Test-WinPE, Get-USBBase, Invoke-WithRetry, Get-KivigiVersion, Protect-SensitiveFile

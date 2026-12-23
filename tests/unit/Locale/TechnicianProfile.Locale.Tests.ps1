@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Ousman Dorley. See LICENSE at the repository root.
 <#
-    FieldOps Pro - continuous validation
+    Kivigi - continuous validation
     technician.json schema 2.0 is read by every script that prints the
     technician or picks the language.
 
@@ -16,11 +16,11 @@
 
 BeforeAll {
     $script:RepoRoot = Split-Path (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent) -Parent
-    $script:LocaleMod = Join-Path $script:RepoRoot 'SCRIPTS\Core\FieldOps-Locale.psm1'
+    $script:LocaleMod = Join-Path $script:RepoRoot 'SCRIPTS\Core\Kivigi-Locale.psm1'
     # Initialize-Locale is module state shared with every later test file:
     # the French evaluator tests read it. Note the caller's locale and put
     # it back afterwards, as FleetDashboard.Fleet.Tests.ps1 does.
-    $script:HadLocale  = [bool](Get-Module -Name 'FieldOps-Locale')
+    $script:HadLocale  = [bool](Get-Module -Name 'Kivigi-Locale')
     $script:PrevLocale = if ($script:HadLocale) { "$(Get-CurrentLocale)" } else { '' }
     Import-Module $script:LocaleMod -Force -DisableNameChecking
 
@@ -40,7 +40,7 @@ AfterAll {
     if ($script:HadLocale) {
         $null = Initialize-Locale -Language $script:PrevLocale -ConfigDir (Join-Path $script:RepoRoot 'CONFIG')
     } else {
-        Remove-Module -Name 'FieldOps-Locale' -Force -ErrorAction SilentlyContinue
+        Remove-Module -Name 'Kivigi-Locale' -Force -ErrorAction SilentlyContinue
     }
 }
 
@@ -98,7 +98,7 @@ Describe 'Initialize-Locale honours ui.locale (schema 2.0)' -Tag 'Fast' {
 
 Describe 'Scripts that print the technician read schema 2.0' -Tag 'Fast' -ForEach @(
     @{ Rel = 'SCRIPTS\Compliance\Build-ANSSIData.ps1' }
-    @{ Rel = 'SCRIPTS\Core\Invoke-FieldOps.ps1' }
+    @{ Rel = 'SCRIPTS\Core\Invoke-Kivigi.ps1' }
     @{ Rel = 'SCRIPTS\Core\Invoke-AutoFix.ps1' }
     @{ Rel = 'SCRIPTS\Reporting\New-IncidentReport.ps1' }
     @{ Rel = 'SCRIPTS\Core\Invoke-Dashboard.ps1' }

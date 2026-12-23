@@ -1,6 +1,6 @@
 {
   "Report": {
-    "Id": "FOPS-20260513-SAMPLE-WS01-001",
+    "Id": "KVG-20260513-SAMPLE-WS01-001",
     "GeneratedAt": "2026-05-13T23:45:00+02:00",
     "GeneratedAtHuman": "13 mai 2026, 23:45 (heure de Paris)",
     "Technician": "Demo Technician",
@@ -1033,11 +1033,11 @@
           },
           "Severity": 0,
           "Meta": {
-            "fr": "L'exécution de FieldOps Pro constitue elle-même un contrôle d'audit technique régulier, répondant directement à cette mesure.",
-            "en": "Execution of FieldOps Pro itself constitutes a regular technical audit control, directly responding to this measure."
+            "fr": "L'exécution de Kivigi Pro constitue elle-même un contrôle d'audit technique régulier, répondant directement à cette mesure.",
+            "en": "Execution of Kivigi itself constitutes a regular technical audit control, directly responding to this measure."
           },
           "Detail": "",
-          "Evidence": "FieldOps Pro - current run",
+          "Evidence": "Kivigi - current run",
           "FindingClass": "ok"
         },
         {

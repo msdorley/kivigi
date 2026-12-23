@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>FieldOps Pro — Enterprise Field IT Toolkit</title>
+<title>Kivigi — Enterprise Field IT Toolkit</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@300;400;500;600;700&family=Orbitron:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
@@ -85,7 +85,7 @@ body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradie
 <div class="topbar">
   <div class="logo-zone">
     <div class="logo-icon">FO</div>
-    <div><div class="logo-text">FIELDOPS PRO</div><div class="logo-sub">ENTERPRISE FIELD IT TOOLKIT &middot; V1.0</div></div>
+    <div><div class="logo-text">KIVIGI</div><div class="logo-sub">ENTERPRISE FIELD IT TOOLKIT &middot; V1.0</div></div>
   </div>
   <div class="status-pills">
     <div class="pill ok"><span class="dot"></span>WINPE ACTIVE</div>
@@ -106,7 +106,7 @@ body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradie
   </div>
 </div>
 <div class="device-bar">
-  <span class="label">DEVICE</span><span class="val" id="hn">FIELDOPS-PC</span>
+  <span class="label">DEVICE</span><span class="val" id="hn">KIVIGI-PC</span>
   <span class="sep">&middot;</span><span class="label">PLATFORM</span><span class="val">DELL LATITUDE 3450/3540</span>
   <span class="sep">&middot;</span><span class="label">CPU</span><span class="val">INTEL CORE i5-1335U &middot; 13TH GEN</span>
   <span class="sep">&middot;</span><span class="label">RAM</span><span class="val">16 GB DDR5 5600MHz</span>
@@ -180,7 +180,7 @@ body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradie
 </div>
 <div class="section-hdr"><div class="line"></div><span>BOOTABLE ISO ARSENAL</span><div class="line"></div></div>
 <div class="iso-grid">
-  <div class="iso-card"><div class="iso-name">WinPE FieldOps v1</div><div class="iso-ver">Custom ADK Build</div><div class="iso-bar" style="background:linear-gradient(90deg,var(--cyan),transparent)"></div></div>
+  <div class="iso-card"><div class="iso-name">WinPE Kivigi v1</div><div class="iso-ver">Custom ADK Build</div><div class="iso-bar" style="background:linear-gradient(90deg,var(--cyan),transparent)"></div></div>
   <div class="iso-card"><div class="iso-name">Windows 11 25H2</div><div class="iso-ver">French x64 v2</div><div class="iso-bar" style="background:linear-gradient(90deg,#0078d4,transparent)"></div></div>
   <div class="iso-card"><div class="iso-name">Windows 10 22H2</div><div class="iso-ver">French x64</div><div class="iso-bar" style="background:linear-gradient(90deg,#0078d4,transparent)"></div></div>
   <div class="iso-card"><div class="iso-name">SystemRescue</div><div class="iso-ver">12.03 &middot; amd64</div><div class="iso-bar" style="background:linear-gradient(90deg,var(--green),transparent)"></div></div>
@@ -192,7 +192,7 @@ body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradie
   <div class="iso-card"><div class="iso-name">WinPE Clean</div><div class="iso-ver">ADK Fresh Build</div><div class="iso-bar" style="background:linear-gradient(90deg,var(--cyan),transparent)"></div></div>
 </div>
 <div class="terminal">
-  <div class="term-hdr"><div class="term-dot" style="background:#ff3b5c"></div><div class="term-dot" style="background:var(--amber)"></div><div class="term-dot" style="background:var(--green)"></div><span style="margin-left:8px">FIELDOPS PRO &mdash; PowerShell Session</span></div>
+  <div class="term-hdr"><div class="term-dot" style="background:#ff3b5c"></div><div class="term-dot" style="background:var(--amber)"></div><div class="term-dot" style="background:var(--green)"></div><span style="margin-left:8px">KIVIGI &mdash; PowerShell Session</span></div>
   <div class="term-body">
     <div><span class="t-ok">[OK] SESSION_START -- Module loaded: PCHealth</span></div>
     <div><span class="t-ok">[OK] CPU -- 13th Gen Intel Core i5-1335U | Cores: 10 | Load: 1%</span></div>
@@ -207,14 +207,14 @@ body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradie
   </div>
 </div>
 <div class="footer">
-  <div class="footer-logo">FIELDOPS PRO</div>
+  <div class="footer-logo">KIVIGI</div>
   <div>Enterprise Field IT Toolkit &middot; EU Deployment</div>
   <div>Built on Windows ADK &middot; Ventoy 1.1.10 &middot; PowerShell 5.1</div>
   <div id="ft">--:--:-- UTC+1</div>
 </div>
 </div>
 <script>
-function tick(){const n=new Date();const t=n.toLocaleTimeString('fr-FR',{hour12:false});const d=n.toLocaleDateString('fr-FR',{weekday:'short',day:'2-digit',month:'short',year:'numeric'}).toUpperCase();document.getElementById('clock-time').textContent=t;document.getElementById('clock-date').textContent=d;document.getElementById('ft').textContent=t+' UTC+1';try{document.getElementById('hn').textContent=window.location.hostname||'FIELDOPS-PC'}catch(e){}}
+function tick(){const n=new Date();const t=n.toLocaleTimeString('fr-FR',{hour12:false});const d=n.toLocaleDateString('fr-FR',{weekday:'short',day:'2-digit',month:'short',year:'numeric'}).toUpperCase();document.getElementById('clock-time').textContent=t;document.getElementById('clock-date').textContent=d;document.getElementById('ft').textContent=t+' UTC+1';try{document.getElementById('hn').textContent=window.location.hostname||'KIVIGI-PC'}catch(e){}}
 tick();setInterval(tick,1000);
 </script>
 </body>

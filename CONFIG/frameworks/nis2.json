@@ -19,7 +19,7 @@
     ],
     "retrievedAt": "2026-12-13",
     "scoringModel": "risk-based",
-    "labels": "Short labels are FieldOps Pro paraphrases. The binding text is the Official Journal of the European Union.",
+    "labels": "Short labels are Kivigi paraphrases. The binding text is the Official Journal of the European Union.",
     "scopeNotes": "Article 21(2) applies to essential and important entities. The Annex of Implementing Regulation (EU) 2024/2690 details it for DNS, TLD, cloud, data centre, CDN, managed service and managed security service providers, online marketplaces, search engines, social networks and trust service providers."
   },
   "controls": [

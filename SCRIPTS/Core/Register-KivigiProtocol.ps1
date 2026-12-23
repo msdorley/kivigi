@@ -4,29 +4,29 @@
 # Copyright 2026 Ousman Dorley. See LICENSE at the repository root.
 <#
 .SYNOPSIS
-    FieldOps Pro -- Register fieldops:// protocol handler
+    Kivigi -- Register kivigi:// protocol handler
 .DESCRIPTION
-    One-time setup. Registers the fieldops:// custom URL protocol so clicks
+    One-time setup. Registers the kivigi:// custom URL protocol so clicks
     on Dashboard buttons launch real PowerShell scripts.
 
     After this runs, clicking a link like:
-        fieldops://run?script=Invoke-AutoFix.ps1
+        kivigi://run?script=Invoke-AutoFix.ps1
     in any browser opens a new PowerShell window that executes the script.
 
     SECURITY: Only scripts in E:\SCRIPTS\ (and subfolders) can be executed.
-    The dispatcher (Invoke-FieldOpsHandler.ps1) validates every path against
+    The dispatcher (Invoke-KivigiHandler.ps1) validates every path against
     a whitelist. Arbitrary commands from outside the USB are rejected.
 
 .PARAMETER Unregister
-    Remove the fieldops:// protocol registration.
+    Remove the kivigi:// protocol registration.
 
 .EXAMPLE
     # Run once per machine as Administrator
-    .\Register-FieldOpsProtocol.ps1
+    .\Register-KivigiProtocol.ps1
 
 .EXAMPLE
     # Remove
-    .\Register-FieldOpsProtocol.ps1 -Unregister
+    .\Register-KivigiProtocol.ps1 -Unregister
 #>
 [CmdletBinding()]
 param(
@@ -41,20 +41,20 @@ $ErrorActionPreference = 'Stop'
 $scriptDir   = Split-Path -Parent $MyInvocation.MyCommand.Path
 $scriptsDir  = Split-Path -Parent $scriptDir
 $usbRoot     = Split-Path -Parent $scriptsDir
-$handlerPath = Join-Path $scriptDir 'Invoke-FieldOpsHandler.ps1'
+$handlerPath = Join-Path $scriptDir 'Invoke-KivigiHandler.ps1'
 # ==============================================================
 # CONSOLE LANGUAGE (Phase 7, Stream 7.2-D1)
 # ==============================================================
-# Console text comes from CONFIG\lang through FieldOps-Locale, with the
+# Console text comes from CONFIG\lang through Kivigi-Locale, with the
 # English text as each call's default: a missing or unreadable bundle prints
 # exactly what this script printed before. An already-loaded module (the
 # launcher's) is used as it stands rather than re-imported and re-detected.
 $script:LocaleReady = $false
 try {
-    if (Get-Module -Name 'FieldOps-Locale') {
+    if (Get-Module -Name 'Kivigi-Locale') {
         $script:LocaleReady = $true
     } else {
-        $localeModPath = Join-Path $scriptDir 'FieldOps-Locale.psm1'
+        $localeModPath = Join-Path $scriptDir 'Kivigi-Locale.psm1'
         if (Test-Path $localeModPath) {
             Import-Module $localeModPath -DisableNameChecking -ErrorAction Stop
             $null = Initialize-Locale -ConfigDir (Join-Path $usbRoot 'CONFIG')
@@ -84,7 +84,7 @@ function L {
 
 Write-Host ''
 Write-Host '  ======================================================================' -ForegroundColor Cyan
-Write-Host ('  FIELDOPS PRO -- ' + (L 'protocol.title' 'PROTOCOL HANDLER SETUP')) -ForegroundColor Cyan
+Write-Host ('  KIVIGI -- ' + (L 'protocol.title' 'PROTOCOL HANDLER SETUP')) -ForegroundColor Cyan
 Write-Host '  ======================================================================' -ForegroundColor Cyan
 Write-Host ''
 Write-Host ("  {0,-13}: {1}" -f (L 'protocol.usbRoot' 'USB Root'), $usbRoot)
@@ -105,11 +105,11 @@ if (-not $principal.IsInRole([System.Security.Principal.WindowsBuiltInRole]::Adm
 # UNREGISTER MODE
 # ==============================================================
 if ($Unregister) {
-    Write-Host ('  ' + (L 'protocol.unregistering' 'Unregistering fieldops:// protocol...')) -ForegroundColor Yellow
+    Write-Host ('  ' + (L 'protocol.unregistering' 'Unregistering kivigi:// protocol...')) -ForegroundColor Yellow
     try {
-        if (Test-Path 'HKLM:\SOFTWARE\Classes\fieldops') {
-            Remove-Item -Path 'HKLM:\SOFTWARE\Classes\fieldops' -Recurse -Force
-            Write-Host ('  [OK] ' + (L 'protocol.unregistered' 'Protocol unregistered from {key}' @{ key = 'HKLM\SOFTWARE\Classes\fieldops' })) -ForegroundColor Green
+        if (Test-Path 'HKLM:\SOFTWARE\Classes\kivigi') {
+            Remove-Item -Path 'HKLM:\SOFTWARE\Classes\kivigi' -Recurse -Force
+            Write-Host ('  [OK] ' + (L 'protocol.unregistered' 'Protocol unregistered from {key}' @{ key = 'HKLM\SOFTWARE\Classes\kivigi' })) -ForegroundColor Green
         } else {
             Write-Host ('  [INFO] ' + (L 'protocol.notRegistered' 'Protocol was not registered.')) -ForegroundColor DarkGray
         }
@@ -126,36 +126,36 @@ if ($Unregister) {
 # ==============================================================
 if (-not (Test-Path $handlerPath)) {
     Write-Host ('  [ERROR] ' + (L 'protocol.errHandlerMissing' 'Handler script not found: {path}' @{ path = $handlerPath })) -ForegroundColor Red
-    Write-Host ('  ' + (L 'protocol.handlerHint' 'Make sure Invoke-FieldOpsHandler.ps1 is in the same folder as this script.')) -ForegroundColor Yellow
+    Write-Host ('  ' + (L 'protocol.handlerHint' 'Make sure Invoke-KivigiHandler.ps1 is in the same folder as this script.')) -ForegroundColor Yellow
     exit 1
 }
 
 # ==============================================================
 # REGISTER PROTOCOL
 # ==============================================================
-# The command line that Windows invokes when fieldops:// is clicked.
+# The command line that Windows invokes when kivigi:// is clicked.
 # Uses powershell.exe (available on every Windows box) with -NoProfile for speed
 # and -ExecutionPolicy Bypass so it works regardless of system policy.
 # "%1" is the URL that Windows substitutes in.
 $powershell = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
 $cmdLine    = "`"$powershell`" -NoProfile -ExecutionPolicy Bypass -File `"$handlerPath`" -Url `"%1`""
 
-Write-Host ('  ' + (L 'protocol.registering' 'Registering fieldops:// protocol...')) -ForegroundColor Cyan
+Write-Host ('  ' + (L 'protocol.registering' 'Registering kivigi:// protocol...')) -ForegroundColor Cyan
 Write-Host ''
 Write-Host ('  ' + (L 'protocol.commandLine' 'Command line: {cmd}' @{ cmd = $cmdLine })) -ForegroundColor DarkGray
 Write-Host ''
 
 try {
     # Create the protocol root key
-    $root = 'HKLM:\SOFTWARE\Classes\fieldops'
+    $root = 'HKLM:\SOFTWARE\Classes\kivigi'
     if (-not (Test-Path $root)) {
         $null = New-Item -Path $root -Force
     }
 
     # Required properties for a URL protocol
-    Set-ItemProperty -Path $root -Name '(Default)'      -Value 'URL:FieldOps Pro Protocol'
+    Set-ItemProperty -Path $root -Name '(Default)'      -Value 'URL:Kivigi Protocol'
     Set-ItemProperty -Path $root -Name 'URL Protocol'   -Value ''
-    Set-ItemProperty -Path $root -Name 'FriendlyTypeName' -Value 'FieldOps Pro Command'
+    Set-ItemProperty -Path $root -Name 'FriendlyTypeName' -Value 'Kivigi Command'
 
     # Icon (uses the PowerShell exe's icon as a sensible default)
     $iconKey = "$root\DefaultIcon"
@@ -170,7 +170,7 @@ try {
     Write-Host ('  [OK] ' + (L 'protocol.registered' 'Protocol registered successfully')) -ForegroundColor Green
     Write-Host ''
     Write-Host ('  ' + (L 'protocol.testIt' 'Test it:') + ' ') -NoNewline
-    Write-Host 'Start-Process "fieldops://run?script=Invoke-Dashboard.ps1"' -ForegroundColor Cyan
+    Write-Host 'Start-Process "kivigi://run?script=Invoke-Dashboard.ps1"' -ForegroundColor Cyan
     Write-Host ''
     Write-Host '  ======================================================================' -ForegroundColor Cyan
     Write-Host ('  ' + (L 'protocol.setupComplete' 'SETUP COMPLETE')) -ForegroundColor Green
@@ -182,7 +182,7 @@ try {
     Write-Host ('       ' + (L 'protocol.step2b' 'the first time. Check "Always allow" for seamless clicks.'))
     Write-Host ('    3. ' + (L 'protocol.step3' 'The script runs in a new PowerShell window.'))
     Write-Host ''
-    Write-Host ('  ' + (L 'protocol.toRemove' 'To remove:') + ' .\Register-FieldOpsProtocol.ps1 -Unregister') -ForegroundColor DarkGray
+    Write-Host ('  ' + (L 'protocol.toRemove' 'To remove:') + ' .\Register-KivigiProtocol.ps1 -Unregister') -ForegroundColor DarkGray
     Write-Host ''
 
 } catch {

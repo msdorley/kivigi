@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Ousman Dorley. See LICENSE at the repository root.
 <#
-    Audit-DemoFleet.Tests.ps1 -- FieldOps Pro Phase 6, Stream 6.4 (6.4-D16)
+    Audit-DemoFleet.Tests.ps1 -- Kivigi Phase 6, Stream 6.4 (6.4-D16)
 
     Demo artifacts are the most widely seen output this project produces: they
     go into screenshots, documentation and sales conversations. A demo report

@@ -2,7 +2,7 @@
 # Copyright 2026 Ousman Dorley. See LICENSE at the repository root.
 <#
 .SYNOPSIS
-    FieldOps Pro - fleet drift engine (Phase 8.2a, after design 6.3-R2/R3/R5).
+    Kivigi - fleet drift engine (Phase 8.2a, after design 6.3-R2/R3/R5).
 .DESCRIPTION
     Pure functions over stored scans: no registry, no WMI, no network, no
     clock. Every time it needs ("now", the window) is a parameter, so the
@@ -41,7 +41,7 @@
 Set-StrictMode -Version 1.0
 
 $here = Split-Path -Parent $PSCommandPath
-Import-Module (Join-Path (Join-Path (Split-Path -Parent $here) 'Compliance') 'FieldOps-CrossReference.psm1') -DisableNameChecking
+Import-Module (Join-Path (Join-Path (Split-Path -Parent $here) 'Compliance') 'Kivigi-CrossReference.psm1') -DisableNameChecking
 
 $script:Frameworks = @('anssi', 'nis2', 'iso27001')
 $script:Ranks = @{

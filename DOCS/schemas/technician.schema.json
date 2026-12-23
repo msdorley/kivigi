@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/odorley/fieldops-pro/blob/main/DOCS/schemas/technician.schema.json",
-  "title": "FieldOps Pro Technician Configuration",
-  "description": "Operator identity and UI preferences for a FieldOps Pro install. Secrets (API keys) are NOT stored here — they live in Windows Credential Manager.",
+  "$id": "https://github.com/msdorley/kivigi/blob/main/DOCS/schemas/technician.schema.json",
+  "title": "Kivigi Technician Configuration",
+  "description": "Operator identity and UI preferences for a Kivigi install. Secrets (API keys) are NOT stored here — they live in Windows Credential Manager.",
   "type": "object",
   "additionalProperties": false,
   "required": ["schemaVersion", "operator", "deployment", "ui", "version"],

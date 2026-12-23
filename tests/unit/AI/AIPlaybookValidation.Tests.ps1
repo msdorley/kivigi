@@ -1,6 +1,6 @@
 #Requires -Version 5.1
 <#
-    FieldOps Pro - Phase 6, Stream 6.5 (PR6a: playbook reference validation)
+    Kivigi - Phase 6, Stream 6.5 (PR6a: playbook reference validation)
 
     Tests for 6.5-R8: when -ExpectPlaybookReference is set, the client resolves
     the cited playbook and checks it conforms.
@@ -27,11 +27,11 @@
 BeforeAll {
     $script:TestsRoot  = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
     $script:RepoRoot   = Split-Path $script:TestsRoot -Parent
-    $script:ModulePath = Join-Path $script:RepoRoot 'SCRIPTS\AI\FieldOps-AIClient.psm1'
+    $script:ModulePath = Join-Path $script:RepoRoot 'SCRIPTS\AI\Kivigi-AIClient.psm1'
     Import-Module $script:ModulePath -Force -DisableNameChecking
 
     function New-TestPlaybookDir {
-        $d = Join-Path ([IO.Path]::GetTempPath()) ("fieldops-pb-" + [Guid]::NewGuid().ToString('N'))
+        $d = Join-Path ([IO.Path]::GetTempPath()) ("kivigi-pb-" + [Guid]::NewGuid().ToString('N'))
         $null = New-Item -ItemType Directory -Path $d -Force
         return $d
     }
@@ -63,21 +63,21 @@ schemaVersion: "1.0"
 }
 
 AfterAll {
-    Remove-Module 'FieldOps-AIClient' -Force -ErrorAction SilentlyContinue
+    Remove-Module 'Kivigi-AIClient' -Force -ErrorAction SilentlyContinue
 }
 
 # ==============================================================================
 Describe 'Reference extraction' -Tag 'Fast' {
 
     It 'finds a playbook id embedded in prose' {
-        InModuleScope 'FieldOps-AIClient' {
+        InModuleScope 'Kivigi-AIClient' {
             Get-AIPlaybookReference -Text 'Recommend following RB-AV-001 to restore protection.' |
                 Should -Be 'RB-AV-001'
         }
     }
 
     It 'accepts the full 2-4 letter category range' {
-        InModuleScope 'FieldOps-AIClient' {
+        InModuleScope 'Kivigi-AIClient' {
             Get-AIPlaybookReference -Text 'see RB-BL-012'   | Should -Be 'RB-BL-012'
             Get-AIPlaybookReference -Text 'see RB-AUD-042'  | Should -Be 'RB-AUD-042'
             Get-AIPlaybookReference -Text 'see RB-CRED-003' | Should -Be 'RB-CRED-003'
@@ -85,7 +85,7 @@ Describe 'Reference extraction' -Tag 'Fast' {
     }
 
     It 'rejects a five-letter category, which the pattern cannot express' {
-        InModuleScope 'FieldOps-AIClient' {
+        InModuleScope 'Kivigi-AIClient' {
             # Regression guard for a real contradiction in the design doc: it
             # listed RB-AUDIT-* as a category next to a 2-4 letter pattern that
             # forbids it, and schemas/ai-audit-record.json had already shipped
@@ -105,14 +105,14 @@ Describe 'Reference extraction' -Tag 'Fast' {
     }
 
     It 'returns empty when nothing is cited' {
-        InModuleScope 'FieldOps-AIClient' {
+        InModuleScope 'Kivigi-AIClient' {
             Get-AIPlaybookReference -Text 'Everything looks fine.' | Should -Be ''
             Get-AIPlaybookReference -Text ''                       | Should -Be ''
         }
     }
 
     It 'ignores near-misses that are not valid ids' {
-        InModuleScope 'FieldOps-AIClient' {
+        InModuleScope 'Kivigi-AIClient' {
             Get-AIPlaybookReference -Text 'RB-A-001'     | Should -Be ''   # 1-letter category
             Get-AIPlaybookReference -Text 'RB-AV-01'     | Should -Be ''   # 2-digit serial
             Get-AIPlaybookReference -Text 'rb-av-001'    | Should -Be ''   # lowercase
@@ -120,7 +120,7 @@ Describe 'Reference extraction' -Tag 'Fast' {
     }
 
     It 'takes the first citation when several appear' {
-        InModuleScope 'FieldOps-AIClient' {
+        InModuleScope 'Kivigi-AIClient' {
             # Documented behaviour: a scalar field cannot honestly represent
             # several, and picking arbitrarily would be worse than picking first.
             Get-AIPlaybookReference -Text 'RB-FW-002 then RB-AV-001' | Should -Be 'RB-FW-002'
@@ -132,7 +132,7 @@ Describe 'Reference extraction' -Tag 'Fast' {
 Describe 'Front matter parsing is fail-closed' -Tag 'Fast' {
 
     It 'parses the supported subset' {
-        InModuleScope 'FieldOps-AIClient' -Parameters @{ T = $script:GoodFrontMatter } {
+        InModuleScope 'Kivigi-AIClient' -Parameters @{ T = $script:GoodFrontMatter } {
             param($T)
             $fm = ConvertFrom-AIPlaybookFrontMatter -Text $T
             $fm                             | Should -Not -BeNullOrEmpty
@@ -146,7 +146,7 @@ Describe 'Front matter parsing is fail-closed' -Tag 'Fast' {
     }
 
     It 'keeps a quoted version as a string, not a double' {
-        InModuleScope 'FieldOps-AIClient' -Parameters @{ T = $script:GoodFrontMatter } {
+        InModuleScope 'Kivigi-AIClient' -Parameters @{ T = $script:GoodFrontMatter } {
             param($T)
             # "1.0" parsed as a number would render as "1" and fail the const
             # check for reasons that look nothing like the actual cause.
@@ -156,35 +156,35 @@ Describe 'Front matter parsing is fail-closed' -Tag 'Fast' {
     }
 
     It 'returns null when the front matter fence is missing' {
-        InModuleScope 'FieldOps-AIClient' {
+        InModuleScope 'Kivigi-AIClient' {
             ConvertFrom-AIPlaybookFrontMatter -Text "# Just a heading`nno front matter" |
                 Should -BeNullOrEmpty
         }
     }
 
     It 'returns null when the fence is never closed' {
-        InModuleScope 'FieldOps-AIClient' {
+        InModuleScope 'Kivigi-AIClient' {
             ConvertFrom-AIPlaybookFrontMatter -Text "---`nid: RB-AV-001`ntitle: x" |
                 Should -BeNullOrEmpty
         }
     }
 
     It 'returns null on tab indentation' {
-        InModuleScope 'FieldOps-AIClient' {
+        InModuleScope 'Kivigi-AIClient' {
             $t = "---`nprerequisites:`n`t- Administrator rights`n---`n"
             ConvertFrom-AIPlaybookFrontMatter -Text $t | Should -BeNullOrEmpty
         }
     }
 
     It 'returns null on a nested container beyond the supported depth' {
-        InModuleScope 'FieldOps-AIClient' {
+        InModuleScope 'Kivigi-AIClient' {
             $t = "---`nrelatedRules:`n  anssi:`n    deep: [R8]`n---`n"
             ConvertFrom-AIPlaybookFrontMatter -Text $t | Should -BeNullOrEmpty
         }
     }
 
     It 'returns null on a garbage line rather than skipping it' {
-        InModuleScope 'FieldOps-AIClient' {
+        InModuleScope 'Kivigi-AIClient' {
             # Skipping would risk a partial parse that still has every required
             # key and therefore validates -- the exact outcome to avoid.
             $t = "---`nid: RB-AV-001`nthis line is not yaml`n---`n"
@@ -198,7 +198,7 @@ Describe 'Conformance checks' -Tag 'Fast' {
 
     It 'accepts the reference playbook shipped in the repo' {
         $dir = Join-Path $script:RepoRoot 'PLAYBOOKS\remediation'
-        $r = InModuleScope 'FieldOps-AIClient' -Parameters @{ D = $dir } {
+        $r = InModuleScope 'Kivigi-AIClient' -Parameters @{ D = $dir } {
             param($D)
             Test-AIPlaybookReference -PlaybookId 'RB-AV-001' -PlaybookDir $D
         }
@@ -208,7 +208,7 @@ Describe 'Conformance checks' -Tag 'Fast' {
     It 'rejects a playbook that does not exist' {
         $dir = New-TestPlaybookDir
         try {
-            $r = InModuleScope 'FieldOps-AIClient' -Parameters @{ D = $dir } {
+            $r = InModuleScope 'Kivigi-AIClient' -Parameters @{ D = $dir } {
                 param($D)
                 Test-AIPlaybookReference -PlaybookId 'RB-AV-999' -PlaybookDir $D
             }
@@ -222,7 +222,7 @@ Describe 'Conformance checks' -Tag 'Fast' {
         try {
             # The drift that would make a citation resolve to the wrong procedure.
             $null = Set-TestPlaybook -Dir $dir -Id 'RB-AV-002' -Body $script:GoodFrontMatter
-            $r = InModuleScope 'FieldOps-AIClient' -Parameters @{ D = $dir } {
+            $r = InModuleScope 'Kivigi-AIClient' -Parameters @{ D = $dir } {
                 param($D)
                 Test-AIPlaybookReference -PlaybookId 'RB-AV-002' -PlaybookDir $D
             }
@@ -232,7 +232,7 @@ Describe 'Conformance checks' -Tag 'Fast' {
     }
 
     It 'rejects a category that disagrees with the id segment' {
-        InModuleScope 'FieldOps-AIClient' {
+        InModuleScope 'Kivigi-AIClient' {
             $fm = @{
                 id='RB-AV-001'; title='A sufficiently long title'; category='FW'
                 severity='high'; estimatedDurationMinutes=5; revertable=$true
@@ -245,7 +245,7 @@ Describe 'Conformance checks' -Tag 'Fast' {
     }
 
     It 'names the specific missing key' {
-        InModuleScope 'FieldOps-AIClient' {
+        InModuleScope 'Kivigi-AIClient' {
             $fm = @{ id='RB-AV-001'; title='A sufficiently long title'; category='AV' }
             $r = Test-AIPlaybookConformant -FrontMatter $fm
             $r.Ok     | Should -BeFalse
@@ -254,7 +254,7 @@ Describe 'Conformance checks' -Tag 'Fast' {
     }
 
     It 'rejects out-of-range duration and non-boolean revertable' {
-        InModuleScope 'FieldOps-AIClient' {
+        InModuleScope 'Kivigi-AIClient' {
             $base = @{
                 id='RB-AV-001'; title='A sufficiently long title'; category='AV'
                 severity='high'; estimatedDurationMinutes=5; revertable=$true
@@ -269,7 +269,7 @@ Describe 'Conformance checks' -Tag 'Fast' {
     }
 
     It 'rejects a deprecated playbook as a citation but still resolves it' {
-        InModuleScope 'FieldOps-AIClient' {
+        InModuleScope 'Kivigi-AIClient' {
             # Resolvable on purpose so historical audit records stay readable.
             $fm = @{
                 id='RB-AV-001'; title='A sufficiently long title'; category='AV'
@@ -305,7 +305,7 @@ Describe 'Every shipped playbook conforms (6.5-D6, 6.5-SC-7)' -Tag 'Fast' {
         $failures = @()
         foreach ($f in $script:PbFiles) {
             $id = $f.BaseName
-            $r = InModuleScope 'FieldOps-AIClient' -Parameters @{ I = $id; D = $script:PbRoot } {
+            $r = InModuleScope 'Kivigi-AIClient' -Parameters @{ I = $id; D = $script:PbRoot } {
                 param($I, $D)
                 Test-AIPlaybookReference -PlaybookId $I -PlaybookDir $D
             }
@@ -319,7 +319,7 @@ Describe 'Every shipped playbook conforms (6.5-D6, 6.5-SC-7)' -Tag 'Fast' {
     }
 
     It 'every filename stem is a well-formed playbook id' {
-        $pattern = InModuleScope 'FieldOps-AIClient' { $script:PlaybookIdPattern }
+        $pattern = InModuleScope 'Kivigi-AIClient' { $script:PlaybookIdPattern }
         foreach ($f in $script:PbFiles) {
             $f.BaseName | Should -Match $pattern -Because "$($f.Name) must be named for its id"
         }
@@ -333,7 +333,7 @@ Describe 'Every shipped playbook conforms (6.5-D6, 6.5-SC-7)' -Tag 'Fast' {
     }
 
     It 'declares only categories the schema permits' {
-        $cats = InModuleScope 'FieldOps-AIClient' { $script:PlaybookCategories }
+        $cats = InModuleScope 'Kivigi-AIClient' { $script:PlaybookCategories }
         foreach ($f in $script:PbFiles) {
             $seg = ($f.BaseName -split '-')[1]
             $cats | Should -Contain $seg -Because "$($f.Name) uses category segment '$seg'"
@@ -364,7 +364,7 @@ Describe 'Schema and validator cannot drift apart' -Tag 'Fast' {
         $schema = Get-Content -LiteralPath $schemaPath -Raw | ConvertFrom-Json
         $schemaRequired = @($schema.required | Sort-Object)
 
-        $codeRequired = InModuleScope 'FieldOps-AIClient' {
+        $codeRequired = InModuleScope 'Kivigi-AIClient' {
             @($script:PlaybookRequiredKeys | Sort-Object)
         }
 
@@ -377,8 +377,8 @@ Describe 'Schema and validator cannot drift apart' -Tag 'Fast' {
         $schemaPath = Join-Path $script:RepoRoot 'schemas\playbook-frontmatter.json'
         $schema = Get-Content -LiteralPath $schemaPath -Raw | ConvertFrom-Json
 
-        $codeCats = InModuleScope 'FieldOps-AIClient' { @($script:PlaybookCategories | Sort-Object) }
-        $codeSevs = InModuleScope 'FieldOps-AIClient' { @($script:PlaybookSeverities | Sort-Object) }
+        $codeCats = InModuleScope 'Kivigi-AIClient' { @($script:PlaybookCategories | Sort-Object) }
+        $codeSevs = InModuleScope 'Kivigi-AIClient' { @($script:PlaybookSeverities | Sort-Object) }
 
         ($codeCats -join ',') | Should -Be (@($schema.properties.category.enum | Sort-Object) -join ',')
         ($codeSevs -join ',') | Should -Be (@($schema.properties.severity.enum | Sort-Object) -join ',')
@@ -387,7 +387,7 @@ Describe 'Schema and validator cannot drift apart' -Tag 'Fast' {
     It 'uses the same id pattern as the schema' {
         $schemaPath = Join-Path $script:RepoRoot 'schemas\playbook-frontmatter.json'
         $schema = Get-Content -LiteralPath $schemaPath -Raw | ConvertFrom-Json
-        $codePattern = InModuleScope 'FieldOps-AIClient' { $script:PlaybookIdPattern }
+        $codePattern = InModuleScope 'Kivigi-AIClient' { $script:PlaybookIdPattern }
         $codePattern | Should -Be $schema.properties.id.pattern
     }
 }
@@ -400,7 +400,7 @@ Describe 'PlaybookValid is three-state on the result object (6.5-R8)' -Tag 'Fast
     }
 
     It 'leaves PlaybookRef and PlaybookValid null when the caller does not ask' {
-        InModuleScope 'FieldOps-AIClient' {
+        InModuleScope 'Kivigi-AIClient' {
             Mock Get-AIApiKey { 'sk-ant-api03-testtesttesttesttesttesttesttest' }
             Mock Invoke-AIHttpRequest {
                 [PSCustomObject]@{
@@ -411,7 +411,7 @@ Describe 'PlaybookValid is three-state on the result object (6.5-R8)' -Tag 'Fast
                     }
                 }
             }
-            $r = Invoke-FieldOpsAI -Prompt 'x' -NoAudit
+            $r = Invoke-KivigiAI -Prompt 'x' -NoAudit
             $r.PlaybookRef   | Should -BeNullOrEmpty
             # $null, NOT $false: unchecked is a different claim from checked-bad.
             $r.PlaybookValid | Should -BeNullOrEmpty
@@ -419,7 +419,7 @@ Describe 'PlaybookValid is three-state on the result object (6.5-R8)' -Tag 'Fast
     }
 
     It 'reports true for a citation that resolves and conforms' {
-        InModuleScope 'FieldOps-AIClient' -Parameters @{ D = $script:PbDir } {
+        InModuleScope 'Kivigi-AIClient' -Parameters @{ D = $script:PbDir } {
             param($D)
             Mock Get-AIApiKey { 'sk-ant-api03-testtesttesttesttesttesttesttest' }
             Mock Invoke-AIHttpRequest {
@@ -431,14 +431,14 @@ Describe 'PlaybookValid is three-state on the result object (6.5-R8)' -Tag 'Fast
                     }
                 }
             }
-            $r = Invoke-FieldOpsAI -Prompt 'x' -ExpectPlaybookReference -PlaybookDir $D -NoAudit
+            $r = Invoke-KivigiAI -Prompt 'x' -ExpectPlaybookReference -PlaybookDir $D -NoAudit
             $r.PlaybookRef   | Should -Be 'RB-AV-001'
             $r.PlaybookValid | Should -BeTrue
         }
     }
 
     It 'reports false and flags review for a citation that does not resolve' {
-        InModuleScope 'FieldOps-AIClient' -Parameters @{ D = $script:PbDir } {
+        InModuleScope 'Kivigi-AIClient' -Parameters @{ D = $script:PbDir } {
             param($D)
             Mock Get-AIApiKey { 'sk-ant-api03-testtesttesttesttesttesttesttest' }
             Mock Invoke-AIHttpRequest {
@@ -450,7 +450,7 @@ Describe 'PlaybookValid is three-state on the result object (6.5-R8)' -Tag 'Fast
                     }
                 }
             }
-            $r = Invoke-FieldOpsAI -Prompt 'x' -ExpectPlaybookReference -PlaybookDir $D -NoAudit
+            $r = Invoke-KivigiAI -Prompt 'x' -ExpectPlaybookReference -PlaybookDir $D -NoAudit
             $r.PlaybookRef      | Should -Be 'RB-AV-987'
             $r.PlaybookValid    | Should -BeFalse
             # An invented citation is exactly what a human must see.
@@ -459,7 +459,7 @@ Describe 'PlaybookValid is three-state on the result object (6.5-R8)' -Tag 'Fast
     }
 
     It 'reports false when a citation was expected but none was given' {
-        InModuleScope 'FieldOps-AIClient' -Parameters @{ D = $script:PbDir } {
+        InModuleScope 'Kivigi-AIClient' -Parameters @{ D = $script:PbDir } {
             param($D)
             Mock Get-AIApiKey { 'sk-ant-api03-testtesttesttesttesttesttesttest' }
             Mock Invoke-AIHttpRequest {
@@ -471,7 +471,7 @@ Describe 'PlaybookValid is three-state on the result object (6.5-R8)' -Tag 'Fast
                     }
                 }
             }
-            $r = Invoke-FieldOpsAI -Prompt 'x' -ExpectPlaybookReference -PlaybookDir $D -NoAudit
+            $r = Invoke-KivigiAI -Prompt 'x' -ExpectPlaybookReference -PlaybookDir $D -NoAudit
             $r.PlaybookRef      | Should -BeNullOrEmpty
             $r.PlaybookValid    | Should -BeFalse   # the check ran; the answer is no
             $r.NeedsHumanReview | Should -BeTrue
@@ -479,7 +479,7 @@ Describe 'PlaybookValid is three-state on the result object (6.5-R8)' -Tag 'Fast
     }
 
     It 'does not let severity classification clear a review flag validation raised' {
-        InModuleScope 'FieldOps-AIClient' -Parameters @{ D = $script:PbDir } {
+        InModuleScope 'Kivigi-AIClient' -Parameters @{ D = $script:PbDir } {
             param($D)
             Mock Get-AIApiKey { 'sk-ant-api03-testtesttesttesttesttesttesttest' }
             Mock Invoke-AIHttpRequest {
@@ -493,13 +493,13 @@ Describe 'PlaybookValid is three-state on the result object (6.5-R8)' -Tag 'Fast
                     }
                 }
             }
-            $r = Invoke-FieldOpsAI -Prompt 'x' -ExpectPlaybookReference -PlaybookDir $D
+            $r = Invoke-KivigiAI -Prompt 'x' -ExpectPlaybookReference -PlaybookDir $D
             $r.NeedsHumanReview | Should -BeTrue
         }
     }
 
     It 'writes the reference into the audit record' {
-        InModuleScope 'FieldOps-AIClient' -Parameters @{ D = $script:PbDir } {
+        InModuleScope 'Kivigi-AIClient' -Parameters @{ D = $script:PbDir } {
             param($D)
             $r = New-AIResult -Success $true -Response 'x'
             $r.PlaybookRef   = 'RB-AV-001'

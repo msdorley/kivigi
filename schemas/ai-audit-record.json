@@ -1,8 +1,8 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://github.com/msdorley/fieldops-pro/schemas/ai-audit-record.json",
-  "title": "FieldOps Pro AI Audit Record",
-  "description": "One JSON Lines record per Anthropic API invocation. Written by SCRIPTS/AI/FieldOps-AIClient.psm1 to LOGS/ai-audit.jsonl. See DOCS/AI-INTEGRATION.md for the hash verification procedure.",
+  "$id": "https://github.com/msdorley/kivigi/schemas/ai-audit-record.json",
+  "title": "Kivigi AI Audit Record",
+  "description": "One JSON Lines record per Anthropic API invocation. Written by SCRIPTS/AI/Kivigi-AIClient.psm1 to LOGS/ai-audit.jsonl. See DOCS/AI-INTEGRATION.md for the hash verification procedure.",
   "type": "object",
 
   "required": [

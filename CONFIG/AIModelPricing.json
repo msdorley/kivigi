@@ -102,7 +102,7 @@
     "reason": "Requirement 6.5-R13. Deployed field configurations reference these model identifiers; removing them from this table would cause the client to reject a working production configuration. Legacy entries are retained with accurate pricing so that existing deployments keep correct cost estimation, and are marked status=legacy so tooling can surface an upgrade recommendation without forcing one.",
     "deployedReferences": [
       "SCRIPTS/Core/Invoke-ComplianceDiff.ps1 uses claude-sonnet-4-6 with a fallback chain to claude-haiku-4-5-20251001",
-      "SCRIPTS/Core/FieldOps-RiskPlanner.psm1 uses claude-sonnet-4-6"
+      "SCRIPTS/Core/Kivigi-RiskPlanner.psm1 uses claude-sonnet-4-6"
     ]
   }
 }

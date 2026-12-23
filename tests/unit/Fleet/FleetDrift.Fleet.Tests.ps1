@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Ousman Dorley. See LICENSE at the repository root.
 <#
-    FieldOps Pro - Phase 8.2a
-    Unit tests for SCRIPTS\Fleet\FieldOps-FleetDrift.psm1
+    Kivigi - Phase 8.2a
+    Unit tests for SCRIPTS\Fleet\Kivigi-FleetDrift.psm1
 
     Small hand-built snapshots make each rule of the engine visible: what is
     a new finding and what is a regression, that a probe going blind is not
@@ -16,7 +16,7 @@
 
 BeforeAll {
     $script:RepoRoot = Split-Path (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent) -Parent
-    Import-Module (Join-Path $script:RepoRoot 'SCRIPTS\Fleet\FieldOps-FleetDrift.psm1') -Force -DisableNameChecking
+    Import-Module (Join-Path $script:RepoRoot 'SCRIPTS\Fleet\Kivigi-FleetDrift.psm1') -Force -DisableNameChecking
 
     function New-Snap {
         # anssi: hashtable rule -> class; controls optional.
@@ -45,7 +45,7 @@ BeforeAll {
     $script:T0 = [datetime]'2026-06-01T00:00:00'
 }
 
-AfterAll { Remove-Module 'FieldOps-FleetDrift' -Force -ErrorAction SilentlyContinue }
+AfterAll { Remove-Module 'Kivigi-FleetDrift' -Force -ErrorAction SilentlyContinue }
 
 Describe 'Kinds of change' -Tag 'Fast' {
 
@@ -232,7 +232,7 @@ Describe 'Fleet aggregation' -Tag 'Fast' {
 Describe 'Demo fleet, 10 machines x 4 scans (6.3-SC-1, SC-2)' -Tag 'Slow' {
 
     BeforeAll {
-        Import-Module (Join-Path $script:RepoRoot 'SCRIPTS\Fleet\FieldOps-FleetStore.psm1') -Force -DisableNameChecking
+        Import-Module (Join-Path $script:RepoRoot 'SCRIPTS\Fleet\Kivigi-FleetStore.psm1') -Force -DisableNameChecking
         $script:FWork = Join-Path ([System.IO.Path]::GetTempPath()) ('fofleetfx-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
         $gen = Join-Path $script:FWork 'gen'
         $root = Join-Path $script:FWork 'store'
@@ -256,7 +256,7 @@ Describe 'Demo fleet, 10 machines x 4 scans (6.3-SC-1, SC-2)' -Tag 'Slow' {
     }
 
     AfterAll {
-        Remove-Module 'FieldOps-FleetStore' -Force -ErrorAction SilentlyContinue
+        Remove-Module 'Kivigi-FleetStore' -Force -ErrorAction SilentlyContinue
         if ($script:FWork -and (Test-Path -LiteralPath $script:FWork)) { Remove-Item -LiteralPath $script:FWork -Recurse -Force -ErrorAction SilentlyContinue }
     }
 

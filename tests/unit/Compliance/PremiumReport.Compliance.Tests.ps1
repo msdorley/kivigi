@@ -1,9 +1,9 @@
 #Requires -Version 5.1
 <#
-    FieldOps Pro - v0.11 premium ANSSI report
+    Kivigi - v0.11 premium ANSSI report
 
     Locks the corrections made after the first real-machine report
-    (FOPS-20261217): each one was a sentence the report printed that was
+    (KVG-20261217): each one was a sentence the report printed that was
     false or misleading on that machine.
 
       - R31: one encrypted volume out of two read "no immediate action".
@@ -54,7 +54,7 @@ BeforeAll {
         $a = @{ DataFile = $DataFile; OutputDir = $out; Language = $Language; NoPdf = $true; NoOpen = $true }
         if ($Store) { $a['FleetStore'] = $Store }
         & $script:Poc @a *>&1 | Out-Null
-        $h = Get-ChildItem -LiteralPath $out -Filter 'FOPS-*.html' | Select-Object -First 1
+        $h = Get-ChildItem -LiteralPath $out -Filter 'KVG-*.html' | Select-Object -First 1
         return [PSCustomObject]@{ Dir = $out; Html = [System.IO.File]::ReadAllText($h.FullName) }
     }
 }
@@ -164,7 +164,7 @@ Describe 'Premium report rendering (v0.11)' -Tag 'Slow' {
 
 Describe 'Evolution since the previous diagnostic (v0.11)' -Tag 'Slow' {
     BeforeAll {
-        Import-Module (Join-Path $script:RepoRoot 'SCRIPTS\Fleet\FieldOps-FleetStore.psm1') -Force -DisableNameChecking
+        Import-Module (Join-Path $script:RepoRoot 'SCRIPTS\Fleet\Kivigi-FleetStore.psm1') -Force -DisableNameChecking
         $script:Tmp = Join-Path ([System.IO.Path]::GetTempPath()) ('fo-evo-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
         New-Item -ItemType Directory -Path $script:Tmp -Force | Out-Null
         $d = Read-ReportData -Path $script:Sample

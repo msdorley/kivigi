@@ -3,7 +3,7 @@
 # Copyright 2026 Ousman Dorley. See LICENSE at the repository root.
 <#
 .SYNOPSIS
-    FieldOps Pro - Enterprise Software Deployment Engine v4.0
+    Kivigi - Enterprise Software Deployment Engine v4.0
 .DESCRIPTION
     - RESILIENT: Never fails due to missing optional folders (05_Procedures etc.)
     - AUTO-DOWNLOAD: Fetches official installers directly to USB when missing
@@ -11,7 +11,7 @@
     - Pre-flight system validation
     - Post-install verification
     - Full JSON + HTML report
-    Author: Ousman Dorley | EU Deployment | FieldOps Pro v4.0
+    Author: Ousman Dorley | EU Deployment | Kivigi v4.0
 #>
 
 # ==============================================================================
@@ -33,10 +33,10 @@ $reportRoot  = Join-Path $usbRoot 'REPORTS'            # E:\REPORTS
 # language again, so a loaded module is used as it stands.
 $script:SdLocaleReady = $false
 try {
-    if (Get-Module -Name 'FieldOps-Locale') {
+    if (Get-Module -Name 'Kivigi-Locale') {
         $script:SdLocaleReady = $true
     } else {
-        $localeModPath = Join-Path $PSScriptRoot '..\Core\FieldOps-Locale.psm1'
+        $localeModPath = Join-Path $PSScriptRoot '..\Core\Kivigi-Locale.psm1'
         if (Test-Path $localeModPath) {
             Import-Module $localeModPath -DisableNameChecking -ErrorAction Stop
             $null = Initialize-Locale -ConfigDir (Join-Path $usbRoot 'CONFIG')
@@ -456,7 +456,7 @@ function Invoke-DirectDownload {
         } else {
             # WebRequest with progress
             $wc = New-Object System.Net.WebClient
-            $wc.Headers.Add('User-Agent', 'FieldOpsPro/4.0 Enterprise IT Toolkit')
+            $wc.Headers.Add('User-Agent', 'Kivigi/4.0 Enterprise IT Toolkit')
 
             $global:dlProgress = 0
             $wc.DownloadProgressChanged += {
@@ -710,7 +710,7 @@ function New-DeploymentReport {
     $reportLang = 'en'
     if ($script:SdLocaleReady) { try { $reportLang = Get-CurrentLocale } catch { } }
     @"
-<!DOCTYPE html><html lang="$reportLang"><head><meta charset='UTF-8'><title>$(L 'softwareDeploy.html.title' 'FieldOps Pro Deploy Report')</title>
+<!DOCTYPE html><html lang="$reportLang"><head><meta charset='UTF-8'><title>$(L 'softwareDeploy.html.title' 'Kivigi Deploy Report')</title>
 <style>body{background:#0d0d0d;color:#e0e0e0;font-family:Consolas,monospace;padding:20px}
 h1{color:#00ccff;border-bottom:2px solid #00ccff;padding-bottom:10px}
 table{width:100%;border-collapse:collapse;margin-top:20px}
@@ -718,14 +718,14 @@ th{background:#1a1a2e;color:#00ccff;padding:10px;text-align:left}
 td{padding:8px;border-bottom:1px solid #222}
 .meta{background:#111;border:1px solid #333;padding:15px;border-radius:4px;margin-bottom:20px}
 .meta span{color:#00ccff}</style></head><body>
-<h1>$(L 'softwareDeploy.html.heading' 'FIELDOPS PRO {version} -- DEPLOYMENT REPORT' @{ version = $ProductVersion })</h1>
+<h1>$(L 'softwareDeploy.html.heading' 'KIVIGI {version} -- DEPLOYMENT REPORT' @{ version = $ProductVersion })</h1>
 <div class='meta'>
 <span>$(L 'softwareDeploy.html.meta.host' 'Host:')</span> $hn &nbsp;<span>$(L 'softwareDeploy.html.meta.date' 'Date:')</span> $($SysEnv.Timestamp) &nbsp;
 <span>$(L 'softwareDeploy.html.meta.os' 'OS:')</span> $($SysEnv.OS) &nbsp;<span>$(L 'softwareDeploy.html.meta.aad' 'AAD:')</span> $($SysEnv.AADStatus) &nbsp;
 <span>$(L 'softwareDeploy.html.meta.free' 'Free C:')</span> $($SysEnv.FreeGB) GB</div>
 <table><tr><th>$(L 'softwareDeploy.html.col.app' 'Application')</th><th>$(L 'softwareDeploy.html.col.status' 'Status')</th><th>$(L 'softwareDeploy.html.col.message' 'Message')</th><th>$(L 'softwareDeploy.html.col.verified' 'Verified')</th><th>$(L 'softwareDeploy.html.col.time' 'Time')</th></tr>
 $($rows -join "`n")</table>
-<p style='color:#444;font-size:12px;text-align:center;margin-top:30px'>FieldOps Pro $ProductVersion</p>
+<p style='color:#444;font-size:12px;text-align:center;margin-top:30px'>Kivigi $ProductVersion</p>
 </body></html>
 "@ | Out-File $htmlPath -Encoding UTF8 -Force
 
@@ -739,7 +739,7 @@ function Show-PreFlight {
     param([PSCustomObject]$sysEnv)
     Clear-Host; nl
     cn '  +--------------------------------------------------------------------------+' Cyan
-    cn ('  |                ' + (L 'softwareDeploy.fieldopsProSoftwareDeployment' 'FIELDOPS PRO -- SOFTWARE DEPLOYMENT ENGINE').PadRight(58) + '|') Cyan
+    cn ('  |                ' + (L 'softwareDeploy.kivigiSoftwareDeployment' 'KIVIGI -- SOFTWARE DEPLOYMENT ENGINE').PadRight(58) + '|') Cyan
     cn '  +--------------------------------------------------------------------------+' Cyan
 
     $at  = if ($sysEnv.IsAdmin)       { L 'softwareDeploy.env.admin' 'Administrator [OK]' }          else { L 'softwareDeploy.env.notAdmin' 'NOT ADMIN -- installs may fail' }

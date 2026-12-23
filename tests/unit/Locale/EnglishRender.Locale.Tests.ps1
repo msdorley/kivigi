@@ -1,6 +1,6 @@
 #Requires -Version 5.1
 <#
-    FieldOps Pro - Phase 7, Stream 7.1
+    Kivigi - Phase 7, Stream 7.1
 
     THE GUARD: AN ENGLISH RENDER CONTAINS NO FRENCH
 
@@ -57,7 +57,7 @@ BeforeAll {
         $outDir = Join-Path $env:TEMP ("fo-en-{0}" -f [guid]::NewGuid().ToString('N').Substring(0,8))
         New-Item -ItemType Directory -Path $outDir -Force | Out-Null
         & $script:Poc -DataFile $script:DataFile -OutputDir $outDir -Language 'en' -NoPdf -NoOpen *>&1 | Out-Null
-        $html = Get-ChildItem -LiteralPath $outDir -Filter 'FOPS-*.html' -ErrorAction SilentlyContinue |
+        $html = Get-ChildItem -LiteralPath $outDir -Filter 'KVG-*.html' -ErrorAction SilentlyContinue |
                 Select-Object -First 1
         $content = ''
         if ($html) { $content = [System.IO.File]::ReadAllText($html.FullName) }

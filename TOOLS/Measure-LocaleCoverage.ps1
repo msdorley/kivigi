@@ -2,7 +2,7 @@
 # Copyright 2026 Ousman Dorley. See LICENSE at the repository root.
 <#
 ================================================================================
-Measure-LocaleCoverage.ps1 -- FieldOps Pro Phase 7, Stream 7.1
+Measure-LocaleCoverage.ps1 -- Kivigi Phase 7, Stream 7.1
 ================================================================================
 Measures how much of the operator-facing interface is actually localised, in
 both directions.
@@ -148,7 +148,7 @@ foreach ($f in $deployed) {
 
 Write-Host ''
 Write-Host '=========================================================================='
-Write-Host '  FIELDOPS PRO -- LOCALE COVERAGE'
+Write-Host '  KIVIGI -- LOCALE COVERAGE'
 Write-Host '=========================================================================='
 Write-Host ("  Bundle keys           : {0}" -f $allKeys.Count)
 Write-Host ("  Referenced by code    : {0}" -f ($allKeys.Count - $orphans.Count))

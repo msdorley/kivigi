@@ -1,6 +1,6 @@
 #Requires -Version 5.1
 <#
-    FieldOps Pro - continuous validation
+    Kivigi - continuous validation
 
     Audit: the CI workflow says what we think it says.
 
@@ -111,6 +111,6 @@ Describe 'CI cannot report success over a failure' -Tag 'Slow' {
 
     It 'preserves the results file as an artifact' {
         $script:Directives | Should -Match 'upload-artifact'
-        $script:Directives | Should -Match 'FieldOps-AllTests\.xml'
+        $script:Directives | Should -Match 'Kivigi-AllTests\.xml'
     }
 }

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Ousman Dorley. See LICENSE at the repository root.
 <#
-    Audit-NoMachineIdentifiersInAIPrompts.Tests.ps1 -- FieldOps Pro Phase 8.2c
+    Audit-NoMachineIdentifiersInAIPrompts.Tests.ps1 -- Kivigi Phase 8.2c
     (design 6.3-R12, 6.3-D16, 6.3-SC-7)
 
     The fleet drift narrative is the one place where data about a customer's
@@ -22,9 +22,9 @@
 
 BeforeAll {
     $script:RepoRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
-    Import-Module (Join-Path $script:RepoRoot 'SCRIPTS\Fleet\FieldOps-FleetDrift.psm1') -Force -DisableNameChecking
-    Import-Module (Join-Path $script:RepoRoot 'SCRIPTS\Fleet\FieldOps-FleetDashboard.psm1') -Force -DisableNameChecking
-    Import-Module (Join-Path $script:RepoRoot 'SCRIPTS\Fleet\FieldOps-FleetNarration.psm1') -Force -DisableNameChecking
+    Import-Module (Join-Path $script:RepoRoot 'SCRIPTS\Fleet\Kivigi-FleetDrift.psm1') -Force -DisableNameChecking
+    Import-Module (Join-Path $script:RepoRoot 'SCRIPTS\Fleet\Kivigi-FleetDashboard.psm1') -Force -DisableNameChecking
+    Import-Module (Join-Path $script:RepoRoot 'SCRIPTS\Fleet\Kivigi-FleetNarration.psm1') -Force -DisableNameChecking
     Set-FleetDashboardLookup -Lookup $null
 
     $script:Hostnames = @(
@@ -69,7 +69,7 @@ BeforeAll {
 }
 
 AfterAll {
-    foreach ($m in @('FieldOps-FleetNarration', 'FieldOps-FleetDashboard', 'FieldOps-FleetDrift')) {
+    foreach ($m in @('Kivigi-FleetNarration', 'Kivigi-FleetDashboard', 'Kivigi-FleetDrift')) {
         Remove-Module $m -Force -ErrorAction SilentlyContinue
     }
 }
@@ -159,19 +159,19 @@ Describe 'The client only ever sees a checked prompt' -Tag 'Slow' {
 
 Describe 'No other fleet code talks to the AI client' -Tag 'Slow' {
 
-    It 'Invoke-FieldOpsAI is called from the narration module only, after the guard' {
+    It 'Invoke-KivigiAI is called from the narration module only, after the guard' {
         $fleet = Join-Path $script:RepoRoot 'SCRIPTS\Fleet'
         $callers = @()
         foreach ($f in @(Get-ChildItem -LiteralPath $fleet -File | Where-Object { $_.Extension -in @('.ps1', '.psm1') })) {
             $ast = [System.Management.Automation.Language.Parser]::ParseFile($f.FullName, [ref]$null, [ref]$null)
-            $calls = $ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.CommandAst] -and $n.GetCommandName() -eq 'Invoke-FieldOpsAI' }, $true)
+            $calls = $ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.CommandAst] -and $n.GetCommandName() -eq 'Invoke-KivigiAI' }, $true)
             if (@($calls).Count -gt 0) { $callers += $f.Name }
         }
-        $callers | Should -Be @('FieldOps-FleetNarration.psm1')
+        $callers | Should -Be @('Kivigi-FleetNarration.psm1')
 
-        $src = Get-Content -LiteralPath (Join-Path $fleet 'FieldOps-FleetNarration.psm1') -Raw
+        $src = Get-Content -LiteralPath (Join-Path $fleet 'Kivigi-FleetNarration.psm1') -Raw
         $body = $src.Substring($src.IndexOf('function Invoke-FleetNarration'))
         $body.IndexOf('Assert-NoMachineIdentifiersInInput') | Should -BeGreaterThan 0
-        $body.IndexOf('Assert-NoMachineIdentifiersInInput') | Should -BeLessThan $body.IndexOf('Invoke-FieldOpsAI @')
+        $body.IndexOf('Assert-NoMachineIdentifiersInInput') | Should -BeLessThan $body.IndexOf('Invoke-KivigiAI @')
     }
 }

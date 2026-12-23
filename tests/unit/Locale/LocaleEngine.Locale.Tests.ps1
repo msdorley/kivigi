@@ -1,7 +1,7 @@
 #Requires -Version 5.1
 <#
-    FieldOps Pro - Chapter 6.6 Continuous Validation
-    Locale engine runtime tests (D10) - FieldOps-Locale.psm1 behavior.
+    Kivigi - Chapter 6.6 Continuous Validation
+    Locale engine runtime tests (D10) - Kivigi-Locale.psm1 behavior.
 
     Coverage:
         Get-LocaleString    -- key lookup, variable substitution, fallback
@@ -21,11 +21,11 @@
 BeforeAll {
     $testsRoot  = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
     $repoRoot   = Split-Path $testsRoot -Parent
-    $localePath = Join-Path $repoRoot 'SCRIPTS\Core\FieldOps-Locale.psm1'
+    $localePath = Join-Path $repoRoot 'SCRIPTS\Core\Kivigi-Locale.psm1'
     $configDir  = Join-Path $repoRoot 'CONFIG'
 
     if (-not (Test-Path $localePath)) {
-        throw "FieldOps-Locale.psm1 not found at: $localePath"
+        throw "Kivigi-Locale.psm1 not found at: $localePath"
     }
 
     $script:LocalePath = $localePath
@@ -33,7 +33,7 @@ BeforeAll {
 }
 
 AfterAll {
-    Remove-Module 'FieldOps-Locale' -Force -ErrorAction SilentlyContinue
+    Remove-Module 'Kivigi-Locale' -Force -ErrorAction SilentlyContinue
 }
 
 Describe 'Initialize-Locale' -Tag 'Fast' {
@@ -42,7 +42,7 @@ Describe 'Initialize-Locale' -Tag 'Fast' {
     }
 
     AfterEach {
-        Remove-Module 'FieldOps-Locale' -Force -ErrorAction SilentlyContinue
+        Remove-Module 'Kivigi-Locale' -Force -ErrorAction SilentlyContinue
     }
 
     It 'does not throw with explicit English' {
@@ -71,11 +71,11 @@ Describe 'Get-LocaleString basic lookup' -Tag 'Fast' {
     }
 
     AfterAll {
-        Remove-Module 'FieldOps-Locale' -Force -ErrorAction SilentlyContinue
+        Remove-Module 'Kivigi-Locale' -Force -ErrorAction SilentlyContinue
     }
 
     It 'returns the English value for common.appName' {
-        Get-LocaleString 'common.appName' | Should -Be 'FieldOps Pro'
+        Get-LocaleString 'common.appName' | Should -Be 'Kivigi'
     }
 
     It 'returns a non-empty string for common.error' {
@@ -98,11 +98,11 @@ Describe 'Get-LocaleString French lookup' -Tag 'Fast' {
     }
 
     AfterAll {
-        Remove-Module 'FieldOps-Locale' -Force -ErrorAction SilentlyContinue
+        Remove-Module 'Kivigi-Locale' -Force -ErrorAction SilentlyContinue
     }
 
     It 'returns appName (brand name, same in both locales)' {
-        Get-LocaleString 'common.appName' | Should -Be 'FieldOps Pro'
+        Get-LocaleString 'common.appName' | Should -Be 'Kivigi'
     }
 
     It 'returns a non-empty French value for common.error' {
@@ -123,7 +123,7 @@ Describe 'Get-LocaleString variable substitution' -Tag 'Fast' {
     }
 
     AfterAll {
-        Remove-Module 'FieldOps-Locale' -Force -ErrorAction SilentlyContinue
+        Remove-Module 'Kivigi-Locale' -Force -ErrorAction SilentlyContinue
     }
 
     It 'substitutes a single variable into a default template' {
@@ -154,7 +154,7 @@ Describe 'Get-AvailableLocales' -Tag 'Fast' {
     }
 
     AfterAll {
-        Remove-Module 'FieldOps-Locale' -Force -ErrorAction SilentlyContinue
+        Remove-Module 'Kivigi-Locale' -Force -ErrorAction SilentlyContinue
     }
 
     It 'returns an array containing en' {
@@ -175,7 +175,7 @@ Describe 'Get-AvailableLocales' -Tag 'Fast' {
 # Appended to D10 locale engine tests.
 #
 # Render-RichTextValue and the Flatten-Object rich-text guard are INTERNAL to
-# FieldOps-Locale.psm1, so these tests reach them via InModuleScope.
+# Kivigi-Locale.psm1, so these tests reach them via InModuleScope.
 # ===========================================================================
 
 Describe 'Render-RichTextValue - separator semantics (6.1-R1)' -Tag 'Fast' {
@@ -183,46 +183,46 @@ Describe 'Render-RichTextValue - separator semantics (6.1-R1)' -Tag 'Fast' {
         Import-Module $script:LocalePath -Force -DisableNameChecking
     }
     AfterAll {
-        Remove-Module 'FieldOps-Locale' -Force -ErrorAction SilentlyContinue
+        Remove-Module 'Kivigi-Locale' -Force -ErrorAction SilentlyContinue
     }
 
     It 'br joins parts with <br> (visual line break)' {
-        InModuleScope 'FieldOps-Locale' {
-            $v = [PSCustomObject]@{ parts = @('Diagnostic ANSSI','FieldOps Pro'); separator = 'br' }
-            Render-RichTextValue -Value $v | Should -Be 'Diagnostic ANSSI<br>FieldOps Pro'
+        InModuleScope 'Kivigi-Locale' {
+            $v = [PSCustomObject]@{ parts = @('Diagnostic ANSSI','Kivigi'); separator = 'br' }
+            Render-RichTextValue -Value $v | Should -Be 'Diagnostic ANSSI<br>Kivigi'
         }
     }
 
     It 'br joins three parts with two <br>' {
-        InModuleScope 'FieldOps-Locale' {
+        InModuleScope 'Kivigi-Locale' {
             $v = [PSCustomObject]@{ parts = @('A','B','C'); separator = 'br' }
             Render-RichTextValue -Value $v | Should -Be 'A<br>B<br>C'
         }
     }
 
     It 'space joins parts with a single space' {
-        InModuleScope 'FieldOps-Locale' {
+        InModuleScope 'Kivigi-Locale' {
             $v = [PSCustomObject]@{ parts = @('Bonjour','monde'); separator = 'space' }
             Render-RichTextValue -Value $v | Should -Be 'Bonjour monde'
         }
     }
 
     It 'none concatenates parts directly' {
-        InModuleScope 'FieldOps-Locale' {
-            $v = [PSCustomObject]@{ parts = @('Field','Ops'); separator = 'none' }
-            Render-RichTextValue -Value $v | Should -Be 'FieldOps'
+        InModuleScope 'Kivigi-Locale' {
+            $v = [PSCustomObject]@{ parts = @('Kivi','gi'); separator = 'none' }
+            Render-RichTextValue -Value $v | Should -Be 'Kivigi'
         }
     }
 
     It 'para wraps each part in its own <p> element' {
-        InModuleScope 'FieldOps-Locale' {
+        InModuleScope 'Kivigi-Locale' {
             $v = [PSCustomObject]@{ parts = @('Para un','Para deux'); separator = 'para' }
             Render-RichTextValue -Value $v | Should -Be '<p>Para un</p><p>Para deux</p>'
         }
     }
 
     It 'a single part renders without any separator' {
-        InModuleScope 'FieldOps-Locale' {
+        InModuleScope 'Kivigi-Locale' {
             $v = [PSCustomObject]@{ parts = @('Solo'); separator = 'br' }
             Render-RichTextValue -Value $v | Should -Be 'Solo'
         }
@@ -234,38 +234,38 @@ Describe 'Render-RichTextValue - defensive behaviour (6.1-R1)' -Tag 'Fast' {
         Import-Module $script:LocalePath -Force -DisableNameChecking
     }
     AfterAll {
-        Remove-Module 'FieldOps-Locale' -Force -ErrorAction SilentlyContinue
+        Remove-Module 'Kivigi-Locale' -Force -ErrorAction SilentlyContinue
     }
 
     It 'an unknown separator falls back to br (never throws)' {
-        InModuleScope 'FieldOps-Locale' {
+        InModuleScope 'Kivigi-Locale' {
             $v = [PSCustomObject]@{ parts = @('A','B'); separator = 'xyzzy' }
             Render-RichTextValue -Value $v | Should -Be 'A<br>B'
         }
     }
 
     It 'a null value returns empty string' {
-        InModuleScope 'FieldOps-Locale' {
+        InModuleScope 'Kivigi-Locale' {
             Render-RichTextValue -Value $null | Should -Be ''
         }
     }
 
     It 'an object missing parts returns empty string' {
-        InModuleScope 'FieldOps-Locale' {
+        InModuleScope 'Kivigi-Locale' {
             $v = [PSCustomObject]@{ separator = 'br' }
             Render-RichTextValue -Value $v | Should -Be ''
         }
     }
 
     It 'an object missing separator returns empty string' {
-        InModuleScope 'FieldOps-Locale' {
+        InModuleScope 'Kivigi-Locale' {
             $v = [PSCustomObject]@{ parts = @('A','B') }
             Render-RichTextValue -Value $v | Should -Be ''
         }
     }
 
     It 'an empty parts array returns empty string' {
-        InModuleScope 'FieldOps-Locale' {
+        InModuleScope 'Kivigi-Locale' {
             $v = [PSCustomObject]@{ parts = @(); separator = 'br' }
             Render-RichTextValue -Value $v | Should -Be ''
         }
@@ -277,21 +277,21 @@ Describe 'Flatten-Object - rich-text leaf guard (6.1-R1)' -Tag 'Fast' {
         Import-Module $script:LocalePath -Force -DisableNameChecking
     }
     AfterAll {
-        Remove-Module 'FieldOps-Locale' -Force -ErrorAction SilentlyContinue
+        Remove-Module 'Kivigi-Locale' -Force -ErrorAction SilentlyContinue
     }
 
     It 'a rich-text object flattens to ONE key, not exploded sub-keys' {
-        InModuleScope 'FieldOps-Locale' {
+        InModuleScope 'Kivigi-Locale' {
             $obj = [PSCustomObject]@{
                 cover = [PSCustomObject]@{
-                    title = [PSCustomObject]@{ parts = @('Diagnostic ANSSI','FieldOps Pro'); separator = 'br' }
+                    title = [PSCustomObject]@{ parts = @('Diagnostic ANSSI','Kivigi'); separator = 'br' }
                 }
             }
             $out = @{}
             Flatten-Object -Obj $obj -Prefix '' -Output $out
             # The rich-text value becomes a single rendered key...
             $out.ContainsKey('cover.title')           | Should -BeTrue
-            $out['cover.title']                        | Should -Be 'Diagnostic ANSSI<br>FieldOps Pro'
+            $out['cover.title']                        | Should -Be 'Diagnostic ANSSI<br>Kivigi'
             # ...and is NOT exploded into parts/separator sub-keys
             $out.ContainsKey('cover.title.parts')      | Should -BeFalse
             $out.ContainsKey('cover.title.separator')  | Should -BeFalse
@@ -299,7 +299,7 @@ Describe 'Flatten-Object - rich-text leaf guard (6.1-R1)' -Tag 'Fast' {
     }
 
     It 'ordinary nested objects still flatten normally (no regression)' {
-        InModuleScope 'FieldOps-Locale' {
+        InModuleScope 'Kivigi-Locale' {
             $obj = [PSCustomObject]@{
                 dashboard = [PSCustomObject]@{ title = 'OPERATIONS'; subtitle = 'READY' }
             }

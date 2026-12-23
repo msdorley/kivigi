@@ -1,6 +1,6 @@
 # Release process
 
-FieldOps Pro - Phase 6, Stream 6.4 (6.4-D12)
+Kivigi - Phase 6, Stream 6.4 (6.4-D12)
 
 How a release is cut. Written as a checklist because releases are cut
 infrequently, which is exactly when steps get forgotten.
@@ -104,7 +104,7 @@ carries only what is committed.
 
 ```powershell
 $ver = 'v0.6.0'
-$stage = "$env:TEMP\fieldops-$ver"
+$stage = "$env:TEMP\kivigi-$ver"
 Remove-Item $stage -Recurse -Force -ErrorAction SilentlyContinue
 
 git clone --depth 1 --branch $ver . $stage
@@ -125,7 +125,7 @@ Remove-Item "$stage\SCRIPTS\Archive" -Recurse -Force -ErrorAction SilentlyContin
 # Anything that changes a file after this, signing included, must come first.
 .\TOOLS\New-ReleaseManifest.ps1 -Root $stage -Version $ver
 
-Compress-Archive -Path "$stage\*" -DestinationPath ".\fieldops-pro-$ver.zip" -Force
+Compress-Archive -Path "$stage\*" -DestinationPath ".\kivigi-$ver.zip" -Force
 ```
 
 Note that `TOOLS\PowerShellModules\` stays. It carries the offline Pester bundle,
@@ -179,15 +179,15 @@ about air-gapped use.
 Extract it somewhere clean and treat it as a customer would:
 
 ```powershell
-Expand-Archive .\fieldops-pro-v0.6.0.zip -DestinationPath $env:TEMP\fieldops-verify
-& "$env:TEMP\fieldops-verify\SCRIPTS\Core\Test-Installation.ps1"
+Expand-Archive .\kivigi-v0.6.0.zip -DestinationPath $env:TEMP\kivigi-verify
+& "$env:TEMP\kivigi-verify\SCRIPTS\Core\Test-Installation.ps1"
 ```
 
 It must report **READY**, with a `Release manifest` line saying every file
 matches. If it does not, the zip is wrong -- not the self-test.
 
 - [ ] Self-test reports READY from the extracted zip, `Release manifest` OK
-- [ ] `Get-AuthenticodeSignature .\SCRIPTS\FieldOps-Launcher.ps1` reports `Valid`
+- [ ] `Get-AuthenticodeSignature .\SCRIPTS\Kivigi-Launcher.ps1` reports `Valid`
 - [ ] `Get-ChildItem -Recurse -Filter *.json | Select-String 'sk-ant'` finds nothing
 - [ ] A French report renders with correct accents from the extracted copy
 
@@ -196,7 +196,7 @@ matches. If it does not, the zip is wrong -- not the self-test.
 ## 7. Tag and publish
 
 ```powershell
-git tag -a v0.6.0 -m "FieldOps Pro v0.6.0"
+git tag -a v0.6.0 -m "Kivigi v0.6.0"
 git push origin v0.6.0
 ```
 
@@ -209,7 +209,7 @@ diverge from it.
 ## 8. Deploy to a real stick, and use it
 
 ```powershell
-Expand-Archive .\fieldops-pro-v0.6.0.zip -DestinationPath E:\ -Force
+Expand-Archive .\kivigi-v0.6.0.zip -DestinationPath E:\ -Force
 E:\SCRIPTS\Core\Test-Installation.ps1
 ```
 

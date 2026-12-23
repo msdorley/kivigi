@@ -1,7 +1,7 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    Installs the FieldOps Pro pre-commit hook into the local git repository.
+    Installs the Kivigi pre-commit hook into the local git repository.
 
 .DESCRIPTION
     Writes .git\hooks\pre-commit so that every `git commit` automatically
@@ -34,7 +34,7 @@
     (tests\ -> repo root).
 
 .NOTES
-    FieldOps Pro - Chapter 6.6 Continuous Validation - D8
+    Kivigi - Chapter 6.6 Continuous Validation - D8
     PS 5.1.  ASCII source.  Set-StrictMode -Version 1.0.
     Called once per developer clone.
     The hook itself is a sh script; this installer is PowerShell.
@@ -125,7 +125,7 @@ if ((Test-Path $hookFile) -and (-not $Force)) {
 # ---------------------------------------------------------------------------
 $hookContent = @'
 #!/bin/sh
-# FieldOps Pro pre-commit hook
+# Kivigi pre-commit hook
 # Installed by tests/Install-PreCommitHook.ps1 (D8)
 # Bypass with: git commit --no-verify
 #

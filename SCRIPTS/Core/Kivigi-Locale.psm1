@@ -2,10 +2,10 @@
 # Copyright 2026 Ousman Dorley. See LICENSE at the repository root.
 <#
 .SYNOPSIS
-    FieldOps Pro -- Localization Engine v1.0
+    Kivigi -- Localization Engine v1.0
 .DESCRIPTION
     Reusable module that provides automatic language detection and string
-    localization for all FieldOps Pro scripts.
+    localization for all Kivigi scripts.
 
     LANGUAGE DETECTION CASCADE (highest wins):
         1. Explicit -Language parameter passed to Initialize-Locale
@@ -15,7 +15,7 @@
 
     USAGE IN ANY SCRIPT:
         # At the top of your script:
-        Import-Module (Join-Path $PSScriptRoot 'FieldOps-Locale.psm1') -Force
+        Import-Module (Join-Path $PSScriptRoot 'Kivigi-Locale.psm1') -Force
         Initialize-Locale
 
         # Then anywhere in the script:
@@ -32,8 +32,8 @@
         3. Set "ui": { "locale": "XX" } in technician.json (or pass -Language XX)
 
 .NOTES
-    File: FieldOps-Locale.psm1
-    Path: E:\SCRIPTS\Core\FieldOps-Locale.psm1
+    File: Kivigi-Locale.psm1
+    Path: E:\SCRIPTS\Core\Kivigi-Locale.psm1
 #>
 
 # Module-scope state
@@ -77,7 +77,7 @@ function Initialize-Locale {
     if ($detected -eq '') {
         $cfgCandidates = @(
             (Join-Path $ConfigDir 'technician.json'),
-            (Join-Path $ConfigDir 'FieldOps.config.json')
+            (Join-Path $ConfigDir 'Kivigi.config.json')
         )
         foreach ($cfgPath in $cfgCandidates) {
             if (Test-Path $cfgPath) {
@@ -122,7 +122,7 @@ function Initialize-Locale {
         try {
             $script:FallbackStrings = Load-StringFile $enFile
         } catch {
-            Write-Warning "FieldOps-Locale: Failed to load en.json: $_"
+            Write-Warning "Kivigi-Locale: Failed to load en.json: $_"
             $script:FallbackStrings = @{}
         }
     }
@@ -134,12 +134,12 @@ function Initialize-Locale {
             try {
                 $script:Strings = Load-StringFile $langFile
             } catch {
-                Write-Warning "FieldOps-Locale: Failed to load $detected.json: $_"
+                Write-Warning "Kivigi-Locale: Failed to load $detected.json: $_"
                 $script:Strings = @{}
             }
         } else {
             # Language file not found -- fall back to English
-            Write-Warning "FieldOps-Locale: $detected.json not found in $langDir, falling back to English"
+            Write-Warning "Kivigi-Locale: $detected.json not found in $langDir, falling back to English"
             $script:Strings = @{}
             $script:CurrentLocale = 'en'
         }
@@ -365,15 +365,15 @@ function Enter-ReportLocale {
     .SYNOPSIS
         Switches to the report language before an engine writes its HTML.
     .DESCRIPTION
-        Invoke-FieldOps runs each engine with FIELDOPS_CONSOLE_LANGUAGE=en so
+        Invoke-Kivigi runs each engine with KIVIGI_CONSOLE_LANGUAGE=en so
         it can read the engine's console text ('Grade:', 'Pass: | Warn:'). The
         report is for the customer, so the master also passes the operator's
-        language in FIELDOPS_REPORT_LANGUAGE. When that differs from the
+        language in KIVIGI_REPORT_LANGUAGE. When that differs from the
         current locale, this switches to it and returns the language to go
         back to; otherwise it returns '' and changes nothing.
         Call Exit-ReportLocale with the result once the HTML is built.
     #>
-    $want = "$env:FIELDOPS_REPORT_LANGUAGE".Trim().ToLower()
+    $want = "$env:KIVIGI_REPORT_LANGUAGE".Trim().ToLower()
     if ($want -eq '') { return '' }
     $current = ''
     try { $current = Get-CurrentLocale } catch { return '' }

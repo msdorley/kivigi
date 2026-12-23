@@ -2,7 +2,7 @@
 # Copyright 2026 Ousman Dorley. See LICENSE at the repository root.
 <#
 .SYNOPSIS
-    FieldOps Pro - release manifest (Phase 7, 7.3-D2).
+    Kivigi - release manifest (Phase 7, 7.3-D2).
 .DESCRIPTION
     The release build writes MANIFEST.json at the root of the stick: a SHA-256
     for every file it ships. Test-Installation reads it back, so a technician
@@ -34,7 +34,7 @@ $script:RuntimeFiles = @('CONFIG/technician.json', 'CONFIG/secrets.json')
 # reported as Customised, not as a change that fails verification. A missing
 # one is still Missing: the renderer needs it.
 $script:CustomisableFiles = @('CONFIG/brand.json')
-$script:RuntimePatterns = @('^CONFIG/[^/]+\.local\.json$', '^\.fieldops-write-probe-', '(^|/)desktop\.ini$', '(^|/)Thumbs\.db$')
+$script:RuntimePatterns = @('^CONFIG/[^/]+\.local\.json$', '^\.kivigi-write-probe-', '(^|/)desktop\.ini$', '(^|/)Thumbs\.db$')
 
 # Where a file the manifest does not list means something is wrong: code,
 # language bundles, fonts and playbooks. TOOLS\ is left out on purpose,

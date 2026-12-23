@@ -1,6 +1,6 @@
-# Contributing to FieldOps Pro
+# Contributing to Kivigi
 
-Thanks for considering a contribution. FieldOps Pro is a portable IT diagnostics and compliance toolkit, and the bar for changes is high: it runs as Administrator on production machines, reads sensitive system state, and is used in the field with no second chance to retry. This document explains how to contribute in a way that keeps the project trustworthy and easy to maintain.
+Thanks for considering a contribution. Kivigi is a portable IT diagnostics and compliance toolkit, and the bar for changes is high: it runs as Administrator on production machines, reads sensitive system state, and is used in the field with no second chance to retry. This document explains how to contribute in a way that keeps the project trustworthy and easy to maintain.
 
 If you have not yet read them, start with:
 
@@ -30,7 +30,7 @@ For anything larger than a typo fix or a small bug, **open an issue first** so w
 
 ## Development environment
 
-FieldOps Pro is a Windows-only, PowerShell 5.1 project that runs from removable media. The reference development setup is:
+Kivigi is a Windows-only, PowerShell 5.1 project that runs from removable media. The reference development setup is:
 
 - Windows 10 or 11 (the toolkit targets both)
 - **Windows PowerShell 5.1** — the shipped runtime on every supported Windows version. PowerShell 7 is **not** a target; do not introduce 7-only syntax (see "PowerShell 5.1 rules" below).
@@ -53,16 +53,16 @@ There is no build step. Scripts run as-is from `SCRIPTS/`.
 
 ```
 SCRIPTS/
-  FieldOps-Launcher.ps1            # canonical entry point (operator-facing menu)
+  Kivigi-Launcher.ps1            # canonical entry point (operator-facing menu)
   Core/                            # shared modules and engines
     Config.psd1
-    FieldOps-Locale.psm1           # translation engine
-    FieldOps-Tools.ps1             # portable tools menu (dot-sourced by launcher)
+    Kivigi-Locale.psm1           # translation engine
+    Kivigi-Tools.ps1             # portable tools menu (dot-sourced by launcher)
     Invoke-ComplianceDiff.ps1      # snapshot + diff engine
     Invoke-Dashboard.ps1           # HTML dashboard generator
-    Invoke-FieldOpsHandler.ps1     # fieldops:// protocol handler
+    Invoke-KivigiHandler.ps1     # kivigi:// protocol handler
     Logger.psm1
-    Register-FieldOpsProtocol.ps1
+    Register-KivigiProtocol.ps1
     SessionManager.psm1
     Utils.psm1                     # Get-DictKeys, Test-DictKey, Get-DictValue
     ...                            # other modules
@@ -86,17 +86,17 @@ Generated output (`LOGS/`, `REPORTS/`, `SNAPSHOTS/`, `*.sha256` sidecars, `*.jso
 
 ### Entry points
 
-There are intentionally three FieldOps-prefixed entry points. Know which is which before modifying:
+There are intentionally three Kivigi-prefixed entry points. Know which is which before modifying:
 
 | File                                      | Purpose                                             |
 | ----------------------------------------- | --------------------------------------------------- |
-| `SCRIPTS/FieldOps-Launcher.ps1`           | Operator-facing menu. This is what users run.       |
-| `SCRIPTS/Core/Invoke-FieldOpsHandler.ps1` | Handles the `fieldops://` URI scheme. Not run directly. |
-| `SCRIPTS/Core/FieldOps-Tools.ps1`         | Portable tools sub-menu. Dot-sourced by the launcher. |
+| `SCRIPTS/Kivigi-Launcher.ps1`           | Operator-facing menu. This is what users run.       |
+| `SCRIPTS/Core/Invoke-KivigiHandler.ps1` | Handles the `kivigi://` URI scheme. Not run directly. |
+| `SCRIPTS/Core/Kivigi-Tools.ps1`         | Portable tools sub-menu. Dot-sourced by the launcher. |
 
 ### Secrets
 
-The Anthropic API key for AI compliance analysis is **not** stored in any file. It lives in Windows Credential Manager under target `FieldOpsPro:Anthropic`. See `README.md` for the one-time setup command.
+The Anthropic API key for AI compliance analysis is **not** stored in any file. It lives in Windows Credential Manager under target `Kivigi:Anthropic`. See `README.md` for the one-time setup command.
 
 ---
 
@@ -164,7 +164,7 @@ This bug has been fixed twice. Do not reintroduce it.
 
 ## Code style
 
-- **Function naming.** PowerShell `Verb-Noun`, approved verbs only (`Get-Verb` lists them). Use the project prefix `FieldOps-` or a category prefix (`Invoke-`, `Get-`, `Save-`, `Compare-`) consistently.
+- **Function naming.** PowerShell `Verb-Noun`, approved verbs only (`Get-Verb` lists them). Use the project prefix `Kivigi-` or a category prefix (`Invoke-`, `Get-`, `Save-`, `Compare-`) consistently.
 - **Indentation.** 4 spaces, no tabs.
 - **Line length.** Soft limit 120 characters. Break long pipelines after `|` with the operator on the new line.
 - **Comments.** Comment *why*, not *what*. The code already says what.
@@ -177,7 +177,7 @@ This bug has been fixed twice. Do not reintroduce it.
 
 ## Localization
 
-The toolkit is bilingual (English, French) via `SCRIPTS/Core/FieldOps-Locale.psm1`. Translation files live in `CONFIG/lang/`. There are currently 275 translation keys per language.
+The toolkit is bilingual (English, French) via `SCRIPTS/Core/Kivigi-Locale.psm1`. Translation files live in `CONFIG/lang/`. There are currently 275 translation keys per language.
 
 ### Adding a new user-facing string
 
@@ -192,7 +192,7 @@ The toolkit is bilingual (English, French) via `SCRIPTS/Core/FieldOps-Locale.psm
 
 1. Copy `CONFIG/lang/en.json` to `CONFIG/lang/<iso-639-1>.json` (e.g. `de.json`, `es.json`).
 2. Translate every value. Keep keys identical.
-3. Test with `Set-FieldOpsLocale -Language <code>` and run the dashboard end-to-end to catch overflow in fixed-width UI elements.
+3. Test with `Set-KivigiLocale -Language <code>` and run the dashboard end-to-end to catch overflow in fixed-width UI elements.
 4. Open a PR — translations get reviewed by a native speaker when one is available.
 
 ---
@@ -254,7 +254,7 @@ Changes to `SCRIPTS/Core/Invoke-ComplianceDiff.ps1` additionally require:
 
 ## Releases and versioning
 
-Releases use **semantic versioning** at the per-script level. Each major component has its own version (`Invoke-ComplianceDiff.ps1` v1.2.x, `Invoke-Dashboard.ps1` v3.2.x, `FieldOps-Locale.psm1` v1.0.x). The repository tag reflects the toolkit-wide release and is set by the maintainer.
+Releases use **semantic versioning** at the per-script level. Each major component has its own version (`Invoke-ComplianceDiff.ps1` v1.2.x, `Invoke-Dashboard.ps1` v3.2.x, `Kivigi-Locale.psm1` v1.0.x). The repository tag reflects the toolkit-wide release and is set by the maintainer.
 
 Changelogs live in `CHANGELOG.md` at the repo root, organized by date and component. Add an entry to the *Unreleased* section in the same PR that introduces the change.
 

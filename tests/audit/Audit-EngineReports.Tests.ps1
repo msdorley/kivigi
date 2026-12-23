@@ -1,6 +1,6 @@
 #Requires -Version 5.1
 <#
-    FieldOps Pro - continuous validation
+    Kivigi - continuous validation
 
     Audit: what the v0.7.0 stick run found in the engine reports and the
     NetRepair fix menu stays fixed.
@@ -15,7 +15,7 @@
     - The reports were English whatever the operator's language: the page
       now declares and uses the console language. v0.10.1 extends this to
       the ten other engine reports, and to engine reports run from the
-      master (FIELDOPS_REPORT_LANGUAGE).
+      master (KIVIGI_REPORT_LANGUAGE).
 #>
 
 BeforeAll {
@@ -74,7 +74,7 @@ Describe 'Engine reports show the product version from version.json (7.0-D2)' -T
 
 Describe 'Every report prints the product version, not a number of its own (7.0-D2)' -Tag 'Slow' -ForEach @(
     @{ Rel = 'SCRIPTS\Security\Invoke-SecurityScan.ps1' }
-    @{ Rel = 'SCRIPTS\Core\Invoke-FieldOps.ps1' }
+    @{ Rel = 'SCRIPTS\Core\Invoke-Kivigi.ps1' }
     @{ Rel = 'SCRIPTS\Deployment\Invoke-AzureADJoin.ps1' }
     @{ Rel = 'SCRIPTS\Deployment\Invoke-SoftwareDeploy.ps1' }
     @{ Rel = 'SCRIPTS\Diagnostics\Invoke-DiskAnalysis.ps1' }
@@ -105,11 +105,11 @@ Describe 'Every report prints the product version, not a number of its own (7.0-
 }
 
 Describe 'The master report claims no AI it does not use' -Tag 'Slow' {
-    # Invoke-FieldOps calls no AI provider: its insights are fixed rules on
+    # Invoke-Kivigi calls no AI provider: its insights are fixed rules on
     # each engine's score. v0.10.0 titled the page "AI-powered" anyway.
-    BeforeAll { $script:Src = Get-Src 'SCRIPTS\Core\Invoke-FieldOps.ps1' }
+    BeforeAll { $script:Src = Get-Src 'SCRIPTS\Core\Invoke-Kivigi.ps1' }
     It 'does not call the AI client' {
-        $script:Src | Should -Not -Match 'FieldOps-AIClient|Invoke-AI'
+        $script:Src | Should -Not -Match 'Kivigi-AIClient|Invoke-AI'
     }
     It 'does not call itself AI-powered or show AI insights' {
         $script:Src | Should -Not -Match 'AI-POWERED|AI Insights'
@@ -118,7 +118,7 @@ Describe 'The master report claims no AI it does not use' -Tag 'Slow' {
 
 Describe 'Every engine report follows the console language (v0.10.1)' -Tag 'Slow' -ForEach @(
     @{ Rel = 'SCRIPTS\Security\Invoke-SecurityScan.ps1';        Ns = 'securityScan' }
-    @{ Rel = 'SCRIPTS\Core\Invoke-FieldOps.ps1';                Ns = 'fieldOps' }
+    @{ Rel = 'SCRIPTS\Core\Invoke-Kivigi.ps1';                Ns = 'kivigi' }
     @{ Rel = 'SCRIPTS\Deployment\Invoke-AzureADJoin.ps1';       Ns = 'azureADJoin' }
     @{ Rel = 'SCRIPTS\Diagnostics\Invoke-DiskAnalysis.ps1';     Ns = 'diskAnalysis' }
     @{ Rel = 'SCRIPTS\Core\Invoke-AutoFix.ps1';                 Ns = 'autoFix' }
@@ -167,26 +167,26 @@ Describe 'The incident report reads engine numbers that do not depend on languag
     # It scraped 'Pass', 'Warn', 'Fail' and 'Grade:' out of the engine pages,
     # so French pages gave it 0 checks. The engines now embed their numbers
     # in a JSON block, and the incident report reads that first.
-    It '<_> embeds the fieldops-report-data block in its page' -ForEach @(
+    It '<_> embeds the kivigi-report-data block in its page' -ForEach @(
         'SCRIPTS\Diagnostics\Invoke-PCHealth.ps1', 'SCRIPTS\Diagnostics\Invoke-DiskAnalysis.ps1',
         'SCRIPTS\Network\Invoke-NetRepair.ps1', 'SCRIPTS\Security\Invoke-SecurityScan.ps1',
-        'SCRIPTS\Deployment\Invoke-AzureADJoin.ps1', 'SCRIPTS\Core\Invoke-FieldOps.ps1'
+        'SCRIPTS\Deployment\Invoke-AzureADJoin.ps1', 'SCRIPTS\Core\Invoke-Kivigi.ps1'
     ) {
         $src  = Get-Src $_
         $html = [regex]::Match($src, '(?s)<!DOCTYPE html>.*?</html>').Value
-        $src  | Should -Match 'id="fieldops-report-data"'
+        $src  | Should -Match 'id="kivigi-report-data"'
         $html | Should -Match '\$reportDataBlock'
     }
     It 'New-IncidentReport reads the block before falling back to scraping' {
         $src = Get-Src 'SCRIPTS\Reporting\New-IncidentReport.ps1'
-        $src | Should -Match 'id="fieldops-report-data"'
-        $src.IndexOf('fieldops-report-data') | Should -BeLessThan $src.IndexOf('# Extract grade')
+        $src | Should -Match 'id="kivigi-report-data"'
+        $src.IndexOf('kivigi-report-data') | Should -BeLessThan $src.IndexOf('# Extract grade')
     }
 }
 
 Describe 'Run from the master, engine reports follow the operator language (v0.10.1)' -Tag 'Slow' {
     It 'the master passes its language to the engines it runs' {
-        Get-Src 'SCRIPTS\Core\Invoke-FieldOps.ps1' | Should -Match "FIELDOPS_REPORT_LANGUAGE'\]\s*=\s*\(Get-CurrentLocale\)"
+        Get-Src 'SCRIPTS\Core\Invoke-Kivigi.ps1' | Should -Match "KIVIGI_REPORT_LANGUAGE'\]\s*=\s*\(Get-CurrentLocale\)"
     }
     It '<_> switches to the report language around its page and back' -ForEach @(
         'SCRIPTS\Diagnostics\Invoke-PCHealth.ps1', 'SCRIPTS\Diagnostics\Invoke-DiskAnalysis.ps1',
@@ -201,17 +201,17 @@ Describe 'Run from the master, engine reports follow the operator language (v0.1
 
 Describe 'Enter-ReportLocale and Exit-ReportLocale (v0.10.1)' -Tag 'Slow' {
     BeforeAll {
-        $script:SavedEnv = $env:FIELDOPS_REPORT_LANGUAGE
-        Import-Module (Join-Path $script:RepoRoot 'SCRIPTS\Core\FieldOps-Locale.psm1') -Force -DisableNameChecking
+        $script:SavedEnv = $env:KIVIGI_REPORT_LANGUAGE
+        Import-Module (Join-Path $script:RepoRoot 'SCRIPTS\Core\Kivigi-Locale.psm1') -Force -DisableNameChecking
         $script:SavedLang = Get-CurrentLocale
         $null = Initialize-Locale -ConfigDir (Join-Path $script:RepoRoot 'CONFIG') -Language 'en'
     }
     AfterAll {
-        $env:FIELDOPS_REPORT_LANGUAGE = $script:SavedEnv
+        $env:KIVIGI_REPORT_LANGUAGE = $script:SavedEnv
         if ($script:SavedLang) { $null = Initialize-Locale -ConfigDir (Join-Path $script:RepoRoot 'CONFIG') -Language $script:SavedLang }
     }
     It 'switches to the requested language and returns the previous one' {
-        $env:FIELDOPS_REPORT_LANGUAGE = 'fr'
+        $env:KIVIGI_REPORT_LANGUAGE = 'fr'
         $prev = Enter-ReportLocale
         $prev | Should -Be 'en'
         Get-CurrentLocale | Should -Be 'fr'
@@ -219,12 +219,12 @@ Describe 'Enter-ReportLocale and Exit-ReportLocale (v0.10.1)' -Tag 'Slow' {
         Get-CurrentLocale | Should -Be 'en'
     }
     It 'does nothing when no report language is set' {
-        $env:FIELDOPS_REPORT_LANGUAGE = ''
+        $env:KIVIGI_REPORT_LANGUAGE = ''
         Enter-ReportLocale | Should -Be ''
         Get-CurrentLocale | Should -Be 'en'
     }
     It 'ignores a language that has no bundle' {
-        $env:FIELDOPS_REPORT_LANGUAGE = 'xx'
+        $env:KIVIGI_REPORT_LANGUAGE = 'xx'
         Enter-ReportLocale | Should -Be ''
         Get-CurrentLocale | Should -Be 'en'
     }

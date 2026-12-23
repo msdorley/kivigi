@@ -1,6 +1,8 @@
 # Changelog
 
-All notable changes to FieldOps Pro are recorded here.
+All notable changes to Kivigi are recorded here. The product was called
+FieldOps Pro up to v0.11.0, and entries up to that version keep the names they
+shipped with.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
@@ -13,6 +15,32 @@ only lists additions is a marketing document.
 ---
 
 ## [Unreleased]
+
+## [0.12.0] - 2026-12-23
+
+MINOR release: the product is renamed. No diagnostic, rule or verdict changes.
+
+### Breaking changes
+
+- **FieldOps Pro is now Kivigi.** Unrelated software was already sold under the
+  old name. Scripts and modules follow: `FieldOps-Launcher.ps1` is
+  `Kivigi-Launcher.ps1`, `Invoke-FieldOps.ps1` is `Invoke-Kivigi.ps1`, and
+  every `FieldOps-*` module is `Kivigi-*`.
+- Environment variables start with `KIVIGI_` instead of `FIELDOPS_`.
+- The link protocol is `kivigi://`. Unregister the old one with the old
+  `Register-FieldOpsProtocol.ps1 -Unregister`, then register the new one.
+- The optional configuration files `FieldOps.config.json` and `fieldops.json`
+  are read as `Kivigi.config.json` and `kivigi.json`. `technician.json` is
+  unchanged.
+- The AI key in Windows Credential Manager is read from the target
+  `Kivigi:Anthropic`. Store it again under that name.
+- ANSSI report ids start with `KVG-` instead of `FOPS-`, and master reports are
+  named `Kivigi_Master_*`. Incident and fleet reports no longer pick up master
+  reports made under the old name. The ANSSI fleet history is still read.
+
+Extract this version into an empty folder, not over an older stick, then copy
+`technician.json`, `brand.json` and `REPORTS\Fleet` across. In a copied
+`brand.json`, change `productName` if it still says FieldOps Pro.
 
 ## [0.11.0] - 2026-12-17
 
@@ -839,14 +867,17 @@ Initial release.
 
 ---
 
-[Unreleased]: https://github.com/msdorley/fieldops-pro/compare/v0.10.0...HEAD
-[0.10.0]: https://github.com/msdorley/fieldops-pro/compare/v0.9.1...v0.10.0
-[0.9.1]: https://github.com/msdorley/fieldops-pro/compare/v0.9.0...v0.9.1
-[0.9.0]: https://github.com/msdorley/fieldops-pro/compare/v0.8.0...v0.9.0
-[0.8.0]: https://github.com/msdorley/fieldops-pro/compare/v0.7.1...v0.8.0
-[0.7.1]: https://github.com/msdorley/fieldops-pro/compare/v0.7.0...v0.7.1
-[0.7.0]: https://github.com/msdorley/fieldops-pro/compare/v0.6.1...v0.7.0
-[0.6.1]: https://github.com/msdorley/fieldops-pro/compare/v0.6.0...v0.6.1
-[0.6.0]: https://github.com/msdorley/fieldops-pro/compare/v0.5.2...v0.6.0
-[0.5.2]: https://github.com/msdorley/fieldops-pro/releases/tag/v0.5.2
-[0.4.1]: https://github.com/msdorley/fieldops-pro/releases/tag/v0.4.1
+[Unreleased]: https://github.com/msdorley/kivigi/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/msdorley/kivigi/compare/v0.11.0...v0.12.0
+[0.11.0]: https://github.com/msdorley/kivigi/compare/v0.10.1...v0.11.0
+[0.10.1]: https://github.com/msdorley/kivigi/compare/v0.10.0...v0.10.1
+[0.10.0]: https://github.com/msdorley/kivigi/compare/v0.9.1...v0.10.0
+[0.9.1]: https://github.com/msdorley/kivigi/compare/v0.9.0...v0.9.1
+[0.9.0]: https://github.com/msdorley/kivigi/compare/v0.8.0...v0.9.0
+[0.8.0]: https://github.com/msdorley/kivigi/compare/v0.7.1...v0.8.0
+[0.7.1]: https://github.com/msdorley/kivigi/compare/v0.7.0...v0.7.1
+[0.7.0]: https://github.com/msdorley/kivigi/compare/v0.6.1...v0.7.0
+[0.6.1]: https://github.com/msdorley/kivigi/compare/v0.6.0...v0.6.1
+[0.6.0]: https://github.com/msdorley/kivigi/compare/v0.5.2...v0.6.0
+[0.5.2]: https://github.com/msdorley/kivigi/releases/tag/v0.5.2
+[0.4.1]: https://github.com/msdorley/kivigi/releases/tag/v0.4.1

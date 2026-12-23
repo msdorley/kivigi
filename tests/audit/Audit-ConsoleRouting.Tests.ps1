@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Ousman Dorley. See LICENSE at the repository root.
 <#
-    FieldOps Pro - Phase 7, Stream 7.2 (7.2-D1, 7.2-D2)
+    Kivigi - Phase 7, Stream 7.2 (7.2-D1, 7.2-D2)
 
     Audit: each routed console tool speaks the operator's language, and the
     bundle carries nothing those tools do not use.
@@ -10,9 +10,9 @@
     ROUTED SO FAR (the table in BeforeDiscovery grows with each 7.2 PR)
 
       7.2a  Invoke-ComplianceDiff.ps1                     complianceDiff.*
-      7.2b  Register-FieldOpsProtocol.ps1 and
-            Invoke-FieldOpsHandler.ps1                    protocol.*
-      7.2b  FieldOps-Launcher.ps1                         launcher.*
+      7.2b  Register-KivigiProtocol.ps1 and
+            Invoke-KivigiHandler.ps1                    protocol.*
+      7.2b  Kivigi-Launcher.ps1                         launcher.*
             (fully checked from 7.2c, once its defaults matched en.json and
             the two bar.* keys gained a reader)
       7.2c  Invoke-SecurityScan.ps1                       securityScan.*
@@ -26,12 +26,12 @@
       7.2e  Invoke-VPNSetup.ps1                           vpnSetup.*
       7.2e  Invoke-FleetReport.ps1                        fleetReport.*
       7.2e  New-IncidentReport.ps1                        incidentReport.*
-      7.2f  Invoke-FieldOps.ps1 (master console)          fieldOps.*
+      7.2f  Invoke-Kivigi.ps1 (master console)          kivigi.*
       7.2f  Invoke-Dashboard.ps1                          dashboard.*
       7.2f  Invoke-AutoFixPlan.ps1                        autofixplan.*
       7.2f  Test-Installation.ps1                         testInstall.*
       8.2b  Invoke-FleetDrift.ps1 and
-            FieldOps-FleetDashboard.psm1 (the page)       fleetDrift.*
+            Kivigi-FleetDashboard.psm1 (the page)       fleetDrift.*
 
     The dashboard reads the bundle through its own T helper; the table names
     the lookup per tool. Test-Installation routes its banner and verdict only:
@@ -48,7 +48,7 @@
     wording (see Audit-SecurityScanContract). They are not Write-Host
     literals, so this audit does not see them.
 
-    Invoke-FieldOpsHandler's Write-Log lines stay English on purpose: they go
+    Invoke-KivigiHandler's Write-Log lines stay English on purpose: they go
     to LOGS\protocol-handler.log, a record read in support threads, and are
     echoed to the console as a side effect.
 
@@ -95,9 +95,9 @@ BeforeDiscovery {
         @{ Name = 'compliance diff'; Prefix = 'complianceDiff.'; Scripts = @('SCRIPTS\Core\Invoke-ComplianceDiff.ps1');
            CheckDefaults = $true; CheckOrphans = $true; MinCalls = 100 }
         @{ Name = 'protocol handler'; Prefix = 'protocol.';
-           Scripts = @('SCRIPTS\Core\Register-FieldOpsProtocol.ps1', 'SCRIPTS\Core\Invoke-FieldOpsHandler.ps1');
+           Scripts = @('SCRIPTS\Core\Register-KivigiProtocol.ps1', 'SCRIPTS\Core\Invoke-KivigiHandler.ps1');
            CheckDefaults = $true; CheckOrphans = $true; MinCalls = 30 }
-        @{ Name = 'launcher'; Prefix = 'launcher.'; Scripts = @('SCRIPTS\FieldOps-Launcher.ps1');
+        @{ Name = 'launcher'; Prefix = 'launcher.'; Scripts = @('SCRIPTS\Kivigi-Launcher.ps1');
            CheckDefaults = $true; CheckOrphans = $true; MinCalls = 50 }
         @{ Name = 'security scan'; Prefix = 'securityScan.'; Scripts = @('SCRIPTS\Security\Invoke-SecurityScan.ps1');
            CheckDefaults = $true; CheckOrphans = $true; MinCalls = 40 }
@@ -121,7 +121,7 @@ BeforeDiscovery {
            CheckDefaults = $true; CheckOrphans = $true; MinCalls = 25 }
         @{ Name = 'incident report'; Prefix = 'incidentReport.'; Scripts = @('SCRIPTS\Reporting\New-IncidentReport.ps1');
            CheckDefaults = $true; CheckOrphans = $true; MinCalls = 20 }
-        @{ Name = 'master console'; Prefix = 'fieldOps.'; Scripts = @('SCRIPTS\Core\Invoke-FieldOps.ps1');
+        @{ Name = 'master console'; Prefix = 'kivigi.'; Scripts = @('SCRIPTS\Core\Invoke-Kivigi.ps1');
            CheckDefaults = $true; CheckOrphans = $true; MinCalls = 20 }
         @{ Name = 'dashboard'; Prefix = 'dashboard.'; Scripts = @('SCRIPTS\Core\Invoke-Dashboard.ps1');
            CheckDefaults = $true; CheckOrphans = $true; MinCalls = 20; Lookup = 'T' }
@@ -131,11 +131,11 @@ BeforeDiscovery {
            CheckDefaults = $true; CheckOrphans = $true; MinCalls = 8 }
         # 8.2b: the dashboard page is written by the module, through the same L.
         @{ Name = 'fleet drift'; Prefix = 'fleetDrift.';
-           Scripts = @('SCRIPTS\Fleet\Invoke-FleetDrift.ps1', 'SCRIPTS\Fleet\FieldOps-FleetDashboard.psm1');
+           Scripts = @('SCRIPTS\Fleet\Invoke-FleetDrift.ps1', 'SCRIPTS\Fleet\Kivigi-FleetDashboard.psm1');
            CheckDefaults = $true; CheckOrphans = $true; MinCalls = 80 }
         # The launcher's [T] menu, dot-sourced into the launcher: its lookup is TL
         # so that it does not replace the launcher's own L. hdr prints titles.
-        @{ Name = 'portable tools menu'; Prefix = 'portableTools.'; Scripts = @('SCRIPTS\Core\FieldOps-Tools.ps1');
+        @{ Name = 'portable tools menu'; Prefix = 'portableTools.'; Scripts = @('SCRIPTS\Core\Kivigi-Tools.ps1');
            CheckDefaults = $true; CheckOrphans = $true; MinCalls = 100; Lookup = 'TL'; Output = @('c', 'cn', 'hdr');
            Keep = @('Wireshark Portable', 'Process Explorer', 'Process Monitor', 'Chrome Portable') }
     )
@@ -209,7 +209,7 @@ BeforeAll {
         $allowed = @(
             # English by necessity: printed because the bundle could not load.
             '  [WARN] Locale module unavailable, using English: $_'
-            'FieldOps-Locale.psm1 import failed: $_ -- falling back to English.'
+            'Kivigi-Locale.psm1 import failed: $_ -- falling back to English.'
             '  [WARN] Locale module failed to load: $_'
         )
         $prose = '\b[A-Za-z]{4,}\s+[A-Za-z]{4,}\b'
@@ -318,9 +318,9 @@ Describe 'Console routes through the bundle: <Name> (7.2-D1, 7.2-D2)' -ForEach $
     }
 }
 
-Describe 'Engines whose console Invoke-FieldOps reads stay English there (7.2-D1)' -Tag 'Slow' {
+Describe 'Engines whose console Invoke-Kivigi reads stay English there (7.2-D1)' -Tag 'Slow' {
 
-    # Invoke-FieldOps runs each engine headless and takes its grade and counts
+    # Invoke-Kivigi runs each engine headless and takes its grade and counts
     # from the console text, by matching 'Grade: B (77%)' and
     # 'Pass: 3 | Warn: 1 | Fail: 0 | Info: 2'. Routing that text through the
     # bundle would have left a French full run with no grades at all, so the
@@ -328,20 +328,20 @@ Describe 'Engines whose console Invoke-FieldOps reads stay English there (7.2-D1
 
     BeforeAll {
         $script:RepoRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
-        $script:FieldOpsSrc = Get-Content -LiteralPath (Join-Path $script:RepoRoot 'SCRIPTS\Core\Invoke-FieldOps.ps1') -Raw
+        $script:KivigiSrc = Get-Content -LiteralPath (Join-Path $script:RepoRoot 'SCRIPTS\Core\Invoke-Kivigi.ps1') -Raw
     }
 
-    It 'Invoke-FieldOps pins the engines it runs to English' {
-        $script:FieldOpsSrc | Should -Match ([regex]::Escape("EnvironmentVariables['FIELDOPS_CONSOLE_LANGUAGE'] = 'en'"))
+    It 'Invoke-Kivigi pins the engines it runs to English' {
+        $script:KivigiSrc | Should -Match ([regex]::Escape("EnvironmentVariables['KIVIGI_CONSOLE_LANGUAGE'] = 'en'"))
     }
 
-    It 'Invoke-FieldOps still reads the English grade line' {
-        $script:FieldOpsSrc | Should -Match ([regex]::Escape("'Grade:\s*([A-F][+-]?)\s*\((\d+)%\)'"))
+    It 'Invoke-Kivigi still reads the English grade line' {
+        $script:KivigiSrc | Should -Match ([regex]::Escape("'Grade:\s*([A-F][+-]?)\s*\((\d+)%\)'"))
     }
 
-    It '<_> honours the pin' -ForEach @('SCRIPTS\Security\Invoke-SecurityScan.ps1', 'SCRIPTS\Network\Invoke-NetRepair.ps1', 'SCRIPTS\Diagnostics\Invoke-DiskAnalysis.ps1', 'SCRIPTS\Deployment\Invoke-AzureADJoin.ps1', 'SCRIPTS\Diagnostics\Invoke-PCHealth.ps1', 'SCRIPTS\Core\Test-Installation.ps1', 'SCRIPTS\Core\Invoke-FieldOps.ps1') {
+    It '<_> honours the pin' -ForEach @('SCRIPTS\Security\Invoke-SecurityScan.ps1', 'SCRIPTS\Network\Invoke-NetRepair.ps1', 'SCRIPTS\Diagnostics\Invoke-DiskAnalysis.ps1', 'SCRIPTS\Deployment\Invoke-AzureADJoin.ps1', 'SCRIPTS\Diagnostics\Invoke-PCHealth.ps1', 'SCRIPTS\Core\Test-Installation.ps1', 'SCRIPTS\Core\Invoke-Kivigi.ps1') {
         $src = Get-Content -LiteralPath (Join-Path $script:RepoRoot $_) -Raw
-        $src | Should -Match ([regex]::Escape('$env:FIELDOPS_CONSOLE_LANGUAGE'))
+        $src | Should -Match ([regex]::Escape('$env:KIVIGI_CONSOLE_LANGUAGE'))
         $src | Should -Match ([regex]::Escape('Initialize-Locale -Language $consoleLang'))
     }
 }

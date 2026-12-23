@@ -13,7 +13,7 @@
     ],
     "retrievedAt": "2026-12-13",
     "scoringModel": "applicability-based",
-    "labels": "Control names are short FieldOps Pro paraphrases. The standard itself is copyrighted and is not reproduced.",
+    "labels": "Control names are short Kivigi paraphrases. The standard itself is copyrighted and is not reproduced.",
     "scopeNotes": "Annex A lists 93 reference controls. Certification also needs the management-system clauses 4 to 10, which no endpoint scan can assess."
   },
   "controls": [

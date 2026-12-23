@@ -19,7 +19,7 @@ param(
 Set-StrictMode -Version 1.0
 $ErrorActionPreference = 'Stop'
 
-$mod = Join-Path $Root 'SCRIPTS\Core\FieldOps-Manifest.psm1'
+$mod = Join-Path $Root 'SCRIPTS\Core\Kivigi-Manifest.psm1'
 if (-not (Test-Path -LiteralPath $mod)) { throw "Not a staged release: $mod is missing." }
 Import-Module $mod -Force -DisableNameChecking
 

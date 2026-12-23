@@ -1,6 +1,6 @@
 #Requires -Version 5.1
 <#
-    FieldOps Pro - Phase 6, Stream 6.5 (D14 / SC-10)
+    Kivigi - Phase 6, Stream 6.5 (D14 / SC-10)
 
     Audit tests for CONFIG/AIModelPricing.json.
 
@@ -211,7 +211,7 @@ Describe 'AI model pricing config - deployed compatibility (6.5-R13)' -Tag 'Slow
 
         $sources = @(
             (Join-Path $script:RepoRoot 'SCRIPTS\Core\Invoke-ComplianceDiff.ps1'),
-            (Join-Path $script:RepoRoot 'SCRIPTS\Core\FieldOps-RiskPlanner.psm1')
+            (Join-Path $script:RepoRoot 'SCRIPTS\Core\Kivigi-RiskPlanner.psm1')
         )
         foreach ($src in $sources) {
             if (-not (Test-Path -LiteralPath $src)) { continue }

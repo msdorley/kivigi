@@ -1,8 +1,8 @@
 # Installation
 
-FieldOps Pro - Phase 6, Stream 6.4 (6.4-D4)
+Kivigi - Phase 6, Stream 6.4 (6.4-D4)
 
-FieldOps Pro runs from a USB stick. There is no installer, no service, and
+Kivigi runs from a USB stick. There is no installer, no service, and
 nothing is written to the machine you are diagnosing beyond the reports you
 choose to keep.
 
@@ -29,7 +29,7 @@ choose to keep.
 There is no .NET, Python or runtime to install. Everything the toolkit needs is
 either in Windows already or carried on the stick.
 
-**Deliberately no hardware requirements.** FieldOps Pro is built to run on any
+**Deliberately no hardware requirements.** Kivigi is built to run on any
 Windows PC regardless of make or model. Where a probe cannot answer -- no TPM,
 no BitLocker, a VM with no SMART data -- the affected rule degrades to "partially
 verified" rather than failing or reporting a false pass.
@@ -41,7 +41,7 @@ verified" rather than failing or reporting a false pass.
 Download the release zip from the Releases page, then:
 
 ```powershell
-Expand-Archive -Path .\fieldops-pro-v0.11.0.zip -DestinationPath E:\ -Force
+Expand-Archive -Path .\kivigi-v0.12.0.zip -DestinationPath E:\ -Force
 ```
 
 Replace `E:\` with your USB drive letter. The zip expands to the stick's root,
@@ -156,7 +156,7 @@ Windows blocks unsigned scripts by default. Two options, in order of preference.
 yours:
 
 ```powershell
-powershell.exe -ExecutionPolicy Bypass -File E:\SCRIPTS\FieldOps-Launcher.ps1
+powershell.exe -ExecutionPolicy Bypass -File E:\SCRIPTS\Kivigi-Launcher.ps1
 ```
 
 **Per user, persistent** -- for your own machine:
@@ -179,7 +179,7 @@ to USB. `Test-Installation.ps1` reports it if present.
 ## 6. First run
 
 ```powershell
-powershell.exe -ExecutionPolicy Bypass -File E:\SCRIPTS\FieldOps-Launcher.ps1
+powershell.exe -ExecutionPolicy Bypass -File E:\SCRIPTS\Kivigi-Launcher.ps1
 ```
 
 The launcher opens a menu. Nothing runs until you choose it, and every
@@ -188,14 +188,14 @@ destructive action asks first.
 To start in a specific language or write reports elsewhere:
 
 ```powershell
-.\FieldOps-Launcher.ps1 -Language en -OutputRoot D:\FieldOpsReports
+.\Kivigi-Launcher.ps1 -Language en -OutputRoot D:\KivigiReports
 ```
 
 ---
 
 ## 7. WinPE
 
-FieldOps Pro detects WinPE and adapts: probes that cannot work in a preboot
+Kivigi detects WinPE and adapts: probes that cannot work in a preboot
 environment degrade rather than fail. Deploy the same stick and run the launcher
 from the WinPE command prompt.
 
@@ -212,7 +212,7 @@ Delete the folder, or reformat the stick.
 Nothing is installed on target machines. No registry keys, no services, no
 scheduled tasks, no files outside the report path you chose. If you used the
 optional protocol handler registration
-(`SCRIPTS\Core\Register-FieldOpsProtocol.ps1`), that writes one registry key,
+(`SCRIPTS\Core\Register-KivigiProtocol.ps1`), that writes one registry key,
 and the same script removes it.
 
 ---

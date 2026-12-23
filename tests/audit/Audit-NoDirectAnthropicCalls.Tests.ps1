@@ -1,8 +1,8 @@
 #Requires -Version 5.1
 <#
-    FieldOps Pro - Phase 6, Stream 6.5 (D12)
+    Kivigi - Phase 6, Stream 6.5 (D12)
 
-    Audit: every Anthropic API call routes through FieldOps-AIClient.
+    Audit: every Anthropic API call routes through Kivigi-AIClient.
 
     WHY THIS EXISTS
 
@@ -24,7 +24,7 @@
     SCOPE (matches the D14 audit convention)
 
     Excluded from the deployed set:
-      - SCRIPTS/AI/FieldOps-AIClient.psm1  -- the client legitimately owns the
+      - SCRIPTS/AI/Kivigi-AIClient.psm1  -- the client legitimately owns the
         one and only transport boundary.
       - the Archive/ tree                  -- retired code, never deployed.
       - Patch-/Debug-/Apply- one-off dev utilities.
@@ -44,7 +44,7 @@ BeforeAll {
     $script:ScriptsDir = Join-Path $script:RepoRoot 'SCRIPTS'
 
     # The single allowed home of the transport, by design.
-    $script:ClientLeaf = 'FieldOps-AIClient.psm1'
+    $script:ClientLeaf = 'Kivigi-AIClient.psm1'
 
     function Get-DeployedAiFiles {
         Get-ChildItem $script:ScriptsDir -Recurse -Include *.ps1, *.psm1 -File |
@@ -87,7 +87,7 @@ Describe 'No direct Anthropic calls outside the client (6.5-D12, 6.5-SC-1)' -Tag
     It 'the AI client exists and is the designated transport owner' {
         # If the client moved or was renamed, the exclusion above is wrong and
         # every other assertion is meaningless -- so assert its presence first.
-        $clientPath = Join-Path $script:ScriptsDir 'AI\FieldOps-AIClient.psm1'
+        $clientPath = Join-Path $script:ScriptsDir 'AI\Kivigi-AIClient.psm1'
         Test-Path $clientPath | Should -BeTrue
     }
 

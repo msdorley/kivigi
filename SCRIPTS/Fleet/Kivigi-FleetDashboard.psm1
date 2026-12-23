@@ -2,10 +2,10 @@
 # Copyright 2026 Ousman Dorley. See LICENSE at the repository root.
 <#
 .SYNOPSIS
-    FieldOps Pro - fleet drift dashboard renderer (Phase 8.2b, design 6.3.4.5,
+    Kivigi - fleet drift dashboard renderer (Phase 8.2b, design 6.3.4.5,
     6.3.4.8 to 6.3.4.10).
 .DESCRIPTION
-    Turns a fleet aggregation (FieldOps-FleetDrift) into two artifacts:
+    Turns a fleet aggregation (Kivigi-FleetDrift) into two artifacts:
 
       a model      plain data, written as fleet-drift.json
       a page       one self-contained HTML file: inline CSS, inline SVG, no
@@ -25,7 +25,7 @@
 
 Set-StrictMode -Version 1.0
 
-Import-Module (Join-Path (Split-Path -Parent $PSCommandPath) 'FieldOps-FleetDrift.psm1') -DisableNameChecking
+Import-Module (Join-Path (Split-Path -Parent $PSCommandPath) 'Kivigi-FleetDrift.psm1') -DisableNameChecking
 
 $script:LookupBlock = $null
 $script:Invariant   = [System.Globalization.CultureInfo]::InvariantCulture
@@ -289,7 +289,7 @@ function New-FleetDriftModel {
 
     $model = [PSCustomObject]@{
         schemaVersion = '1.0'
-        product = 'FieldOps Pro'
+        product = 'Kivigi'
         productVersion = $ProductVersion
         generatedAt = $GeneratedAtUtc
         anonymized = [bool]$Anonymize
@@ -744,13 +744,13 @@ function ConvertTo-FleetDriftHtml {
     # --- method ---
     [void]$sb.Append("<section><h2>$(& $e (L 'fleetDrift.html.h.method' 'How to read this page'))</h2>")
     foreach ($t in @(
-        (L 'fleetDrift.html.method.scores' 'ANSSI score: share of the observable measures found verified. NIS2 and ISO scores: share of the observable controls with no issue, through the FieldOps Pro cross-reference. Measures that could not be observed and out-of-scope measures are left out of every score.'),
+        (L 'fleetDrift.html.method.scores' 'ANSSI score: share of the observable measures found verified. NIS2 and ISO scores: share of the observable controls with no issue, through the Kivigi cross-reference. Measures that could not be observed and out-of-scope measures are left out of every score.'),
         (L 'fleetDrift.html.method.baseline' 'Drift compares each machine''s latest scan with its last scan before the window, or its first scan in it.'),
         (L 'fleetDrift.html.method.states' 'Regressing: at least one new or worsened finding, even if others improved. Silent: no scan in the last {days} days. Paused and decommissioned machines are listed but take no part in any score or count.' @{ days = $Model.window.silentDays }),
         (L 'fleetDrift.html.method.disclaimer' 'This page shows the technical posture observed on each workstation. It is not a statement of compliance with NIS2 or ISO/IEC 27001, which also cover organisation, processes and evidence beyond what a workstation shows.'))) {
         [void]$sb.Append("<p class=""note"">$(& $e $t)</p>")
     }
-    $foot = L 'fleetDrift.html.footer' 'FieldOps Pro {version} - fleet drift dashboard' @{ version = $Model.productVersion }
+    $foot = L 'fleetDrift.html.footer' 'Kivigi {version} - fleet drift dashboard' @{ version = $Model.productVersion }
     [void]$sb.Append("<p class=""note"">$(& $e $foot)</p></section></main></body></html>")
     return $sb.ToString()
 }

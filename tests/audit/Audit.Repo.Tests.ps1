@@ -1,10 +1,10 @@
 #Requires -Version 5.1
 <#
-    FieldOps Pro - Chapter 6.6 Continuous Validation
+    Kivigi - Chapter 6.6 Continuous Validation
     Repository audit suite (D14)
 
     Where D9-D13 test the BEHAVIOUR of the code, D14 tests the STRUCTURAL
-    INVARIANTS that make FieldOps Pro what it is -- the laws and contracts that
+    INVARIANTS that make Kivigi what it is -- the laws and contracts that
     must hold across the whole codebase for the tool to deploy correctly on any
     Windows machine, in any locale, for years. Nothing else enforces these;
     only discipline did, until now.
@@ -67,10 +67,10 @@ BeforeAll {
     # --- StrictMode allowlist (A3). Opt-in, grows by deliberate decision. ---
     $script:StrictModeAllowlist = @(
         'Compliance\Build-ANSSIData.ps1',
-        'Fleet\FieldOps-FleetStore.psm1',
-        'Fleet\FieldOps-FleetDrift.psm1',
-        'Fleet\FieldOps-FleetDashboard.psm1',
-        'Fleet\FieldOps-FleetNarration.psm1'
+        'Fleet\Kivigi-FleetStore.psm1',
+        'Fleet\Kivigi-FleetDrift.psm1',
+        'Fleet\Kivigi-FleetDashboard.psm1',
+        'Fleet\Kivigi-FleetNarration.psm1'
     )
 
     # --- Documented exclusions (printed for visibility). ---
@@ -286,7 +286,7 @@ Describe 'A8 - one product version, displayed once (7.0-D2)' -Tag 'Slow' {
     BeforeAll {
         $script:VersionFile = Join-Path $script:RepoRoot 'CONFIG\version.json'
         $script:Changelog   = Join-Path $script:RepoRoot 'CHANGELOG.md'
-        $script:Launcher    = Join-Path $script:ScriptsRoot 'FieldOps-Launcher.ps1'
+        $script:Launcher    = Join-Path $script:ScriptsRoot 'Kivigi-Launcher.ps1'
     }
 
     It 'CONFIG\version.json exists and declares a semver product version' {
@@ -329,7 +329,7 @@ Describe 'A8 - one product version, displayed once (7.0-D2)' -Tag 'Slow' {
         #      because here-string content is not inside quotes
         #
         # A skipped test that states the truth is worth more than a passing one
-        # that does not. Get-FieldOpsVersion in Utils.psm1 is the mechanism this
+        # that does not. Get-KivigiVersion in Utils.psm1 is the mechanism this
         # will use; it is in place and unused until then.
         # The first version of this test asserted "the launcher is the only
         # script that displays a version". That claim was false and the test
@@ -349,7 +349,7 @@ Describe 'A8 - one product version, displayed once (7.0-D2)' -Tag 'Slow' {
         #   WindowsPowerShell\v1.0\powershell.exe   -- an OS path
         #   "predates v1.1.0 schema"                -- a snapshot format
         #   "# v1.2: script to execute"             -- a source comment
-        $productWord = 'FieldOps|FIELDOPS|Engine|ENGINE|Suite|SUITE'
+        $productWord = 'Kivigi|KIVIGI|Engine|ENGINE|Suite|SUITE'
 
         $offenders = @()
         foreach ($f in $script:AllSource) {
@@ -373,7 +373,7 @@ Describe 'A8 - one product version, displayed once (7.0-D2)' -Tag 'Slow' {
         if ($offenders.Count -gt 0) {
             throw ("Product version hardcoded rather than read from CONFIG\version.json:`n  " +
                    ($offenders -join "`n  ") +
-                   "`n`n  Use `$VERSION, resolved via Get-FieldOpsVersion. One number for the" +
+                   "`n`n  Use `$VERSION, resolved via Get-KivigiVersion. One number for the" +
                    "`n  product, in the console and in the report a customer files.")
         }
         $offenders.Count | Should -Be 0
@@ -406,10 +406,10 @@ Describe 'A8 - one product version, displayed once (7.0-D2)' -Tag 'Slow' {
 Describe 'A3 - StrictMode contract (production allowlist)' -Tag 'Slow' {
     It '<File> declares Set-StrictMode -Version 1.0' -ForEach @(
         @{ File = 'Compliance\Build-ANSSIData.ps1' }
-        @{ File = 'Fleet\FieldOps-FleetStore.psm1' }
-        @{ File = 'Fleet\FieldOps-FleetDrift.psm1' }
-        @{ File = 'Fleet\FieldOps-FleetDashboard.psm1' }
-        @{ File = 'Fleet\FieldOps-FleetNarration.psm1' }
+        @{ File = 'Fleet\Kivigi-FleetStore.psm1' }
+        @{ File = 'Fleet\Kivigi-FleetDrift.psm1' }
+        @{ File = 'Fleet\Kivigi-FleetDashboard.psm1' }
+        @{ File = 'Fleet\Kivigi-FleetNarration.psm1' }
     ) {
         $full = Join-Path $script:ScriptsRoot $File
         Test-Path $full | Should -BeTrue -Because "allowlisted script must exist: $File"

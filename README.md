@@ -1,4 +1,4 @@
-# FieldOps Pro
+# Kivigi
 
 A portable Windows field toolkit that runs from a USB stick. Nothing is installed
 on the machine being examined.
@@ -21,7 +21,7 @@ It runs air-gapped, installs nothing, and works on any hardware.
 Field tools report pass or fail. When a probe cannot run, or the hardware is not
 there, or the answer needs a human, they pick one of the two and move on.
 
-FieldOps Pro has a third verdict, and it is the reason to use it.
+Kivigi has a third verdict, and it is the reason to use it.
 
 | Status | Meaning |
 |--------|---------|
@@ -63,13 +63,13 @@ country or framework.
 
 ```powershell
 # 1. Extract the release to a USB stick
-Expand-Archive .\fieldops-pro-v0.11.0.zip -DestinationPath E:\ -Force
+Expand-Archive .\kivigi-v0.12.0.zip -DestinationPath E:\ -Force
 
 # 2. Verify the deployment before trusting it in the field
 E:\SCRIPTS\Core\Test-Installation.ps1
 
 # 3. Run
-powershell.exe -ExecutionPolicy Bypass -File E:\SCRIPTS\FieldOps-Launcher.ps1
+powershell.exe -ExecutionPolicy Bypass -File E:\SCRIPTS\Kivigi-Launcher.ps1
 ```
 
 `Test-Installation.ps1` reports **READY** or names exactly what is wrong. Run it
@@ -195,7 +195,7 @@ enabled, and that path is documented and audited.
 
 ## What this is not
 
-**Not ANSSI certified or endorsed.** FieldOps Pro implements an assessment
+**Not ANSSI certified or endorsed.** Kivigi implements an assessment
 against a published ANSSI guide. It is not affiliated with or approved by ANSSI
 -- see [NOTICE](NOTICE).
 
@@ -220,7 +220,7 @@ product.
 
 ## Status
 
-**v0.11.0**, pre-1.0. The schemas, status vocabulary, script parameters and
+**v0.12.0**, pre-1.0. The schemas, status vocabulary, script parameters and
 directory layout are treated as a public contract and versioned accordingly,
 even though `0.x` under SemVer would permit otherwise -- see
 [VERSIONING.md](VERSIONING.md).

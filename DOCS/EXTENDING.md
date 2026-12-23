@@ -1,6 +1,6 @@
-# Extending FieldOps Pro
+# Extending Kivigi
 
-FieldOps Pro - Phase 6, Stream 6.4 (6.4-D6)
+Kivigi - Phase 6, Stream 6.4 (6.4-D6)
 
 How to add a diagnostic engine, a compliance rule mapping, a playbook, or a
 language -- and the constraints that will fail your build if you ignore them.

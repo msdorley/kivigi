@@ -1,6 +1,6 @@
 #Requires -Version 5.1
 <#
-    FieldOps Pro - Phase 6, Stream 6.1 (R4b part 2b)
+    Kivigi - Phase 6, Stream 6.1 (R4b part 2b)
 
     End-to-end report generation tests. Tagged Slow: they invoke the real
     renderer, so they run in the full suite (pre-push) rather than the fast
@@ -57,7 +57,7 @@ BeforeAll {
         $outDir = Join-Path $env:TEMP ("fo-render-{0}-{1}" -f $Language, [guid]::NewGuid().ToString('N').Substring(0,8))
         New-Item -ItemType Directory -Path $outDir -Force | Out-Null
         & $script:Poc -DataFile $script:DataFile -OutputDir $outDir -Language $Language -NoPdf -NoOpen *>&1 | Out-Null
-        $html = Get-ChildItem -LiteralPath $outDir -Filter 'FOPS-*.html' -ErrorAction SilentlyContinue |
+        $html = Get-ChildItem -LiteralPath $outDir -Filter 'KVG-*.html' -ErrorAction SilentlyContinue |
                 Select-Object -First 1
         $content = if ($html) { [System.IO.File]::ReadAllText($html.FullName) } else { $null }
         return [PSCustomObject]@{

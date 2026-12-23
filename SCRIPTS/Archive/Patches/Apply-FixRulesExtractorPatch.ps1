@@ -18,7 +18,7 @@
     It is much simpler and immune to the quote/paren edge cases that
     tripped the state machine.
 .NOTES
-    Run from C:\Dev\fieldops-pro\ or wherever your repo lives.
+    Run from C:\Dev\kivigi\ or wherever your repo lives.
 #>
 
 $ErrorActionPreference = 'Stop'
@@ -98,7 +98,7 @@ if ($startIdx -lt 0) {
 
 # Walk forward from $startIdx, balancing braces, ignoring those inside
 # strings and comments. This is a SHORT walk (a single function body),
-# and the FieldOps codebase doesn't use brace-confusing constructs in
+# and the Kivigi codebase doesn't use brace-confusing constructs in
 # function bodies, so this is safe.
 $depth = 0
 $i = $startIdx

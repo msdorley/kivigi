@@ -1,7 +1,7 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    FieldOps Pro full test suite runner.
+    Kivigi full test suite runner.
 
 .DESCRIPTION
     Discovers and runs all Pester tests under tests\ in the correct order:
@@ -17,7 +17,7 @@
 
     Output:
         Console  -- Pester default output (Detailed verbosity)
-        JUnit    -- tests\TestResults\FieldOps-AllTests.xml  (CI integration)
+        JUnit    -- tests\TestResults\Kivigi-AllTests.xml  (CI integration)
 
     Usage:
         # Normal run from repo root
@@ -42,7 +42,7 @@
 
 .PARAMETER BundleRoot
     Passed through to Install-PesterIfMissing.ps1.  Override when the
-    repo is not at the USB root (e.g. C:\Dev\fieldops-pro on the build
+    repo is not at the USB root (e.g. C:\Dev\kivigi on the build
     machine vs E:\ in field deployment).
 
 .PARAMETER OutputDir
@@ -50,7 +50,7 @@
     Created if absent.
 
 .NOTES
-    FieldOps Pro - Chapter 6.6 Continuous Validation - D3
+    Kivigi - Chapter 6.6 Continuous Validation - D3
     PS 5.1.  ASCII source.  Set-StrictMode -Version 1.0.
     Dot-sources tests\Install-PesterIfMissing.ps1 (D1) for Pester bootstrap.
 #>
@@ -113,7 +113,7 @@ function Write-Fail {
 }
 
 if (-not $CI) {
-    Write-Banner "FieldOps Pro -- Full Test Suite"
+    Write-Banner "Kivigi -- Full Test Suite"
     Write-Host "  Repo    : $repoRoot"    -ForegroundColor DarkGray
     Write-Host "  Tests   : $testsRoot"   -ForegroundColor DarkGray
     Write-Host "  Output  : $OutputDir"   -ForegroundColor DarkGray
@@ -237,7 +237,7 @@ Write-Host ""
 # ---------------------------------------------------------------------------
 # Step 4: Build Pester configuration
 # ---------------------------------------------------------------------------
-$xmlOutputPath = Join-Path $OutputDir 'FieldOps-AllTests.xml'
+$xmlOutputPath = Join-Path $OutputDir 'Kivigi-AllTests.xml'
 
 $pesterConfig = New-PesterConfiguration
 $pesterConfig.Run.Path                    = $testFiles.ToArray()

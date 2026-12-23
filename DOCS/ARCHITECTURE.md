@@ -1,6 +1,6 @@
 # Architecture
 
-FieldOps Pro - Phase 6, Stream 6.4 (6.4-D7)
+Kivigi - Phase 6, Stream 6.4 (6.4-D7)
 
 How the pieces fit together, and why they are shaped this way. Written for
 someone evaluating whether this is credibly engineered, and for whoever
@@ -181,7 +181,7 @@ that gains a BOM.
 ## 7. The AI boundary
 
 Every call to the model provider goes through **one module**,
-`SCRIPTS/AI/FieldOps-AIClient.psm1`. An audit test asserts that exactly one file
+`SCRIPTS/AI/Kivigi-AIClient.psm1`. An audit test asserts that exactly one file
 in the deployed tree contains the transport.
 
 That single boundary is what makes cost ceilings, audit logging, retry and

@@ -1,6 +1,6 @@
 #Requires -Version 5.1
 <#
-    FieldOps Pro - Chapter 6.6 Continuous Validation
+    Kivigi - Chapter 6.6 Continuous Validation
     Unit tests for SCRIPTS\Core\Logger.psm1
 
     Coverage:

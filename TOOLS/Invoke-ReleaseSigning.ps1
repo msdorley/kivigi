@@ -59,7 +59,7 @@
 
 .EXAMPLE
     .\TOOLS\Invoke-ReleaseSigning.ps1 -Root $stage -Mode ArtifactSigning `
-        -SignToolPath $signtool -DlibPath $dlib -MetadataPath $env:USERPROFILE\fieldops-signing.json
+        -SignToolPath $signtool -DlibPath $dlib -MetadataPath $env:USERPROFILE\kivigi-signing.json
 #>
 [CmdletBinding()]
 param(

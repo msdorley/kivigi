@@ -1,6 +1,6 @@
 #Requires -Version 5.1
 <#
-    FieldOps Pro - v0.11: R10 (password policy) and R15 (removable media)
+    Kivigi - v0.11: R10 (password policy) and R15 (removable media)
 
     Until v0.11 both rules were permanent blind spots: no probe read them, so
     every report, on every machine, said the toolkit could not tell. These

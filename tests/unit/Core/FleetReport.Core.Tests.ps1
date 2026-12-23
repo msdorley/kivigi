@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Ousman Dorley. See LICENSE at the repository root.
 <#
-    FieldOps Pro - continuous validation
+    Kivigi - continuous validation
     The fleet report tells the truth about what the master history holds.
 
     v0.10.0 rendered, for any real fleet:
@@ -78,7 +78,7 @@ Describe 'Build-FleetStats rates engines over the machines that have them' -Tag 
 }
 
 Describe 'The master writes what the fleet report reads' -Tag 'Fast' {
-    BeforeAll { $script:Master = Get-Content -LiteralPath (Join-Path $script:RepoRoot 'SCRIPTS\Core\Invoke-FieldOps.ps1') -Raw }
+    BeforeAll { $script:Master = Get-Content -LiteralPath (Join-Path $script:RepoRoot 'SCRIPTS\Core\Invoke-Kivigi.ps1') -Raw }
     It 'saves each engine score in the history entry' {
         $script:Master | Should -Match 'Engines=\$histEngines'
     }

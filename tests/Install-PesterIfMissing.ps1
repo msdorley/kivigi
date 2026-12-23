@@ -1,7 +1,7 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    Pester 5.7.1 install bootstrap for FieldOps Pro test infrastructure.
+    Pester 5.7.1 install bootstrap for Kivigi test infrastructure.
 
 .DESCRIPTION
     Ensures Pester 5.7.1 is available on the current machine before the test
@@ -26,7 +26,7 @@
     Re-import even if Pester is already loaded.
 
 .NOTES
-    FieldOps Pro - Chapter 6.6 Continuous Validation - D1
+    Kivigi - Chapter 6.6 Continuous Validation - D1
     PS 5.1.  ASCII source.  Set-StrictMode -Version 1.0.
 #>
 

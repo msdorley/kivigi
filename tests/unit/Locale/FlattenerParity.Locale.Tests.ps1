@@ -1,13 +1,13 @@
 #Requires -Version 5.1
 <#
-    FieldOps Pro - Phase 6, Stream 6.1 (R4a)
+    Kivigi - Phase 6, Stream 6.1 (R4a)
 
     Two instruments are under test here, and both had to be corrected before
     the R4b routing work could rely on them:
 
     1. FLATTENER PARITY.  Three separate implementations now flatten a locale
        bundle to dot-notation keys:
-           - FieldOps-Locale.psm1   Flatten-Object      (the engine, authoritative)
+           - Kivigi-Locale.psm1   Flatten-Object      (the engine, authoritative)
            - tests\Format-Bundle.ps1 Expand-BundleObject (test helper)
            - Resolve-LocaleTokens.ps1 (traverses raw JSON by path)
        Phase 6.1-R1 added a rich-text leaf guard to the engine but not the
@@ -31,7 +31,7 @@
 BeforeAll {
     $script:TestsRoot  = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
     $script:RepoRoot   = Split-Path $script:TestsRoot -Parent
-    $script:LocalePath = Join-Path $script:RepoRoot 'SCRIPTS\Core\FieldOps-Locale.psm1'
+    $script:LocalePath = Join-Path $script:RepoRoot 'SCRIPTS\Core\Kivigi-Locale.psm1'
     $script:AuditPath  = Join-Path $script:RepoRoot 'tests\audit\Find-HardcodedStringsInTemplate.ps1'
     $script:Template   = Join-Path $script:RepoRoot 'SCRIPTS\Templates\anssi-diagnostic.html'
 
@@ -40,7 +40,7 @@ BeforeAll {
 }
 
 AfterAll {
-    Remove-Module 'FieldOps-Locale' -Force -ErrorAction SilentlyContinue
+    Remove-Module 'Kivigi-Locale' -Force -ErrorAction SilentlyContinue
 }
 
 Describe 'Flattener parity: Format-Bundle helper vs locale engine (6.1-R4a)' -Tag 'Fast' {
@@ -48,7 +48,7 @@ Describe 'Flattener parity: Format-Bundle helper vs locale engine (6.1-R4a)' -Ta
     It 'FR: helper and engine produce identical key sets' {
         Import-Module $script:LocalePath -Force -DisableNameChecking
         Initialize-Locale -Language fr | Out-Null
-        $engineKeys = @(InModuleScope 'FieldOps-Locale' { @($script:Strings.Keys) })
+        $engineKeys = @(InModuleScope 'Kivigi-Locale' { @($script:Strings.Keys) })
         $helperKeys = @(Get-BundleKeys -Locale 'fr')
 
         $onlyEngine = @(Compare-Object $engineKeys $helperKeys |
@@ -65,7 +65,7 @@ Describe 'Flattener parity: Format-Bundle helper vs locale engine (6.1-R4a)' -Ta
     It 'EN: helper and engine produce identical key sets' {
         Import-Module $script:LocalePath -Force -DisableNameChecking
         Initialize-Locale -Language en | Out-Null
-        $engineKeys = @(InModuleScope 'FieldOps-Locale' { @($script:Strings.Keys) })
+        $engineKeys = @(InModuleScope 'Kivigi-Locale' { @($script:Strings.Keys) })
         $helperKeys = @(Get-BundleKeys -Locale 'en')
 
         $diff = @(Compare-Object $engineKeys $helperKeys)
@@ -149,7 +149,7 @@ Describe 'Hardcoded-string audit script behaviour (6.1-R4a)' -Tag 'Fast' {
     }
 
     It 'flags whitelisted brand strings rather than dropping them silently' {
-        Test-IsWhitelisted -Candidate 'FieldOps Pro Service Diagnostic' | Should -BeTrue
+        Test-IsWhitelisted -Candidate 'Kivigi Service Diagnostic' | Should -BeTrue
         Test-IsWhitelisted -Candidate 'Spectre de conformite'           | Should -BeFalse
     }
 

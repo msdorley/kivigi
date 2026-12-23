@@ -2,7 +2,7 @@
 # Copyright 2026 Ousman Dorley. See LICENSE at the repository root.
 <#
 .SYNOPSIS
-    FieldOps Pro - Azure AD Intelligent Enrollment Engine v2.0
+    Kivigi - Azure AD Intelligent Enrollment Engine v2.0
 .DESCRIPTION
     14-section enrollment intelligence with multi-tenant support, WiFi profile
     injection, Conditional Access pre-check, real-time enrollment monitor,
@@ -20,7 +20,7 @@
 .PARAMETER Monitor
     After enrollment action, monitor dsregcmd state changes in real time.
 .NOTES
-    Author  : FieldOps Pro
+    Author  : Kivigi
     Version : 2.0
     Requires: PowerShell 5.1, Administrator REQUIRED for enrollment
     Location: E:\SCRIPTS\Deployment\Invoke-AzureADJoin.ps1
@@ -70,14 +70,14 @@ if (Test-Path $UtilsPath) { Import-Module $UtilsPath -Force -DisableNameChecking
 # language again, so a loaded module is used as it stands.
 $script:AjLocaleReady = $false
 try {
-    # Invoke-FieldOps runs this engine headless and reads its console output
+    # Invoke-Kivigi runs this engine headless and reads its console output
     # (Grade:, Pass: | Warn: ...). It pins that run to English through
-    # FIELDOPS_CONSOLE_LANGUAGE, which wins over every other source.
-    $consoleLang = if ($env:FIELDOPS_CONSOLE_LANGUAGE) { [string]$env:FIELDOPS_CONSOLE_LANGUAGE } else { '' }
-    if ((Get-Module -Name 'FieldOps-Locale') -and $consoleLang -eq '') {
+    # KIVIGI_CONSOLE_LANGUAGE, which wins over every other source.
+    $consoleLang = if ($env:KIVIGI_CONSOLE_LANGUAGE) { [string]$env:KIVIGI_CONSOLE_LANGUAGE } else { '' }
+    if ((Get-Module -Name 'Kivigi-Locale') -and $consoleLang -eq '') {
         $script:AjLocaleReady = $true
     } else {
-        $localeModPath = Join-Path $CorePath 'FieldOps-Locale.psm1'
+        $localeModPath = Join-Path $CorePath 'Kivigi-Locale.psm1'
         if (Test-Path $localeModPath) {
             Import-Module $localeModPath -DisableNameChecking -ErrorAction Stop
             $null = Initialize-Locale -Language $consoleLang -ConfigDir (Join-Path $ProjectRoot 'CONFIG')
@@ -216,7 +216,7 @@ $UserName  = "$env:USERDOMAIN\$env:USERNAME"
 
 Write-Host ''
 Write-Host '============================================================' -ForegroundColor DarkCyan
-Write-Host ('  ' + (L 'azureADJoin.fieldopsProAzureAd' 'FieldOps Pro - Azure AD Enrollment Engine')) -ForegroundColor DarkCyan
+Write-Host ('  ' + (L 'azureADJoin.kivigiAzureAd' 'Kivigi - Azure AD Enrollment Engine')) -ForegroundColor DarkCyan
 Write-Host ('  ' + (L 'azureADJoin.hostUser' 'Host: {hostname} | User: {userName}' @{ hostname = $Hostname; userName = $UserName })) -ForegroundColor Gray
 Write-Host "  $DateHuman$(if($TenantHint){' | ' + (L 'azureADJoin.tenant' 'Tenant: {tenant}' @{ tenant = $TenantHint })})" -ForegroundColor Gray
 if (-not $script:IsAdmin) { Write-Host ('  ' + (L 'azureADJoin.warningNotAdminEnrollment' 'WARNING: Not admin. Enrollment actions limited.')) -ForegroundColor Yellow }
@@ -774,7 +774,7 @@ try {
         -Value $(if($rbPend){'REBOOT REQUIRED'}else{'Clean'}) -Detail 'Reboot can block enrollment'
     if ($rbPend) {
         Add-Finding -Severity 'Warning' -Title 'Reboot pending' -Detail 'Complete reboot before enrolling.' `
-            -Action 'Reboot.' -FixCommands @(@{Desc='Reboot in 60s';Cmd='shutdown /r /t 60 /c "FieldOps: Reboot for enrollment"; Write-Host "Rebooting in 60s. Cancel: shutdown /a"'}) -FixMinutes 5
+            -Action 'Reboot.' -FixCommands @(@{Desc='Reboot in 60s';Cmd='shutdown /r /t 60 /c "Kivigi: Reboot for enrollment"; Write-Host "Rebooting in 60s. Cancel: shutdown /a"'}) -FixMinutes 5
     }
 } catch {}
 
@@ -1019,7 +1019,7 @@ if ($actionableFindings.Count -gt 0) {
         elseif ($ct -eq 'ALL' -or $ct -eq 'TOUT') {
             $rp = Join-Path $ReportsPath "Enrollment_${Hostname}_${Timestamp}.ps1"
             $lns = [System.Collections.ArrayList]::new()
-            $null = $lns.Add("# FieldOps Pro - Enrollment Script | $DateHuman | $Hostname")
+            $null = $lns.Add("# Kivigi - Enrollment Script | $DateHuman | $Hostname")
             $null = $lns.Add("# Readiness: $readinessPct% | Path: $recommendedPath")
             $null = $lns.Add("#Requires -RunAsAdministrator`n")
             $fi = 0; foreach ($af in $actionableFindings) { $fi++
@@ -1048,8 +1048,8 @@ if ($actionableFindings.Count -gt 0) {
 Write-Host ''; Write-Host (L 'azureADJoin.generatingReport' 'Generating report...') -ForegroundColor Gray
 $ReportFile = Join-Path $ReportsPath "AzureADJoin_${Hostname}_${Timestamp}.html"
 
-# The report follows the operator's language, even when Invoke-FieldOps
-# pinned this run's console to English (FIELDOPS_REPORT_LANGUAGE).
+# The report follows the operator's language, even when Invoke-Kivigi
+# pinned this run's console to English (KIVIGI_REPORT_LANGUAGE).
 $reportLocalePrev = ''
 if ($script:AjLocaleReady) { try { $reportLocalePrev = Enter-ReportLocale } catch { } }
 # Machine-readable summary for New-IncidentReport (v0.10.1). The visible
@@ -1058,7 +1058,7 @@ $reportDataBlock = ''
 try {
     $rdFindings = @(@($script:Results) | Where-Object { $_.Status -eq 'Warning' -or $_.Status -eq 'Fail' } | Select-Object -First 20 | ForEach-Object { [ordered]@{ check = [string]$_.Check; value = [string]$_.Value } })
     $rdJson = [ordered]@{ schema = 1; engine = 'AzureADJoin'; grade = [string]$grade; pct = [int]$scorePct; pass = [int]$passCount; warn = [int]$warnCount; fail = [int]$failCount; checks = [int]($passCount + $warnCount + $failCount); findings = $rdFindings } | ConvertTo-Json -Depth 4 -Compress
-    $reportDataBlock = '<script type="application/json" id="fieldops-report-data">' + ($rdJson -replace '</', '<\/') + '</script>'
+    $reportDataBlock = '<script type="application/json" id="kivigi-report-data">' + ($rdJson -replace '</', '<\/') + '</script>'
 } catch { }
 $reportLang = 'en'
 if ($script:AjLocaleReady) { try { $reportLang = Get-CurrentLocale } catch { } }
@@ -1154,7 +1154,7 @@ try { $ProductVersion = 'v' + [string](Get-Content -LiteralPath (Join-Path $Conf
 if ($ProductVersion -eq 'v') { $ProductVersion = '' }
 $HtmlContent = @"
 <!DOCTYPE html><html lang="$reportLang"><head><meta charset="UTF-8">$reportDataBlock<meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>$(L 'azureADJoin.html.htmlTitle' 'FieldOps Pro - Azure AD | {host}' @{ host = $Hostname })</title>
+<title>$(L 'azureADJoin.html.htmlTitle' 'Kivigi - Azure AD | {host}' @{ host = $Hostname })</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}body{font-family:'Segoe UI',Tahoma,sans-serif;background:#080c1a;color:#d8dce6;padding:24px;line-height:1.5}.rc{max-width:1200px;margin:0 auto}
 .hdr{background:linear-gradient(135deg,#0a1830,#142848);border-radius:14px;padding:28px 32px;margin-bottom:24px;border:1px solid #1a3868}.hdr-title{font-size:1.6em;font-weight:800;color:#40a0ff}.hdr-sub{font-size:0.88em;color:#6888b0;margin-top:2px}.hdr-bar{display:flex;flex-wrap:wrap;gap:20px;margin-top:16px;padding-top:14px;border-top:1px solid #1a3868}.hdr-item{font-size:0.8em}.hdr-lbl{color:#4870a0}.hdr-val{color:#a0c8f0;font-weight:600}
@@ -1174,7 +1174,7 @@ details{background:#080c20;border:1px solid #1a2040;border-radius:10px;margin-bo
 .ftr{text-align:center;padding:18px;color:#2a3850;font-size:0.75em;border-top:1px solid #101828;margin-top:24px}
 @media print{body{background:#fff!important;color:#222!important;padding:8px}.hdr,.grade,.exec,details,.finding-card,.ep-chip{background:#f8f8fc!important;border-color:#ddd!important;color:#222!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}.copy-btn{display:none!important}th{background:#e8f0f8!important;color:#1a3868!important}td{border-color:#ddd!important;color:#333!important}.status-pass{color:#1b7a1b!important}.status-warn{color:#b36b00!important}.status-fail{color:#c62828!important}.status-info{color:#1565c0!important}}
 </style></head><body><div class="rc">
-<div class="hdr"><div class="hdr-title">$(L 'azureADJoin.html.title' 'FieldOps Pro -- Azure AD Enrollment Report')</div><div class="hdr-sub">$(L 'azureADJoin.html.subtitle' 'Enrollment readiness with CA pre-check, Autopilot, WiFi management &amp; real-time monitor')</div><div class="hdr-bar"><div class="hdr-item"><span class="hdr-lbl">$(L 'azureADJoin.html.meta.host' 'Host')</span> <span class="hdr-val">$Hostname</span></div><div class="hdr-item"><span class="hdr-lbl">$(L 'azureADJoin.html.meta.user' 'User')</span> <span class="hdr-val">$UserName</span></div><div class="hdr-item"><span class="hdr-lbl">$(L 'azureADJoin.html.meta.date' 'Date')</span> <span class="hdr-val">$DateHuman</span></div><div class="hdr-item"><span class="hdr-lbl">$(L 'azureADJoin.html.meta.checks' 'Checks')</span> <span class="hdr-val">$($script:CheckCount)</span></div><div class="hdr-item"><span class="hdr-lbl">$(L 'azureADJoin.html.meta.duration' 'Duration')</span> <span class="hdr-val">${ElapsedSec}s</span></div><div class="hdr-item"><span class="hdr-lbl">$(L 'azureADJoin.html.meta.version' 'Version')</span> <span class="hdr-val">$ProductVersion</span></div>$(if($TenantHint){"<div class='hdr-item'><span class='hdr-lbl'>" + (L 'azureADJoin.html.meta.tenant' 'Tenant') + "</span> <span class='hdr-val'>$TenantHint</span></div>"})</div></div>
+<div class="hdr"><div class="hdr-title">$(L 'azureADJoin.html.title' 'Kivigi -- Azure AD Enrollment Report')</div><div class="hdr-sub">$(L 'azureADJoin.html.subtitle' 'Enrollment readiness with CA pre-check, Autopilot, WiFi management &amp; real-time monitor')</div><div class="hdr-bar"><div class="hdr-item"><span class="hdr-lbl">$(L 'azureADJoin.html.meta.host' 'Host')</span> <span class="hdr-val">$Hostname</span></div><div class="hdr-item"><span class="hdr-lbl">$(L 'azureADJoin.html.meta.user' 'User')</span> <span class="hdr-val">$UserName</span></div><div class="hdr-item"><span class="hdr-lbl">$(L 'azureADJoin.html.meta.date' 'Date')</span> <span class="hdr-val">$DateHuman</span></div><div class="hdr-item"><span class="hdr-lbl">$(L 'azureADJoin.html.meta.checks' 'Checks')</span> <span class="hdr-val">$($script:CheckCount)</span></div><div class="hdr-item"><span class="hdr-lbl">$(L 'azureADJoin.html.meta.duration' 'Duration')</span> <span class="hdr-val">${ElapsedSec}s</span></div><div class="hdr-item"><span class="hdr-lbl">$(L 'azureADJoin.html.meta.version' 'Version')</span> <span class="hdr-val">$ProductVersion</span></div>$(if($TenantHint){"<div class='hdr-item'><span class='hdr-lbl'>" + (L 'azureADJoin.html.meta.tenant' 'Tenant') + "</span> <span class='hdr-val'>$TenantHint</span></div>"})</div></div>
 <div class="grade"><div class="grade-circle" style="background:${gradeColor}18;border-color:$gradeColor;color:$gradeColor">$grade</div><div class="grade-det"><div class="grade-score">$(L 'azureADJoin.html.score' 'Enrollment: {pct}%' @{ pct = $scorePct }) <span class="rb" style="background:${readinessColor}22;color:$readinessColor;border:1px solid $readinessColor">$readinessText</span></div><div class="grade-track"><div class="grade-fill" style="width:${scorePct}%;background:linear-gradient(90deg,$gradeColor,${gradeColor}66)"></div></div><div class="grade-stats"><span class="st-p">$passCount $(L 'azureADJoin.html.stat.pass' 'Pass')</span><span class="st-w">$warnCount $(L 'azureADJoin.html.stat.warn' 'Warn')</span><span class="st-f">$failCount $(L 'azureADJoin.html.stat.fail' 'Fail')</span><span class="st-i">$infoCount $(L 'azureADJoin.html.stat.info' 'Info')</span><span style="color:#40a0ff;font-weight:700">$(L 'azureADJoin.html.stat.endpoints' 'EP: {ok}/{total}' @{ ok = $passEndpoints; total = $totalEndpoints })</span><span style="color:#ff9800;font-weight:700">CA: $caReady/$caTotal</span></div></div></div>
 <div class="exec"><div class="exec-title">$(L 'azureADJoin.html.exec.title' 'Executive Summary')</div>$execSummaryHtml</div>
 <div class="stitle">$(L 'azureADJoin.html.pipeline' 'Enrollment Pipeline')</div><div class="pipe-wrap">$pipeHtml</div>
@@ -1182,7 +1182,7 @@ details{background:#080c20;border:1px solid #1a2040;border-radius:10px;margin-bo
 <div class="stitle">$(L 'azureADJoin.html.findings' 'Findings &amp; Actions') <span class="badge">$($script:Findings.Count)</span></div>$fHtml
 <div class="stitle">$(L 'azureADJoin.html.endpoints' 'Endpoints') <span class="badge">$passEndpoints/$totalEndpoints</span></div>$epGrid
 <details open><summary>$(L 'azureADJoin.html.allChecks' 'All Checks ({count})' @{ count = $script:CheckCount })</summary><div class="sect-body"><table><tr><th>#</th><th>$(L 'azureADJoin.html.col.section' 'Section')</th><th>$(L 'azureADJoin.html.col.check' 'Check')</th><th>$(L 'azureADJoin.html.col.status' 'Status')</th><th>$(L 'azureADJoin.html.col.value' 'Value')</th><th>$(L 'azureADJoin.html.col.detail' 'Detail')</th></tr>$($crHtml -join '')</table></div></details>
-<div class="ftr">$(L 'azureADJoin.html.footer' 'FieldOps Pro {version} -- Azure AD Enrollment Engine | {date} | {checks} checks in {sec}s | {host}' @{ version = $ProductVersion; date = $DateHuman; checks = $script:CheckCount; sec = $ElapsedSec; host = $Hostname })</div>
+<div class="ftr">$(L 'azureADJoin.html.footer' 'Kivigi {version} -- Azure AD Enrollment Engine | {date} | {checks} checks in {sec}s | {host}' @{ version = $ProductVersion; date = $DateHuman; checks = $script:CheckCount; sec = $ElapsedSec; host = $Hostname })</div>
 </div><script>
 function copyCmd(id){var el=document.getElementById(id);if(navigator.clipboard)navigator.clipboard.writeText(el.textContent).then(function(){var b=event.target;b.textContent='$(L 'azureADJoin.html.copied' 'Copied!')';setTimeout(function(){b.textContent='$(L 'azureADJoin.html.copy' 'Copy')'},2000)})}
 function toggleFix(h){var b=h.nextElementSibling,a=h.querySelector('.fix-arrow');if(b.style.display==='none'){b.style.display='block';a.classList.add('open')}else{b.style.display='none';a.classList.remove('open')}}

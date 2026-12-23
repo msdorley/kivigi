@@ -1,4 +1,4 @@
-# FieldOps Pro - French Render Parity (Stream 6.1-R8)
+# Kivigi - French Render Parity (Stream 6.1-R8)
 
 Comparison of the rendered French ANSSI report before and after Stream 6.1,
 classifying every difference as intentional or regression.
@@ -22,13 +22,13 @@ originating pull request description had failed to mention (see E2 below).
 
 ```powershell
 # 1. Worktree at the v0.5.2 tag
-git worktree add C:\Dev\fieldops-v052 617a879
+git worktree add C:\Dev\kivigi-v052 617a879
 
 # 2. Render both from the SAME data file
-& C:\Dev\fieldops-v052\SCRIPTS\Compliance\Invoke-ANSSIDiagnostic-POC.ps1 `
+& C:\Dev\kivigi-v052\SCRIPTS\Compliance\Invoke-ANSSIDiagnostic-POC.ps1 `
     -DataFile <data> -OutputDir <old> -NoPdf -NoOpen
 
-& C:\Dev\fieldops-pro\SCRIPTS\Compliance\Invoke-ANSSIDiagnostic-POC.ps1 `
+& C:\Dev\kivigi\SCRIPTS\Compliance\Invoke-ANSSIDiagnostic-POC.ps1 `
     -DataFile <data> -OutputDir <new> -Language fr -NoPdf -NoOpen
 
 # 3. Normalise the hash block and the <style> block, then diff
@@ -215,9 +215,9 @@ Stream 6.2, when multi-framework support adds NIS2, RGS and ISO 27001 content
 to the same template.
 
 ```powershell
-git worktree add C:\Dev\fieldops-<ref> <tag-or-commit>
+git worktree add C:\Dev\kivigi-<ref> <tag-or-commit>
 # render both, normalise hash + style, Compare-Object
-git worktree remove C:\Dev\fieldops-<ref> --force
+git worktree remove C:\Dev\kivigi-<ref> --force
 ```
 
 ## Reference

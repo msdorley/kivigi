@@ -1,6 +1,6 @@
 #Requires -Version 5.1
 <#
-    FieldOps Pro - continuous validation
+    Kivigi - continuous validation
 
     Audit: signing a release keeps every script lawful (Phase 7, 7.3-D1).
 
@@ -28,9 +28,9 @@
 BeforeDiscovery {
     $script:OnWindows = [Environment]::OSVersion.Platform -eq 'Win32NT'
     $script:Samples = @(
-        'SCRIPTS\FieldOps-Launcher.ps1'
+        'SCRIPTS\Kivigi-Launcher.ps1'
         'SCRIPTS\Core\Test-Installation.ps1'
-        'SCRIPTS\Core\FieldOps-Manifest.psm1'
+        'SCRIPTS\Core\Kivigi-Manifest.psm1'
         'SCRIPTS\Core\Logger.psm1'
         'SCRIPTS\Core\Config.psd1'
         'SCRIPTS\Network\Invoke-NetRepair.ps1'
@@ -62,7 +62,7 @@ Describe 'Release signing keeps scripts lawful (7.3-D1)' -Tag 'Slow' -Skip:(-not
         $script:SignLog   = New-Object System.Collections.ArrayList
         $script:Cert      = $null
         try {
-            $script:Cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=FieldOps Pro test signing (throwaway)' `
+            $script:Cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=Kivigi test signing (throwaway)' `
                 -CertStoreLocation 'Cert:\CurrentUser\My' -NotAfter (Get-Date).AddDays(1) -ErrorAction Stop
         } catch {
             $script:NoCert = "this machine cannot create a throwaway code-signing certificate ($($_.Exception.Message))"
@@ -109,7 +109,7 @@ Describe 'Release signing keeps scripts lawful (7.3-D1)' -Tag 'Slow' -Skip:(-not
 
     It 'the manifest written after signing verifies the signed bytes' {
         if ($script:NoCert) { Set-ItResult -Skipped -Because $script:NoCert }
-        Import-Module (Join-Path $script:Stage 'SCRIPTS\Core\FieldOps-Manifest.psm1') -Force -DisableNameChecking
+        Import-Module (Join-Path $script:Stage 'SCRIPTS\Core\Kivigi-Manifest.psm1') -Force -DisableNameChecking
         $null = New-ReleaseManifest -Root $script:Stage -Version '0.0.0-test'
         (Test-ReleaseManifest -Root $script:Stage).State | Should -Be 'Verified'
     }

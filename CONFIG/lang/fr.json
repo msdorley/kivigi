@@ -3,11 +3,11 @@
     "language": "Français",
     "code": "fr",
     "version": "1.0",
-    "author": "FieldOps Pro",
+    "author": "Kivigi",
     "direction": "ltr"
   },
   "common": {
-    "appName": "FieldOps Pro",
+    "appName": "Kivigi",
     "version": "Version",
     "technician": "Technicien",
     "hostname": "Machine",
@@ -68,8 +68,8 @@
     "scanningReports": "Analyse des rapports...",
     "scanningTools": "Analyse de tous les sous-dossiers SCRIPTS...",
     "inventorying": "Inventaire des ressources USB...",
-    "protocolActive": "Protocole fieldops:// actif &mdash; les clics lancent directement les scripts",
-    "protocolInactive": "Protocole fieldops:// NON enregistré &mdash; les clics copient seulement les commandes. Exécutez <code>Register-FieldOpsProtocol.ps1</code> en tant qu'Admin pour activer l'exécution directe.",
+    "protocolActive": "Protocole kivigi:// actif &mdash; les clics lancent directement les scripts",
+    "protocolInactive": "Protocole kivigi:// NON enregistré &mdash; les clics copient seulement les commandes. Exécutez <code>Register-KivigiProtocol.ps1</code> en tant qu'Admin pour activer l'exécution directe.",
     "elevationWarn": "Exécution sans droits Administrateur &mdash; certains collecteurs (BitLocker, Secure Boot, détails TPM) nécessitent une élévation. Relancez en tant qu'Admin pour des données complètes.",
     "collectorsFailedPre": "collecteur(s) de données en échec (tableau de bord tout de même généré) :",
     "masterAssessment": "Évaluation globale",
@@ -82,7 +82,7 @@
     "bootableIsos": "ISO amorçables",
     "drivers": "Pilotes",
     "fleet": "Flotte",
-    "protocolRegistered": "ENREGISTRÉ (fieldops://)",
+    "protocolRegistered": "ENREGISTRÉ (kivigi://)",
     "protocolNotRegistered": "NON ENREGISTRÉ (copie seulement)",
     "collectorFailed": "échec de {name} : {message}",
     "localeLine": "Langue     : {locale}",
@@ -290,7 +290,7 @@
     "noBeforeTakeFirst": "Aucun instantané Avant trouvé. Prenez-en un d'abord.",
     "autoSelected": "(sélection automatique : {mode})",
     "invalidChoice": "Choix invalide : {choice}",
-    "availableScripts": "Scripts FieldOps disponibles :",
+    "availableScripts": "Scripts Kivigi disponibles :",
     "enterNumberOrPath": "Saisissez un numéro ou un chemin de script",
     "enterScriptPath": "Saisissez le chemin du script à exécuter entre Avant et Après",
     "noAction": "Aucune action indiquée.",
@@ -310,7 +310,7 @@
     "diagKeyInvalid": "Format : INVALIDE (ne commence pas par sk-ant-)",
     "diagFreshKey": "Obtenez une nouvelle clé sur https://console.anthropic.com -> API Keys",
     "diagClientMissing": "Le module client IA ne peut pas être chargé -- test impossible.",
-    "diagExpected": "Attendu : SCRIPTS\\AI\\FieldOps-AIClient.psm1",
+    "diagExpected": "Attendu : SCRIPTS\\AI\\Kivigi-AIClient.psm1",
     "diagPricing": "Configuration des tarifs illisible -- tous les appels seraient refusés.",
     "diagNoResolve": "Le client ne parvient pas à trouver de clé, alors qu'une clé a été chargée ci-dessus.",
     "diagPingSuccess": "SUCCÈS via {model} ({cost})",
@@ -411,7 +411,7 @@
         "recs": "Recommandations par priorité"
       },
       "title": "Écart de conformité -- {host} -- {date}",
-      "engine": "FIELDOPS PRO -- MOTEUR D’ÉCART DE CONFORMITÉ (IA) v{version}",
+      "engine": "KIVIGI -- MOTEUR D’ÉCART DE CONFORMITÉ (IA) v{version}",
       "heading": "RAPPORT D’ÉCART DE CONFORMITÉ",
       "meta": {
         "technician": "Technicien : {v}",
@@ -451,7 +451,7 @@
         "important": "IMPORTANT :",
         "review": "Relisez chaque commande avant de l’exécuter. Testez d’abord dans un environnement isolé."
       },
-      "footer": "FieldOps Pro - Moteur d’écart de conformité (IA) v{version}"
+      "footer": "Kivigi - Moteur d’écart de conformité (IA) v{version}"
     }
   },
   "tools": {
@@ -460,7 +460,7 @@
     "complianceDiff": "Analyse de conformité avec cartographie MITRE",
     "dashboard": "Ce tableau de bord",
     "diskAnalysis": "Stockage, SMART, BitLocker, doublons",
-    "fieldOps": "Centre de commande principal (les 5 moteurs)",
+    "kivigi": "Centre de commande principal (les 5 moteurs)",
     "fleetReport": "Rapport d'intelligence de flotte",
     "netRepair": "Diagnostics et réparation réseau",
     "pcHealth": "Vérification de santé matérielle",
@@ -468,13 +468,13 @@
     "securityScan": "Audit de posture de sécurité",
     "softwareDeploy": "Déploiement logiciel + centre de téléchargement",
     "vpnSetup": "Installation et configuration VPN GlobalProtect",
-    "registerProtocol": "Enregistrer fieldops:// (exécuter une fois en tant qu'admin)"
+    "registerProtocol": "Enregistrer kivigi:// (exécuter une fois en tant qu'admin)"
   },
   "protocol": {
     "title": "CONFIGURATION DU GESTIONNAIRE DE PROTOCOLE",
-    "registering": "Enregistrement du protocole fieldops://...",
+    "registering": "Enregistrement du protocole kivigi://...",
     "registered": "Protocole enregistré avec succès",
-    "unregistering": "Suppression du protocole fieldops://...",
+    "unregistering": "Suppression du protocole kivigi://...",
     "unregistered": "Protocole supprimé de {key}",
     "handlerTitle": "GESTIONNAIRE DE PROTOCOLE",
     "setupComplete": "CONFIGURATION TERMINÉE",
@@ -490,7 +490,7 @@
     "notRegistered": "Le protocole n'était pas enregistré.",
     "errUnregister": "Échec de la suppression : {error}",
     "errHandlerMissing": "Script gestionnaire introuvable : {path}",
-    "handlerHint": "Vérifiez que Invoke-FieldOpsHandler.ps1 se trouve dans le même dossier que ce script.",
+    "handlerHint": "Vérifiez que Invoke-KivigiHandler.ps1 se trouve dans le même dossier que ce script.",
     "commandLine": "Ligne de commande : {cmd}",
     "testIt": "Pour tester :",
     "step2b": "la première fois. Cochez « Toujours autoriser » pour des clics directs.",
@@ -511,7 +511,7 @@
   },
   "securityScan": {
     "banner": {
-      "title": "FieldOps Pro - Moteur de posture de sécurité",
+      "title": "Kivigi - Moteur de posture de sécurité",
       "host": "Hôte : {host} | {date}",
       "notAdmin": "AVERTISSEMENT : exécution sans droits Administrateur. Certaines vérifications sont limitées."
     },
@@ -598,8 +598,8 @@
       "fixCommands": "{count} commande(s) de durcissement",
       "action": "Action :",
       "noFindings": "Aucun constat : le système est durci",
-      "htmlTitle": "FieldOps Pro - Sécurité | {host}",
-      "title": "FieldOps Pro -- Rapport de posture de sécurité",
+      "htmlTitle": "Kivigi - Sécurité | {host}",
+      "title": "Kivigi -- Rapport de posture de sécurité",
       "subtitle": "Analyse de sécurité en {count} sections, avec correspondance CIS et durcissement interactif",
       "meta": {
         "host": "Machine",
@@ -629,12 +629,12 @@
         "value": "Valeur",
         "detail": "Détail"
       },
-      "footer": "FieldOps Pro {version} -- Moteur de posture de sécurité | {date} | {checks} vérifications sur {domains} domaines en {sec} s | {host}"
+      "footer": "Kivigi {version} -- Moteur de posture de sécurité | {date} | {checks} vérifications sur {domains} domaines en {sec} s | {host}"
     }
   },
   "netRepair": {
     "banner": {
-      "title": "FieldOps Pro - Moteur de diagnostic et de réparation réseau",
+      "title": "Kivigi - Moteur de diagnostic et de réparation réseau",
       "host": "Hôte : {host} | {date}"
     },
     "section": {
@@ -719,8 +719,8 @@
       "quick": "RAPIDE",
       "action": "Action :",
       "allClear": "Rien à signaler - aucun problème",
-      "htmlTitle": "FieldOps Pro - Réseau | {host}",
-      "title": "FieldOps Pro -- Rapport de diagnostic réseau",
+      "htmlTitle": "Kivigi - Réseau | {host}",
+      "title": "Kivigi -- Rapport de diagnostic réseau",
       "subtitle": "Analyse en 12 sections : notation selon le contexte, corrections et diagnostics visuels",
       "hdr": {
         "host": "Hôte",
@@ -858,7 +858,7 @@
     "enterChoice": "Votre choix",
     "error": "Erreur : {message}",
     "executeYN": "Exécuter ? (O/N)",
-    "fieldopsProDiskAnalysis": "FieldOps Pro - Moteur d'analyse des disques",
+    "kivigiDiskAnalysis": "Kivigi - Moteur d'analyse des disques",
     "findingSWithFix": "{count} constat(s) avec commandes de correction disponibles",
     "foundFilesMbGrouping": "{dupCandidateCount} fichiers >= {dupMinSizeMB} Mo trouvés. Regroupement...",
     "generatingHtmlReport": "Génération du rapport HTML...",
@@ -930,8 +930,8 @@
       "fixCommands": "{count} commande(s) de correction disponible(s)",
       "recommended": "Recommandé :",
       "noIssues": "Aucun problème détecté",
-      "htmlTitle": "FieldOps Pro - Analyse des disques | {host}",
-      "title": "FieldOps Pro -- Rapport d'analyse des disques",
+      "htmlTitle": "Kivigi - Analyse des disques | {host}",
+      "title": "Kivigi -- Rapport d'analyse des disques",
       "subtitle": "Santé du stockage, chiffrement, analyse de l'espace et remédiation",
       "meta": {
         "host": "Machine",
@@ -982,7 +982,7 @@
       "largeFiles": "Les {top} plus gros fichiers ({count} trouvés)",
       "duplicates": "Doublons ({count} groupes, {size} récupérables)",
       "allChecks": "Toutes les vérifications ({count})",
-      "footer": "FieldOps Pro {version} -- Moteur d'analyse des disques | {date} | {checks} vérifications en {sec} s | {host}"
+      "footer": "Kivigi {version} -- Moteur d'analyse des disques | {date} | {checks} vérifications en {sec} s | {host}"
     }
   },
   "azureADJoin": {
@@ -1001,7 +1001,7 @@
     "error": "Erreur : {message}",
     "executeYN": "Exécuter ? (O/N)",
     "exportFailed": "Échec de l'exportation : {message}",
-    "fieldopsProAzureAd": "FieldOps Pro - Moteur d'inscription Azure AD",
+    "kivigiAzureAd": "Kivigi - Moteur d'inscription Azure AD",
     "fixEGAll": "n° (ex. 1.1) | TOUT (script) | PASSER",
     "generatingReport": "Génération du rapport...",
     "gradeReadiness": "Note : {grade} ({scorePct} %) | Préparation : {readinessPct} % ({readinessLabel})",
@@ -1092,8 +1092,8 @@
       "quick": "RAPIDE",
       "action": "Action :",
       "noIssues": "Aucun problème",
-      "htmlTitle": "FieldOps Pro - Azure AD | {host}",
-      "title": "FieldOps Pro -- Rapport d'inscription Azure AD",
+      "htmlTitle": "Kivigi - Azure AD | {host}",
+      "title": "Kivigi -- Rapport d'inscription Azure AD",
       "subtitle": "Préparation à l'inscription : pré-contrôle de l'accès conditionnel, Autopilot, gestion Wi-Fi et suivi en temps réel",
       "meta": {
         "host": "Machine",
@@ -1124,7 +1124,7 @@
         "value": "Valeur",
         "detail": "Détail"
       },
-      "footer": "FieldOps Pro {version} -- Moteur d'inscription Azure AD | {date} | {checks} vérifications en {sec} s | {host}"
+      "footer": "Kivigi {version} -- Moteur d'inscription Azure AD | {date} | {checks} vérifications en {sec} s | {host}"
     }
   },
   "autoFix": {
@@ -1154,7 +1154,7 @@
     "exitWithoutFixing": "Quitter sans corriger",
     "exitingWithoutChanges": "Sortie sans modification.",
     "failed": "ÉCHEC : {message}",
-    "fieldopsProUniversalSelf": "FIELDOPS PRO -- MOTEUR D'AUTO-RÉPARATION UNIVERSEL",
+    "kivigiUniversalSelf": "KIVIGI -- MOTEUR D'AUTO-RÉPARATION UNIVERSEL",
     "fixByDomainSecurity": "Corriger par domaine (Sécurité/Réseau/Matériel/Identité)",
     "fixCount": "({count} correction(s))",
     "hostTech": "Hôte     : {hostname} | Tech : {techName}",
@@ -1210,7 +1210,7 @@
       "yes": "Oui",
       "no": "Non",
       "htmlTitle": "Auto-correction | {host}",
-      "title": "FIELDOPS PRO -- RAPPORT DES CORRECTIONS AUTOMATIQUES",
+      "title": "KIVIGI -- RAPPORT DES CORRECTIONS AUTOMATIQUES",
       "subtitle": "Remédiation automatique interactive, avec vérification et retour arrière",
       "meta": {
         "host": "Machine",
@@ -1245,7 +1245,7 @@
         "result": "Résultat"
       },
       "changeLog": "Journal des modifications",
-      "footer": "FieldOps Pro {version} -- Moteur de correction automatique | {date} | {host} | {tech}"
+      "footer": "Kivigi {version} -- Moteur de correction automatique | {date} | {host} | {tech}"
     }
   },
   "playbook": {
@@ -1272,7 +1272,7 @@
     "estTimeMinutes": "Durée est.  : {estimatedMinutes} minutes",
     "executingEngineUnattended": "Exécution du moteur (sans surveillance)...",
     "failed": "Échecs    : {failed}",
-    "fieldopsProPlaybookOrchestrator": "FIELDOPS PRO -- ORCHESTRATEUR DE PLAYBOOKS v{version}",
+    "kivigiPlaybookOrchestrator": "KIVIGI -- ORCHESTRATEUR DE PLAYBOOKS v{version}",
     "gate": "[SEUIL {level}] {msg}",
     "gateDefinedButScore": "Seuil défini mais score non capturé -- vérification du seuil ignorée.",
     "host": "Hôte       : {hostname}",
@@ -1328,7 +1328,7 @@
       "dryRun": "SIMULATION -- Aucun moteur n’a été exécuté. Ceci est un aperçu du plan d’exécution du playbook.",
       "unknownPlaybook": "Playbook inconnu",
       "title": "Exécution du playbook -- {name} -- {date}",
-      "heading": "FIELDOPS PRO -- RAPPORT D’EXÉCUTION DU PLAYBOOK",
+      "heading": "KIVIGI -- RAPPORT D’EXÉCUTION DU PLAYBOOK",
       "meta": {
         "technician": "Technicien : {v}",
         "host": "Hôte : {v}",
@@ -1354,7 +1354,7 @@
         "duration": "Durée",
         "notes": "Remarques"
       },
-      "footer": "FieldOps Pro - Exécution du playbook {version}"
+      "footer": "Kivigi - Exécution du playbook {version}"
     }
   },
   "pcHealth": {
@@ -1387,7 +1387,7 @@
     "dns": "DNS",
     "duration": "Durée :",
     "failurePredicted": "PANNE PRÉVUE",
-    "fieldopsProHardwareDiagnostic": "FIELDOPS PRO -- SUITE DE DIAGNOSTIC MATÉRIEL (PCHealth)",
+    "kivigiHardwareDiagnostic": "KIVIGI -- SUITE DE DIAGNOSTIC MATÉRIEL (PCHealth)",
     "firewall": "Pare-feu ({name})",
     "fullChargeNow": "Charge complète actuelle",
     "gateway": "Passerelle",
@@ -1466,8 +1466,8 @@
         "info": "Info"
       },
       "htmlTitle": "Rapport PCHealth - {host}",
-      "title": "FIELDOPS PRO -- RAPPORT DE SANTÉ DU POSTE",
-      "subtitle": "Suite de diagnostic matériel -- FieldOps Pro {version}",
+      "title": "KIVIGI -- RAPPORT DE SANTÉ DU POSTE",
+      "subtitle": "Suite de diagnostic matériel -- Kivigi {version}",
       "meta": {
         "machine": "Poste :",
         "serial": "N° de série :",
@@ -1489,7 +1489,7 @@
         "check": "Vérification",
         "detail": "Détail"
       },
-      "generatedBy": "Généré par FieldOps Pro {version}",
+      "generatedBy": "Généré par Kivigi {version}",
       "duration": "Durée : {sec} s"
     }
   },
@@ -1520,7 +1520,7 @@
     },
     "error": "Erreur : {error}",
     "failed": "{fail} ÉCHEC(S)",
-    "fieldopsProSoftwareDeployment": "FIELDOPS PRO -- MOTEUR DE DÉPLOIEMENT LOGICIEL",
+    "kivigiSoftwareDeployment": "KIVIGI -- MOTEUR DE DÉPLOIEMENT LOGICIEL",
     "forceReinstallAllAvailable": "Forcer la réinstallation de tous les paquets disponibles ? (O/N) :",
     "forceReinstallAllIgnore": "Forcer la réinstallation de TOUT (ignorer la détection)",
     "freeDiskC": "Libre sur C: :",
@@ -1577,8 +1577,8 @@
     "uninstalling": "Désinstallation de {name}...",
     "usbFree": "Libre USB :",
     "html": {
-      "title": "FieldOps Pro - Rapport de déploiement",
-      "heading": "FIELDOPS PRO {version} -- RAPPORT DE DÉPLOIEMENT",
+      "title": "Kivigi - Rapport de déploiement",
+      "heading": "KIVIGI {version} -- RAPPORT DE DÉPLOIEMENT",
       "meta": {
         "host": "Hôte :",
         "date": "Date :",
@@ -1702,7 +1702,7 @@
     "engineAvgs": "Moyennes       : {engSummary}",
     "fail": "ÉCHEC {name} : {error}",
     "failedParsing": "Échec de l'analyse de {filePath} : {error}",
-    "fieldopsProFleetIntelligence": "FIELDOPS PRO -- TABLEAU DE BORD DU PARC v{version}",
+    "kivigiFleetIntelligence": "KIVIGI -- TABLEAU DE BORD DU PARC v{version}",
     "fleetAvgGrade": "Note moyenne       : {avgGrade} ({avgScore} %)",
     "fleetIntelligenceComplete": "ANALYSE DU PARC TERMINÉE",
     "fleetRecsActionItem": "Recommandations    : {count} action(s)",
@@ -1715,12 +1715,12 @@
     "loadedScanRecordS": "{count} analyse(s) chargée(s) sur la période ({skipped} ignorée(s))",
     "loadingFleetHistory": "CHARGEMENT DE L'HISTORIQUE DU PARC",
     "machinesAnalyzed": "Machines analysées : {totalMachines}",
-    "noHistoryFilesFound": "Aucun fichier d'historique trouvé. Lancez les moteurs FieldOps puis réessayez.",
+    "noHistoryFilesFound": "Aucun fichier d'historique trouvé. Lancez les moteurs Kivigi puis réessayez.",
     "noRecordsInSpecified": "Aucune analyse sur cette période. Essayez -Since (Get-Date).AddDays(-180)",
     "profiledUniqueMachineS": "{count} machine(s) distincte(s) profilée(s)",
     "report": "Rapport            : {reportPath}",
     "riskCritHighMed": "Risque         : CRIT={criticalCount} ÉLEVÉ={highRiskCount} MOYEN={mediumCount} FAIBLE={lowCount} MIN={minimalCount}",
-    "runInvokeFieldopsPs": "Lancez d'abord Invoke-FieldOps.ps1 sur au moins une machine.",
+    "runInvokeKivigiPs": "Lancez d'abord Invoke-Kivigi.ps1 sur au moins une machine.",
     "scansProcessed": "Analyses traitées  : {totalScans}",
     "securityRateSecurityscan": "Taux de sécurité   : {secCompliance} % (SecurityScan >= 80 %)",
     "securityRateNoData": "Taux de sécurité   : n/a (aucun score SecurityScan dans l'historique)",
@@ -1843,7 +1843,7 @@
         "Trend": "Tendance",
         "VPN": "VPN"
       },
-      "title": "FieldOps Pro - Rapport de parc -- {date}",
+      "title": "Kivigi - Rapport de parc -- {date}",
       "heading": "TABLEAU DE BORD DU PARC",
       "meta": {
         "technician": "Technicien : {v}",
@@ -1881,7 +1881,7 @@
         "avgScans": "Scans moyens/machine"
       },
       "footer": {
-        "engine": "FieldOps Pro - Tableau de bord du parc v{version}",
+        "engine": "Kivigi - Tableau de bord du parc v{version}",
         "generated": "Généré le {date} par {tech}",
         "analyzed": "{machines} machines / {scans} scans analysés"
       }
@@ -1896,7 +1896,7 @@
     "discoveringEngineReports": "Recherche des rapports des moteurs...",
     "discoveringSessionData": "Recherche des données de session...",
     "enginesChecksFindings": "Moteurs   : {count} | Vérifications : {totalChecks} | Constats : {count2}",
-    "fieldopsProIncidentReport": "FieldOps Pro - Générateur de rapport d'incident",
+    "kivigiIncidentReport": "Kivigi - Générateur de rapport d'incident",
     "foundNoMaster": "{count} rapport(s) de moteur trouvé(s), sans rapport principal",
     "foundWithMaster": "{count} rapport(s) de moteur et 1 rapport principal trouvés",
     "generatingIncidentReport": "Génération du rapport d'incident...",
@@ -1972,7 +1972,7 @@
       "no": "Non",
       "moreFindings": "... et {count} autres constats",
       "title": "Rapport d'intervention",
-      "heading": "FIELDOPS PRO -- RAPPORT D'INTERVENTION",
+      "heading": "KIVIGI -- RAPPORT D'INTERVENTION",
       "subtitle": "Évaluation diagnostique sur le terrain",
       "meta": {
         "incidentId": "N° d'incident",
@@ -2023,14 +2023,14 @@
       "footer": "Rapport d'intervention"
     }
   },
-  "fieldOps": {
+  "kivigi": {
     "aiAnalysisEngineCross": "MOTEUR D'ANALYSE IA - Intelligence transversale",
     "buildingRemediationRoadmap": "Construction de la feuille de route de remédiation...",
     "cpuRam": "CPU/RAM    : {cpu} | {ram}",
     "dateAdmin": "Date       : {dateHuman} | Admin : {isAdmin}",
     "engines": "Moteurs    : {engines}",
-    "fieldopsProAiPowered": "FIELDOPS PRO -- CENTRE DE COMMANDE PRINCIPAL",
-    "fieldopsProMasterAssessment": "FIELDOPS PRO -- ÉVALUATION GLOBALE",
+    "kivigiAiPowered": "KIVIGI -- CENTRE DE COMMANDE PRINCIPAL",
+    "kivigiMasterAssessment": "KIVIGI -- ÉVALUATION GLOBALE",
     "generatingMasterReport": "Génération du rapport principal...",
     "healthIndicators": "Santé : {healthTrend} ({count} indicateurs)",
     "healthIndicators2": "SANTÉ         : {healthTrend} ({count} indicateurs)",
@@ -2151,8 +2151,8 @@
         "domain": "Domaine",
         "userName": "Utilisateur"
       },
-      "htmlTitle": "FieldOps Principal | {host}",
-      "title": "FIELDOPS PRO -- RAPPORT PRINCIPAL",
+      "htmlTitle": "Kivigi Principal | {host}",
+      "title": "KIVIGI -- RAPPORT PRINCIPAL",
       "subtitle": "Analyse multi-moteurs et multi-domaines, avec chaînes de risque",
       "meta": {
         "host": "Machine",
@@ -2188,7 +2188,7 @@
         "detail": "Détail",
         "result": "Résultat"
       },
-      "footer": "FIELDOPS PRO {version} | {date} | {checks} vérifications | {engines} moteurs | {sec} s | {host} | {tech}",
+      "footer": "KIVIGI {version} | {date} | {checks} vérifications | {engines} moteurs | {sec} s | {host} | {tech}",
       "history": {
         "vs": "par rapport au {date}",
         "was": "précédemment {grade} {pct} %"
@@ -2223,7 +2223,7 @@
     "notReadyHint": "Corrigez les points FAIL ci-dessus avant toute intervention sur un poste client.",
     "ready": "PRÊT",
     "root": "Racine : {path}",
-    "title": "FIELDOPS PRO -- AUTOTEST DE L'INSTALLATION"
+    "title": "KIVIGI -- AUTOTEST DE L'INSTALLATION"
   },
   "reportTypes": {
     "health": "Santé",
@@ -2260,13 +2260,13 @@
     "across": "répartis sur",
     "folders": "dossiers",
     "withData": "avec données",
-    "protoActive": "ACTIF (fieldops://)",
+    "protoActive": "ACTIF (kivigi://)",
     "protoInactive": "INACTIF (mode copie)",
     "collectorsFailed": "collecteur(s) en échec (voir la bannière dans le tableau de bord)"
   },
   "launcher": {
     "banner": {
-      "title": "FIELDOPS PRO  {version}    BOÎTE À OUTILS IT DE TERRAIN    DÉPLOIEMENT EU"
+      "title": "KIVIGI  {version}    BOÎTE À OUTILS IT DE TERRAIN    DÉPLOIEMENT EU"
     },
     "bar": {
       "host": "HÔTE",
@@ -2335,12 +2335,12 @@
       "choice": "Choix",
       "rebooting": "Redémarrage en cours...",
       "shuttingdown": "Arrêt en cours...",
-      "title": "QUITTER FIELDOPS PRO"
+      "title": "QUITTER KIVIGI"
     },
     "tools": {
-      "unavailable": "Menu des Outils Portables indisponible -- FieldOps-Tools.ps1 n'a pas été chargé.",
-      "loadFailed": "Échec du chargement de FieldOps-Tools.ps1 : {error}",
-      "notFound": "FieldOps-Tools.ps1 introuvable : {path}"
+      "unavailable": "Menu des Outils Portables indisponible -- Kivigi-Tools.ps1 n'a pas été chargé.",
+      "loadFailed": "Échec du chargement de Kivigi-Tools.ps1 : {error}",
+      "notFound": "Kivigi-Tools.ps1 introuvable : {path}"
     },
     "common": {
       "anykey": "Appuyez sur une touche pour revenir..."
@@ -2369,7 +2369,7 @@
   },
   "autofixplan": {
     "banner": {
-      "title": "FIELDOPS PRO  --  AUTOFIX  PLAN AVANT EXÉCUTION"
+      "title": "KIVIGI  --  AUTOFIX  PLAN AVANT EXÉCUTION"
     },
     "bar": {
       "host": "Hôte",
@@ -2433,7 +2433,7 @@
       "logwritten": "Journal de session",
       "lognofail": "Impossible d'écrire le journal de session"
     },
-    "plannerMissing": "FieldOps-RiskPlanner.psm1 introuvable : {path}",
+    "plannerMissing": "Kivigi-RiskPlanner.psm1 introuvable : {path}",
     "plannerRequired": "Ce fichier est requis. Abandon."
   },
   "report": {
@@ -3353,7 +3353,7 @@
         "signedCopyBody": "Le fichier HTML est l'original inscriptible ; le PDF en est le tirage, figé. L'empreinte du document ci-dessus est calculée sur le rapport dont les champs de signature sont vides. Pour vérifier un exemplaire signé : vider les huit champs marqués, recalculer l'empreinte, la comparer. L'empreinte des constats, elle, se vérifie sur les deux exemplaires sans manipulation — c'est elle qui porte le fond.",
         "engineTitle": "Moteur d'évaluation",
         "engineBody": "Les 42 règles ont été évaluées par {product} {version}. Un verdict dépend de la version qui l'a produit : une règle « conforme » sous une version antérieure n'affirme pas la même chose. L'empreinte des constats ci-dessus est donc à lire avec ce numéro.",
-        "attribution": "Construit sur FieldOps Pro, logiciel libre publié sous licence Apache 2.0. Le fichier NOTICE livré avec cet outil nomme l'œuvre d'origine et doit l'accompagner."
+        "attribution": "Construit sur Kivigi, logiciel libre publié sous licence Apache 2.0. Le fichier NOTICE livré avec cet outil nomme l'œuvre d'origine et doit l'accompagner."
       },
       "classification": {
         "default": "Diffusion restreinte",
@@ -3363,7 +3363,7 @@
         "title": "Les mêmes constats, relus selon NIS2 et ISO/IEC 27001",
         "lead": "Chaque règle ANSSI évaluée sur ce poste parle aussi à des exigences d'autres référentiels. Cette section montre où ces constats se situent. C'est une lecture technique d'un poste, pas une évaluation de l'organisation.",
         "disclaimerLead": "Posture technique, pas conformité.",
-        "disclaimerBody": "Cette correspondance est la lecture propre à FieldOps Pro des textes, assortie d'un niveau de confiance. Elle n'atteste aucune conformité à NIS2, à l'ISO/IEC 27001 ni à aucun autre régime : cela exige une évaluation humaine qualifiée et, le cas échéant, un audit accrédité. Les intitulés des exigences sont de courtes reformulations ; les textes qui font foi sont le Journal officiel de l'Union européenne et la norme ISO.",
+        "disclaimerBody": "Cette correspondance est la lecture propre à Kivigi des textes, assortie d'un niveau de confiance. Elle n'atteste aucune conformité à NIS2, à l'ISO/IEC 27001 ni à aucun autre régime : cela exige une évaluation humaine qualifiée et, le cas échéant, un audit accrédité. Les intitulés des exigences sont de courtes reformulations ; les textes qui font foi sont le Journal officiel de l'Union européenne et la norme ISO.",
         "nis2Title": "NIS2 — article 21, paragraphe 2",
         "nis2Version": "Directive (UE) 2022/2555, article 21, paragraphe 2, points a) à j), avec les sections de l'annexe du règlement d'exécution (UE) 2024/2690 qui les précisent.",
         "nis2Scope": "Ce règlement s'impose aux fournisseurs de services numériques, dont les fournisseurs de services gérés et de services de sécurité gérés ; pour les autres entités, ses sections sont citées comme la lecture publiée la plus concrète de chaque point.",
@@ -3540,7 +3540,7 @@
     "topCpuProcesses": "Les 5 processus les plus gourmands en CPU :",
     "cpuS": "CPU : {padLeft} s",
     "ramMb": "RAM : {memMB} Mo",
-    "fieldopsProPortableTools": "FIELDOPS PRO -- MENU DES OUTILS PORTABLES",
+    "kivigiPortableTools": "KIVIGI -- MENU DES OUTILS PORTABLES",
     "qBackToMain": "[Q]  Retour au menu principal",
     "launch": "Lancer :",
     "invalidOption": "Option invalide.",
@@ -3797,7 +3797,7 @@
     }
   },
   "fleetDrift": {
-    "banner": "FIELDOPS PRO -- TABLEAU DE BORD DE DÉRIVE DU PARC",
+    "banner": "KIVIGI -- TABLEAU DE BORD DE DÉRIVE DU PARC",
     "html": {
       "anonymized": "Export anonymisé : les machines sont nommées Machine-A, Machine-B, et ainsi de suite.",
       "cell": {
@@ -3833,7 +3833,7 @@
         "state": "État",
         "title": "Intitulé"
       },
-      "footer": "FieldOps Pro {version} - tableau de bord de dérive du parc",
+      "footer": "Kivigi {version} - tableau de bord de dérive du parc",
       "fw": {
         "anssi": "Hygiène ANSSI",
         "iso27001": "ISO/IEC 27001 annexe A",
@@ -3864,7 +3864,7 @@
       "method": {
         "baseline": "La dérive compare le dernier relevé de chaque machine à son dernier relevé avant la période, ou à défaut à son premier relevé dans la période.",
         "disclaimer": "Cette page montre la posture technique observée sur chaque poste. Elle ne constitue pas une attestation de conformité à NIS2 ou à l'ISO/IEC 27001, qui couvrent aussi l'organisation, les processus et des preuves qu'un poste de travail ne montre pas.",
-        "scores": "Score ANSSI : part des mesures observables trouvées vérifiées. Scores NIS2 et ISO : part des contrôles observables sans anomalie, au travers de la correspondance FieldOps Pro. Les mesures non observables et hors périmètre sont exclues de tous les scores.",
+        "scores": "Score ANSSI : part des mesures observables trouvées vérifiées. Scores NIS2 et ISO : part des contrôles observables sans anomalie, au travers de la correspondance Kivigi. Les mesures non observables et hors périmètre sont exclues de tous les scores.",
         "states": "En régression : au moins un constat nouveau ou aggravé, même si d'autres se sont améliorés. Silencieuse : aucun relevé depuis {days} jours. Les machines en pause ou retirées sont listées mais n'entrent dans aucun score ni décompte."
       },
       "none": "-",

@@ -48,7 +48,7 @@
     .\tools\Apply-LicenseHeaders.ps1
 
 .NOTES
-    FieldOps Pro - Phase 6, Stream 6.4 - D3
+    Kivigi - Phase 6, Stream 6.4 - D3
     PS 5.1. ASCII source. Idempotent.
 #>
 
@@ -81,7 +81,7 @@ function Write-Skip { param([string]$M) Write-Host "  $M" -ForegroundColor DarkG
 function Write-Bad  { param([string]$M) Write-Host "  $M" -ForegroundColor Red }
 
 Write-Host ''
-Write-Host 'FieldOps Pro -- licence header stamp (6.4-D3)' -ForegroundColor White
+Write-Host 'Kivigi -- licence header stamp (6.4-D3)' -ForegroundColor White
 Write-Host ("  Root   : {0}" -f $Path)
 Write-Host ("  Header : {0} / Copyright {1} {2}" -f $SPDX_TAG, $Year, $Holder)
 Write-Host ''

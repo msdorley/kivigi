@@ -1,7 +1,7 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    Property-testing shim for FieldOps Pro test infrastructure.
+    Property-testing shim for Kivigi test infrastructure.
 
 .DESCRIPTION
     Provides Invoke-Property -- a lightweight property-based testing function
@@ -39,7 +39,7 @@
         Invoke-Property -Name '...' -Generator {...} -Property {...} -Seed 1234567890
 
 .NOTES
-    FieldOps Pro - Chapter 6.6 Continuous Validation - D5
+    Kivigi - Chapter 6.6 Continuous Validation - D5
     PS 5.1.  ASCII source.  Set-StrictMode -Version 1.0.
     Called by tests\evaluators\PropertyTests-Evaluators.ps1 (D13).
     Referenced in DOCS\PHASE-6-DESIGN.md section 6.6.4.3.

@@ -3,20 +3,20 @@
 # Copyright 2026 Ousman Dorley. See LICENSE at the repository root.
 <#
 .SYNOPSIS
-    FieldOps Pro - Session Manager
+    Kivigi - Session Manager
 .DESCRIPTION
     Creates and manages JSON session files that track every action taken
     during a machine visit. Enables session continuity: when you revisit
-    a machine, FieldOps detects previous sessions and offers to resume.
+    a machine, Kivigi detects previous sessions and offers to resume.
 
     Sessions stored at: E:\LOGS\sessions\HOSTNAME_YYYYMMDD_HHMMSS.json
-    Author: Ousman Dorley | EU Deployment | FieldOps Pro
+    Author: Ousman Dorley | EU Deployment | Kivigi
 #>
 
 $script:_currentSession = $null
 $script:_sessionPath    = $null
 
-function New-FieldOpsSession {
+function New-KivigiSession {
     <#
     .SYNOPSIS
         Creates a new session for the current machine visit.
@@ -148,7 +148,7 @@ function Add-SessionScript {
     Save-CurrentSession
 }
 
-function Close-FieldOpsSession {
+function Close-KivigiSession {
     <#
     .SYNOPSIS
         Closes the current session and writes final state.
@@ -208,6 +208,6 @@ function Save-CurrentSession {
     } catch {}
 }
 
-Export-ModuleMember -Function New-FieldOpsSession, Add-SessionAction, Add-SessionFinding,
-                              Add-SessionScript, Close-FieldOpsSession, Get-PreviousSessions,
+Export-ModuleMember -Function New-KivigiSession, Add-SessionAction, Add-SessionFinding,
+                              Add-SessionScript, Close-KivigiSession, Get-PreviousSessions,
                               Get-CurrentSession

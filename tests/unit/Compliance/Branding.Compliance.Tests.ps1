@@ -1,6 +1,6 @@
 #Requires -Version 5.1
 <#
-    FieldOps Pro - Phase 7, 7.3-D3
+    Kivigi - Phase 7, 7.3-D3
 
     WHITE-LABEL KEEPS ITS ORIGIN
 
@@ -11,7 +11,7 @@
 
     These tests copy the product to a temporary tree, give it another name and
     render the real report in both languages. The other name must be on the
-    report AND the attribution line must name FieldOps Pro. Under the product's
+    report AND the attribution line must name Kivigi. Under the product's
     own name the attribution line must not appear: it would only repeat it.
 
     Tagged Slow: it invokes the real renderer.
@@ -51,7 +51,7 @@ BeforeAll {
         $out  = Join-Path $Root ("REPORTS-{0}" -f $Language)
         New-Item -ItemType Directory -Path $out -Force | Out-Null
         & $poc -DataFile $data -OutputDir $out -Language $Language -NoPdf -NoOpen *>&1 | Out-Null
-        $html = Get-ChildItem -LiteralPath $out -Filter 'FOPS-*.html' -ErrorAction SilentlyContinue | Select-Object -First 1
+        $html = Get-ChildItem -LiteralPath $out -Filter 'KVG-*.html' -ErrorAction SilentlyContinue | Select-Object -First 1
         if (-not $html) { return '' }
         return [System.IO.File]::ReadAllText($html.FullName)
     }
@@ -70,10 +70,10 @@ AfterAll {
 }
 
 Describe 'The attribution line in the bundles (7.3-D3)' -Tag 'Fast' {
-    It 'names FieldOps Pro and the Apache licence in <_>' -ForEach @('en', 'fr') {
+    It 'names Kivigi and the Apache licence in <_>' -ForEach @('en', 'fr') {
         $line = $script:Bundles[$_]
         $line | Should -Not -BeNullOrEmpty
-        $line | Should -Match 'FieldOps Pro'
+        $line | Should -Match 'Kivigi'
         $line | Should -Match 'Apache'
         $line | Should -Match 'NOTICE'
     }
@@ -93,10 +93,10 @@ Describe 'A rebranded report still says what it is built on (7.3-D3)' -Tag 'Slow
         $html.Contains((ConvertTo-Html $script:Bundles[$_])) | Should -BeTrue
     }
 
-    It 'keeps NOTICE in the rebranded tree, naming FieldOps Pro' {
+    It 'keeps NOTICE in the rebranded tree, naming Kivigi' {
         $notice = Join-Path $script:Rebranded 'NOTICE'
         Test-Path -LiteralPath $notice | Should -BeTrue
-        (Get-Content -LiteralPath $notice -Raw) | Should -Match 'FieldOps Pro'
+        (Get-Content -LiteralPath $notice -Raw) | Should -Match 'Kivigi'
     }
 
     It 'leaves the attribution line out under the product''s own name, in <_>' -ForEach @('en', 'fr') {

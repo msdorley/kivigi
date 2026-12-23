@@ -3,7 +3,7 @@
 # Copyright 2026 Ousman Dorley. See LICENSE at the repository root.
 <#
 .SYNOPSIS
-    FieldOps Pro -- Fleet Intelligence Dashboard v2.0
+    Kivigi -- Fleet Intelligence Dashboard v2.0
 .DESCRIPTION
     Reads all machine history from E:\REPORTS\History\, parses linked Master
     HTML reports for hardware identity (manufacturer, model, serial, OS, CPU,
@@ -46,10 +46,10 @@ $configDir  = Join-Path $usbRoot 'CONFIG'
 # language again, so a loaded module is used as it stands.
 $script:FrLocaleReady = $false
 try {
-    if (Get-Module -Name 'FieldOps-Locale') {
+    if (Get-Module -Name 'Kivigi-Locale') {
         $script:FrLocaleReady = $true
     } else {
-        $localeModPath = Join-Path $scriptDir 'FieldOps-Locale.psm1'
+        $localeModPath = Join-Path $scriptDir 'Kivigi-Locale.psm1'
         if (Test-Path $localeModPath) {
             Import-Module $localeModPath -DisableNameChecking -ErrorAction Stop
             $null = Initialize-Locale -ConfigDir $configDir
@@ -86,9 +86,9 @@ function L {
 # CONFIG
 # ==============================================================
 $techName = 'Unknown Technician'
-$orgName  = 'FieldOps Pro'
+$orgName  = 'Kivigi'
 # CONFIG\technician.json is where the technician is configured; this script
-# only read the legacy FieldOps.config.json and then guessed from the newest
+# only read the legacy Kivigi.config.json and then guessed from the newest
 # history file, so the header named whoever scanned last.
 $techFile = Join-Path $configDir 'technician.json'
 if (Test-Path $techFile) {
@@ -105,7 +105,7 @@ if (Test-Path $techFile) {
         if ($v) { $techName = $v }
     } catch { }
 }
-$cfgFile  = Join-Path $configDir 'FieldOps.config.json'
+$cfgFile  = Join-Path $configDir 'Kivigi.config.json'
 if ($techName -eq 'Unknown Technician' -and (Test-Path $cfgFile)) {
     try {
         $cfg = Get-Content $cfgFile -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -153,7 +153,7 @@ $REPORT_PATH = Join-Path $reportsDir $REPORT_NAME
 # ==============================================================
 function Write-Banner {
     Write-Host ('=' * $W) -ForegroundColor Cyan
-    Write-Host ('  ' + (L 'fleetReport.fieldopsProFleetIntelligence' 'FIELDOPS PRO -- FLEET INTELLIGENCE DASHBOARD v{version}' @{ version = $VERSION })) -ForegroundColor White
+    Write-Host ('  ' + (L 'fleetReport.kivigiFleetIntelligence' 'KIVIGI -- FLEET INTELLIGENCE DASHBOARD v{version}' @{ version = $VERSION })) -ForegroundColor White
     Write-Host ('=' * $W) -ForegroundColor Cyan
     Write-Host ('  ' + (L 'fleetReport.technician' 'Technician : {techName}' @{ techName = $techName }))
     Write-Host ('  ' + (L 'fleetReport.since' 'Since      : {dd}' @{ dd = ($Since.ToString('yyyy-MM-dd')) }))
@@ -502,10 +502,10 @@ function Get-MachineIdentity {
     $htmlFile = $null
     if ($ReportPath -and (Test-Path $ReportPath)) { $htmlFile = $ReportPath }
 
-    # Priority 2: FieldOps_Master_HOSTNAME_*.html in reports dir
+    # Priority 2: Kivigi_Master_HOSTNAME_*.html in reports dir
     if (-not $htmlFile) {
         $hits = @(Get-ChildItem -Path $ReportsDir `
-                    -Filter "FieldOps_Master_$Hostname`_*.html" `
+                    -Filter "Kivigi_Master_$Hostname`_*.html" `
                     -ErrorAction SilentlyContinue |
                   Sort-Object LastWriteTime -Descending)
         if ($hits.Count -gt 0) { $htmlFile = $hits[0].FullName }
@@ -1306,7 +1306,7 @@ function New-HtmlReport {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>$(L 'fleetReport.html.title' 'FieldOps Pro Fleet Report -- {date}' @{ date = $NOW.ToString('yyyy-MM-dd') })</title>
+<title>$(L 'fleetReport.html.title' 'Kivigi Fleet Report -- {date}' @{ date = $NOW.ToString('yyyy-MM-dd') })</title>
 <style>
 :root {
   --bg:#0f172a; --card:#1e293b; --border:#334155;
@@ -1459,7 +1459,7 @@ details summary::-webkit-details-marker { display:none; }
 </div>
 
 <div class="footer">
-  $(L 'fleetReport.html.footer.engine' 'FieldOps Pro Fleet Intelligence Dashboard v{version}' @{ version = $VERSION }) &nbsp;|&nbsp;
+  $(L 'fleetReport.html.footer.engine' 'Kivigi Fleet Intelligence Dashboard v{version}' @{ version = $VERSION }) &nbsp;|&nbsp;
   $(L 'fleetReport.html.footer.generated' 'Generated {date} by {tech}' @{ date = $genTime; tech = $techName }) &nbsp;|&nbsp;
   $(L 'fleetReport.html.footer.analyzed' '{machines} machines / {scans} scans analyzed' @{ machines = $Stats.TotalMachines; scans = $Stats.TotalScans })
 </div>
@@ -1497,7 +1497,7 @@ Write-Banner
 # Validate history directory
 if (-not (Test-Path $historyDir)) {
     Write-Host ('  [ERROR] ' + (L 'fleetReport.historyDirectoryNotFound' 'History directory not found: {historyDir}' @{ historyDir = $historyDir })) -ForegroundColor Red
-    Write-Host ('  ' + (L 'fleetReport.runInvokeFieldopsPs' 'Run Invoke-FieldOps.ps1 on at least one machine first.')) -ForegroundColor Yellow
+    Write-Host ('  ' + (L 'fleetReport.runInvokeKivigiPs' 'Run Invoke-Kivigi.ps1 on at least one machine first.')) -ForegroundColor Yellow
     exit 1
 }
 
@@ -1510,7 +1510,7 @@ Write-Step (L 'fleetReport.foundHistoryFileS' 'Found {count} history file(s) on 
 
 if ($jsonFiles.Count -eq 0) {
     Write-Host ''
-    Write-Host ('  [WARN] ' + (L 'fleetReport.noHistoryFilesFound' 'No history files found. Run FieldOps engines and re-try.')) -ForegroundColor Yellow
+    Write-Host ('  [WARN] ' + (L 'fleetReport.noHistoryFilesFound' 'No history files found. Run Kivigi engines and re-try.')) -ForegroundColor Yellow
     exit 0
 }
 

@@ -1,6 +1,6 @@
 #Requires -Version 5.1
 <#
-    FieldOps Pro - Chapter 6.6 Continuous Validation
+    Kivigi - Chapter 6.6 Continuous Validation
     Compliance evaluator tests (D11) - Build-ANSSIData.ps1
 
     Strategy:
@@ -229,7 +229,7 @@ Describe 'Static rules return fixed status' -Tag 'Fast' {
         (Get-R6).Status | Should -Be 'hp'
     }
 
-    It 'R38 (audit technique = FieldOps run) is cv' {
+    It 'R38 (audit technique = Kivigi run) is cv' {
         (Get-R38).Status | Should -Be 'cv'
     }
 

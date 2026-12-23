@@ -3,7 +3,7 @@
 # Copyright 2026 Ousman Dorley. See LICENSE at the repository root.
 <#
 .SYNOPSIS
-    Verify a FieldOps Pro deployment before trusting it in the field (6.4-D17).
+    Verify a Kivigi deployment before trusting it in the field (6.4-D17).
 
 .DESCRIPTION
     Checks that this stick is complete and usable: PowerShell version, directory
@@ -39,10 +39,10 @@
     E:\SCRIPTS\Core\Test-Installation.ps1
 
 .NOTES
-    FieldOps Pro - Phase 6, Stream 6.4 - D17
+    Kivigi - Phase 6, Stream 6.4 - D17
     PS 5.1. ASCII source. Read-only. No elevation required.
 
-    TEST SEAM: when the environment variable FIELDOPS_SELFTEST_ASSUME_ELEVATED
+    TEST SEAM: when the environment variable KIVIGI_SELFTEST_ASSUME_ELEVATED
     is exactly '1', the Elevation check is not made. Its line then says so and
     names the variable, so the seam cannot hide anything from the reader. It
     exists for tests\audit\Audit-SelfTest.Tests.ps1, whose verdict assertions
@@ -74,15 +74,15 @@ if ($Root -eq '') {
 # language again, so a loaded module is used as it stands.
 $script:TiLocaleReady = $false
 try {
-    if (Get-Module -Name 'FieldOps-Locale') {
+    if (Get-Module -Name 'Kivigi-Locale') {
         $script:TiLocaleReady = $true
     } else {
-        $localeModPath = Join-Path $PSScriptRoot 'FieldOps-Locale.psm1'
+        $localeModPath = Join-Path $PSScriptRoot 'Kivigi-Locale.psm1'
         if (Test-Path $localeModPath) {
             Import-Module $localeModPath -DisableNameChecking -ErrorAction Stop
-            # FIELDOPS_CONSOLE_LANGUAGE wins over every other source, as in the
+            # KIVIGI_CONSOLE_LANGUAGE wins over every other source, as in the
             # engines: Audit-SelfTest pins it to English to read the verdict.
-            $consoleLang = if ($env:FIELDOPS_CONSOLE_LANGUAGE) { $env:FIELDOPS_CONSOLE_LANGUAGE } else { '' }
+            $consoleLang = if ($env:KIVIGI_CONSOLE_LANGUAGE) { $env:KIVIGI_CONSOLE_LANGUAGE } else { '' }
             $null = Initialize-Locale -Language $consoleLang -ConfigDir (Join-Path $Root 'CONFIG')
             $script:TiLocaleReady = $true
         }
@@ -137,7 +137,7 @@ function Add-Check {
 if (-not $Quiet) {
     Write-Host ''
     Write-Host ('=' * 74) -ForegroundColor Cyan
-    Write-Host ('  ' + (L 'testInstall.title' 'FIELDOPS PRO -- INSTALLATION SELF-TEST')) -ForegroundColor White
+    Write-Host ('  ' + (L 'testInstall.title' 'KIVIGI -- INSTALLATION SELF-TEST')) -ForegroundColor White
     Write-Host ('=' * 74) -ForegroundColor Cyan
     Write-Host ('  ' + (L 'testInstall.root' 'Root : {path}' @{ path = $Root }))
     Write-Host ('  ' + (L 'testInstall.host' 'Host : {hostname}' @{ hostname = $env:COMPUTERNAME }))
@@ -173,11 +173,11 @@ if ($policy -in @('Restricted','AllSigned')) {
 }
 
 $isAdmin = $false
-$elevationAssumed = ($env:FIELDOPS_SELFTEST_ASSUME_ELEVATED -eq '1')
+$elevationAssumed = ($env:KIVIGI_SELFTEST_ASSUME_ELEVATED -eq '1')
 if ($elevationAssumed) {
     # Test harness only; see TEST SEAM in the help block. Reported as checked
     # by nobody, in the line itself, rather than silently passed.
-    Add-Check 'Elevation' 'OK' 'not checked: FIELDOPS_SELFTEST_ASSUME_ELEVATED=1 (test harness only)'
+    Add-Check 'Elevation' 'OK' 'not checked: KIVIGI_SELFTEST_ASSUME_ELEVATED=1 (test harness only)'
 } else {
     try {
         $id = [Security.Principal.WindowsIdentity]::GetCurrent()
@@ -262,13 +262,13 @@ foreach ($d in $onDemand) {
 # 3. Core scripts
 # --------------------------------------------------------------------------
 $core = @(
-    'SCRIPTS\FieldOps-Launcher.ps1',
+    'SCRIPTS\Kivigi-Launcher.ps1',
     'SCRIPTS\Core\Invoke-ComplianceDiff.ps1',
     'SCRIPTS\Compliance\Build-ANSSIData.ps1',
     'SCRIPTS\Core\Utils.psm1',
     'SCRIPTS\Core\Logger.psm1',
-    'SCRIPTS\Core\FieldOps-Locale.psm1',
-    'SCRIPTS\Core\FieldOps-Manifest.psm1',
+    'SCRIPTS\Core\Kivigi-Locale.psm1',
+    'SCRIPTS\Core\Kivigi-Manifest.psm1',
     'SCRIPTS\Templates\anssi-diagnostic.html'
 )
 
@@ -317,7 +317,7 @@ foreach ($lang in @('fr','en')) {
 # --------------------------------------------------------------------------
 # 5. Configuration
 # --------------------------------------------------------------------------
-$cfgCandidates = @('technician.json','FieldOps.config.json','fieldops.json','config.json')
+$cfgCandidates = @('technician.json','Kivigi.config.json','kivigi.json','config.json')
 $cfgFound = $null
 foreach ($name in $cfgCandidates) {
     $p = Join-Path $Root ("CONFIG\{0}" -f $name)
@@ -431,7 +431,7 @@ foreach ($f in @('LICENSE','NOTICE')) {
 # 8. Writable output
 # --------------------------------------------------------------------------
 # A read-only stick produces reports nowhere and says little about why.
-$probe = Join-Path $Root ('.fieldops-write-probe-' + [Guid]::NewGuid().ToString('N') + '.tmp')
+$probe = Join-Path $Root ('.kivigi-write-probe-' + [Guid]::NewGuid().ToString('N') + '.tmp')
 try {
     Set-Content -LiteralPath $probe -Value 'probe' -ErrorAction Stop
     Remove-Item -LiteralPath $probe -Force -ErrorAction SilentlyContinue
@@ -450,9 +450,9 @@ try {
 # says so without a warning; anything else without one is not a release
 # build. Files in a code directory that the release does not ship are what
 # extracting over an older version leaves behind.
-$manifestMod = Join-Path $Root 'SCRIPTS\Core\FieldOps-Manifest.psm1'
+$manifestMod = Join-Path $Root 'SCRIPTS\Core\Kivigi-Manifest.psm1'
 if (-not (Test-Path -LiteralPath $manifestMod)) {
-    Add-Check 'Release manifest' 'FAIL' 'FieldOps-Manifest.psm1 missing; the stick cannot be verified' `
+    Add-Check 'Release manifest' 'FAIL' 'Kivigi-Manifest.psm1 missing; the stick cannot be verified' `
               'Re-extract from the release zip.'
 } else {
     $mf = $null

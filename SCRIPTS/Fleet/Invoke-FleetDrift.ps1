@@ -3,7 +3,7 @@
 # Copyright 2026 Ousman Dorley. See LICENSE at the repository root.
 <#
 .SYNOPSIS
-    FieldOps Pro -- fleet drift dashboard (Phase 8.2b, design 6.3).
+    Kivigi -- fleet drift dashboard (Phase 8.2b, design 6.3).
 .DESCRIPTION
     Reads the fleet scan history (REPORTS\Fleet, filled by every ANSSI
     diagnostic), compares each machine's scans over a window, and writes one
@@ -95,10 +95,10 @@ $Store = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath
 # loaded module is used as it stands unless -Language overrides it.
 $script:FdLocaleReady = $false
 try {
-    if ((Get-Module -Name 'FieldOps-Locale') -and $Language -eq '') {
+    if ((Get-Module -Name 'Kivigi-Locale') -and $Language -eq '') {
         $script:FdLocaleReady = $true
     } else {
-        $localeModPath = Join-Path (Join-Path $scriptsDir 'Core') 'FieldOps-Locale.psm1'
+        $localeModPath = Join-Path (Join-Path $scriptsDir 'Core') 'Kivigi-Locale.psm1'
         if (Test-Path $localeModPath) {
             Import-Module $localeModPath -DisableNameChecking -ErrorAction Stop
             $null = Initialize-Locale -Language $Language -ConfigDir $configDir
@@ -133,10 +133,10 @@ if ($script:FdLocaleReady) {
     try { $cur = "$(Get-CurrentLocale)"; if ($cur -like 'fr*') { $reportLanguage = 'fr' } } catch { }
 }
 
-Import-Module (Join-Path $scriptDir 'FieldOps-FleetStore.psm1') -Force -DisableNameChecking
-Import-Module (Join-Path $scriptDir 'FieldOps-FleetDrift.psm1') -Force -DisableNameChecking
-Import-Module (Join-Path $scriptDir 'FieldOps-FleetDashboard.psm1') -Force -DisableNameChecking
-Import-Module (Join-Path $scriptDir 'FieldOps-FleetNarration.psm1') -Force -DisableNameChecking
+Import-Module (Join-Path $scriptDir 'Kivigi-FleetStore.psm1') -Force -DisableNameChecking
+Import-Module (Join-Path $scriptDir 'Kivigi-FleetDrift.psm1') -Force -DisableNameChecking
+Import-Module (Join-Path $scriptDir 'Kivigi-FleetDashboard.psm1') -Force -DisableNameChecking
+Import-Module (Join-Path $scriptDir 'Kivigi-FleetNarration.psm1') -Force -DisableNameChecking
 
 # The page reads the same bundle as the console. The block is created here,
 # so it resolves Get-LocaleString in this script's session.
@@ -152,7 +152,7 @@ if ($script:FdLocaleReady) {
 $W = 72
 Write-Host ''
 Write-Host ('=' * $W) -ForegroundColor Cyan
-Write-Host ('  ' + (L 'fleetDrift.banner' 'FIELDOPS PRO -- FLEET DRIFT DASHBOARD')) -ForegroundColor White
+Write-Host ('  ' + (L 'fleetDrift.banner' 'KIVIGI -- FLEET DRIFT DASHBOARD')) -ForegroundColor White
 Write-Host ('=' * $W) -ForegroundColor Cyan
 Write-Host ('  ' + (L 'fleetDrift.store' 'Fleet history : {path}' @{ path = $Store }))
 

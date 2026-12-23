@@ -2,7 +2,7 @@
 # Copyright 2026 Ousman Dorley. See LICENSE at the repository root.
 <#
 .SYNOPSIS
-    FieldOps Pro - fleet scan history store (Phase 8.2a, after design 6.3-R1).
+    Kivigi - fleet scan history store (Phase 8.2a, after design 6.3-R1).
 .DESCRIPTION
     Build-ANSSIData writes one report-data.json and overwrites it on the next
     run, so the toolkit had no memory: drift needs history. This module keeps

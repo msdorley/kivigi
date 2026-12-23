@@ -1,6 +1,6 @@
 #Requires -Version 5.1
 <#
-    FieldOps Pro - Chapter 6.6 Continuous Validation
+    Kivigi - Chapter 6.6 Continuous Validation
     Evaluator branch-coverage tests (D12) - Build-ANSSIData.ps1
 
     D11 proved the AST-extraction harness and locked in defensive behaviour on a

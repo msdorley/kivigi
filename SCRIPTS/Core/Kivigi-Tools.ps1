@@ -3,10 +3,10 @@
 # Copyright 2026 Ousman Dorley. See LICENSE at the repository root.
 <#
 .SYNOPSIS
-    FieldOps Pro - Portable Tools Menu v3.2
+    Kivigi - Portable Tools Menu v3.2
 .DESCRIPTION
     Interactive launcher for all portable tools on the USB.
-    Author: Ousman Dorley | EU Deployment | FieldOps Pro v3.2
+    Author: Ousman Dorley | EU Deployment | Kivigi v3.2
 
     v3.2 Fixes:
       - Replaced '& $fn' string dispatch with direct switch statement
@@ -37,10 +37,10 @@ $_logRoot    = Join-Path $_usbRoot 'LOGS'
 # named L here would replace the launcher's own.
 $script:ToolsLocaleReady = $false
 try {
-    if (Get-Module -Name 'FieldOps-Locale') {
+    if (Get-Module -Name 'Kivigi-Locale') {
         $script:ToolsLocaleReady = $true
     } else {
-        $localeModPath = Join-Path $_scriptDir 'FieldOps-Locale.psm1'
+        $localeModPath = Join-Path $_scriptDir 'Kivigi-Locale.psm1'
         if (Test-Path $localeModPath) {
             Import-Module $localeModPath -DisableNameChecking -ErrorAction Stop
             $null = Initialize-Locale -ConfigDir (Join-Path $_usbRoot 'CONFIG')
@@ -776,7 +776,7 @@ function Show-ToolsMenu {
         Clear-Host
         nl
         cn '  +------------------------------------------------------------------+' Magenta
-        cn ('  |               ' + (TL 'portableTools.fieldopsProPortableTools' 'FIELDOPS PRO -- PORTABLE TOOLS MENU').PadRight(51) + '|') Magenta
+        cn ('  |               ' + (TL 'portableTools.kivigiPortableTools' 'KIVIGI -- PORTABLE TOOLS MENU').PadRight(51) + '|') Magenta
         cn '  +------------------------------------------------------------------+' Magenta
         nl
 

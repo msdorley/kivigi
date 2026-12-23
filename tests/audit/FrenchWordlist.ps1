@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 <#
 ================================================================================
-FrenchWordlist.ps1 -- FieldOps Pro Phase 7, Stream 7.1
+FrenchWordlist.ps1 -- Kivigi Phase 7, Stream 7.1
 ================================================================================
 The curated list of French security and compliance terms used to detect French
 prose, shared by every check that needs it.

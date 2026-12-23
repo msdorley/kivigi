@@ -1,6 +1,6 @@
 ﻿{
     "Report":  {
-                   "Id":  "FOPS-20260521-TESTHOST-001",
+                   "Id":  "KVG-20260521-TESTHOST-001",
                    "GeneratedAt":  "2026-05-21T00:22:57.5262531+02:00",
                    "GeneratedAtHuman":  "21/05/2026 00:22 (heure locale)",
                    "Technician":  "technician.test",
@@ -515,9 +515,9 @@
                                                 "Name":  "Proceder a des controles et audits de securite reguliers",
                                                 "Status":  "cv",
                                                 "StatusLabel":  "Verifie",
-                                                "Meta":  "L\u0027execution de FieldOps Pro constitue elle-meme un controle d\u0027audit technique regulier.",
+                                                "Meta":  "L\u0027execution de Kivigi constitue elle-meme un controle d\u0027audit technique regulier.",
                                                 "Detail":  "",
-                                                "Evidence":  "FieldOps Pro"
+                                                "Evidence":  "Kivigi"
                                             },
                                             {
                                                 "Id":  "R39",

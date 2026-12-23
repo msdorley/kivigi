@@ -3,7 +3,7 @@
 # Copyright 2026 Ousman Dorley. See LICENSE at the repository root.
 <#
 .SYNOPSIS
-    FieldOps Pro -- AI-Powered Compliance Diff Engine v1.2.1
+    Kivigi -- AI-Powered Compliance Diff Engine v1.2.1
 .DESCRIPTION
     Captures comprehensive machine state snapshots (12 categories: services,
     registry, scheduled tasks, firewall rules, users, software, ports,
@@ -79,7 +79,7 @@ $logsDir      = Join-Path $usbRoot 'LOGS'
 # CONSOLE LANGUAGE (Phase 7, Stream 7.2-D1)
 # ==============================================================
 # Every line a technician reads comes from CONFIG\lang\<locale>.json through
-# FieldOps-Locale. The English text travels with each call as the default, so
+# Kivigi-Locale. The English text travels with each call as the default, so
 # a missing or unreadable bundle -- or a test that extracts these functions
 # without running this block -- prints exactly what this tool printed before.
 #
@@ -89,10 +89,10 @@ $logsDir      = Join-Path $usbRoot 'LOGS'
 # session, so an already-loaded module is used as it stands.
 $script:CdLocaleReady = $false
 try {
-    if ((Get-Module -Name 'FieldOps-Locale') -and $Language -eq '') {
+    if ((Get-Module -Name 'Kivigi-Locale') -and $Language -eq '') {
         $script:CdLocaleReady = $true
     } else {
-        $localeModPath = Join-Path $scriptDir 'FieldOps-Locale.psm1'
+        $localeModPath = Join-Path $scriptDir 'Kivigi-Locale.psm1'
         if (Test-Path $localeModPath) {
             Import-Module $localeModPath -DisableNameChecking -ErrorAction Stop
             $null = Initialize-Locale -Language $Language -ConfigDir $configDir
@@ -147,7 +147,7 @@ function Format-MenuItem {
 # ==============================================================
 # Defaults (overridden by config file if present)
 $techName  = if ($env:USERNAME) { $env:USERNAME } else { 'Unknown Technician' }
-$orgName   = 'FieldOps Pro'
+$orgName   = 'Kivigi'
 $apiKey    = ''
 $cfgSource = ''  # track which file we loaded for the banner
 
@@ -204,12 +204,12 @@ function Find-ConfigValue {
     return $null
 }
 
-# Try known config filenames in order of preference. The FieldOps convention
-# is technician.json; FieldOps.config.json is a legacy fallback.
+# Try known config filenames in order of preference. The Kivigi convention
+# is technician.json; Kivigi.config.json is a legacy fallback.
 $cfgCandidates = @(
     (Join-Path $configDir 'technician.json'),
-    (Join-Path $configDir 'FieldOps.config.json'),
-    (Join-Path $configDir 'fieldops.json'),
+    (Join-Path $configDir 'Kivigi.config.json'),
+    (Join-Path $configDir 'kivigi.json'),
     (Join-Path $configDir 'config.json')
 )
 $cfgFile = $cfgCandidates | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
@@ -280,7 +280,7 @@ if ($script:cfgModel) {
 
 # The endpoint, API version, and model fallback chain that used to live here
 # are gone: transport, model fallback, retry, cost ceilings and audit logging
-# are all owned by FieldOps-AIClient now (6.5-R1, 6.5-D12). $AI_MODEL survives
+# are all owned by Kivigi-AIClient now (6.5-R1, 6.5-D12). $AI_MODEL survives
 # only as the label shown in the banner and report; the model actually used is
 # whatever the client's fallback chain settled on, and is written back to it
 # after a successful call.
@@ -295,7 +295,7 @@ if ($SnapshotId -eq '') { $SnapshotId = "$HOSTNAME`_$($NOW.ToString('yyyyMMdd'))
 # local-rules fallback, so the run continues exactly as it does without a key.
 $script:AIClientLoaded = $false
 try {
-    $aiClientPath = Join-Path $PSScriptRoot '..\AI\FieldOps-AIClient.psm1'
+    $aiClientPath = Join-Path $PSScriptRoot '..\AI\Kivigi-AIClient.psm1'
     if (Test-Path $aiClientPath) {
         Import-Module $aiClientPath -Force -DisableNameChecking -ErrorAction Stop
         $script:AIClientLoaded = $true
@@ -309,7 +309,7 @@ try {
 # ==============================================================
 function Write-Banner {
     Write-Host ('=' * $W) -ForegroundColor Cyan
-    Write-Host ("  FIELDOPS PRO -- " + (L 'complianceDiff.title' 'AI COMPLIANCE DIFF ENGINE') + " v$ProductVersion") -ForegroundColor White
+    Write-Host ("  KIVIGI -- " + (L 'complianceDiff.title' 'AI COMPLIANCE DIFF ENGINE') + " v$ProductVersion") -ForegroundColor White
     Write-Host ('=' * $W) -ForegroundColor Cyan
     Write-Host ("  {0,-11}: {1}" -f (L 'complianceDiff.bannerTechnician' 'Technician'), $techName)
     Write-Host ("  {0,-11}: {1}" -f (L 'complianceDiff.bannerHost' 'Host'), $HOSTNAME)
@@ -1547,7 +1547,7 @@ Respond ONLY with a valid JSON object -- no markdown, no explanation outside JSO
 
     # Everything that used to live here -- endpoint, headers, the model loop,
     # per-status error branching, and a private copy of the response-body
-    # parser -- now belongs to FieldOps-AIClient (6.5-R1). Model fallback,
+    # parser -- now belongs to Kivigi-AIClient (6.5-R1). Model fallback,
     # retry with backoff, cost ceilings and audit logging come with it, none of
     # which this call site had before. What is left is what is genuinely local:
     # the prompt, the JSON fence strip, and the fallback contract.
@@ -1558,7 +1558,7 @@ Respond ONLY with a valid JSON object -- no markdown, no explanation outside JSO
 
     Write-Step (L 'complianceDiff.aiCalling' 'Calling AI (Reasoning tier, {size} KB prompt)...' @{ size = [math]::Round($prompt.Length / 1KB, 1) }) 'Cyan'
 
-    $call = Invoke-FieldOpsAI -Prompt $prompt -TaskTier 'Reasoning' -MaxTokens 4000 `
+    $call = Invoke-KivigiAI -Prompt $prompt -TaskTier 'Reasoning' -MaxTokens 4000 `
                 -CallingContext 'ComplianceDiff/Analysis'
 
     if (-not $call.Success) {
@@ -1602,7 +1602,7 @@ function New-RollbackScript {
     param([System.Collections.Generic.List[PSCustomObject]]$Changes, $AiResult, [string]$OutPath)
 
     $lines = [System.Collections.Generic.List[string]]::new()
-    $null = $lines.Add("# FieldOps Pro -- Compliance Diff Rollback Script")
+    $null = $lines.Add("# Kivigi -- Compliance Diff Rollback Script")
     $null = $lines.Add("# Generated: $($NOW.ToString('yyyy-MM-dd HH:mm:ss'))")
     $null = $lines.Add("# Host: $HOSTNAME | Technician: $techName")
     $null = $lines.Add("# WARNING: Review each command before running. Test in isolated environment first.")
@@ -1888,7 +1888,7 @@ tr:hover td { background:rgba(56,189,248,0.03); }
 <body>
 
 <div class="header">
-  <div style="font-size:11px;color:#64748b;letter-spacing:2px;margin-bottom:6px">$(L 'complianceDiff.html.engine' 'FIELDOPS PRO -- AI COMPLIANCE DIFF ENGINE v{version}' @{ version = $ProductVersion })</div>
+  <div style="font-size:11px;color:#64748b;letter-spacing:2px;margin-bottom:6px">$(L 'complianceDiff.html.engine' 'KIVIGI -- AI COMPLIANCE DIFF ENGINE v{version}' @{ version = $ProductVersion })</div>
   <h1>$(L 'complianceDiff.html.heading' 'COMPLIANCE DIFF REPORT')</h1>
   <div style="font-size:14px;color:#94a3b8;margin-top:6px">$HOSTNAME</div>
   <div class="meta">
@@ -1937,7 +1937,7 @@ $aiHtml
 </div>
 
 <div class="footer">
-  $(L 'complianceDiff.html.footer' 'FieldOps Pro AI Compliance Diff Engine v{version}' @{ version = $ProductVersion }) | $genTime | $techName | $HOSTNAME |
+  $(L 'complianceDiff.html.footer' 'Kivigi AI Compliance Diff Engine v{version}' @{ version = $ProductVersion }) | $genTime | $techName | $HOSTNAME |
   $(L 'complianceDiff.html.meta.ai' 'AI: {v}' @{ v = $aiText })
 </div>
 </body>
@@ -2494,7 +2494,7 @@ if ($effectiveMode -eq 'Menu') {
 
     # If QuickDiff and no -Action, prompt interactively
     if ($effectiveMode -eq 'QuickDiff' -and $Action -eq '') {
-        Write-Host ('  ' + (L 'complianceDiff.availableScripts' 'Available FieldOps scripts:')) -ForegroundColor Cyan
+        Write-Host ('  ' + (L 'complianceDiff.availableScripts' 'Available Kivigi scripts:')) -ForegroundColor Cyan
 
         # List runnable scripts in the same directory
         $scripts = @(Get-ChildItem -Path $scriptDir -Filter "Invoke-*.ps1" -ErrorAction SilentlyContinue |
@@ -2596,11 +2596,11 @@ switch ($effectiveMode) {
 
             if (-not $script:AIClientLoaded) {
                 Write-Step ('  ' + (L 'complianceDiff.diagClientMissing' 'AI client module could not be loaded -- cannot ping.')) 'Red'
-                Write-Step ('  ' + (L 'complianceDiff.diagExpected' 'Expected: SCRIPTS\AI\FieldOps-AIClient.psm1')) 'Yellow'
+                Write-Step ('  ' + (L 'complianceDiff.diagExpected' 'Expected: SCRIPTS\AI\Kivigi-AIClient.psm1')) 'Yellow'
             } else {
                 # Pre-flight first. This names a missing key or an unreadable
                 # pricing config without paying a round trip to discover it.
-                $avail = Test-FieldOpsAIAvailability
+                $avail = Test-KivigiAIAvailability
                 if (-not $avail.HasPricing) {
                     Write-Step ('  ' + (L 'complianceDiff.diagPricing' 'Pricing config unreadable -- all calls would be refused.')) 'Red'
                     Write-Step ('  ' + (L 'complianceDiff.aiCheckPricing' 'Check CONFIG\AIModelPricing.json')) 'Yellow'
@@ -2617,7 +2617,7 @@ switch ($effectiveMode) {
                 # chain itself, so a single call covers what the old per-model
                 # loop did. It is audited like any other call, tagged Diagnose,
                 # which also proves the audit path works on this machine.
-                $ping = Invoke-FieldOpsAI -Prompt 'Reply OK' -TaskTier 'Classification' `
+                $ping = Invoke-KivigiAI -Prompt 'Reply OK' -TaskTier 'Classification' `
                             -MaxTokens 5 -CallingContext 'ComplianceDiff/Diagnose'
 
                 if ($ping.Success) {

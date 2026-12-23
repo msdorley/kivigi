@@ -1,6 +1,6 @@
 # Security Policy
 
-FieldOps Pro is a portable IT diagnostics and compliance toolkit that reads sensitive system state (registry, services, drivers, WMI subscriptions, scheduled tasks, autoruns, hosts file, environment variables) and typically runs with Administrator privileges. Security issues in this codebase can have real impact on the machines it audits. We take reports seriously.
+Kivigi is a portable IT diagnostics and compliance toolkit that reads sensitive system state (registry, services, drivers, WMI subscriptions, scheduled tasks, autoruns, hosts file, environment variables) and typically runs with Administrator privileges. Security issues in this codebase can have real impact on the machines it audits. We take reports seriously.
 
 ## Supported Versions
 
@@ -13,7 +13,7 @@ Security fixes are applied to the current minor release and, where feasible, the
 | `Invoke-Dashboard.ps1`         | < 3.1     | End-of-life   |
 | `Invoke-ComplianceDiff.ps1`    | 1.2.x     | Supported     |
 | `Invoke-ComplianceDiff.ps1`    | < 1.2     | End-of-life   |
-| `FieldOps-Locale.psm1`         | 1.0.x     | Supported     |
+| `Kivigi-Locale.psm1`         | 1.0.x     | Supported     |
 
 > **Note on ComplianceDiff.** Version 1.2 is the initial public release. There is no preceding minor version to support; the policy applies once 1.3 ships.
 
@@ -55,7 +55,7 @@ This project is maintained by a small team. We will keep you updated throughout 
 ### In scope
 
 - PowerShell modules in `SCRIPTS/Core/` and any other scripts shipped in the repository
-- The locale engine (`FieldOps-Locale.psm1`) and translation files (`en.json`, `fr.json`)
+- The locale engine (`Kivigi-Locale.psm1`) and translation files (`en.json`, `fr.json`)
 - Dashboard HTML generation — cross-site scripting, HTML injection, or any output-handling issue in `Dashboard.html`
 - Snapshot serialization and deserialization — integrity bypass, deserialization attacks, path traversal via crafted filenames
 - AI analysis payload construction — prompt injection, unintended data exfiltration, credential leakage in transmitted diffs
@@ -93,10 +93,10 @@ This project is maintained by a small team. We will keep you updated throughout 
 
 ## Disclaimer
 
-FieldOps Pro is provided "as is", without warranty of any kind, express or implied. The maintainers make no guarantees about fitness for any particular purpose, and accept no liability for any loss, damage, or service disruption arising from the use, misuse, or inability to use this toolkit. Operators are responsible for verifying the toolkit's behavior in their own environment before relying on it.
+Kivigi is provided "as is", without warranty of any kind, express or implied. The maintainers make no guarantees about fitness for any particular purpose, and accept no liability for any loss, damage, or service disruption arising from the use, misuse, or inability to use this toolkit. Operators are responsible for verifying the toolkit's behavior in their own environment before relying on it.
 
 ## Acknowledgments
 
 Security researchers who submit valid reports are credited in release notes and, with their permission, in `HALL_OF_FAME.md` after coordinated disclosure. We do not currently run a paid bug bounty program.
 
-Thank you for helping keep FieldOps Pro and its operators safe.
+Thank you for helping keep Kivigi and its operators safe.

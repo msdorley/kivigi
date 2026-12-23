@@ -21,7 +21,7 @@ generated artifacts. Edit the markdown, not the docx.
 | LibreOffice | 7.6+ (with python-uno) | TOC update, PDF export |
 | Consolas, Cambria, Calibri | system fonts | Used by the docx styles |
 
-On Windows with the FieldOps build environment (Acer Nitro ANV15-51), all
+On Windows with the Kivigi build environment (Acer Nitro ANV15-51), all
 of these are reproducible via WSL2 Ubuntu 24.04 or a Linux container.
 
 ## File inventory
@@ -77,7 +77,7 @@ with a regex pass over styles.xml to reorder `<w:pBdr>` children to
 ### Stage 2 — Build cover.docx (cover page + Document Control)
 
 `build-cover.js` builds the standalone cover page: gold "TECHNICAL DESIGN
-DOCUMENT" eyebrow, navy "FieldOps Pro" title 48pt Cambria, gold accent
+DOCUMENT" eyebrow, navy "Kivigi" title 48pt Cambria, gold accent
 rule, mid-blue "Phase 6 Design Document" 32pt, italic subtitle,
 author/date/version block, github URL + license footer. Then a page break
 and the Document Control table (17 rows). Final page break leaves room

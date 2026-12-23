@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0",
   "lastUpdated": "2026-12-13",
-  "basis": "The 42 measures of the ANSSI Guide d'hygiene informatique, as FieldOps Pro evaluates them",
+  "basis": "The 42 measures of the ANSSI Guide d'hygiene informatique, as Kivigi evaluates them",
   "confidenceLevels": [
     "high",
     "medium",

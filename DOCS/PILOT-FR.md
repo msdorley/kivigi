@@ -1,4 +1,4 @@
-# Pilote FieldOps Pro
+# Pilote Kivigi
 
 **Boîte à outils Windows portable pour l'intervention sur poste**
 
@@ -9,7 +9,7 @@ Document jumeau en anglais : `DOCS/PILOT-EN.md`
 
 ## 1. Ce que c'est
 
-FieldOps Pro s'exécute depuis une clé USB et met seize outils à disposition du
+Kivigi s'exécute depuis une clé USB et met seize outils à disposition du
 technicien devant une machine : santé du poste, disque et SMART, réparation
 réseau, posture de sécurité, déploiement logiciel, jonction à l'annuaire,
 configuration VPN, instantané avant/après intervention avec script de retour
@@ -42,7 +42,7 @@ Les outils de terrain répondent *réussi* ou *échoué*. Quand une sonde ne peu
 pas s'exécuter, que le matériel est absent ou que la réponse demande un
 jugement humain, ils tranchent quand même et passent à la suite.
 
-FieldOps Pro dispose d'un troisième verdict, et c'est la raison de l'utiliser.
+Kivigi dispose d'un troisième verdict, et c'est la raison de l'utiliser.
 
 | Verdict | Signification |
 |---------|---------------|
@@ -86,7 +86,7 @@ prévu, et votre retour détermine dans quel ordre.
 - **Vos correctifs en priorité** sur le reste de la feuille de route.
 - **Vos rapports à vos couleurs, gratuitement :** le nom et la couleur se
   changent dans `CONFIG/brand.json`. La page de provenance mentionne alors que
-  le rapport est produit avec FieldOps Pro. L'autotest range le fichier
+  le rapport est produit avec Kivigi. L'autotest range le fichier
   modifié sous *Customised files* et déclare toujours la clé
   vérifiée.
 - **Votre voix sur l'offre commerciale.** La signature des rapports sous
@@ -102,7 +102,7 @@ prévu, et votre retour détermine dans quel ordre.
 ## 4. Protocole
 
 1. **Extraire** l'archive de la version sur une clé USB. Aucune installation.
-2. **Lancer** `FieldOps-Launcher.ps1` et exécuter l'autotest. Il doit annoncer
+2. **Lancer** `Kivigi-Launcher.ps1` et exécuter l'autotest. Il doit annoncer
    **PRÊT** : il contrôle l'empreinte SHA-256 de chaque fichier livré par
    rapport au manifeste de la version. S'il signale des réserves, envoyez-nous
    cette sortie avant d'aller plus loin ; c'est déjà un résultat du pilote.
@@ -149,7 +149,7 @@ limites devant un client est un pilote raté.
 - **Posture technique, pas conformité.** Aucun audit de poste ne rend une
   organisation conforme à NIS2 ni certifiable ISO/IEC 27001. Le rapport le dit
   en tête de la section concernée : la correspondance est la lecture propre à
-  FieldOps Pro, notée par niveau de confiance, pas une table officielle.
+  Kivigi, notée par niveau de confiance, pas une table officielle.
 - **Ni certification ni qualification ANSSI.** Seule l'ANSSI les délivre. Le
   projet n'a aucune affiliation avec l'ANSSI : ni habilitation, ni partenariat,
   ni agrément. Le *Guide d'hygiène informatique* est un document public ; le
@@ -197,4 +197,4 @@ minutes si vous préférez.
 Ousman Dorley — <170084095+msdorley@users.noreply.github.com>
 
 Anomalies et demandes : le dépôt du projet, ou l'e-mail direct pendant le
-pilote. Code source et documentation : https://github.com/msdorley/fieldops-pro
+pilote. Code source et documentation : https://github.com/msdorley/kivigi

@@ -1,6 +1,6 @@
 # NIS2 and ISO/IEC 27001 in the ANSSI report
 
-FieldOps Pro - Phase 8.1 (from design 6.2)
+Kivigi - Phase 8.1 (from design 6.2)
 
 The ANSSI report reads the same 42 findings against two more frameworks:
 NIS2 and ISO/IEC 27001. This page explains what that section says and what it
@@ -10,7 +10,7 @@ does not, so it can be put in front of a customer.
 
 ## What it is, and what it is not
 
-**It is a technical posture.** Each ANSSI rule that FieldOps Pro evaluates on a
+**It is a technical posture.** Each ANSSI rule that Kivigi evaluates on a
 workstation also speaks to NIS2 and ISO/IEC 27001 requirements. The report
 shows where the findings of this machine land.
 
@@ -98,7 +98,7 @@ assessed sets the confidence.
 | `CONFIG/frameworks/cross-references.json` | R1 to R42, each with its NIS2 points, Regulation sections, ISO controls and confidence |
 | `CONFIG/lang/*.json`, key `frameworks` | Short names of every point, section and control, in French and English |
 
-The names are **FieldOps Pro paraphrases**. The binding texts are the Official
+The names are **Kivigi paraphrases**. The binding texts are the Official
 Journal of the European Union (Directive 2022/2555, CELEX 32022L2555;
 Regulation 2024/2690, CELEX 32024R2690) and the ISO standard, which is
 copyrighted and is not reproduced. Each data file records its sources and the

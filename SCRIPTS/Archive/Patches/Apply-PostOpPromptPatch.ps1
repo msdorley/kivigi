@@ -1,7 +1,7 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    Adds a post-operation prompt to FieldOps-Launcher.ps1.
+    Adds a post-operation prompt to Kivigi-Launcher.ps1.
 .DESCRIPTION
     After every script run, the launcher detects what was produced
     (HTML reports, JSON logs, GZip snapshots) and offers contextual
@@ -23,12 +23,12 @@
     engines all get the prompt automatically.
 
 .NOTES
-    Run from C:\Dev\fieldops-pro\.
+    Run from C:\Dev\kivigi\.
 #>
 
 $ErrorActionPreference = 'Stop'
 
-if (-not (Test-Path '.\SCRIPTS\FieldOps-Launcher.ps1')) {
+if (-not (Test-Path '.\SCRIPTS\Kivigi-Launcher.ps1')) {
     Write-Host "  [X] Run from the repo root." -ForegroundColor Red
     return
 }
@@ -36,7 +36,7 @@ if (-not (Test-Path '.\SCRIPTS\FieldOps-Launcher.ps1')) {
 # ==============================================================================
 # BACKUP
 # ==============================================================================
-Copy-Item .\SCRIPTS\FieldOps-Launcher.ps1 .\SCRIPTS\FieldOps-Launcher.postop.bak -Force
+Copy-Item .\SCRIPTS\Kivigi-Launcher.ps1 .\SCRIPTS\Kivigi-Launcher.postop.bak -Force
 Copy-Item .\CONFIG\lang\en.json            .\CONFIG\lang\en.json.postop.bak      -Force
 Copy-Item .\CONFIG\lang\fr.json            .\CONFIG\lang\fr.json.postop.bak      -Force
 Write-Host "  [OK] Backups created (*.postop.bak)" -ForegroundColor Green
@@ -44,7 +44,7 @@ Write-Host "  [OK] Backups created (*.postop.bak)" -ForegroundColor Green
 # ==============================================================================
 # PATCH 1: Replace Invoke-FieldScript with the post-op-aware version
 # ==============================================================================
-$content = Get-Content .\SCRIPTS\FieldOps-Launcher.ps1 -Raw
+$content = Get-Content .\SCRIPTS\Kivigi-Launcher.ps1 -Raw
 
 $oldFunc = @'
 function Invoke-FieldScript {
@@ -278,9 +278,9 @@ function Show-PostOpPrompt {
 
 if ($content.Contains($oldFunc)) {
     $content = $content.Replace($oldFunc, $newFunc)
-    [System.IO.File]::WriteAllText((Resolve-Path .\SCRIPTS\FieldOps-Launcher.ps1), $content, [System.Text.UTF8Encoding]::new($true))
+    [System.IO.File]::WriteAllText((Resolve-Path .\SCRIPTS\Kivigi-Launcher.ps1), $content, [System.Text.UTF8Encoding]::new($true))
     Write-Host "  [OK] Invoke-FieldScript replaced + Show-PostOpPrompt added" -ForegroundColor Green
-    $newSize = (Get-Item .\SCRIPTS\FieldOps-Launcher.ps1).Length
+    $newSize = (Get-Item .\SCRIPTS\Kivigi-Launcher.ps1).Length
     Write-Host "       Launcher size now: $newSize bytes" -ForegroundColor DarkGray
 } else {
     Write-Host "  [X] Anchor not found -- launcher may have been edited since v2.1 polish patch." -ForegroundColor Red

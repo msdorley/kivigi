@@ -1,6 +1,6 @@
 #Requires -Version 5.1
 <#
-    FieldOps Pro - Chapter 6.6 Continuous Validation
+    Kivigi - Chapter 6.6 Continuous Validation
     Evaluator property tests (D13) - Build-ANSSIData.ps1
 
     D11/D12 test SPECIFIC inputs (this fixture -> that status). D13 tests

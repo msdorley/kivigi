@@ -1,6 +1,6 @@
 #Requires -Version 5.1
 <#
-    FieldOps Pro - Chapter 6.6 Continuous Validation
+    Kivigi - Chapter 6.6 Continuous Validation
     Locale bundle tests (D10) - structural integrity and EN/FR parity.
 
     Uses tests\Format-Bundle.ps1 (D7) to flatten and compare bundles.

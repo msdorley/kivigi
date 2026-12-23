@@ -1,8 +1,8 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://github.com/msdorley/fieldops-pro/schemas/playbook-frontmatter.json",
-  "title": "FieldOps Pro Remediation Playbook Front Matter",
-  "description": "YAML front matter block at the head of every PLAYBOOKS/RB-*.md file. Validated by SCRIPTS/AI/FieldOps-AIClient.psm1 when a call is made with -ExpectPlaybookReference (6.5-R8), so that an AI recommendation can only cite a remediation procedure that actually exists and conforms. See PLAYBOOKS/SCHEMA.md for the authoring guide.",
+  "$id": "https://github.com/msdorley/kivigi/schemas/playbook-frontmatter.json",
+  "title": "Kivigi Remediation Playbook Front Matter",
+  "description": "YAML front matter block at the head of every PLAYBOOKS/RB-*.md file. Validated by SCRIPTS/AI/Kivigi-AIClient.psm1 when a call is made with -ExpectPlaybookReference (6.5-R8), so that an AI recommendation can only cite a remediation procedure that actually exists and conforms. See PLAYBOOKS/SCHEMA.md for the authoring guide.",
   "type": "object",
 
   "required": [

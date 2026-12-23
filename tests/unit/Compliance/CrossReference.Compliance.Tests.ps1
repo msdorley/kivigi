@@ -1,7 +1,7 @@
 #Requires -Version 5.1
 <#
-    FieldOps Pro - Phase 8.1a
-    Unit tests for SCRIPTS\Compliance\FieldOps-CrossReference.psm1
+    Kivigi - Phase 8.1a
+    Unit tests for SCRIPTS\Compliance\Kivigi-CrossReference.psm1
 
     The engine turns the 42 ANSSI verdicts into a posture per NIS2 and ISO/IEC
     27001 control. These tests use a small invented framework set so each rule
@@ -12,7 +12,7 @@
 
 BeforeAll {
     $repoRoot = Split-Path (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent) -Parent
-    Import-Module (Join-Path $repoRoot 'SCRIPTS\Compliance\FieldOps-CrossReference.psm1') -Force -DisableNameChecking
+    Import-Module (Join-Path $repoRoot 'SCRIPTS\Compliance\Kivigi-CrossReference.psm1') -Force -DisableNameChecking
 
     function New-Set {
         $fw = [PSCustomObject]@{
@@ -38,7 +38,7 @@ BeforeAll {
     }
 }
 
-AfterAll { Remove-Module 'FieldOps-CrossReference' -Force -ErrorAction SilentlyContinue }
+AfterAll { Remove-Module 'Kivigi-CrossReference' -Force -ErrorAction SilentlyContinue }
 
 Describe 'Cross-reference posture' -Tag 'Fast' {
 

@@ -6,7 +6,7 @@
   "estimatedMinutes": 25,
   "steps": [
     {
-      "id": "S01", "name": "Full System Scan", "engine": "FieldOps",
+      "id": "S01", "name": "Full System Scan", "engine": "Kivigi",
       "description": "Run all diagnostic engines via master orchestrator",
       "args": [],
       "gate": { "scoreBelow": 60, "action": "warn", "message": "Machine health significantly degraded. Escalate for full remediation." },

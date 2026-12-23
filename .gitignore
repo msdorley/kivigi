@@ -1,5 +1,5 @@
 # ============================================================================
-# FieldOps Pro — .gitignore
+# Kivigi — .gitignore
 # ----------------------------------------------------------------------------
 # Anything matching these patterns will NOT be committed to the public repo.
 # Audit with: git status --ignored
@@ -37,7 +37,7 @@ SCRIPTS/REPORTS/
 **/*.bak.*
 **/*~
 **/*.orig
-**/FieldOps-Tools-BACKUP.txt
+**/Kivigi-Tools-BACKUP.txt
 
 # ---- Third-party binaries (NOT redistributed in repo) ----------------------
 # These are fetched by the operator from upstream. See DOCS/Tools.md.
@@ -91,7 +91,7 @@ debug3.log
 scratch/
 tmp/
 TEMP/
-# === Phase drops never enter the repo (use C:\Dev\fieldops-staging) ===
+# === Phase drops never enter the repo (use C:\Dev\kivigi-staging) ===
 phase-*-drop/
 phase-*-drop
 *-drop/
@@ -100,7 +100,7 @@ _archive/
 # === Local config snapshots and customer drafts ===
 reports-draft/
 *.config.local.json
-FieldOps.config.json
+Kivigi.config.json
 
 # ---- Pester offline bundle (D2) -- intentionally tracked for air-gap USB ---
 !TOOLS/

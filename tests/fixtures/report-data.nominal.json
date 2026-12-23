@@ -1,6 +1,6 @@
 {
     "Report": {
-        "Id": "FOPS-20260521-TESTHOST-001",
+        "Id": "KVG-20260521-TESTHOST-001",
         "GeneratedAt": "2026-05-21T00:22:57.5262531+02:00",
         "GeneratedAtHuman": "21/05/2026 00:22 (heure locale)",
         "Technician": "technician.test",
@@ -132,7 +132,7 @@
             "Rules": [
                 { "Id": "R36", "Name": "Activer et configurer les journaux des composants",        "Status": "pv", "StatusLabel": "Partiel", "Meta": "Politique d'audit des connexions au niveau minimal - renforcement recommande.", "Detail": "", "Evidence": "SecurityScan WinSec" },
                 { "Id": "R37", "Name": "Definir et appliquer une politique de sauvegarde",         "Status": "hp", "StatusLabel": "Hors perimetre", "Meta": "Infrastructure et procedures, hors perimetre du poste.", "Detail": "", "Evidence": "" },
-                { "Id": "R38", "Name": "Proceder a des controles et audits de securite reguliers", "Status": "cv", "StatusLabel": "Verifie", "Meta": "L'execution de FieldOps Pro constitue elle-meme un controle d'audit technique regulier.", "Detail": "", "Evidence": "FieldOps Pro" },
+                { "Id": "R38", "Name": "Proceder a des controles et audits de securite reguliers", "Status": "cv", "StatusLabel": "Verifie", "Meta": "L'execution de Kivigi constitue elle-meme un controle d'audit technique regulier.", "Detail": "", "Evidence": "Kivigi" },
                 { "Id": "R39", "Name": "Designer un referent securite des systemes d'information", "Status": "hp", "StatusLabel": "Hors perimetre", "Meta": "Designation d'un referent SSI - mesure organisationnelle.", "Detail": "", "Evidence": "" },
                 { "Id": "R40", "Name": "Definir une procedure de gestion des incidents",           "Status": "hp", "StatusLabel": "Hors perimetre", "Meta": "Procedure de gestion des incidents - mesure organisationnelle.", "Detail": "", "Evidence": "" }
             ]

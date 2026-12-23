@@ -1,6 +1,6 @@
 # AI transport fixtures
 
-FieldOps Pro - Phase 6, Stream 6.5 (6.5-D15)
+Kivigi - Phase 6, Stream 6.5 (6.5-D15)
 
 Canonical mocked responses for the one function that touches the network,
 `Invoke-AIHttpRequest`. Every AI test mocks that boundary, so these files are

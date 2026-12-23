@@ -68,11 +68,11 @@ Describe 'Bundle supplies every wired ANSSI key in both locales (6.1-R2/R3)' -Ta
     BeforeAll {
         $testsRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
         $repoRoot  = Split-Path $testsRoot -Parent
-        $script:LocalePath = Join-Path $repoRoot 'SCRIPTS\Core\FieldOps-Locale.psm1'
+        $script:LocalePath = Join-Path $repoRoot 'SCRIPTS\Core\Kivigi-Locale.psm1'
         Import-Module $script:LocalePath -Force -DisableNameChecking
     }
     AfterAll {
-        Remove-Module 'FieldOps-Locale' -Force -ErrorAction SilentlyContinue
+        Remove-Module 'Kivigi-Locale' -Force -ErrorAction SilentlyContinue
     }
 
     It 'FR bundle has all 42 rule names, non-empty' {

@@ -2,7 +2,7 @@
 # Copyright 2026 Ousman Dorley. See LICENSE at the repository root.
 <#
 .SYNOPSIS
-    FieldOps Pro - Incident Report Generator v1.0
+    Kivigi - Incident Report Generator v1.0
 .DESCRIPTION
     Generates a professional incident report by collecting results from all
     diagnostic engines, session logs, and technician identity. Produces a
@@ -23,7 +23,7 @@
 .PARAMETER Since
     Only include reports generated after this datetime. Default: last 24 hours.
 .NOTES
-    Author  : FieldOps Pro
+    Author  : Kivigi
     Version : 1.0
     Location: E:\SCRIPTS\Core\New-IncidentReport.ps1
 #>
@@ -62,10 +62,10 @@ $ConfigPath  = Join-Path $ProjectRoot 'CONFIG'
 # language again, so a loaded module is used as it stands.
 $script:IrLocaleReady = $false
 try {
-    if (Get-Module -Name 'FieldOps-Locale') {
+    if (Get-Module -Name 'Kivigi-Locale') {
         $script:IrLocaleReady = $true
     } else {
-        $localeModPath = Join-Path $ProjectRoot 'SCRIPTS\Core\FieldOps-Locale.psm1'
+        $localeModPath = Join-Path $ProjectRoot 'SCRIPTS\Core\Kivigi-Locale.psm1'
         if (Test-Path $localeModPath) {
             Import-Module $localeModPath -DisableNameChecking -ErrorAction Stop
             $null = Initialize-Locale -ConfigDir $ConfigPath
@@ -157,7 +157,7 @@ try {
 # ============================================================
 Write-Host ''
 Write-Host '============================================================' -ForegroundColor White
-Write-Host ('  ' + (L 'incidentReport.fieldopsProIncidentReport' 'FieldOps Pro - Incident Report Generator')) -ForegroundColor White
+Write-Host ('  ' + (L 'incidentReport.kivigiIncidentReport' 'Kivigi - Incident Report Generator')) -ForegroundColor White
 Write-Host '============================================================' -ForegroundColor White
 Write-Host ''
 Write-Host ('  ' + (L 'incidentReport.technician' 'Technician : {name}' @{ name = $tech.Name }) + $(if($tech.EmployeeId){" | $($tech.EmployeeId)"})) -ForegroundColor Cyan
@@ -178,7 +178,7 @@ $enginePatterns = @(
     @{Name='NetRepair';     Pattern="NetRepair_${Hostname}_*";    Domain='Network';   Color='#4caf50'; Weight=1.2}
     @{Name='SecurityScan';  Pattern="SecurityScan_${Hostname}_*"; Domain='Security';  Color='#9c27b0'; Weight=1.5}
     @{Name='AzureADJoin';   Pattern="AzureADJoin_${Hostname}_*";  Domain='Identity';  Color='#00bcd4'; Weight=1.0}
-    @{Name='FieldOps_Master'; Pattern="FieldOps_Master_${Hostname}_*"; Domain='Master'; Color='#fff'; Weight=0}
+    @{Name='Kivigi_Master'; Pattern="Kivigi_Master_${Hostname}_*"; Domain='Master'; Color='#fff'; Weight=0}
 )
 
 $discoveredReports = [System.Collections.ArrayList]::new()
@@ -212,7 +212,7 @@ foreach ($ep in $enginePatterns) {
             # visible text follows the console language. Older reports are
             # scraped as before.
             $rdFound = $false
-            $rdMatch = [regex]::Match($htmlContent, '<script type="application/json" id="fieldops-report-data">(.*?)</script>', [System.Text.RegularExpressions.RegexOptions]::Singleline)
+            $rdMatch = [regex]::Match($htmlContent, '<script type="application/json" id="kivigi-report-data">(.*?)</script>', [System.Text.RegularExpressions.RegexOptions]::Singleline)
             if ($rdMatch.Success) {
                 try {
                     $rd = ($rdMatch.Groups[1].Value -replace '<\\/', '</') | ConvertFrom-Json
@@ -565,7 +565,7 @@ tr:hover{background:#f8f9ff}
 
 <!-- HEADER -->
 <div class="header-band">
-  <h1>$(L 'incidentReport.html.heading' 'FIELDOPS PRO -- INCIDENT REPORT')</h1>
+  <h1>$(L 'incidentReport.html.heading' 'KIVIGI -- INCIDENT REPORT')</h1>
   <div class="subtitle">$(L 'incidentReport.html.subtitle' 'Field Operations Diagnostic Assessment')</div>
   <div class="header-meta">
     <div class="item"><span class="label">$(L 'incidentReport.html.meta.incidentId' 'Incident ID')</span><span class="value">$IncidentId</span></div>
@@ -676,7 +676,7 @@ $(if($linkedReportsHtml){@"
 </div>
 
 <div class="footer">
-  FieldOps Pro $ProductVersion -- $(L 'incidentReport.html.footer' 'Incident Report') | $DateHuman | $IncidentId | $Hostname | $($tech.Name)
+  Kivigi $ProductVersion -- $(L 'incidentReport.html.footer' 'Incident Report') | $DateHuman | $IncidentId | $Hostname | $($tech.Name)
 </div>
 
 </div></body></html>
@@ -692,9 +692,9 @@ if ($ExportZip) {
     Write-Host ''
     Write-Host ('  ' + (L 'incidentReport.creatingSessionPackage' 'Creating session package...')) -ForegroundColor Gray
 
-    $zipName = "FieldOps_${Hostname}_${Timestamp}.zip"
+    $zipName = "Kivigi_${Hostname}_${Timestamp}.zip"
     $zipPath = Join-Path $ReportsPath $zipName
-    $tempStaging = Join-Path $env:TEMP "FieldOps_Export_${Timestamp}"
+    $tempStaging = Join-Path $env:TEMP "Kivigi_Export_${Timestamp}"
 
     try {
         # Create staging folder

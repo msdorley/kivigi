@@ -1,7 +1,7 @@
 #Requires -Version 5.1
 <#
 ================================================================================
-Find-HardcodedStringsInTemplate.ps1 -- FieldOps Pro Phase 6, Stream 6.1 (R4)
+Find-HardcodedStringsInTemplate.ps1 -- Kivigi Phase 6, Stream 6.1 (R4)
 ================================================================================
 Scans an HTML report template for hardcoded French strings that should be
 routed through the locale bundle.
@@ -63,7 +63,7 @@ param(
 # Each entry is a regex matched against the accent-folded candidate.
 # ---------------------------------------------------------------------------
 $script:Whitelist = @(
-    '^FieldOps Pro'                 # brand name
+    '^Kivigi'                 # brand name
     '^ANSSI$'                       # agency acronym
     '^SHA-256$'                     # algorithm name
     '^(CV|PV|HP)$'                  # status codes
@@ -268,7 +268,7 @@ if ($MyInvocation.InvocationName -ne '.') {
 
     Write-Host ''
     Write-Host '------------------------------------------------------------------------'
-    Write-Host '  FieldOps Pro -- Hardcoded String Audit (6.1-R4)'
+    Write-Host '  Kivigi -- Hardcoded String Audit (6.1-R4)'
     Write-Host '------------------------------------------------------------------------'
     Write-Host "  Template : $path"
     Write-Host "  Wordlist : $($script:FrenchWords.Count) French terms"

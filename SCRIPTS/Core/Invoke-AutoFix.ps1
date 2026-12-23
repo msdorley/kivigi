@@ -2,13 +2,13 @@
 # Copyright 2026 Ousman Dorley. See LICENSE at the repository root.
 <#
 .SYNOPSIS
-    FieldOps Pro - Interactive Self-Healing Engine v2.0
+    Kivigi - Interactive Self-Healing Engine v2.0
 .DESCRIPTION
     Scans for 25+ issues across 5 domains, presents interactive menu for
     remediation. Each fix has detect/fix/verify/rollback commands and is
     classified SAFE/MODERATE/RISKY. Generates change report and rollback script.
 .NOTES
-    Author  : FieldOps Pro
+    Author  : Kivigi
     Version : 2.0
     Requires: PowerShell 5.1, Administrator recommended
     Location: E:\SCRIPTS\Core\Invoke-AutoFix.ps1
@@ -37,10 +37,10 @@ $ConfigPath  = Join-Path $ProjectRoot 'CONFIG'
 # language again, so a loaded module is used as it stands.
 $script:AfLocaleReady = $false
 try {
-    if (Get-Module -Name 'FieldOps-Locale') {
+    if (Get-Module -Name 'Kivigi-Locale') {
         $script:AfLocaleReady = $true
     } else {
-        $localeModPath = Join-Path $ScriptRoot 'FieldOps-Locale.psm1'
+        $localeModPath = Join-Path $ScriptRoot 'Kivigi-Locale.psm1'
         if (Test-Path $localeModPath) {
             Import-Module $localeModPath -DisableNameChecking -ErrorAction Stop
             $null = Initialize-Locale -ConfigDir $ConfigPath
@@ -294,7 +294,7 @@ $script:FixRules = @(
 # ============================================================
 Write-Host ''
 Write-Host ('=' * 64) -ForegroundColor Green
-Write-Host ('  ' + (L 'autoFix.fieldopsProUniversalSelf' 'FIELDOPS PRO -- UNIVERSAL SELF-HEALING ENGINE')) -ForegroundColor Green
+Write-Host ('  ' + (L 'autoFix.kivigiUniversalSelf' 'KIVIGI -- UNIVERSAL SELF-HEALING ENGINE')) -ForegroundColor Green
 Write-Host ('=' * 64) -ForegroundColor Green
 Write-Host ''
 Write-Host ('  ' + (L 'autoFix.hostTech' 'Host     : {hostname} | Tech: {techName}' @{ hostname = $Hostname; techName = $script:TechName })) -ForegroundColor Gray
@@ -546,7 +546,7 @@ $ChangeReportFile = Join-Path $ReportsPath "AutoFix_${Hostname}_${Timestamp}.htm
 if ($dryCount -eq 0 -and @($script:FixResults | Where-Object {$_.Status -in @('Verified','Applied')}).Count -gt 0) {
     $rollbackFile = Join-Path $ReportsPath "Rollback_${Hostname}_${Timestamp}.ps1"
     $rbLines = [System.Collections.ArrayList]::new()
-    $null = $rbLines.Add("# FieldOps Pro - Rollback Script")
+    $null = $rbLines.Add("# Kivigi - Rollback Script")
     $null = $rbLines.Add("# Generated: $DateHuman | Host: $Hostname | Tech: $script:TechName")
     $null = $rbLines.Add("# WARNING: Only run if fixes caused problems.")
     $null = $rbLines.Add("#Requires -RunAsAdministrator")
@@ -608,7 +608,7 @@ table{width:100%;border-collapse:collapse;font-size:.82em;margin-bottom:16px}th{
 .ftr{text-align:center;padding:18px;color:#1a2848;font-size:.75em;margin-top:24px;border-top:1px solid #0c1020}
 @media print{body{background:#fff!important;color:#222!important}.hdr,.summary{background:#f8f8fc!important;border-color:#ddd!important;color:#222!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}.hdr::before{display:none}th{background:#eef!important;color:#333!important}td{border-color:#ddd!important;color:#333!important}}
 </style></head><body><div class="rc">
-<div class="hdr"><h1>$(L 'autoFix.html.title' 'FIELDOPS PRO -- SELF-HEALING CHANGE REPORT')</h1><p>$(L 'autoFix.html.subtitle' 'Interactive automated remediation with verification and rollback')</p>
+<div class="hdr"><h1>$(L 'autoFix.html.title' 'KIVIGI -- SELF-HEALING CHANGE REPORT')</h1><p>$(L 'autoFix.html.subtitle' 'Interactive automated remediation with verification and rollback')</p>
 <div class="hdr-bar"><div class="it"><span class="lb">$(L 'autoFix.html.meta.host' 'Host')</span><span class="vl">$Hostname</span></div><div class="it"><span class="lb">$(L 'autoFix.html.meta.technician' 'Technician')</span><span class="vl">$script:TechName</span></div><div class="it"><span class="lb">$(L 'autoFix.html.meta.date' 'Date')</span><span class="vl">$DateHuman</span></div><div class="it"><span class="lb">$(L 'autoFix.html.meta.mode' 'Mode')</span><span class="vl">$(if($dryCount -gt 0){L 'autoFix.html.mode.dryRun' 'Dry Run'}else{L 'autoFix.html.mode.live' 'Live'})</span></div><div class="it"><span class="lb">$(L 'autoFix.html.meta.duration' 'Duration')</span><span class="vl">${elapsed}s</span></div></div></div>
 <div class="summary">
 <div class="sum-item"><div class="sum-big" style="color:#64b5f6">$($script:FixRules.Count)</div><div class="sum-label">$(L 'autoFix.html.sum.rules' 'Rules')</div></div>
@@ -622,7 +622,7 @@ $(if($needsReboot){"<div class='reboot-box'>" + (L 'autoFix.html.reboot' 'REBOOT
 <div class="st">$(L 'autoFix.html.fixResults' 'Fix Results')</div>
 <table><tr><th>ID</th><th>$(L 'autoFix.html.col.fix' 'Fix')</th><th>$(L 'autoFix.html.col.domain' 'Domain')</th><th>$(L 'autoFix.html.col.level' 'Level')</th><th>$(L 'autoFix.html.col.status' 'Status')</th><th>$(L 'autoFix.html.col.impact' 'Impact')</th><th>$(L 'autoFix.html.col.reboot' 'Reboot')</th></tr>$fixRowsHtml</table>
 $(if($changeRowsHtml){"<div class='st'>" + (L 'autoFix.html.changeLog' 'Change Log') + "</div><table><tr><th>" + (L 'autoFix.html.col.time' 'Time') + "</th><th>ID</th><th>" + (L 'autoFix.html.col.fix' 'Fix') + "</th><th>" + (L 'autoFix.html.col.result' 'Result') + "</th></tr>$changeRowsHtml</table>"})
-<div class="ftr">$(L 'autoFix.html.footer' 'FieldOps Pro {version} -- Self-Healing Engine | {date} | {host} | {tech}' @{ version = $ProductVersion; date = $DateHuman; host = $Hostname; tech = $script:TechName })</div>
+<div class="ftr">$(L 'autoFix.html.footer' 'Kivigi {version} -- Self-Healing Engine | {date} | {host} | {tech}' @{ version = $ProductVersion; date = $DateHuman; host = $Hostname; tech = $script:TechName })</div>
 </div></body></html>
 "@
 
@@ -666,7 +666,7 @@ switch ($postChoice.Trim()) {
         if ($needsReboot) {
             Write-Host ''
             Write-Host ('  ' + (L 'autoFix.rebootInSecondsCancel' 'Reboot in 60 seconds. Cancel with: shutdown /a')) -ForegroundColor Yellow
-            shutdown /r /t 60 /c "FieldOps: Reboot to apply security fixes"
+            shutdown /r /t 60 /c "Kivigi: Reboot to apply security fixes"
         } else {
             Write-Host ('  ' + (L 'autoFix.rebootNotRequiredFor' 'Reboot not required for applied fixes.')) -ForegroundColor Gray
         }

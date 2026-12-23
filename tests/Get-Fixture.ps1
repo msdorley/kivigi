@@ -1,7 +1,7 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    Fixture loader helper for FieldOps Pro test infrastructure.
+    Fixture loader helper for Kivigi test infrastructure.
 
 .DESCRIPTION
     Resolves and loads named JSON fixtures from tests\fixtures\.
@@ -59,7 +59,7 @@
     Throws if the fixture file does not exist or is not valid JSON.
 
 .NOTES
-    FieldOps Pro - Chapter 6.6 Continuous Validation - D6
+    Kivigi - Chapter 6.6 Continuous Validation - D6
     PS 5.1.  ASCII source.  Set-StrictMode -Version 1.0.
     Dot-sourced by unit tests; not a module.
 #>

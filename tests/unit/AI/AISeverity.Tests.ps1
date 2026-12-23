@@ -1,6 +1,6 @@
 #Requires -Version 5.1
 <#
-    FieldOps Pro - Phase 6, Stream 6.5 (D10 + D16)
+    Kivigi - Phase 6, Stream 6.5 (D10 + D16)
 
     Severity classifier accuracy (6.5-SC-5).
 
@@ -28,7 +28,7 @@
 BeforeAll {
     $script:TestsRoot  = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
     $script:RepoRoot   = Split-Path $script:TestsRoot -Parent
-    $script:ModulePath = Join-Path $script:RepoRoot 'SCRIPTS\AI\FieldOps-AIClient.psm1'
+    $script:ModulePath = Join-Path $script:RepoRoot 'SCRIPTS\AI\Kivigi-AIClient.psm1'
     Import-Module $script:ModulePath -Force -DisableNameChecking
 
     # Fixtures are DATA, not code (6.5-D16). They live under
@@ -79,7 +79,7 @@ BeforeAll {
 }
 
 AfterAll {
-    Remove-Module 'FieldOps-AIClient' -Force -ErrorAction SilentlyContinue
+    Remove-Module 'Kivigi-AIClient' -Force -ErrorAction SilentlyContinue
 }
 
 Describe 'Severity classifier accuracy on labeled fixtures (6.5-SC-5)' -Tag 'Fast' {

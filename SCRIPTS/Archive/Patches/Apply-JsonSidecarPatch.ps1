@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    FieldOps Pro - Apply JSON Sidecar Patch v1.0
+    Kivigi - Apply JSON Sidecar Patch v1.0
 .DESCRIPTION
     Adds JSON sidecar output to SecurityScan and NetRepair engines.
 
@@ -16,7 +16,7 @@
 
     Adds zero new dependencies. Adds approx 12 lines per engine.
 .NOTES
-    Author  : FieldOps Pro
+    Author  : Kivigi
     Version : 1.0
     Targets : Invoke-SecurityScan.ps1, Invoke-NetRepair.ps1
     Output  : LOGS\SecurityScan_HOST_TIMESTAMP.json
@@ -46,7 +46,7 @@ if (-not $ProjectRoot) {
     }
 }
 if (-not $ProjectRoot -or -not (Test-Path (Join-Path $ProjectRoot 'SCRIPTS'))) {
-    throw "Could not locate project root. Pass -ProjectRoot 'C:\path\to\fieldops-pro'."
+    throw "Could not locate project root. Pass -ProjectRoot 'C:\path\to\kivigi'."
 }
 
 Write-Host ''
@@ -73,7 +73,7 @@ function Invoke-EnginePatch {
     $content = Get-Content -LiteralPath $EnginePath -Raw
 
     # Idempotency check
-    if ($content -like "*FieldOps-ANSSI-JSON-Sidecar-Marker*") {
+    if ($content -like "*Kivigi-ANSSI-JSON-Sidecar-Marker*") {
         Write-Host "  [SKIP] $EngineName - patch already applied (marker found)" -ForegroundColor Yellow
         return
     }
@@ -114,7 +114,7 @@ $ssAnchor = '$HtmlContent | Out-File -FilePath $ReportFile -Encoding UTF8 -Force
 
 $ssBlock = @'
 
-# FieldOps-ANSSI-JSON-Sidecar-Marker - DO NOT REMOVE (idempotency check anchor)
+# Kivigi-ANSSI-JSON-Sidecar-Marker - DO NOT REMOVE (idempotency check anchor)
 try {
     $jsonFile = Join-Path $LogsPath ("SecurityScan_${Hostname}_${Timestamp}.json")
     $reportData = [PSCustomObject]@{
@@ -156,7 +156,7 @@ $nrAnchor = '$HtmlContent | Out-File -FilePath $ReportFile -Encoding UTF8 -Force
 # fall back to whatever is in scope.
 $nrBlock = @'
 
-# FieldOps-ANSSI-JSON-Sidecar-Marker - DO NOT REMOVE (idempotency check anchor)
+# Kivigi-ANSSI-JSON-Sidecar-Marker - DO NOT REMOVE (idempotency check anchor)
 try {
     $jsonFile = Join-Path $LogsPath ("NetRepair_${Hostname}_${Timestamp}.json")
     $allChecks = @()

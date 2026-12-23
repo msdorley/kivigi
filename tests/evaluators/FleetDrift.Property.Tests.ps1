@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Ousman Dorley. See LICENSE at the repository root.
 <#
-    FieldOps Pro - Phase 8.2a (design 6.3-D15, 6.3-SC-3)
+    Kivigi - Phase 8.2a (design 6.3-D15, 6.3-SC-3)
     Property tests for the fleet drift engine.
 
     Hand-picked cases show the rules; these show the arithmetic holds for any
@@ -18,7 +18,7 @@
 
 BeforeAll {
     $repoRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
-    Import-Module (Join-Path $repoRoot 'SCRIPTS\Fleet\FieldOps-FleetDrift.psm1') -Force -DisableNameChecking
+    Import-Module (Join-Path $repoRoot 'SCRIPTS\Fleet\Kivigi-FleetDrift.psm1') -Force -DisableNameChecking
 
     $script:Iterations = 150
     $script:AnssiStates = @('ok', 'partial', 'gap', 'defect', 'blind', 'hp')
@@ -43,7 +43,7 @@ BeforeAll {
     }
 }
 
-AfterAll { Remove-Module 'FieldOps-FleetDrift' -Force -ErrorAction SilentlyContinue }
+AfterAll { Remove-Module 'Kivigi-FleetDrift' -Force -ErrorAction SilentlyContinue }
 
 Describe 'Fleet drift properties' -Tag 'Slow' {
 

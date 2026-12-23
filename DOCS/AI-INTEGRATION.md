@@ -1,6 +1,6 @@
 # AI Integration Guide
 
-FieldOps Pro - Phase 6, Stream 6.5 (6.5-D17)
+Kivigi - Phase 6, Stream 6.5 (6.5-D17)
 
 How the AI features work, what they cost, what they record, and how an auditor
 verifies any of it independently.
@@ -9,7 +9,7 @@ verifies any of it independently.
 
 ## 1. What the AI does, and what it does not
 
-FieldOps Pro uses a large language model for three things: narrating what
+Kivigi uses a large language model for three things: narrating what
 changed between two compliance snapshots, classifying the severity of its own
 findings, and referencing validated remediation procedures.
 
@@ -33,7 +33,7 @@ and explains; it does not score.
 ## 2. Architecture in one paragraph
 
 Every call to the provider goes through one module,
-`SCRIPTS/AI/FieldOps-AIClient.psm1`. No other deployed script contains the API
+`SCRIPTS/AI/Kivigi-AIClient.psm1`. No other deployed script contains the API
 endpoint or issues an HTTP request to it, and an audit test asserts that exactly
 one file in the tree does. That single boundary is what makes the cost ceilings,
 the audit log, the retry policy and the severity classification unavoidable
@@ -49,8 +49,8 @@ Resolved in this order, first match wins:
 
 1. `ANTHROPIC_API_KEY` environment variable
 2. `CONFIG/technician.json`
-3. `CONFIG/FieldOps.config.json`
-4. `CONFIG/fieldops.json`
+3. `CONFIG/Kivigi.config.json`
+4. `CONFIG/kivigi.json`
 5. `CONFIG/config.json`
 
 Within each file the key may appear under any of `AnthropicApiKey`,
@@ -147,7 +147,7 @@ came in low; that is the direction worth monitoring.
 ### 4.3 Verifying a record independently
 
 This is the procedure for an auditor who wants to confirm a record refers to the
-content someone claims it does. It requires no access to FieldOps Pro.
+content someone claims it does. It requires no access to Kivigi.
 
 Given a candidate prompt or response text, compute its SHA-256 as **lowercase
 hex over the UTF-8 bytes with no trailing newline**, and compare to the field.
@@ -247,19 +247,19 @@ Six exported functions:
 
 | Function | Purpose |
 |----------|---------|
-| `Invoke-FieldOpsAI` | Make a governed, audited call |
-| `Test-FieldOpsAIAvailability` | Report whether a call could be attempted, without making one |
-| `Get-FieldOpsAISessionCost` | Accumulated spend this session |
-| `Reset-FieldOpsAISession` | Zero the session counter |
-| `Get-FieldOpsAIAuditLogPath` | Absolute path to the audit log |
+| `Invoke-KivigiAI` | Make a governed, audited call |
+| `Test-KivigiAIAvailability` | Report whether a call could be attempted, without making one |
+| `Get-KivigiAISessionCost` | Accumulated spend this session |
+| `Reset-KivigiAISession` | Zero the session counter |
+| `Get-KivigiAIAuditLogPath` | Absolute path to the audit log |
 | `Get-AISeverityClassification` | Classify arbitrary text |
 
 ### 7.1 Calling
 
 ```powershell
-Import-Module .\SCRIPTS\AI\FieldOps-AIClient.psm1
+Import-Module .\SCRIPTS\AI\Kivigi-AIClient.psm1
 
-$r = Invoke-FieldOpsAI -Prompt $prompt `
+$r = Invoke-KivigiAI -Prompt $prompt `
                        -TaskTier 'Narration' `
                        -CallingContext 'MyScript/Summary' `
                        -MaxTokens 2000
@@ -276,7 +276,7 @@ if ($r.Success) {
 `CallingContext` lands in the audit log as `ctx`. Set it to something that
 identifies the call site, or the log cannot attribute spend.
 
-**`Invoke-FieldOpsAI` never throws.** It always returns a result object. Branch
+**`Invoke-KivigiAI` never throws.** It always returns a result object. Branch
 on `.Success`.
 
 ### 7.2 Failure reasons
@@ -342,7 +342,7 @@ other, which also proves the audit path functions on this machine.
 | No key reaches any log | `tests/audit/Audit-NoApiKeyInLogs.Tests.ps1`, static and dynamic |
 | Every call is recorded | `tests/unit/AI/AIAudit.Tests.ps1` writes and schema-validates records for success, refusal and failure |
 | Records are reproducible | Same suite recomputes each hash from the original text |
-| Ceilings hold | `tests/unit/AI/FieldOps-AIClient.Tests.ps1`, `[D11]` block, including that a refused call never reaches the network |
+| Ceilings hold | `tests/unit/AI/Kivigi-AIClient.Tests.ps1`, `[D11]` block, including that a refused call never reaches the network |
 | Classifier accuracy | `tests/unit/AI/AISeverity.Tests.ps1` against the labelled fixture set |
 | Nothing is a hard dependency | `tests/unit/AI/ComplianceDiffReroute.Tests.ps1` asserts every failure reason degrades to local rules |
 

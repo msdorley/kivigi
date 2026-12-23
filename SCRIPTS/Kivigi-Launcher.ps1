@@ -3,7 +3,7 @@
 # Copyright 2026 Ousman Dorley. See LICENSE at the repository root.
 <#
 .SYNOPSIS
-    FieldOps Pro - Main Launcher v2.1 (Compact Pro layout)
+    Kivigi - Main Launcher v2.1 (Compact Pro layout)
 .DESCRIPTION
     v2.1 layout improvements over v2.0:
       - Computed-padding grid (no hand-counted spaces) -> perfect alignment
@@ -17,19 +17,19 @@
     Behavior is unchanged from v2.0:
       - Dynamic path resolution via $PSScriptRoot
       - -OutputRoot and -Language overrides
-      - Dot-sources Core\FieldOps-Tools.ps1 for [T] menu
+      - Dot-sources Core\Kivigi-Tools.ps1 for [T] menu
       - Dispatches [N] to Core\Invoke-AutoFixPlan.ps1 (AI plan-before-execute)
 
-    Author : FieldOps Pro
+    Author : Kivigi
     Version: 2.1
 .PARAMETER OutputRoot
     Override the directory where REPORTS\ and LOGS\ are written.
 .PARAMETER Language
     Override the auto-detected UI language ('en', 'fr').
 .EXAMPLE
-    PS> .\FieldOps-Launcher.ps1
+    PS> .\Kivigi-Launcher.ps1
 .EXAMPLE
-    PS> .\FieldOps-Launcher.ps1 -OutputRoot 'D:\Audits\Customer123' -Language fr
+    PS> .\Kivigi-Launcher.ps1 -OutputRoot 'D:\Audits\Customer123' -Language fr
 #>
 [CmdletBinding()]
 param(
@@ -92,7 +92,7 @@ foreach ($d in @($reportsDir, $logsDir)) {
 # ==============================================================================
 # MODULE IMPORTS
 # ==============================================================================
-$_localeMod = Join-Path $coreDir 'FieldOps-Locale.psm1'
+$_localeMod = Join-Path $coreDir 'Kivigi-Locale.psm1'
 $_loggerMod = Join-Path $coreDir 'Logger.psm1'
 $_utilsMod  = Join-Path $coreDir 'Utils.psm1'
 
@@ -103,7 +103,7 @@ if (Test-Path $_localeMod) {
         $null = Initialize-Locale -Language $Language -ConfigDir $configDir
         $localeAvailable = $true
     } catch {
-        Write-Warning "FieldOps-Locale.psm1 import failed: $_ -- falling back to English."
+        Write-Warning "Kivigi-Locale.psm1 import failed: $_ -- falling back to English."
     }
 }
 
@@ -149,7 +149,7 @@ $HOST.UI.RawUI.ForegroundColor = 'White'
 try {
     # Built rather than literal so a release bump touches CONFIG\version.json only.
     # -replace collapses the double space left behind when the version is absent.
-    $HOST.UI.RawUI.WindowTitle = ("FIELDOPS PRO $productVersion - Enterprise Field IT Toolkit" -replace '\s{2,}', ' ')
+    $HOST.UI.RawUI.WindowTitle = ("KIVIGI $productVersion - Enterprise Field IT Toolkit" -replace '\s{2,}', ' ')
 } catch {}
 try {
     $sz = $HOST.UI.RawUI.BufferSize; $sz.Width = ($W + 4); $HOST.UI.RawUI.BufferSize = $sz
@@ -371,7 +371,7 @@ function Draw-Header {
     Hr
 
     # --- Line 1: logo + version + role (centered-ish)
-    $logoText = (L 'launcher.banner.title' 'FIELDOPS PRO  {version}    ENTERPRISE FIELD IT TOOLKIT    EU DEPLOYMENT' @{ version = $productVersion })
+    $logoText = (L 'launcher.banner.title' 'KIVIGI  {version}    ENTERPRISE FIELD IT TOOLKIT    EU DEPLOYMENT' @{ version = $productVersion })
     Row $logoText 'Cyan'
 
     # --- Separator
@@ -743,7 +743,7 @@ function Invoke-Quit {
     Clear-Host
     Nl
     Hr
-    Row ('  ' + (L 'launcher.quit.title' 'QUIT FIELDOPS PRO')) 'Red'
+    Row ('  ' + (L 'launcher.quit.title' 'QUIT KIVIGI')) 'Red'
     Hr
     Row '' 'White'
     MenuRowWide '1' Cyan     (L 'launcher.quit.reboot'   'Reboot system')
@@ -765,18 +765,18 @@ function Invoke-Quit {
 # ==============================================================================
 # DOT-SOURCE TOOLS MENU
 # ==============================================================================
-$_fieldOpsTools = Join-Path $coreDir 'FieldOps-Tools.ps1'
-if (Test-Path $_fieldOpsTools) {
+$_kivigiTools = Join-Path $coreDir 'Kivigi-Tools.ps1'
+if (Test-Path $_kivigiTools) {
     try {
-        . $_fieldOpsTools
+        . $_kivigiTools
     } catch {
-        Write-Host ('  [!] ' + (L 'launcher.tools.loadFailed' 'FieldOps-Tools.ps1 failed to load: {error}' @{ error = $_ })) -ForegroundColor Red
-        Write-Host ('       [T] ' + (L 'launcher.tools.unavailable' 'Portable Tools Menu is unavailable -- FieldOps-Tools.ps1 was not loaded.')) -ForegroundColor Yellow
+        Write-Host ('  [!] ' + (L 'launcher.tools.loadFailed' 'Kivigi-Tools.ps1 failed to load: {error}' @{ error = $_ })) -ForegroundColor Red
+        Write-Host ('       [T] ' + (L 'launcher.tools.unavailable' 'Portable Tools Menu is unavailable -- Kivigi-Tools.ps1 was not loaded.')) -ForegroundColor Yellow
         Nl
     }
 } else {
-    Write-Host ('  [!] ' + (L 'launcher.tools.notFound' 'FieldOps-Tools.ps1 not found at: {path}' @{ path = $_fieldOpsTools })) -ForegroundColor Red
-    Write-Host ('       [T] ' + (L 'launcher.tools.unavailable' 'Portable Tools Menu is unavailable -- FieldOps-Tools.ps1 was not loaded.')) -ForegroundColor Yellow
+    Write-Host ('  [!] ' + (L 'launcher.tools.notFound' 'Kivigi-Tools.ps1 not found at: {path}' @{ path = $_kivigiTools })) -ForegroundColor Red
+    Write-Host ('       [T] ' + (L 'launcher.tools.unavailable' 'Portable Tools Menu is unavailable -- Kivigi-Tools.ps1 was not loaded.')) -ForegroundColor Yellow
     Nl
 }
 
@@ -809,7 +809,7 @@ while ($true) {
             if (Get-Command Show-ToolsMenu -ErrorAction SilentlyContinue) {
                 Show-ToolsMenu
             } else {
-                Write-Host ('  [X] ' + (L 'launcher.tools.unavailable' 'Portable Tools Menu is unavailable -- FieldOps-Tools.ps1 was not loaded.')) -ForegroundColor Red
+                Write-Host ('  [X] ' + (L 'launcher.tools.unavailable' 'Portable Tools Menu is unavailable -- Kivigi-Tools.ps1 was not loaded.')) -ForegroundColor Red
                 Start-Sleep 2
             }
         }

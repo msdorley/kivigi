@@ -1,6 +1,6 @@
 #Requires -Version 5.1
 <#
-    FieldOps Pro - v0.10.1
+    Kivigi - v0.10.1
 
     Audit: every JSON file the product reads is read as UTF-8.
 

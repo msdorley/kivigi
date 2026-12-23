@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    FieldOps Pro - PCHealth v1.0 -> v1.1 Patch
+    Kivigi - PCHealth v1.0 -> v1.1 Patch
 .DESCRIPTION
     Applies two targeted fixes to Invoke-PCHealth.ps1:
     Fix 1: Battery DesignCapacity null fallback (Acer WMI returns null)

@@ -2,9 +2,9 @@
 # Copyright 2026 Ousman Dorley. See LICENSE at the repository root.
 <#
 .SYNOPSIS
-    FieldOps Pro - ANSSI Hygiene Data Collector
+    Kivigi - ANSSI Hygiene Data Collector
 .DESCRIPTION
-    Reads the JSON output of the FieldOps Pro engines (SecurityScan, PCHealth,
+    Reads the JSON output of the Kivigi engines (SecurityScan, PCHealth,
     NetRepair, ComplianceDiff) and produces report-data.json mapping observed
     facts to the 42 ANSSI Hygiene rules.
 
@@ -45,7 +45,7 @@
                           printed and signed as though it were data.
 
 .NOTES
-    Author  : FieldOps Pro
+    Author  : Kivigi
     Version : 0.4
     Requires: PowerShell 5.1
     Rules   : ASCII-only body. Set-StrictMode 1.0. Dynamic paths. Error-tolerant.
@@ -77,7 +77,7 @@ $ErrorActionPreference = 'Stop'
 # ===========================================================================
 # LOCALE INTEGRATION (Phase 5.2)
 # ===========================================================================
-$LocaleModulePath = Join-Path $PSScriptRoot '..\Core\FieldOps-Locale.psm1'
+$LocaleModulePath = Join-Path $PSScriptRoot '..\Core\Kivigi-Locale.psm1'
 if (Test-Path $LocaleModulePath) {
     Import-Module $LocaleModulePath -Force -DisableNameChecking -ErrorAction SilentlyContinue
 }
@@ -740,7 +740,7 @@ function Get-R36 {
     return @{ Status='pv'; Detail=(T 'report.anssi.rules.R36.detail.pv_no_data' @{} 'Configuration des journaux non extraite.'); Evidence='' }
 }
 function Get-R37 { @{ Status='hp'; Detail=(T 'report.anssi.rules.R37.detail.hp_default' @{} 'Politique de sauvegarde - infrastructure et procedures, hors perimetre du poste.'); Evidence='' } }
-function Get-R38 { @{ Status='cv'; Detail=(T 'report.anssi.rules.R38.detail.cv_default' @{} 'L''execution de FieldOps Pro constitue elle-meme un controle d''audit technique regulier, repondant directement a cette mesure.'); Evidence='FieldOps Pro - current run' } }
+function Get-R38 { @{ Status='cv'; Detail=(T 'report.anssi.rules.R38.detail.cv_default' @{} 'L''execution de Kivigi constitue elle-meme un controle d''audit technique regulier, repondant directement a cette mesure.'); Evidence='Kivigi - current run' } }
 function Get-R39 { @{ Status='hp'; Detail=(T 'report.anssi.rules.R39.detail.hp_default' @{} 'Designation d''un referent SSI - mesure organisationnelle.'); Evidence='' } }
 function Get-R40 { @{ Status='hp'; Detail=(T 'report.anssi.rules.R40.detail.hp_default' @{} 'Procedure de gestion des incidents - mesure organisationnelle.'); Evidence='' } }
 
@@ -814,7 +814,7 @@ $ModuleMeta = @(
 # ===========================================================================
 Write-Host ''
 Write-Host '  +----------------------------------------------------------------+' -ForegroundColor White
-Write-Host '  |              FIELDOPS PRO - ANSSI Data Collector               |' -ForegroundColor White
+Write-Host '  |                 KIVIGI - ANSSI Data Collector                  |' -ForegroundColor White
 Write-Host '  +----------------------------------------------------------------+' -ForegroundColor White
 Write-Host ''
 Write-Step "LOGS dir   : $LogsDir"
@@ -905,7 +905,7 @@ if (-not $Technician) {
 }
 
 $now = Get-Date
-$reportId = "FOPS-{0}-{1}-001" -f $now.ToString('yyyyMMdd'), $hostname
+$reportId = "KVG-{0}-{1}-001" -f $now.ToString('yyyyMMdd'), $hostname
 $reportDateHuman = $now.ToString('dd/MM/yyyy HH:mm') + ' ' + (T 'report.anssi.machineFields.dateSuffix' @{} '(heure locale)')
 
 Write-Step 'Evaluating 42 ANSSI rules...'
@@ -1299,7 +1299,7 @@ Protect-CollectedFile -Path $OutputFile
 if (-not $NoFleetArchive) {
     try {
         if (-not $FleetStore) { $FleetStore = Join-Path (Split-Path $OutputFile -Parent) 'Fleet' }
-        $storeModule = Join-Path (Split-Path $ScriptRoot -Parent) 'Fleet\FieldOps-FleetStore.psm1'
+        $storeModule = Join-Path (Split-Path $ScriptRoot -Parent) 'Fleet\Kivigi-FleetStore.psm1'
         Import-Module $storeModule -Force -DisableNameChecking -ErrorAction Stop
         $filed = Add-FleetScan -Root $FleetStore -Path $OutputFile
         Protect-CollectedFile -Path $filed.Path

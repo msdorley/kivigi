@@ -2,7 +2,7 @@
 <#
 .SYNOPSIS
     One-time provisioning script: downloads Pester 5.7.1 and stages it as the
-    FieldOps Pro offline bundle at TOOLS\PowerShellModules\Pester\5.7.1\.
+    Kivigi offline bundle at TOOLS\PowerShellModules\Pester\5.7.1\.
 
 .DESCRIPTION
     Run this on the build machine (MSDORLEY) whenever the USB needs to be
@@ -29,7 +29,7 @@
     Overwrite an existing bundle even if the version already matches.
 
 .NOTES
-    FieldOps Pro - Chapter 6.6 Continuous Validation - D2 provisioning helper
+    Kivigi - Chapter 6.6 Continuous Validation - D2 provisioning helper
     Run once per build machine, not on target endpoints.
     PS 5.1.  ASCII source.
 #>
@@ -80,7 +80,7 @@ Unblock-File -Path $PSCommandPath -ErrorAction SilentlyContinue
 # ---------------------------------------------------------------------------
 # Step 2: Download via Save-Module to a temp staging path
 # ---------------------------------------------------------------------------
-$stagingRoot = Join-Path $env:TEMP ("FieldOps-PesterStage-" + [System.Guid]::NewGuid().ToString('N').Substring(0,8))
+$stagingRoot = Join-Path $env:TEMP ("Kivigi-PesterStage-" + [System.Guid]::NewGuid().ToString('N').Substring(0,8))
 $null = New-Item -ItemType Directory -Path $stagingRoot -Force
 
 Write-Host "[D2] Staging path: $stagingRoot" -ForegroundColor Cyan

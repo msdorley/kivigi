@@ -1,5 +1,5 @@
 # ============================================================================
-# FieldOps Pro -- continuous validation
+# Kivigi -- continuous validation
 # ----------------------------------------------------------------------------
 # Runs the full Pester suite on every pull request and every push to main.
 #
@@ -87,7 +87,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: pester-junit-${{ github.run_id }}
-          path: tests/TestResults/FieldOps-AllTests.xml
+          path: tests/TestResults/Kivigi-AllTests.xml
           # A run that produced no results file produced no evidence. Say so
           # rather than uploading nothing and looking tidy.
           if-no-files-found: error

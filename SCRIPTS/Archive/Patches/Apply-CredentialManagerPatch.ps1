@@ -1,20 +1,20 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    Patches FieldOps-RiskPlanner.psm1 to read the Anthropic API key from
+    Patches Kivigi-RiskPlanner.psm1 to read the Anthropic API key from
     Windows Credential Manager (the secure, project-standard location)
     instead of looking for it in technician.json.
 .DESCRIPTION
-    The shipped FieldOps-RiskPlanner.psm1 v1.0 walks technician.json looking
+    The shipped Kivigi-RiskPlanner.psm1 v1.0 walks technician.json looking
     for the API key under fields like 'AnthropicApiKey', 'ai.apiKey' etc.
     That was a design mistake: this project's standard is to keep the key
     out of any file that gets backed up, copied to USB, or risks landing
     in git history. The key lives in Windows Credential Manager under the
-    target 'FieldOpsPro:Anthropic'.
+    target 'Kivigi:Anthropic'.
 
     This patch replaces the credential-lookup section of Initialize-RiskPlanner
     with a clean three-tier strategy:
-        Tier 0: Windows Credential Manager (target 'FieldOpsPro:Anthropic',
+        Tier 0: Windows Credential Manager (target 'Kivigi:Anthropic',
                 or override from technician.json ai.credentialTarget)
         Tier 1: Environment variable ANTHROPIC_API_KEY (CI/scripted use)
         Tier 2: None - the planner falls back to the local mock plan
@@ -27,7 +27,7 @@
 
 $ErrorActionPreference = 'Stop'
 
-$plannerPath = '.\SCRIPTS\Core\FieldOps-RiskPlanner.psm1'
+$plannerPath = '.\SCRIPTS\Core\Kivigi-RiskPlanner.psm1'
 if (-not (Test-Path $plannerPath)) {
     Write-Host "  [X] $plannerPath not found. Run from repo root." -ForegroundColor Red
     return
@@ -96,14 +96,14 @@ $newBlock = @'
     # ----------------------------------------------------------------
     # Read API key. SECURITY: keys are NEVER read from JSON files.
     # Lookup priority:
-    #   Tier 0: Windows Credential Manager target 'FieldOpsPro:Anthropic'
+    #   Tier 0: Windows Credential Manager target 'Kivigi:Anthropic'
     #           (or whatever target name is configured in technician.json
     #           under ai.credentialTarget - useful for orgs with naming
     #           conventions like 'MyOrg:AI')
     #   Tier 1: Environment variable ANTHROPIC_API_KEY (CI/scripted use)
     #   Tier 2: None -- fall back to local mock plan in Get-FixRiskPlan
     # ----------------------------------------------------------------
-    $credTarget = 'FieldOpsPro:Anthropic'
+    $credTarget = 'Kivigi:Anthropic'
 
     # Optional: read model name and credential-target override from
     # technician.json. Model names are not secrets and are convenient
@@ -170,7 +170,7 @@ $newContent = $content.Replace($oldBlock, $newBlock)
 
 # Verify
 $check = Get-Content $plannerPath -Raw
-$hasNewMarker = $check.Contains("Credential Manager target 'FieldOpsPro:Anthropic'")
+$hasNewMarker = $check.Contains("Credential Manager target 'Kivigi:Anthropic'")
 $hasOldMarker = $check.Contains("Walk all common field names")
 $newSize = (Get-Item $plannerPath).Length
 $bakSize = (Get-Item $bak).Length

@@ -2,7 +2,7 @@
 # Copyright 2026 Ousman Dorley. See LICENSE at the repository root.
 <#
 .SYNOPSIS
-    FieldOps Pro - multi-framework cross-reference (Phase 8.1, after design 6.2).
+    Kivigi - multi-framework cross-reference (Phase 8.1, after design 6.2).
 .DESCRIPTION
     One scan, several frameworks. The ANSSI evaluators already give a verdict
     for each of the 42 measures. CONFIG\frameworks\cross-references.json says

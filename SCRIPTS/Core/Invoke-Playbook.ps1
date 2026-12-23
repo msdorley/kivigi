@@ -3,7 +3,7 @@
 # Copyright 2026 Ousman Dorley. See LICENSE at the repository root.
 <#
 .SYNOPSIS
-    FieldOps Pro -- Deployment Playbook Orchestrator v1.0
+    Kivigi -- Deployment Playbook Orchestrator v1.0
 .DESCRIPTION
     Runs multi-engine workflows defined in E:\PLAYBOOKS\*.json.
     Handles unattended scan engines, interactive action engines,
@@ -61,10 +61,10 @@ $logsDir     = Join-Path $usbRoot 'LOGS'
 # language again, so a loaded module is used as it stands.
 $script:PbLocaleReady = $false
 try {
-    if (Get-Module -Name 'FieldOps-Locale') {
+    if (Get-Module -Name 'Kivigi-Locale') {
         $script:PbLocaleReady = $true
     } else {
-        $localeModPath = Join-Path $scriptDir 'FieldOps-Locale.psm1'
+        $localeModPath = Join-Path $scriptDir 'Kivigi-Locale.psm1'
         if (Test-Path $localeModPath) {
             Import-Module $localeModPath -DisableNameChecking -ErrorAction Stop
             $null = Initialize-Locale -ConfigDir $configDir
@@ -101,7 +101,7 @@ function L {
 # CONFIG
 # ==============================================================
 $techName = 'Unknown Technician'
-$cfgFile  = Join-Path $configDir 'FieldOps.config.json'
+$cfgFile  = Join-Path $configDir 'Kivigi.config.json'
 if (Test-Path $cfgFile) {
     try {
         $cfg = Get-Content $cfgFile -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -138,7 +138,7 @@ $SR_HALT  = 'HALT'
 # ==============================================================
 function Write-Banner {
     Write-Host ('=' * $W) -ForegroundColor Cyan
-    Write-Host ('  ' + (L 'playbook.fieldopsProPlaybookOrchestrator' 'FIELDOPS PRO -- PLAYBOOK ORCHESTRATOR v{version}' @{ version = $VERSION })) -ForegroundColor White
+    Write-Host ('  ' + (L 'playbook.kivigiPlaybookOrchestrator' 'KIVIGI -- PLAYBOOK ORCHESTRATOR v{version}' @{ version = $VERSION })) -ForegroundColor White
     if ($DryRun) {
         Write-Host ('  ' + (L 'playbook.dryRunModeNo' '*** DRY RUN MODE -- NO CHANGES WILL BE MADE ***')) -ForegroundColor Yellow
     }
@@ -211,7 +211,7 @@ $ENGINE_MAP = @{
     AutoFix      = @{ Script='Invoke-AutoFix.ps1';       Mode='INTERACTIVE'; Pattern='AutoFix*.html' }
     IncidentReport=@{ Script='New-IncidentReport.ps1';   Mode='UNATTENDED'; Pattern='Incident*.html' }
     FleetReport  = @{ Script='Invoke-FleetReport.ps1';   Mode='UNATTENDED'; Pattern='FleetReport*.html' }
-    FieldOps     = @{ Script='Invoke-FieldOps.ps1';      Mode='UNATTENDED'; Pattern='FieldOps_Master*.html' }
+    Kivigi     = @{ Script='Invoke-Kivigi.ps1';      Mode='UNATTENDED'; Pattern='Kivigi_Master*.html' }
 }
 
 # ==============================================================
@@ -478,7 +478,7 @@ function Write-DefaultPlaybooks {
   "estimatedMinutes": 25,
   "steps": [
     {
-      "id": "S01", "name": "Full System Scan", "engine": "FieldOps",
+      "id": "S01", "name": "Full System Scan", "engine": "Kivigi",
       "description": "Run all diagnostic engines via master orchestrator",
       "args": [],
       "gate": { "scoreBelow": 60, "action": "warn", "message": "Machine health significantly degraded. Escalate for full remediation." },
@@ -837,7 +837,7 @@ tr:hover td { background:rgba(56,189,248,0.04); }
 <body>
 
 <div class="header">
-  <div style="font-size:12px;color:#64748b;letter-spacing:2px">$(L 'playbook.html.heading' 'FIELDOPS PRO -- PLAYBOOK RUN REPORT')</div>
+  <div style="font-size:12px;color:#64748b;letter-spacing:2px">$(L 'playbook.html.heading' 'KIVIGI -- PLAYBOOK RUN REPORT')</div>
   <h1>$pbName</h1>
   <h2>$pbDesc</h2>
   <div class="meta">
@@ -882,7 +882,7 @@ $dryNote
 </div>
 
 <div class="footer">
-  $(L 'playbook.html.footer' 'FieldOps Pro Playbook Run {version}' @{ version = $(if ($VERSION) { "v$VERSION" } else { "" }) }) | $genTime | $techName | $HOSTNAME
+  $(L 'playbook.html.footer' 'Kivigi Playbook Run {version}' @{ version = $(if ($VERSION) { "v$VERSION" } else { "" }) }) | $genTime | $techName | $HOSTNAME
 </div>
 </body>
 </html>

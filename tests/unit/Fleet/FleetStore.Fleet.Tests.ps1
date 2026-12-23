@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Ousman Dorley. See LICENSE at the repository root.
 <#
-    FieldOps Pro - Phase 8.2a
-    Unit tests for SCRIPTS\Fleet\FieldOps-FleetStore.psm1
+    Kivigi - Phase 8.2a
+    Unit tests for SCRIPTS\Fleet\Kivigi-FleetStore.psm1
 
     The store is what turns a stick that visits fifty machines into a fleet
     history. What matters: a machine keeps one id across scans and only one;
@@ -13,7 +13,7 @@
 
 BeforeAll {
     $repoRoot = Split-Path (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent) -Parent
-    Import-Module (Join-Path $repoRoot 'SCRIPTS\Fleet\FieldOps-FleetStore.psm1') -Force -DisableNameChecking
+    Import-Module (Join-Path $repoRoot 'SCRIPTS\Fleet\Kivigi-FleetStore.psm1') -Force -DisableNameChecking
     $script:Sample = Join-Path $repoRoot 'SCRIPTS\Compliance\report-data.sample.json'
 
     $script:Work = Join-Path ([System.IO.Path]::GetTempPath()) ('fofleet-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
@@ -37,7 +37,7 @@ BeforeAll {
 }
 
 AfterAll {
-    Remove-Module 'FieldOps-FleetStore' -Force -ErrorAction SilentlyContinue
+    Remove-Module 'Kivigi-FleetStore' -Force -ErrorAction SilentlyContinue
     if ($script:Work -and (Test-Path -LiteralPath $script:Work)) { Remove-Item -LiteralPath $script:Work -Recurse -Force -ErrorAction SilentlyContinue }
 }
 

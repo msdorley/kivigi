@@ -1,6 +1,6 @@
 #Requires -Version 5.1
 <#
-    FieldOps Pro - Phase 6, Stream 6.4 (6.4-D1, 6.4-D3)
+    Kivigi - Phase 6, Stream 6.4 (6.4-D1, 6.4-D3)
 
     Audit: every deployed script carries an SPDX licence header.
 

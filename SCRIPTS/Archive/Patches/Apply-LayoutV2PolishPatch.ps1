@@ -10,12 +10,12 @@
          shifts the label start by 4 chars).
       3. Banner string still says v2.0 in the locale -- update to v2.1.
 .NOTES
-    Run from C:\Dev\fieldops-pro\.
+    Run from C:\Dev\kivigi\.
 #>
 
 $ErrorActionPreference = 'Stop'
 
-if (-not (Test-Path '.\SCRIPTS\FieldOps-Launcher.ps1')) {
+if (-not (Test-Path '.\SCRIPTS\Kivigi-Launcher.ps1')) {
     Write-Host "  [X] Run from the repo root." -ForegroundColor Red
     return
 }
@@ -23,7 +23,7 @@ if (-not (Test-Path '.\SCRIPTS\FieldOps-Launcher.ps1')) {
 # ==============================================================================
 # BACKUP
 # ==============================================================================
-Copy-Item .\SCRIPTS\FieldOps-Launcher.ps1 .\SCRIPTS\FieldOps-Launcher.layoutv2.bak -Force
+Copy-Item .\SCRIPTS\Kivigi-Launcher.ps1 .\SCRIPTS\Kivigi-Launcher.layoutv2.bak -Force
 Copy-Item .\CONFIG\lang\en.json .\CONFIG\lang\en.json.layoutv2.bak -Force
 Copy-Item .\CONFIG\lang\fr.json .\CONFIG\lang\fr.json.layoutv2.bak -Force
 Write-Host "  [OK] Backups created (*.layoutv2.bak)" -ForegroundColor Green
@@ -31,7 +31,7 @@ Write-Host "  [OK] Backups created (*.layoutv2.bak)" -ForegroundColor Green
 # ==============================================================================
 # FIX 1: STATUT overflow -- AAD field width 20 -> 28
 # ==============================================================================
-$content = Get-Content .\SCRIPTS\FieldOps-Launcher.ps1 -Raw
+$content = Get-Content .\SCRIPTS\Kivigi-Launcher.ps1 -Raw
 
 $old1 = @'
     Write-Host $st.Aad.PadRight(20)               -ForegroundColor $aadColor -NoNewline
@@ -73,7 +73,7 @@ if ($content.Contains($old2)) {
 }
 
 # Write launcher
-[System.IO.File]::WriteAllText((Resolve-Path .\SCRIPTS\FieldOps-Launcher.ps1), $content, [System.Text.UTF8Encoding]::new($true))
+[System.IO.File]::WriteAllText((Resolve-Path .\SCRIPTS\Kivigi-Launcher.ps1), $content, [System.Text.UTF8Encoding]::new($true))
 Write-Host "  [OK] Launcher saved" -ForegroundColor Green
 
 # ==============================================================================
@@ -92,13 +92,13 @@ function Update-BannerString {
     }
 }
 
-Update-BannerString '.\CONFIG\lang\en.json' 'FIELDOPS PRO  v2.1    ENTERPRISE FIELD IT TOOLKIT    EU DEPLOYMENT'
-Update-BannerString '.\CONFIG\lang\fr.json' 'FIELDOPS PRO  v2.1    BOITE A OUTILS IT DE TERRAIN    DEPLOIEMENT EU'
+Update-BannerString '.\CONFIG\lang\en.json' 'KIVIGI  v2.1    ENTERPRISE FIELD IT TOOLKIT    EU DEPLOYMENT'
+Update-BannerString '.\CONFIG\lang\fr.json' 'KIVIGI  v2.1    BOITE A OUTILS IT DE TERRAIN    DEPLOIEMENT EU'
 
 # ==============================================================================
 # DONE
 # ==============================================================================
 Write-Host ""
 Write-Host "  All polish fixes applied." -ForegroundColor Green
-Write-Host "  Re-run: .\SCRIPTS\FieldOps-Launcher.ps1" -ForegroundColor Cyan
+Write-Host "  Re-run: .\SCRIPTS\Kivigi-Launcher.ps1" -ForegroundColor Cyan
 Write-Host "  Rollback: each file has a *.layoutv2.bak alongside it." -ForegroundColor DarkGray

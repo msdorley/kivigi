@@ -1,6 +1,6 @@
 #Requires -Version 5.1
 <#
-    FieldOps Pro - Chapter 6.6 Continuous Validation
+    Kivigi - Chapter 6.6 Continuous Validation
     Unit tests for tests\Get-Fixture.ps1 (D6)
 
     Coverage:
@@ -199,7 +199,7 @@ Describe 'Nominal fixture schema' -Tag 'Fast' {
     }
 
     It 'Report.Id matches expected pattern' {
-        $script:Data.Report.Id | Should -Match '^FOPS-\d{8}-\w+-\d{3}$'
+        $script:Data.Report.Id | Should -Match '^KVG-\d{8}-\w+-\d{3}$'
     }
 
     It 'Machine.Hostname is not empty' {

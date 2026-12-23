@@ -2,7 +2,7 @@
 # Copyright 2026 Ousman Dorley. See LICENSE at the repository root.
 <#
 .SYNOPSIS
-    FieldOps Pro - Enterprise Security Posture Engine v1.0
+    Kivigi - Enterprise Security Posture Engine v1.0
 .DESCRIPTION
     15-section deep security analysis: firmware integrity, Defender deep audit,
     ASR rules, identity & access, privilege escalation vectors, persistence
@@ -11,7 +11,7 @@
     and active defense status. Interactive hardening menu. Visual HTML report
     with attack surface heat map and risk matrix.
 .NOTES
-    Author  : FieldOps Pro
+    Author  : Kivigi
     Version : 1.0
     Requires: PowerShell 5.1, Administrator STRONGLY recommended
     Location: E:\SCRIPTS\Security\Invoke-SecurityScan.ps1
@@ -50,14 +50,14 @@ if (Test-Path $UtilsPath) { Import-Module $UtilsPath -Force -DisableNameChecking
 # again, so a loaded module is used as it stands.
 $script:SsLocaleReady = $false
 try {
-    # Invoke-FieldOps runs this engine headless and reads its console output
+    # Invoke-Kivigi runs this engine headless and reads its console output
     # (Grade:, Pass: | Warn: ...). It pins that run to English through
-    # FIELDOPS_CONSOLE_LANGUAGE, which wins over every other source.
-    $consoleLang = if ($env:FIELDOPS_CONSOLE_LANGUAGE) { [string]$env:FIELDOPS_CONSOLE_LANGUAGE } else { '' }
-    if ((Get-Module -Name 'FieldOps-Locale') -and $consoleLang -eq '') {
+    # KIVIGI_CONSOLE_LANGUAGE, which wins over every other source.
+    $consoleLang = if ($env:KIVIGI_CONSOLE_LANGUAGE) { [string]$env:KIVIGI_CONSOLE_LANGUAGE } else { '' }
+    if ((Get-Module -Name 'Kivigi-Locale') -and $consoleLang -eq '') {
         $script:SsLocaleReady = $true
     } else {
-        $localeModPath = Join-Path $CorePath 'FieldOps-Locale.psm1'
+        $localeModPath = Join-Path $CorePath 'Kivigi-Locale.psm1'
         if (Test-Path $localeModPath) {
             Import-Module $localeModPath -DisableNameChecking -ErrorAction Stop
             $null = Initialize-Locale -Language $consoleLang -ConfigDir (Join-Path $ProjectRoot 'CONFIG')
@@ -148,7 +148,7 @@ $DateHuman = Get-Date -Format 'yyyy-MM-dd HH:mm:ss'
 
 Write-Host ''
 Write-Host '============================================================' -ForegroundColor Magenta
-Write-Host ('  ' + (L 'securityScan.banner.title' 'FieldOps Pro - Enterprise Security Posture Engine')) -ForegroundColor Magenta
+Write-Host ('  ' + (L 'securityScan.banner.title' 'Kivigi - Enterprise Security Posture Engine')) -ForegroundColor Magenta
 Write-Host ('  ' + (L 'securityScan.banner.host' 'Host: {host} | {date}' @{ host = $Hostname; date = $DateHuman })) -ForegroundColor Gray
 if (-not $script:IsAdmin) { Write-Host ('  ' + (L 'securityScan.banner.notAdmin' 'WARNING: Not running as Administrator. Some checks limited.')) -ForegroundColor Yellow }
 Write-Host '============================================================' -ForegroundColor Magenta
@@ -498,11 +498,11 @@ try {
 # elevation. Complexity lives in the SAM domain policy, which only secedit
 # exports, and secedit needs elevation: unelevated, it stays Unknown.
 try {
-    if (-not ('FieldOpsNetApi' -as [type])) {
+    if (-not ('KivigiNetApi' -as [type])) {
         Add-Type -TypeDefinition @"
 using System;
 using System.Runtime.InteropServices;
-public static class FieldOpsNetApi {
+public static class KivigiNetApi {
     [DllImport("netapi32.dll", CharSet = CharSet.Unicode)]
     static extern int NetUserModalsGet(string server, int level, out IntPtr buf);
     [DllImport("netapi32.dll")]
@@ -517,8 +517,8 @@ public static class FieldOpsNetApi {
 }
 "@ -ErrorAction Stop
     }
-    $m0 = [FieldOpsNetApi]::Get(0, 5)
-    $m3 = [FieldOpsNetApi]::Get(3, 3)
+    $m0 = [KivigiNetApi]::Get(0, 5)
+    $m3 = [KivigiNetApi]::Get(3, 3)
     $minLen   = [int]$m0[0]
     $maxAge   = if ($m0[1] -eq -1) { 'Never' } else { [string][int]([uint32]$m0[1] / 86400) }
     $history  = [int]$m0[4]
@@ -1168,7 +1168,7 @@ if ($actionableFindings.Count -gt 0) {
         elseif ($ct -eq 'ALL' -or $ct -eq 'TOUT') {
             $rp = Join-Path $ReportsPath "SecurityHarden_${Hostname}_${Timestamp}.ps1"
             $lns = [System.Collections.ArrayList]::new()
-            $null = $lns.Add("# FieldOps Pro - Security Hardening Script | $DateHuman | $Hostname")
+            $null = $lns.Add("# Kivigi - Security Hardening Script | $DateHuman | $Hostname")
             $null = $lns.Add("# REVIEW EACH COMMAND BEFORE RUNNING. Some require reboot.")
             $null = $lns.Add("#Requires -RunAsAdministrator`n")
             $fi = 0; foreach ($af in $actionableFindings) { $fi++
@@ -1203,8 +1203,8 @@ $ProductVersion = ''
 try { $ProductVersion = 'v' + [string](Get-Content -LiteralPath (Join-Path (Join-Path $ProjectRoot 'CONFIG') 'version.json') -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json).product } catch { }
 if ($ProductVersion -eq 'v') { $ProductVersion = '' }
 
-# The report follows the operator's language, even when Invoke-FieldOps
-# pinned this run's console to English (FIELDOPS_REPORT_LANGUAGE).
+# The report follows the operator's language, even when Invoke-Kivigi
+# pinned this run's console to English (KIVIGI_REPORT_LANGUAGE).
 $reportLocalePrev = ''
 if ($script:SsLocaleReady) { try { $reportLocalePrev = Enter-ReportLocale } catch { } }
 # Machine-readable summary for New-IncidentReport (v0.10.1). The visible
@@ -1213,7 +1213,7 @@ $reportDataBlock = ''
 try {
     $rdFindings = @(@($script:Results) | Where-Object { $_.Status -eq 'Warning' -or $_.Status -eq 'Fail' } | Select-Object -First 20 | ForEach-Object { [ordered]@{ check = [string]$_.Check; value = [string]$_.Value } })
     $rdJson = [ordered]@{ schema = 1; engine = 'SecurityScan'; grade = [string]$grade; pct = [int]$scorePct; pass = [int]$passCount; warn = [int]$warnCount; fail = [int]$failCount; checks = [int]($passCount + $warnCount + $failCount); findings = $rdFindings } | ConvertTo-Json -Depth 4 -Compress
-    $reportDataBlock = '<script type="application/json" id="fieldops-report-data">' + ($rdJson -replace '</', '<\/') + '</script>'
+    $reportDataBlock = '<script type="application/json" id="kivigi-report-data">' + ($rdJson -replace '</', '<\/') + '</script>'
 } catch { }
 $reportLang = 'en'
 if ($script:SsLocaleReady) { try { $reportLang = Get-CurrentLocale } catch { } }
@@ -1269,7 +1269,7 @@ $crHtml = foreach($r in $script:Results){
 
 $HtmlContent = @"
 <!DOCTYPE html><html lang="$reportLang"><head><meta charset="UTF-8">$reportDataBlock<meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>$(L 'securityScan.html.htmlTitle' 'FieldOps Pro - Security | {host}' @{ host = $Hostname })</title>
+<title>$(L 'securityScan.html.htmlTitle' 'Kivigi - Security | {host}' @{ host = $Hostname })</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}body{font-family:'Segoe UI',Tahoma,sans-serif;background:#08081a;color:#d8dce6;padding:24px;line-height:1.5}.rc{max-width:1200px;margin:0 auto}
 .hdr{background:linear-gradient(135deg,#1a0820,#2a1040);border-radius:14px;padding:28px 32px;margin-bottom:24px;border:1px solid #3a1860}.hdr-title{font-size:1.6em;font-weight:800;color:#ce93d8}.hdr-sub{font-size:0.88em;color:#9070a0;margin-top:2px}.hdr-bar{display:flex;flex-wrap:wrap;gap:20px;margin-top:16px;padding-top:14px;border-top:1px solid #3a1860}.hdr-item{font-size:0.8em}.hdr-lbl{color:#7050a0}.hdr-val{color:#c8a8e0;font-weight:600}
@@ -1287,13 +1287,13 @@ details{background:#0c0820;border:1px solid #1a1840;border-radius:10px;margin-bo
 .ftr{text-align:center;padding:18px;color:#2a2a4a;font-size:0.75em;border-top:1px solid #151528;margin-top:24px}
 @media print{body{background:#fff!important;color:#222!important;padding:8px}.hdr,.grade,.exec,details,.finding-card{background:#f8f8fc!important;border-color:#ddd!important;color:#222!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}.fix-cmd{background:#f0f0f0!important;color:#1a3a1a!important}.copy-btn{display:none!important}th{background:#f0e8f8!important;color:#4a2868!important}td{border-color:#ddd!important;color:#333!important}.status-pass{color:#1b7a1b!important}.status-warn{color:#b36b00!important}.status-fail{color:#c62828!important}.status-info{color:#1565c0!important}.status-undet{color:#6b6355!important}}
 </style></head><body><div class="rc">
-<div class="hdr"><div class="hdr-title">$(L 'securityScan.html.title' 'FieldOps Pro -- Security Posture Report')</div><div class="hdr-sub">$(L 'securityScan.html.subtitle' '{count}-section security analysis with CIS benchmark mapping and interactive hardening' @{ count = $script:SectionScores.Count })</div><div class="hdr-bar"><div class="hdr-item"><span class="hdr-lbl">$(L 'securityScan.html.meta.host' 'Host')</span> <span class="hdr-val">$Hostname</span></div><div class="hdr-item"><span class="hdr-lbl">$(L 'securityScan.html.meta.date' 'Date')</span> <span class="hdr-val">$DateHuman</span></div><div class="hdr-item"><span class="hdr-lbl">$(L 'securityScan.html.meta.checks' 'Checks')</span> <span class="hdr-val">$($script:CheckCount)</span></div><div class="hdr-item"><span class="hdr-lbl">$(L 'securityScan.html.meta.duration' 'Duration')</span> <span class="hdr-val">${ElapsedSec}s</span></div><div class="hdr-item"><span class="hdr-lbl">$(L 'securityScan.html.meta.engine' 'Engine')</span> <span class="hdr-val">SecurityScan $ProductVersion</span></div><div class="hdr-item"><span class="hdr-lbl">$(L 'securityScan.html.meta.elevation' 'Elevation')</span> <span class="hdr-val">$(if($script:IsAdmin){L 'securityScan.html.meta.admin' 'Administrator'}else{L 'securityScan.html.meta.standardUser' 'Standard user'})</span></div></div></div>
+<div class="hdr"><div class="hdr-title">$(L 'securityScan.html.title' 'Kivigi -- Security Posture Report')</div><div class="hdr-sub">$(L 'securityScan.html.subtitle' '{count}-section security analysis with CIS benchmark mapping and interactive hardening' @{ count = $script:SectionScores.Count })</div><div class="hdr-bar"><div class="hdr-item"><span class="hdr-lbl">$(L 'securityScan.html.meta.host' 'Host')</span> <span class="hdr-val">$Hostname</span></div><div class="hdr-item"><span class="hdr-lbl">$(L 'securityScan.html.meta.date' 'Date')</span> <span class="hdr-val">$DateHuman</span></div><div class="hdr-item"><span class="hdr-lbl">$(L 'securityScan.html.meta.checks' 'Checks')</span> <span class="hdr-val">$($script:CheckCount)</span></div><div class="hdr-item"><span class="hdr-lbl">$(L 'securityScan.html.meta.duration' 'Duration')</span> <span class="hdr-val">${ElapsedSec}s</span></div><div class="hdr-item"><span class="hdr-lbl">$(L 'securityScan.html.meta.engine' 'Engine')</span> <span class="hdr-val">SecurityScan $ProductVersion</span></div><div class="hdr-item"><span class="hdr-lbl">$(L 'securityScan.html.meta.elevation' 'Elevation')</span> <span class="hdr-val">$(if($script:IsAdmin){L 'securityScan.html.meta.admin' 'Administrator'}else{L 'securityScan.html.meta.standardUser' 'Standard user'})</span></div></div></div>
 <div class="grade"><div class="grade-circle" style="background:${gradeColor}18;border-color:$gradeColor;color:$gradeColor">$grade</div><div class="grade-det"><div class="grade-score">$(L 'securityScan.html.score' 'Security Score: {pct}%' @{ pct = $scorePct }) <span class="risk-badge" style="background:${riskColor}22;color:$riskColor;border:1px solid $riskColor">$riskText</span></div><div class="grade-track"><div class="grade-fill" style="width:${scorePct}%;background:linear-gradient(90deg,$gradeColor,${gradeColor}66)"></div></div><div class="grade-stats"><span class="st-p">$passCount $(L 'securityScan.html.stat.pass' 'Pass')</span><span class="st-w">$warnCount $(L 'securityScan.html.stat.warn' 'Warn')</span><span class="st-f">$failCount $(L 'securityScan.html.stat.fail' 'Fail')</span><span class="st-i">$infoCount $(L 'securityScan.html.stat.info' 'Info')</span><span style="color:#f44336;font-weight:700">$critCount $(L 'securityScan.html.stat.critical' 'Critical')</span></div></div></div>
 <div class="exec"><div class="exec-title">$(L 'securityScan.html.exec.title' 'Executive Summary')</div>$execSummaryHtml</div>
 <div class="stitle">$(L 'securityScan.html.domainScores' 'Security Domain Scores')</div>$catBarsHtml
 <div class="stitle">$(L 'securityScan.html.findings' 'Findings &amp; Hardening') <span class="badge">$($script:Findings.Count)</span></div>$fHtml
 <details open><summary>$(L 'securityScan.html.allChecks' 'All Checks ({count})' @{ count = $script:CheckCount })</summary><div class="sect-body"><table><tr><th>#</th><th>$(L 'securityScan.html.col.domain' 'Domain')</th><th>$(L 'securityScan.html.col.check' 'Check')</th><th>$(L 'securityScan.html.col.status' 'Status')</th><th>$(L 'securityScan.html.col.value' 'Value')</th><th>$(L 'securityScan.html.col.detail' 'Detail')</th></tr>$($crHtml -join '')</table></div></details>
-<div class="ftr">$(L 'securityScan.html.footer' 'FieldOps Pro {version} -- Security Posture Engine | {date} | {checks} checks across {domains} domains in {sec}s | {host}' @{ version = $ProductVersion; date = $DateHuman; checks = $script:CheckCount; domains = $script:SectionScores.Count; sec = $ElapsedSec; host = $Hostname })</div>
+<div class="ftr">$(L 'securityScan.html.footer' 'Kivigi {version} -- Security Posture Engine | {date} | {checks} checks across {domains} domains in {sec}s | {host}' @{ version = $ProductVersion; date = $DateHuman; checks = $script:CheckCount; domains = $script:SectionScores.Count; sec = $ElapsedSec; host = $Hostname })</div>
 </div><script>
 function copyCmd(id){var el=document.getElementById(id);if(navigator.clipboard)navigator.clipboard.writeText(el.textContent).then(function(){var b=event.target;b.textContent='$(L 'securityScan.html.copied' 'Copied!')';setTimeout(function(){b.textContent='$(L 'securityScan.html.copy' 'Copy')'},2000)})}
 function toggleFix(h){var b=h.nextElementSibling,a=h.querySelector('.fix-arrow');if(b.style.display==='none'){b.style.display='block';a.classList.add('open')}else{b.style.display='none';a.classList.remove('open')}}
@@ -1303,7 +1303,7 @@ function toggleFix(h){var b=h.nextElementSibling,a=h.querySelector('.fix-arrow')
 $HtmlContent | Out-File -FilePath $ReportFile -Encoding UTF8 -Force
 if ($script:SsLocaleReady) { try { Exit-ReportLocale -Previous $reportLocalePrev } catch { } }
 
-# FieldOps-ANSSI-JSON-Sidecar-Marker - DO NOT REMOVE (idempotency check anchor)
+# Kivigi-ANSSI-JSON-Sidecar-Marker - DO NOT REMOVE (idempotency check anchor)
 try {
     $jsonFile = Join-Path $LogsPath ("SecurityScan_${Hostname}_${Timestamp}.json")
     $reportData = [PSCustomObject]@{

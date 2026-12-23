@@ -1,7 +1,7 @@
 #Requires -Version 5.1
 <#
-    FieldOps Pro - Phase 7, 7.3-D2
-    Unit tests for SCRIPTS\Core\FieldOps-Manifest.psm1
+    Kivigi - Phase 7, 7.3-D2
+    Unit tests for SCRIPTS\Core\Kivigi-Manifest.psm1
 
     The manifest is how a stick proves it is complete and unmodified. These
     tests build a small tree in TestDrive, write its manifest and then damage
@@ -11,7 +11,7 @@
 
 BeforeAll {
     $repoRoot = Split-Path (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent) -Parent
-    Import-Module (Join-Path $repoRoot 'SCRIPTS\Core\FieldOps-Manifest.psm1') -Force -DisableNameChecking
+    Import-Module (Join-Path $repoRoot 'SCRIPTS\Core\Kivigi-Manifest.psm1') -Force -DisableNameChecking
 
     function New-Tree {
         $root = Join-Path $TestDrive ([guid]::NewGuid().ToString('N').Substring(0, 8))
@@ -25,7 +25,7 @@ BeforeAll {
     }
 }
 
-AfterAll { Remove-Module 'FieldOps-Manifest' -Force -ErrorAction SilentlyContinue }
+AfterAll { Remove-Module 'Kivigi-Manifest' -Force -ErrorAction SilentlyContinue }
 
 Describe 'Release manifest' -Tag 'Fast' {
 
@@ -97,7 +97,7 @@ Describe 'Release manifest' -Tag 'Fast' {
 
     It 'treats an edited brand.json as customised, not as a failure' {
         $r = New-Tree
-        Set-Content -LiteralPath (Join-Path $r 'CONFIG\brand.json') -Value '{"productName":"FieldOps Pro"}'
+        Set-Content -LiteralPath (Join-Path $r 'CONFIG\brand.json') -Value '{"productName":"Kivigi"}'
         $null = New-ReleaseManifest -Root $r -Version '9.9.9'
         Set-Content -LiteralPath (Join-Path $r 'CONFIG\brand.json') -Value '{"productName":"Acme IT"}'
         $m = Test-ReleaseManifest -Root $r

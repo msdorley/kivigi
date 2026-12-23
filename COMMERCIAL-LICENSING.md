@@ -1,6 +1,6 @@
 # Commercial licensing: brief for counsel
 
-FieldOps Pro - Phase 6, Stream 6.4 (6.4-D2, 6.4-D21)
+Kivigi - Phase 6, Stream 6.4 (6.4-D2, 6.4-D21)
 
 **This document is not a licence, not an offer, and not legal advice.** It is
 preparation: the decisions the owner must make, and the questions a qualified
@@ -33,7 +33,7 @@ creates the demand.
 **Apache 2.0 is permissive and creates no such obligation.** Under the licence
 already published in this repository, anyone may:
 
-- use FieldOps Pro commercially, including selling services built on it
+- use Kivigi commercially, including selling services built on it
 - modify it and keep their modifications entirely private
 - redistribute it inside a closed-source product
 - sublicense it
@@ -41,7 +41,7 @@ already published in this repository, anyone may:
 subject only to attribution, preserving `NOTICE`, and stating that files were
 changed (section 4).
 
-So a commercial licence for FieldOps Pro **cannot** be sold on the basis of
+So a commercial licence for Kivigi **cannot** be sold on the basis of
 "permission to use it commercially." That permission is already granted, free,
 irrevocably. A prospect's lawyer will notice this immediately, and a pricing
 model built on it will not survive the first procurement review.
@@ -135,7 +135,7 @@ Grouped so a first meeting can be short.
 
 **Trademark**
 
-10. Should "FieldOps Pro" be registered, in which classes, and in which territories?
+10. Should "Kivigi" be registered, in which classes, and in which territories?
 
 ---
 
@@ -200,7 +200,7 @@ means the commercial tier is built on the same public interfaces documented in
 - [ ] French version prepared if selling into France
 - [ ] The support commitment checked against what one person can actually deliver
 
-**Until every box is ticked, FieldOps Pro is Apache 2.0 and nothing else.**
+**Until every box is ticked, Kivigi is Apache 2.0 and nothing else.**
 That is a coherent, defensible position, and there is no deadline forcing it to
 change.
 

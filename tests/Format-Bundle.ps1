@@ -1,14 +1,14 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    Bundle formatter test helper for FieldOps Pro locale unit tests.
+    Bundle formatter test helper for Kivigi locale unit tests.
 
 .DESCRIPTION
     Loads a locale bundle file (CONFIG\lang\XX.json) and exposes its
     contents in the flat dot-notation key format that Get-LocaleString
     uses internally.  Used by locale unit tests (D10) to assert bundle
     completeness, key consistency, and value correctness without
-    importing the full FieldOps-Locale.psm1 stack.
+    importing the full Kivigi-Locale.psm1 stack.
 
     Three functions are provided:
 
@@ -17,9 +17,9 @@
         Compare-BundleKeys   -- returns keys present in one bundle but
                                 absent in another (drift detection)
 
-    Key flattening convention mirrors FieldOps-Locale.psm1:
-        { "common": { "appName": "FieldOps Pro" } }
-        => key: "common.appName", value: "FieldOps Pro"
+    Key flattening convention mirrors Kivigi-Locale.psm1:
+        { "common": { "appName": "Kivigi" } }
+        => key: "common.appName", value: "Kivigi"
 
         { "report": { "anssi": { "title": "..." } } }
         => key: "report.anssi.title", value: "..."
@@ -46,7 +46,7 @@
         }
 
 .NOTES
-    FieldOps Pro - Chapter 6.6 Continuous Validation - D7
+    Kivigi - Chapter 6.6 Continuous Validation - D7
     PS 5.1.  ASCII source.  Set-StrictMode -Version 1.0.
     Dot-sourced by tests\unit\Locale\*.Tests.ps1 (D10).
     Bundle files live at CONFIG\lang\XX.json relative to repo root.
@@ -123,7 +123,7 @@ function Expand-BundleObject {
                 Expand-BundleObject -Node $val -Prefix $fullKey -Output $Output | Out-Null
             }
         } elseif ($val -is [System.Object[]]) {
-            # Arrays stored as pipe-joined string (mirrors FieldOps-Locale.psm1 behaviour)
+            # Arrays stored as pipe-joined string (mirrors Kivigi-Locale.psm1 behaviour)
             $Output[$fullKey] = ($val -join '|')
         } else {
             $Output[$fullKey] = "$val"

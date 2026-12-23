@@ -1,7 +1,7 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    Installs the FieldOps Pro pre-push hook into the local git repository.
+    Installs the Kivigi pre-push hook into the local git repository.
 
 .DESCRIPTION
     Writes .git\hooks\pre-push so that every `git push` automatically runs
@@ -42,7 +42,7 @@
     (tests\ -> repo root).
 
 .NOTES
-    FieldOps Pro - Chapter 6.6 Continuous Validation - D14b
+    Kivigi - Chapter 6.6 Continuous Validation - D14b
     PS 5.1.  ASCII source.  Set-StrictMode -Version 1.0.
     Called once per developer clone.
     The hook itself is a sh script; this installer is PowerShell.
@@ -145,7 +145,7 @@ if ((Test-Path $hookFile) -and (-not $Force)) {
 # ---------------------------------------------------------------------------
 $hookContent = @'
 #!/bin/sh
-# FieldOps Pro pre-push hook
+# Kivigi pre-push hook
 # Installed by tests/Install-PrePushHook.ps1 (D14b)
 # Bypass with: git push --no-verify
 #

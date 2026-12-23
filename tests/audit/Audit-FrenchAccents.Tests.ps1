@@ -1,6 +1,6 @@
 #Requires -Version 5.1
 <#
-    FieldOps Pro - v0.10.1
+    Kivigi - v0.10.1
 
     Audit: the French bundle and the demo data carry their accents.
 

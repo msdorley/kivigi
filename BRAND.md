@@ -1,6 +1,6 @@
 # Brand and naming
 
-FieldOps Pro - Phase 6, Stream 6.4 (6.4-D14)
+Kivigi - Phase 6, Stream 6.4 (6.4-D14)
 
 How the product is named, described and written about. This exists so that the
 report a customer receives, the documentation they read, and the repository they
@@ -10,25 +10,32 @@ audit all sound like the same product.
 
 ## 1. The name
 
-**FieldOps Pro** -- two words, both capitalised, capital P on Pro.
+**Kivigi** -- one word, capital K, the rest lower case. Said "kee-vee-gee" in
+both languages. It echoes *cle* (the USB stick) and *vigie* (the lookout).
 
 | Correct | Wrong |
 |---------|-------|
-| FieldOps Pro | Fieldops Pro, FieldOPS Pro, Field Ops Pro |
-| FieldOps Pro | fieldops-pro *(in prose)* |
+| Kivigi | KiVigi, Ki-Vigi, Kivigi Pro |
+| Kivigi | kivigi *(in prose)* |
 
-`fieldops-pro` is the repository and release-artifact name. It is correct in a
+`kivigi` is the repository and release-artifact name. It is correct in a
 URL, a filename, or a command. It is wrong in a sentence.
 
-The name is not translated. In French documentation it stays **FieldOps Pro**.
+The name is not translated. In French documentation it stays **Kivigi**.
 A test whitelists it as a permitted non-translated string in the locale bundle
 rather than silently dropping it, so a genuine untranslated string cannot hide
 behind the brand exception.
 
+### Former name
+
+The product was called **FieldOps Pro** up to v0.11.0. The name was dropped
+because unrelated software was already sold under it. Released changelog
+entries keep the old name; nothing else does.
+
 ### Trademark
 
 Apache 2.0 **section 6 grants no trademark rights**. The `NOTICE` file states
-this. A fork may use the code; it may not present itself as FieldOps Pro.
+this. A fork may use the code; it may not present itself as Kivigi.
 
 ---
 
@@ -39,7 +46,7 @@ this. A fork may use the code; it may not present itself as FieldOps Pro.
 
 Longer, when there is room:
 
-> FieldOps Pro evaluates a Windows machine against the 42 rules of the ANSSI
+> Kivigi evaluates a Windows machine against the 42 rules of the ANSSI
 > *Guide d'hygiene informatique* and produces a signed, bilingual report that
 > distinguishes what was verified from what could not be. It runs air-gapped from
 > a USB stick, installs nothing, and works on any hardware.

@@ -1,7 +1,7 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    FieldOps Pro fast test subset runner.
+    Kivigi fast test subset runner.
 
 .DESCRIPTION
     Runs only tests tagged [Tag('Fast')] across the full test tree.
@@ -42,7 +42,7 @@
     Directory for JUnit XML output.  Defaults to tests\TestResults\.
 
 .NOTES
-    FieldOps Pro - Chapter 6.6 Continuous Validation - D4
+    Kivigi - Chapter 6.6 Continuous Validation - D4
     PS 5.1.  ASCII source.  Set-StrictMode -Version 1.0.
     Dot-sources tests\Install-PesterIfMissing.ps1 (D1) for Pester bootstrap.
     Called by tests\Install-PreCommitHook.ps1 (D8).
@@ -104,7 +104,7 @@ function Write-Fail {
 }
 
 if (-not $CI) {
-    Write-Banner "FieldOps Pro -- Fast Test Subset"
+    Write-Banner "Kivigi -- Fast Test Subset"
     Write-Host "  Repo    : $repoRoot"  -ForegroundColor DarkGray
     Write-Host "  Filter  : $(if ($IncludeAll) { 'none (IncludeAll)' } else { 'Tag = Fast' })" -ForegroundColor DarkGray
     Write-Host "  Date    : $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')" -ForegroundColor DarkGray
@@ -196,7 +196,7 @@ Write-OK "Test files found: $($testFiles.Count)"
 # ---------------------------------------------------------------------------
 # Step 4: Build Pester configuration
 # ---------------------------------------------------------------------------
-$xmlOutputPath = Join-Path $OutputDir 'FieldOps-FastTests.xml'
+$xmlOutputPath = Join-Path $OutputDir 'Kivigi-FastTests.xml'
 
 $pesterConfig = New-PesterConfiguration
 $pesterConfig.Run.Path                 = $testFiles.ToArray()

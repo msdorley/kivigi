@@ -2,7 +2,7 @@
 # Copyright 2026 Ousman Dorley. See LICENSE at the repository root.
 <#
 .SYNOPSIS
-    FieldOps Pro - ANSSI Hygiene Diagnostic Report Builder
+    Kivigi - ANSSI Hygiene Diagnostic Report Builder
 .DESCRIPTION
     Reads report-data.json and the premium HTML template, generates the
     compliance spectrum, module bars, module detail pages and findings,
@@ -17,7 +17,7 @@
 
     This revision:
       - Block generators emit the markup of the 17/08 A4 prototype
-        (REPORTS/FieldOps-Rapport-A4.html): cover, contents, management
+        (REPORTS/Kivigi-Rapport-A4.html): cover, contents, management
         summary, action plan, spectrum, findings, module detail, out of
         scope, conclusion, attestation. Pagination is measured, not assumed.
       - Carries the v0.3 fixes: --headless=new, call-operator invocation,
@@ -29,7 +29,7 @@
 .PARAMETER PdfEngine     'Auto' (default), 'Edge', 'Wkhtmltopdf'.
 .PARAMETER NoPdf         Generate only the rendered HTML.
 .NOTES
-    Author : FieldOps Pro
+    Author : Kivigi
     Version: 0.4
     Requires: PowerShell 5.1
 #>
@@ -142,7 +142,7 @@ function Get-WkhtmltopdfPath {
 }
 
 # ===========================================================================
-# BLOCK GENERATORS -- vocabulaire du prototype A4 (REPORTS/FieldOps-Rapport-A4.html)
+# BLOCK GENERATORS -- vocabulaire du prototype A4 (REPORTS/Kivigi-Rapport-A4.html)
 # ===========================================================================
 # Aucune mise en page n'est inventee ici. Les classes (.pg .rh .bd .fo .big .kf
 # .tbl .spr .fd .tk .colo) et leurs regles sont celles du prototype du 17/08.
@@ -377,7 +377,7 @@ function Get-RowHeightMm {
 # Le nom du produit etait ecrit en dur dans le modele, dans l'en-tete courant,
 # dans les metadonnees PDF et dans cinq chaines traduites par langue. Une
 # livraison en marque blanche aurait affiche "Acme Audit" partout et
-# "FieldOps Pro" au detour de la regle R38 -- le genre d'incoherence qu'un
+# "Kivigi" au detour de la regle R38 -- le genre d'incoherence qu'un
 # client remarque avant tout le reste.
 #
 # CONFIG\brand.json porte ce qui ne se traduit pas : un nom, une couleur, une
@@ -387,7 +387,7 @@ function Get-BrandProfile {
     param([string]$ConfigDir)
     # Valeurs de repli : le rapport doit sortir meme si le fichier manque.
     $brand = [PSCustomObject]@{
-        ProductName = 'FieldOps Pro'
+        ProductName = 'Kivigi'
         SealColor   = '#7A2B2B'
         MarkSvg     = ''
     }
@@ -710,9 +710,9 @@ function Get-Evolution {
     param($Data, [string]$Store, [string]$ConfigDir)
     if (-not $Store -or -not (Test-Path -LiteralPath (Join-Path $Store 'machines'))) { return $null }
     $fleetDir = Join-Path (Split-Path $script:ScriptRoot -Parent) 'Fleet'
-    Import-Module (Join-Path $script:ScriptRoot 'FieldOps-CrossReference.psm1') -Force -DisableNameChecking -ErrorAction Stop
-    Import-Module (Join-Path $fleetDir 'FieldOps-FleetStore.psm1') -Force -DisableNameChecking -ErrorAction Stop
-    Import-Module (Join-Path $fleetDir 'FieldOps-FleetDrift.psm1') -Force -DisableNameChecking -ErrorAction Stop
+    Import-Module (Join-Path $script:ScriptRoot 'Kivigi-CrossReference.psm1') -Force -DisableNameChecking -ErrorAction Stop
+    Import-Module (Join-Path $fleetDir 'Kivigi-FleetStore.psm1') -Force -DisableNameChecking -ErrorAction Stop
+    Import-Module (Join-Path $fleetDir 'Kivigi-FleetDrift.psm1') -Force -DisableNameChecking -ErrorAction Stop
     $salt   = Get-FleetSalt -Root $Store
     $serial = ''
     if (@($Data.Machine.PSObject.Properties.Name) -contains 'Serial') { $serial = "$($Data.Machine.Serial)" }
@@ -1080,7 +1080,7 @@ function Get-OutOfScopeBlocks {
 # --------------------------------------------------------------------------
 # Les memes constats, relus contre deux autres referentiels. La table de
 # correspondance (CONFIG\frameworks) dit quelle regle ANSSI parle a quel
-# controle, et avec quelle assurance ; FieldOps-CrossReference en tire une
+# controle, et avec quelle assurance ; Kivigi-CrossReference en tire une
 # posture par controle. Cette section l'imprime -- et imprime aussi ce que le
 # scan ne couvre pas, parce qu'une liste de controles "rien a signaler" sans
 # la liste de ceux qu'on n'a pas regardes se lit comme une conformite.
@@ -1777,7 +1777,7 @@ function ConvertTo-PdfWithWkhtmltopdf {
 # ===========================================================================
 Write-Host ''
 Write-Host '  +----------------------------------------------------------------+' -ForegroundColor White
-Write-Host '  |         FIELDOPS PRO - ANSSI Diagnostic Report Builder         |' -ForegroundColor White
+Write-Host '  |            KIVIGI - ANSSI Diagnostic Report Builder            |' -ForegroundColor White
 Write-Host '  +----------------------------------------------------------------+' -ForegroundColor White
 Write-Host ''
 Write-Step "Data    : $DataFile"
@@ -1828,7 +1828,7 @@ try {
     # text mid-run in a tool a technician is watching, where it reads as an
     # error. Every other call site in the tree already passes this.
     Import-Module (Join-Path $ProjectRoot 'SCRIPTS\Core\Utils.psm1') -Force -DisableNameChecking -ErrorAction Stop
-    $v = Get-FieldOpsVersion -From $PSScriptRoot
+    $v = Get-KivigiVersion -From $PSScriptRoot
     if ($v) { $productVersion = 'v' + $v }
 } catch {
     Write-Warn "Product version unavailable: $($_.Exception.Message)"
@@ -1838,7 +1838,7 @@ $script:ProductVersion = $productVersion
 $brand = Get-BrandProfile -ConfigDir (Join-Path $ProjectRoot 'CONFIG')
 $script:Mark          = Get-BrandMark -Brand $brand -Size 11
 $script:BrandNameHtml = Get-BrandNameHtml -Brand $brand
-$script:IsRebranded   = ($brand.ProductName -ne 'FieldOps Pro')
+$script:IsRebranded   = ($brand.ProductName -ne 'Kivigi')
 
 # Marquage de diffusion : celui demande a la collecte, sinon celui du bundle.
 $script:Classification = ''
@@ -1928,7 +1928,7 @@ $fwBlocks = @()
 $fwActive = @($Frameworks | Where-Object { $_ -and $_ -ne 'none' })
 if ($fwActive.Count -gt 0) {
     try {
-        Import-Module (Join-Path $ScriptRoot 'FieldOps-CrossReference.psm1') -Force -DisableNameChecking -ErrorAction Stop
+        Import-Module (Join-Path $ScriptRoot 'Kivigi-CrossReference.psm1') -Force -DisableNameChecking -ErrorAction Stop
         $fwSet      = Import-FrameworkSet -ConfigDir (Join-Path $ProjectRoot 'CONFIG')
         $fwVerdicts = Get-RuleVerdicts -ReportData $data
         $fwBlocks   = Get-FrameworkBlocks -Set $fwSet -Verdicts $fwVerdicts -Active $fwActive

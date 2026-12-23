@@ -3,7 +3,7 @@
 # Copyright 2026 Ousman Dorley. See LICENSE at the repository root.
 <#
 .SYNOPSIS
-    FieldOps Pro -- AutoFix with Plan-Before-Execute v1.0
+    Kivigi -- AutoFix with Plan-Before-Execute v1.0
 .DESCRIPTION
     Operator-facing orchestrator that wraps the existing AutoFix fix database
     with an AI-powered planning layer.
@@ -48,7 +48,7 @@
     Show the AI risk plan for HVCI without applying anything.
 
 .NOTES
-    Author  : FieldOps Pro
+    Author  : Kivigi
     Version : 1.0
     Path    : SCRIPTS\Core\Invoke-AutoFixPlan.ps1
 #>
@@ -73,8 +73,8 @@ $ReportsPath  = Join-Path $ProjectRoot 'REPORTS'
 $LogsPath     = Join-Path $ProjectRoot 'LOGS'
 $ConfigPath   = Join-Path $ProjectRoot 'CONFIG'
 $AutoFixPath  = Join-Path $ScriptRoot  'Invoke-AutoFix.ps1'
-$LocaleMod    = Join-Path $ScriptRoot  'FieldOps-Locale.psm1'
-$PlannerMod   = Join-Path $ScriptRoot  'FieldOps-RiskPlanner.psm1'
+$LocaleMod    = Join-Path $ScriptRoot  'Kivigi-Locale.psm1'
+$PlannerMod   = Join-Path $ScriptRoot  'Kivigi-RiskPlanner.psm1'
 
 foreach ($d in @($ReportsPath, $LogsPath)) {
     if (-not (Test-Path $d)) { New-Item -ItemType Directory -Path $d -Force | Out-Null }
@@ -88,7 +88,7 @@ foreach ($d in @($ReportsPath, $LogsPath)) {
 # again, so a loaded module is used as it stands unless -Language was given.
 $localeOk = $false
 try {
-    if ((Get-Module -Name 'FieldOps-Locale') -and -not $Language) {
+    if ((Get-Module -Name 'Kivigi-Locale') -and -not $Language) {
         $localeOk = $true
     } elseif (Test-Path $LocaleMod) {
         Import-Module $LocaleMod -Force -DisableNameChecking -ErrorAction Stop
@@ -119,7 +119,7 @@ function L {
 }
 
 if (-not (Test-Path $PlannerMod)) {
-    Write-Host ('  [X] ' + (L 'autofixplan.plannerMissing' 'FieldOps-RiskPlanner.psm1 not found at: {path}' @{ path = $PlannerMod })) -ForegroundColor Red
+    Write-Host ('  [X] ' + (L 'autofixplan.plannerMissing' 'Kivigi-RiskPlanner.psm1 not found at: {path}' @{ path = $PlannerMod })) -ForegroundColor Red
     Write-Host ('      ' + (L 'autofixplan.plannerRequired' 'This file is required. Aborting.')) -ForegroundColor Red
     return
 }
@@ -192,7 +192,7 @@ function _Banner {
     # Top rule
     Write-Host ('  +' + ('-' * $W) + '+') -ForegroundColor Cyan
     # Title
-    $title = (L 'autofixplan.banner.title' 'FIELDOPS PRO  --  AUTOFIX  PLAN-BEFORE-EXECUTE')
+    $title = (L 'autofixplan.banner.title' 'KIVIGI  --  AUTOFIX  PLAN-BEFORE-EXECUTE')
     if ($title.Length -gt $W) { $title = $title.Substring(0, $W - 1) + '~' }
     Write-Host ('  |' + $title.PadRight($W) + '|') -ForegroundColor Cyan
     Write-Host ('  +' + ('-' * $W) + '+') -ForegroundColor Cyan

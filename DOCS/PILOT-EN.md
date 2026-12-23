@@ -1,4 +1,4 @@
-# FieldOps Pro Pilot
+# Kivigi Pilot
 
 **Portable Windows field toolkit for work on the machine in front of you**
 
@@ -9,7 +9,7 @@ Companion document in French: `DOCS/PILOT-FR.md`
 
 ## 1. What this is
 
-FieldOps Pro runs from a USB stick and puts sixteen tools in the hands of the
+Kivigi runs from a USB stick and puts sixteen tools in the hands of the
 technician standing at a machine: PC health, disk and SMART, network repair,
 security posture, software deployment, directory join, VPN setup, a
 before/after snapshot with a rollback script, incident report, 90-day fleet
@@ -41,7 +41,7 @@ Field tools answer *pass* or *fail*. When a probe cannot run, when the hardware
 is absent, or when the answer needs human judgement, they pick one anyway and
 move on.
 
-FieldOps Pro has a third verdict, and it is the reason to use it.
+Kivigi has a third verdict, and it is the reason to use it.
 
 | Verdict | Meaning |
 |---------|---------|
@@ -84,7 +84,7 @@ feedback decides the order.
 - **Your fixes first**, ahead of the rest of the roadmap.
 - **Reports in your colours, free:** set the name and colour in
   `CONFIG/brand.json`. The provenance page then notes that the report is built
-  with FieldOps Pro. The self-test lists the edited file under *Customised
+  with Kivigi. The self-test lists the edited file under *Customised
   files* and still reports the stick as verified.
 - **A say in the commercial offer.** Signing reports under your own company's
   identity will be paid. Its price and form are not set: the pilot is also how
@@ -98,7 +98,7 @@ feedback decides the order.
 ## 4. Protocol
 
 1. **Extract** the release archive onto a USB stick. No installation.
-2. **Launch** `FieldOps-Launcher.ps1` and run the self-test. It must report
+2. **Launch** `Kivigi-Launcher.ps1` and run the self-test. It must report
    **READY**: it checks the SHA-256 of every shipped file against the release
    manifest. If it reports caveats, send us that output before going further;
    that is already a pilot result.
@@ -142,7 +142,7 @@ limits in front of a customer is a failed pilot.
 
 - **Technical posture, not compliance.** No endpoint scan makes an
   organisation NIS2-compliant or ISO/IEC 27001-certifiable. The report says so
-  at the top of that section: the mapping is FieldOps Pro's own reading of the
+  at the top of that section: the mapping is Kivigi's own reading of the
   texts, rated by confidence, not an official correspondence table.
 - **Not an ANSSI certification or qualification.** ANSSI alone issues those.
   The project has no affiliation with ANSSI: no accreditation, partnership or
@@ -187,4 +187,4 @@ Any format: email, document, or a twenty-minute call if you prefer.
 Ousman Dorley — <170084095+msdorley@users.noreply.github.com>
 
 Defects and requests: the project's repository, or direct email during the
-pilot. Source and documentation: https://github.com/msdorley/fieldops-pro
+pilot. Source and documentation: https://github.com/msdorley/kivigi

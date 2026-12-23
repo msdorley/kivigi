@@ -2,7 +2,7 @@
 # Copyright 2026 Ousman Dorley. See LICENSE at the repository root.
 <#
 .SYNOPSIS
-    FieldOps Pro - opt-in AI narrative for the fleet drift dashboard (Phase
+    Kivigi - opt-in AI narrative for the fleet drift dashboard (Phase
     8.2c, design 6.3-R4, R8, R9, R12).
 .DESCRIPTION
     The dashboard is complete without this module: its summary is written
@@ -158,7 +158,7 @@ function Invoke-FleetNarration {
         Get-FleetIdentifiers output; the prompt is checked against it before
         anything is sent.
     .PARAMETER Invoker
-        For tests: a scriptblock standing in for Invoke-FieldOpsAI, given the
+        For tests: a scriptblock standing in for Invoke-KivigiAI, given the
         same named arguments. By default the hardened client is called.
     .OUTPUTS
         PSCustomObject: Requested, Success, Text, Model, CostUSD,
@@ -210,9 +210,9 @@ function Invoke-FleetNarration {
         if ($Invoker) {
             $r = & $Invoker @callArgs
         } else {
-            $client = Join-Path (Join-Path (Split-Path -Parent (Split-Path -Parent $PSCommandPath)) 'AI') 'FieldOps-AIClient.psm1'
+            $client = Join-Path (Join-Path (Split-Path -Parent (Split-Path -Parent $PSCommandPath)) 'AI') 'Kivigi-AIClient.psm1'
             Import-Module $client -DisableNameChecking -ErrorAction Stop
-            $r = Invoke-FieldOpsAI @callArgs
+            $r = Invoke-KivigiAI @callArgs
         }
     } catch {
         $res.FailureReason = 'ClientUnavailable'

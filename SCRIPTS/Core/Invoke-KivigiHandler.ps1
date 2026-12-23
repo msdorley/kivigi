@@ -3,17 +3,17 @@
 # Copyright 2026 Ousman Dorley. See LICENSE at the repository root.
 <#
 .SYNOPSIS
-    FieldOps Pro -- Protocol URL Handler / Dispatcher
+    Kivigi -- Protocol URL Handler / Dispatcher
 .DESCRIPTION
-    Receives fieldops:// URLs from Windows (registered via
-    Register-FieldOpsProtocol.ps1) and safely dispatches them to the
-    correct FieldOps Pro script.
+    Receives kivigi:// URLs from Windows (registered via
+    Register-KivigiProtocol.ps1) and safely dispatches them to the
+    correct Kivigi script.
 
     URL FORMAT:
-        fieldops://run?script=<scriptname>[&args=<base64args>]
-        fieldops://doc?file=<relativepath>
-        fieldops://open?path=<encodedpath>
-        fieldops://playbook?name=<playbookname>
+        kivigi://run?script=<scriptname>[&args=<base64args>]
+        kivigi://doc?file=<relativepath>
+        kivigi://open?path=<encodedpath>
+        kivigi://playbook?name=<playbookname>
 
     SECURITY MODEL:
         - Scripts can ONLY be launched from E:\SCRIPTS\ subtree
@@ -23,7 +23,7 @@
         - Unknown verbs are rejected
         - Unknown scripts are rejected
 .PARAMETER Url
-    The fieldops:// URL passed by Windows. Set automatically by the shell
+    The kivigi:// URL passed by Windows. Set automatically by the shell
     when the protocol is invoked.
 #>
 [CmdletBinding()]
@@ -47,16 +47,16 @@ $logFile    = Join-Path $logsDir 'protocol-handler.log'
 # ==============================================================
 # CONSOLE LANGUAGE (Phase 7, Stream 7.2-D1)
 # ==============================================================
-# Console text comes from CONFIG\lang through FieldOps-Locale, with the
+# Console text comes from CONFIG\lang through Kivigi-Locale, with the
 # English text as each call's default: a missing or unreadable bundle prints
 # exactly what this script printed before. An already-loaded module (the
 # launcher's) is used as it stands rather than re-imported and re-detected.
 $script:LocaleReady = $false
 try {
-    if (Get-Module -Name 'FieldOps-Locale') {
+    if (Get-Module -Name 'Kivigi-Locale') {
         $script:LocaleReady = $true
     } else {
-        $localeModPath = Join-Path $scriptDir 'FieldOps-Locale.psm1'
+        $localeModPath = Join-Path $scriptDir 'Kivigi-Locale.psm1'
         if (Test-Path $localeModPath) {
             Import-Module $localeModPath -DisableNameChecking -ErrorAction Stop
             $null = Initialize-Locale -ConfigDir (Join-Path $usbRoot 'CONFIG')
@@ -107,7 +107,7 @@ function Write-Log {
 
 Write-Host ''
 Write-Host '  ======================================================================' -ForegroundColor Cyan
-Write-Host ('  FIELDOPS PRO -- ' + (L 'protocol.handlerTitle' 'PROTOCOL HANDLER')) -ForegroundColor Cyan
+Write-Host ('  KIVIGI -- ' + (L 'protocol.handlerTitle' 'PROTOCOL HANDLER')) -ForegroundColor Cyan
 Write-Host '  ======================================================================' -ForegroundColor Cyan
 Write-Host ''
 Write-Log 'INFO' "Received URL: $Url"
@@ -115,9 +115,9 @@ Write-Log 'INFO' "Received URL: $Url"
 # ==============================================================
 # URL PARSING
 # ==============================================================
-# Expected: fieldops://verb?key=value&key=value
-if ($Url -notmatch '^fieldops://') {
-    Write-Log 'ERROR' "URL does not start with fieldops://"
+# Expected: kivigi://verb?key=value&key=value
+if ($Url -notmatch '^kivigi://') {
+    Write-Log 'ERROR' "URL does not start with kivigi://"
     Write-Host ''
     Write-Host ('  ' + (L 'protocol.pressAnyKey' 'Press any key to close...')) -ForegroundColor DarkGray
     $null = $Host.UI.RawUI.ReadKey('NoEcho,IncludeKeyDown')
@@ -125,10 +125,10 @@ if ($Url -notmatch '^fieldops://') {
 }
 
 # Strip the scheme and parse manually (URI class treats custom schemes oddly)
-$rest = $Url -replace '^fieldops://',''
+$rest = $Url -replace '^kivigi://',''
 
 # v1.0.1 FIX: Windows often inserts a slash between the host and query:
-#   fieldops://run/?script=...   (note the /)
+#   kivigi://run/?script=...   (note the /)
 # The old regex '^([a-zA-Z]+)(\?(.*))?' couldn't skip that slash, so it
 # matched 'run' as the verb but then found '/' instead of '?' and failed
 # to capture the query string. Now we strip any trailing slashes from
@@ -166,7 +166,7 @@ Write-Log 'INFO' "Parsed verb='$verb' params=$($params.Keys -join ',')"
 switch ($verb) {
 
     'run' {
-        # fieldops://run?script=<name>[&args=<base64>]
+        # kivigi://run?script=<name>[&args=<base64>]
         if (-not $params.ContainsKey('script')) {
             Write-Log 'ERROR' "Missing 'script' parameter"
             break
@@ -252,7 +252,7 @@ switch ($verb) {
     }
 
     'doc' {
-        # fieldops://doc?file=<relative-path-under-DOCS>
+        # kivigi://doc?file=<relative-path-under-DOCS>
         if (-not $params.ContainsKey('file')) { Write-Log 'ERROR' "Missing 'file' parameter"; break }
         $rel = $params['file']
         if ($rel -match '\.\.') { Write-Log 'ERROR' "Path traversal rejected"; break }
@@ -265,7 +265,7 @@ switch ($verb) {
     }
 
     'open' {
-        # fieldops://open?path=<encoded-path-under-USB-root>
+        # kivigi://open?path=<encoded-path-under-USB-root>
         if (-not $params.ContainsKey('path')) { Write-Log 'ERROR' "Missing 'path' parameter"; break }
         $target = $params['path']
         # SECURITY: must resolve under USB root
@@ -287,7 +287,7 @@ switch ($verb) {
     }
 
     'playbook' {
-        # fieldops://playbook?name=<playbookname>
+        # kivigi://playbook?name=<playbookname>
         if (-not $params.ContainsKey('name')) { Write-Log 'ERROR' "Missing 'name' parameter"; break }
         $pbName = $params['name']
         if ($pbName -match '[\\/]|\.\.') { Write-Log 'ERROR' "Playbook name contains path chars"; break }

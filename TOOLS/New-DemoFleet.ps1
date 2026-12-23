@@ -2,7 +2,7 @@
 # Copyright 2026 Ousman Dorley. See LICENSE at the repository root.
 <#
 ================================================================================
-New-DemoFleet.ps1 -- FieldOps Pro Phase 6, Stream 6.4 (6.4-D15)
+New-DemoFleet.ps1 -- Kivigi Phase 6, Stream 6.4 (6.4-D15)
 ================================================================================
 Generates a synthetic fleet of compliance report data for demonstration,
 documentation screenshots, and fleet-report development.
@@ -409,7 +409,7 @@ if (-not (Test-Path -LiteralPath $SamplePath)) {
 
 Write-Host ''
 Write-Host '=========================================================================='
-Write-Host '  FIELDOPS PRO -- DEMO FLEET GENERATOR'
+Write-Host '  KIVIGI -- DEMO FLEET GENERATOR'
 Write-Host '=========================================================================='
 Write-Host ("  Count    : {0}" -f $Count)
 Write-Host ("  Seed     : {0}" -f $Seed)
@@ -460,7 +460,7 @@ for ($i = 1; $i -le $Count; $i++) {
         $stamp   = $baseDate.AddDays($k * $IntervalDays).AddHours($i * 3)
 
         # --- identity: entirely synthetic, nothing read from the environment ---
-        $machine.Report.Id               = ('FOPS-DEMO-{0:D3}-{1}' -f $i, $prof.Key.ToUpper())
+        $machine.Report.Id               = ('KVG-DEMO-{0:D3}-{1}' -f $i, $prof.Key.ToUpper())
         if ($History -gt 1) { $machine.Report.Id += ('-S{0:D2}' -f ($k + 1)) }
         $machine.Report.GeneratedAt      = $stamp.ToString('yyyy-MM-ddTHH:mm:ss+02:00', [System.Globalization.CultureInfo]::InvariantCulture)
         $machine.Report.GeneratedAtHuman = $stamp.ToString('dd/MM/yyyy HH:mm', [System.Globalization.CultureInfo]::InvariantCulture)
