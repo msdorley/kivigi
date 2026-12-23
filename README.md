@@ -1,226 +1,252 @@
 # Kivigi
 
-A portable Windows field toolkit that runs from a USB stick. Nothing is installed
-on the machine being examined.
+**A portable Windows field toolkit that runs from a USB stick.** Diagnose,
+repair and document the machine in front of you, without installing anything
+on it.
 
-[![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
+[![Tests](https://github.com/msdorley/kivigi/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/msdorley/kivigi/actions/workflows/tests.yml)
+[![Release](https://img.shields.io/github/v/release/msdorley/kivigi)](https://github.com/msdorley/kivigi/releases/latest)
 [![PowerShell](https://img.shields.io/badge/PowerShell-5.1-blue.svg)](#requirements)
-[![Tests](https://img.shields.io/badge/tests-679%20passing-brightgreen.svg)](DOCS/TESTING.md)
+[![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 
-Sixteen tools for the technician standing in front of a broken machine: hardware
-and disk diagnostics, network repair, security posture, software deployment,
-directory enrolment, VPN setup, fleet reporting, incident reports, remediation
-playbooks, guided self-healing, and compliance assessment.
+Kivigi is for field technicians and managed service providers. It covers
+hardware and disk diagnostics, network repair, security posture, software
+deployment, directory enrolment, VPN setup, guided fixes, incident and fleet
+reports, and a compliance report you can hand to a client.
 
-It runs air-gapped, installs nothing, and works on any hardware.
+The core diagnostics and reports work offline, in English and French.
 
----
-
-## The part that matters
-
-Field tools report pass or fail. When a probe cannot run, or the hardware is not
-there, or the answer needs a human, they pick one of the two and move on.
-
-Kivigi has a third verdict, and it is the reason to use it.
-
-| Status | Meaning |
-|--------|---------|
-| **Verified** | The control is in place and the toolkit observed it directly |
-| **Could not determine** | Evidence is incomplete: the probe could not run, the hardware is absent, or the question needs human judgement |
-| **Out of scope** | Outside what an endpoint scan can assess -- staff training, HR procedure, physical security |
-
-A machine with no TPM **cannot** demonstrate hardware-backed authentication.
-Reporting that as a pass is false. Reporting it as a failure implies a defect
-that is not there.
-
-Whoever reads the output needs to know what was actually checked and what was
-not. A report that cannot make that distinction is not evidence, and the toolkit
-never reports a control as satisfied on the basis that its probe returned
-nothing.
-
-**Where this stands today:** the discipline is complete in the compliance module,
-which carries it across all 42 rules as `cv` / `pv` / `hp`. The other engines
-already detect what they could not determine -- and currently discard it before
-display. Lifting the same contract into them is the next work, beginning with
-SecurityScan, which supplies the evidence behind 30 of those 42 rules.
+[Quick start](#quick-start) ·
+[What it does](#what-it-does) ·
+[Compliance report](#the-compliance-report) ·
+[Requirements](#requirements) ·
+[Documentation](#documentation) ·
+[Limits](#what-kivigi-is-not)
 
 ---
 
-## Compliance is a module, not the product
+## Why Kivigi
 
-The compliance engine assesses a machine against the **42 rules of the ANSSI
-*Guide d'hygiene informatique*** and produces a signed, bilingual, paginated
-report intended to be handed to a client.
+Many field tools report only pass or fail. When a probe cannot run, the
+hardware is missing, or the answer needs human judgement, they pick one of the
+two and move on.
 
-ANSSI is the first rule set, not the identity. Evaluators are pure functions over
-parsed JSON, so CIS Benchmarks, Cyber Essentials, BSI Grundschutz and NIST
-800-171 are the same shape. The rest of the toolkit is not specific to any
-country or framework.
+The Kivigi compliance report does not. Each rule gets one of three verdicts:
+
+| Verdict | Meaning |
+|---------|---------|
+| **Verified** | The toolkit observed the control directly |
+| **Partially verified** | The control is not fully established. The report says whether it found a gap, saw only part of the answer, or could not read the setting |
+| **Out of scope** | An endpoint scan cannot assess it: staff training, HR procedures, physical security |
+
+A machine with no TPM cannot demonstrate hardware-backed authentication.
+Calling that a pass is false, and calling it a failure implies a defect that is
+not there. A probe that returns nothing never counts as a pass.
+
+The security, network and PC health diagnostics follow the same idea: a check
+that could not be read can be shown as **Undetermined**. Not every tool does
+this yet.
 
 ---
 
 ## Quick start
 
+Download the zip from the
+[latest release](https://github.com/msdorley/kivigi/releases/latest), then open
+Windows PowerShell as administrator. Replace `E:\` with your USB drive.
+
 ```powershell
-# 1. Extract the release to a USB stick
+# 1. Extract the release to the root of the USB stick
 Expand-Archive .\kivigi-v0.12.0.zip -DestinationPath E:\ -Force
 
-# 2. Verify the deployment before trusting it in the field
-E:\SCRIPTS\Core\Test-Installation.ps1
+# 2. Check the stick before you rely on it
+powershell.exe -ExecutionPolicy Bypass -File E:\SCRIPTS\Core\Test-Installation.ps1
 
-# 3. Run
+# 3. Start the launcher
 powershell.exe -ExecutionPolicy Bypass -File E:\SCRIPTS\Kivigi-Launcher.ps1
 ```
 
-`Test-Installation.ps1` reports **READY** or names exactly what is wrong. Run it
-on any stick that was copied from another stick -- see
-[why](DOCS/INSTALL.md#9-when-something-does-not-work).
+The self-test reports **READY** or names what is wrong. Run it again on any
+stick copied from another stick.
 
-Full instructions: **[DOCS/INSTALL.md](DOCS/INSTALL.md)**
+Full instructions: [DOCS/INSTALL.md](DOCS/INSTALL.md)
 
 ---
 
 ## What it does
 
-**Compliance reporting.** The 42 ANSSI rules, evaluated from observed system
-state, rendered to a signed HTML report in French or English. Each report embeds
-a SHA-256 of its own delivered bytes.
+| Area | What you get |
+|------|--------------|
+| **Diagnostics** | PC health, network, security posture, disk and SMART. Each writes an HTML report |
+| **Guided fixes** | You choose the fixes and confirm before they run. A plan-first mode shows the risks of each fix and keeps a record of your decisions |
+| **Snapshot and diff** | The state of the machine before and after your work, across 16 categories, from services and registry to drivers and WMI persistence |
+| **Deployment** | Guided software installation, Azure AD (Entra ID) join and VPN setup |
+| **Playbooks** | Ready-made sequences for hardware audits, new-hire setup, routine maintenance, security hardening and malware remediation |
+| **Reports** | Incident report, single-file dashboard, and a 90-day fleet report |
+| **Fleet drift** | Compliance results compared across machines and over time |
 
-**Snapshot and diff.** Capture the machine before your work and after, across 16
-categories -- services, registry, scheduled tasks, firewall, users, software,
-listening ports, certificates, startup items, SMB shares, BitLocker, Defender,
-WMI persistence, hosts file, environment, drivers. Changes are classified,
-mapped to MITRE ATT&CK techniques where they match a known pattern, and a
-rollback script is generated.
+**Snapshot and diff** shows what an intervention changed within those 16
+categories, and what it left alone. Changes are classified and, where they
+match a known pattern, mapped to MITRE ATT&CK techniques. Kivigi also writes a
+rollback script for the changes it knows how to reverse. Review that script
+before you run it.
 
-*This is the tool that proves an intervention did what it claimed -- and, more
-usefully, that it did nothing else.*
+Full tour: [DOCS/USING.md](DOCS/USING.md)
 
-**Diagnostics.** PC health, network, security posture, disk and SMART. Each
-writes a report for a human and a JSON sidecar the compliance engine consumes.
+---
 
-**Remediation.** Guided fixes with confirmation at every step, plus a
-plan-before-execute mode that produces a risk analysis first and records the
-decision trail -- for a machine you do not own, or one you will need to explain
-afterwards.
+## The compliance report
 
-**Fleet reporting.** Rolls up 90 days across every machine on the stick, which
-is how a recurring fault becomes visible when each machine looked unremarkable.
+Kivigi assesses a machine against the 42 rules of the ANSSI
+*Guide d'hygiène informatique*, the IT hygiene guide published by the French
+national cybersecurity agency. The result is a paginated report in French or
+English, as HTML and PDF, with a signature page.
 
-Full tour: **[DOCS/USING.md](DOCS/USING.md)**
+- **26 rules** are assessed on the machine. The other **16** are organisational
+  or architectural, and the report lists them as out of scope.
+- The same findings are also read against **NIS2 Article 21(2)** and
+  **ISO/IEC 27001:2022 Annex A**, as technical posture and not as a compliance
+  statement. See [DOCS/MULTI-FRAMEWORK.md](DOCS/MULTI-FRAMEWORK.md).
+- Each report carries a SHA-256 fingerprint, so you can check a copy against
+  the content it was issued with.
+
+The report is built from the command line. In Windows PowerShell, as
+administrator, on the machine you are assessing:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+Set-Location E:\
+
+# Collect
+.\SCRIPTS\Security\Invoke-SecurityScan.ps1
+.\SCRIPTS\Diagnostics\Invoke-PCHealth.ps1
+.\SCRIPTS\Network\Invoke-NetRepair.ps1
+
+# Build the report (-Language fr for French)
+.\SCRIPTS\Compliance\Build-ANSSIData.ps1
+.\SCRIPTS\Compliance\Invoke-ANSSIDiagnostic-POC.ps1 -DataFile .\REPORTS\report-data.json -Language en
+```
 
 ---
 
 ## Requirements
 
-| | |
-|---|---|
-| **OS** | Windows 10 or 11, any edition |
-| **PowerShell** | 5.1 -- ships with Windows. **PowerShell 7 is not required and not used** |
+| Requirement | Details |
+|-------------|---------|
+| **Operating system** | Windows 10 or 11, any edition |
+| **PowerShell** | Windows PowerShell 5.1, included with Windows. PowerShell 7 is not needed |
 | **Rights** | Administrator for most diagnostics |
-| **Network** | **Not required.** Every core function works air-gapped |
-| **Hardware** | Any Windows PC. Probes that cannot answer degrade rather than guess |
+| **Network** | Not required for the core diagnostics and reports. Software downloads, directory join, VPN and the optional AI features need a connection |
+| **Hardware** | Any Windows PC, whatever the make or model |
 
-Nothing to install. No .NET, no Python, no runtime, no agent, no service.
+Nothing extra to install: no additional runtime, no agent and no service.
+
+---
+
+## Data and privacy
+
+- **No telemetry.** Kivigi does not send diagnostic results or usage data
+  anywhere unless you turn on the AI features.
+- **Results stay on the stick.** Reports and logs are plain files that you can
+  read, compare and delete. There is no database.
+- **No background components.** The toolkit does not install itself on the
+  machine. Fixes and deployment tools do change it, because that is their job,
+  and only when you choose them.
+- **Some tools use the network.** Network repair contacts public test addresses
+  to check connectivity, software deployment can download installers, and the
+  HTML dashboard loads its fonts from Google when it is opened online.
+
+Reports describe the weaknesses of a named machine. Store and share them
+accordingly.
 
 ---
 
 ## Optional: AI assistance
 
-With an API key configured, findings are narrated, ranked by severity, and
-matched to remediation procedures.
+AI is off until you add an Anthropic API key. It can then explain a before and
+after comparison, assess the risks of a fix before you apply it, and, on
+request, summarise fleet drift.
 
-**No feature requires it.** Every AI call site has a deterministic local path and
-takes it on any failure -- no key, refused on cost, rate limited, malformed
-response.
+- **Nothing depends on it.** With no key, no network or a failed call, Kivigi
+  uses its local rules.
+- **It never decides compliance.** The 42 rule verdicts come from deterministic
+  code that reads the state of the machine.
+- **Costs are capped.** Spending limits are checked before anything is sent,
+  and every call is recorded in a local log.
+- **Know what is sent.** A comparison sends the machine name, the technician
+  name, the ticket number and up to 30 changes. A fix assessment sends the
+  proposed fix, the machine name and basic system details. The fleet summary is
+  checked for machine identifiers first, and is not sent if any are found.
 
-**The AI never decides compliance.** All 42 evaluations are computed from
-observed state by deterministic code. The model describes and prioritises; it
-does not score.
+Configuration, limits and the call log:
+[DOCS/AI-INTEGRATION.md](DOCS/AI-INTEGRATION.md)
 
-Cost ceilings are enforced before the network is touched, and every call is
-recorded to an audit log an auditor can verify independently.
+---
 
-Details, including what is transmitted and what is not:
-**[DOCS/AI-INTEGRATION.md](DOCS/AI-INTEGRATION.md)**
+## What Kivigi is not
+
+- **Not certified or endorsed by ANSSI.** Kivigi is an independent
+  implementation of a published guide. See [NOTICE](NOTICE).
+- **Not a guarantee of compliance.** It reports what it observed on one machine
+  at one moment. Many rules depend on people and processes that no scan can see.
+- **Not tamper-proof.** The SHA-256 fingerprint shows whether a report matches
+  its content. Someone who rebuilds the report can also rebuild the fingerprint.
+- **Not code-signed yet.** The self-test checks every file in a release against
+  its SHA-256 manifest.
 
 ---
 
 ## Quality
 
-679 tests, no network, no API key. The full suite runs in about seven minutes;
-the 535-test subset the pre-commit hook runs takes under one.
+Every pull request and every change to `main` runs the full test suite on
+Windows PowerShell 5.1. For v0.12.0 that was 1,226 tests: 1,225 passed and 1 is
+skipped on purpose. The suite needs no network and no API key.
 
-- **Branch coverage** over every decision path in the computed evaluators
-- **Property tests** throwing 200 randomised adversarial inputs at each evaluator, asserting it never throws, always returns a valid status, and is deterministic
-- **Repository audits** enforcing ASCII source, no BOM, exactly 42 evaluators, no hardcoded machine paths, licence headers, no direct provider calls, no API key in any log
-- **Locale parity** -- neither language may have a key the other lacks
+It covers the compliance rules with fixed cases and randomised input, keeps
+English and French complete, and checks that no API key reaches a log.
 
-Several tests exist specifically to stop a green suite from proving nothing. A
-fixture set that fails to load makes every assertion over it pass vacuously, so
-the suites assert their own inputs are non-empty before checking them. That
-guard has caught a real failure.
-
-**[DOCS/TESTING.md](DOCS/TESTING.md)**
+Details: [DOCS/TESTING.md](DOCS/TESTING.md)
 
 ---
 
 ## Documentation
 
-| Document | For |
-|----------|-----|
-| [INSTALL.md](DOCS/INSTALL.md) | Deploying and configuring a stick |
-| [USING.md](DOCS/USING.md) | What each tool does and when to use it |
-| [ARCHITECTURE.md](DOCS/ARCHITECTURE.md) | How it fits together, and why |
-| [EXTENDING.md](DOCS/EXTENDING.md) | Adding engines, rules, playbooks, languages |
-| [AI-INTEGRATION.md](DOCS/AI-INTEGRATION.md) | The AI contract in detail |
-| [TESTING.md](DOCS/TESTING.md) | Test suite reference |
-| [CHANGELOG.md](CHANGELOG.md) | What changed, including what broke |
-| [VERSIONING.md](VERSIONING.md) | What the version number covers |
+| Document | What it covers |
+|----------|----------------|
+| [Installation](DOCS/INSTALL.md) | Preparing and configuring a stick |
+| [Using Kivigi](DOCS/USING.md) | What each tool does and when to use it |
+| [NIS2 and ISO/IEC 27001](DOCS/MULTI-FRAMEWORK.md) | How the findings map to both frameworks |
+| [Fleet drift](DOCS/FLEET-DRIFT.md) | Comparing machines over time |
+| [AI integration](DOCS/AI-INTEGRATION.md) | Setup, cost limits and call log |
+| [Pilot programme](DOCS/PILOT-EN.md) ([français](DOCS/PILOT-FR.md)) | Trying Kivigi on real jobs |
+| [Architecture](DOCS/ARCHITECTURE.md) | How it fits together, and why |
+| [Extending](DOCS/EXTENDING.md) | Adding tools, rules, playbooks and languages |
+| [Testing](DOCS/TESTING.md) | How the test suite works |
+| [Changelog](CHANGELOG.md) | What changed in each release |
+| [Versioning](VERSIONING.md) | What the version number covers |
 
 ---
 
-## What is deliberately absent
+## Contributing and support
 
-**No database.** State is files a technician can read, diff and email.
-
-**No agent or service.** Nothing persists on the target machine.
-
-**No telemetry.** Nothing is transmitted anywhere unless AI is explicitly
-enabled, and that path is documented and audited.
-
-**No auto-remediation without confirmation.** Every change asks.
+- Questions and bugs: [open an issue](https://github.com/msdorley/kivigi/issues)
+- Contributions: [CONTRIBUTING.md](CONTRIBUTING.md)
+- Security problems: report them privately, as described in
+  [SECURITY.md](SECURITY.md)
 
 ---
 
-## What this is not
+## Project status
 
-**Not ANSSI certified or endorsed.** Kivigi implements an assessment
-against a published ANSSI guide. It is not affiliated with or approved by ANSSI
--- see [NOTICE](NOTICE).
-
-**It does not guarantee compliance.** It evaluates and reports. Compliance
-remains the operator's, and depends on rules no endpoint scan can assess.
-
-**The report signature is not tamper-proofing.** It is a correspondence check
-between a report and its content. Someone who regenerates the report regenerates
-the hash.
+Kivigi is at **v0.12.0** and has not reached 1.0. Report formats, verdicts,
+script parameters and the folder layout are treated as a public contract, and
+breaking changes are called out in the [changelog](CHANGELOG.md). See
+[VERSIONING.md](VERSIONING.md).
 
 ---
 
 ## Licence
 
-Apache License 2.0 -- see [LICENSE](LICENSE) and [NOTICE](NOTICE).
-
-Apache 2.0 carries an express patent grant and a trademark reservation. The code
-may be used and forked; the name may not be reused to present a fork as this
-product.
-
----
-
-## Status
-
-**v0.12.0**, pre-1.0. The schemas, status vocabulary, script parameters and
-directory layout are treated as a public contract and versioned accordingly,
-even though `0.x` under SemVer would permit otherwise -- see
-[VERSIONING.md](VERSIONING.md).
+[Apache License 2.0](LICENSE). You may use, modify and redistribute the code,
+including commercially. The licence does not grant rights to the Kivigi name.
+See [NOTICE](NOTICE).
