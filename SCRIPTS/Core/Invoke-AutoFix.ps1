@@ -15,7 +15,9 @@
 #>
 
 #Requires -Version 5.1
-Set-StrictMode -Version Latest
+# Not Latest: a setting that was never set raised an error in the detection, and
+# the fix for it was never offered.
+Set-StrictMode -Version 1.0
 $ErrorActionPreference = 'Continue'
 
 # ============================================================

@@ -56,6 +56,14 @@ changes" below.
 - R35 read "verified" without knowing whether Windows was still supported. R16
   read "verified" for any directory join, managed or not. R9, R12, R21 and R29
   now report a defect when the control is off.
+- SecurityScan failed on settings that a PC never had set, which is the usual
+  case. Removable storage read "Cannot query"; LSA protection, AutoRun and
+  AlwaysInstallElevated left the report without a word. AutoFix, for the same
+  reason, never offered some of its fixes. Affects R11 and R15.
+- Password complexity was asked for under a name that Windows does not know, so
+  it read "Unknown" everywhere (R10).
+- Azure AD Join listed the enrolment entries Windows creates on every machine
+  as existing management.
 - The most urgent findings are ranked by severity, defects first.
 - The PDF step failed on paths with a space, waited without limit, and took any
   file on disk for a finished PDF. Section titles no longer stay alone at the

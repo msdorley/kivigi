@@ -154,7 +154,9 @@ Describe 'The whole chain on a real Windows' -Tag 'Slow' {
         if ($scan) { $script:Checks = @((Get-Content -LiteralPath $scan.FullName -Raw -Encoding UTF8 | ConvertFrom-Json).Checks) }
         if ($env:CI) {
             Write-Host $script:Out
-            foreach ($c in $script:Checks) { Write-Host ("    {0} | {1} | {2} | {3}" -f $c.Category, $c.Check, $c.Value, $c.Status) }
+            foreach ($c in $script:Checks) { Write-Host ("    {0} | {1} | {2} | {3}" -f $c.Category, $c.Check, $c.Value, $c.Status)
+                if ($c.Status -eq 'Undetermined') { Write-Host "        $($c.Detail)" }
+            }
         }
     }
     AfterAll { if ($script:Root) { Remove-Item -LiteralPath $script:Root -Recurse -Force -ErrorAction SilentlyContinue } }
@@ -167,6 +169,16 @@ Describe 'The whole chain on a real Windows' -Tag 'Slow' {
         $pdf = @(Get-ChildItem -LiteralPath (Join-Path $script:Root 'REPORTS') -Filter 'KVG-*.pdf')
         $pdf.Count | Should -Be 1 -Because $script:Out
         $pdf[0].Length | Should -BeGreaterThan 100000
+    }
+    It 'leaves no registry check out when Windows has no value for it' -Skip:$script:OffWindows {
+        # None of these settings is set on a standard installation.
+        foreach ($n in 'LSA Protection (PPL)', 'AlwaysInstallElevated', 'Legacy Protocols', 'Shared Folders', 'Removable Storage Policy', 'AutoRun', 'Device Management') {
+            $c = @($script:Checks | Where-Object { "$($_.Check)" -eq $n })
+            $c.Count | Should -Be 1 -Because "$n is part of every scan"
+            "$($c[0].Status)" | Should -Not -Be 'Undetermined' -Because "$n answered: $($c[0].Detail)"
+        }
+        "$(@($script:Checks | Where-Object { $_.Check -eq 'Device Management' })[0].Value)" | Should -Not -Match 'Authority'
+        if ($script:Elevated) { "$(@($script:Checks | Where-Object { $_.Check -eq 'Password Policy' })[0].Value)" | Should -Match 'Complexity=(On|Off)' }
     }
     It 'gets an answer from the probes that depended on the Windows language' -Skip:$script:OffWindows {
         if (-not $script:Elevated) { Set-ItResult -Skipped -Because 'needs administrator rights'; return }

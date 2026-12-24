@@ -52,6 +52,13 @@ Describe 'Antivirus state' -Tag 'Fast' {
     }
 }
 
+Describe 'Management tools' -Tag 'Fast' {
+    It 'does not take the entries Windows creates for a management tool' {
+        foreach ($p in 'Local Authority', 'Cloud Authority', 'Deploy Authority', 'WMI_Bridge_SCCM_Server') { Test-BuiltInEnrollment -ProviderId $p | Should -BeTrue -Because $p }
+        foreach ($p in 'MS DM Server', 'AirWatchMDM') { Test-BuiltInEnrollment -ProviderId $p | Should -BeFalse -Because $p }
+    }
+}
+
 Describe 'Windows support dates' -Tag 'Fast' {
     It 'places <Edition> in channel "<Channel>"' -TestCases @(
         @{ Edition = 'Core';            Channel = 'homePro' }

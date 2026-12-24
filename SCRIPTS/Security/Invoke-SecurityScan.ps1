@@ -19,7 +19,10 @@
 #>
 
 #Requires -Version 5.1
-Set-StrictMode -Version Latest
+# Not Latest: that mode turns every absent registry value into an error, and
+# most of the values read here are absent on an ordinary PC. The checks failed
+# there, or left the report without a word.
+Set-StrictMode -Version 1.0
 $ErrorActionPreference = 'Continue'
 
 # ============================================================
@@ -318,6 +321,8 @@ try {
     # already passed, telling the reader that Defender's state was unknown when
     # only its exclusion list was. Observed on real hardware, 30/08.
     try {
+    # Without elevation Defender answers with a sentence instead of the list.
+    if ("$($mpPref.ExclusionPath)" -match '^N/A') { throw 'Administrator rights required.' }
     $exPaths = @($mpPref.ExclusionPath)
     $exProcs = @($mpPref.ExclusionProcess)
     $exExts  = @($mpPref.ExclusionExtension)
@@ -548,7 +553,7 @@ public static class KivigiNetApi {
     if ($script:IsAdmin) {
         $cfg = Join-Path $env:TEMP ('fo-secpol-' + [guid]::NewGuid().ToString('N') + '.inf')
         try {
-            $null = secedit /export /cfg $cfg /areas SECURITY_POLICY /quiet 2>$null
+            $null = secedit /export /cfg $cfg /areas SECURITYPOLICY /quiet 2>$null
             if (Test-Path -LiteralPath $cfg) {
                 $inf = Get-Content -LiteralPath $cfg -Raw -Encoding Unicode
                 if ($inf -match 'PasswordComplexity\s*=\s*1') { $complexity = 'On' }
@@ -783,10 +788,11 @@ try {
     }
 } catch { Add-Check -Category 'Surface' -Check 'Legacy Protocols' -Status 'Undetermined' -Value 'Cannot query' -Detail $_.Exception.Message }
 
-# Shared folders (ANSSI R9). "Everyone" is translated by Windows, so it is
+# Shared folders (ANSSI R9). Get-SmbShare -Special $false is an error, not an
+# empty list, when a machine has only its administrative shares. "Everyone" is translated by Windows, so it is
 # resolved from its SID. Reading permissions needs elevation.
 try {
-    $shares = @(Get-SmbShare -Special $false -ErrorAction Stop | Where-Object { "$($_.ShareType)" -eq 'FileSystemDirectory' })
+    $shares = @(Get-SmbShare -ErrorAction Stop | Where-Object { -not $_.Special -and "$($_.ShareType)" -eq 'FileSystemDirectory' })
     $openShares = 'Unknown'
     if ($shares.Count -eq 0) { $openShares = '0' }
     elseif ($script:IsAdmin) {

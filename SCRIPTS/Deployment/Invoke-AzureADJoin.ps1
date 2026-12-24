@@ -604,6 +604,8 @@ try {
             foreach ($enr in $enrollments) {
                 try {
                     $ep2 = Get-ItemProperty $enr.PSPath -ErrorAction Stop
+                    # Entries Windows creates on every machine, managed or not.
+                    if ("$($ep2.ProviderID)" -match '^(Local|Cloud|Deploy) Authority$|^WMI_Bridge') { continue }
                     $prov = if ($ep2.ProviderID) {$ep2.ProviderID} else {'Unknown'}
                     $upn = if ($ep2.UPN) {$ep2.UPN} else {'Unknown'}
                     $eType = switch ($ep2.EnrollmentType) {1{'User'}6{'Device'}13{'Autopilot'}default{"Type $($ep2.EnrollmentType)"}}
@@ -780,7 +782,7 @@ try {
 
 # Existing MDM
 try {
-    $exMdm = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Enrollments\*' -ErrorAction SilentlyContinue | Where-Object {$_.ProviderID -and $_.ProviderID -ne ''}
+    $exMdm = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Enrollments\*' -ErrorAction SilentlyContinue | Where-Object {($_.PSObject.Properties.Name -contains 'ProviderID') -and $_.ProviderID -and $_.ProviderID -notmatch '^(Local|Cloud|Deploy) Authority$|^WMI_Bridge'}
     if ($exMdm) {
         $provs = ($exMdm | ForEach-Object {$_.ProviderID}) -join ', '
         Add-Check -Category 'Blockers' -Check 'Existing MDM' -Status 'Info' -Value "Enrolled: $provs" -Detail 'Double enrollment may fail'

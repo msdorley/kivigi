@@ -167,6 +167,17 @@ function Test-WindowsHelloEnrolled {
     return [bool]($v -and $v.LogonCredsAvailable -eq 1)
 }
 
+function Test-BuiltInEnrollment {
+    <#
+    .SYNOPSIS
+        $true for the enrolment entries Windows itself creates. Present and
+        active on machines nobody manages, seen on a clean Windows image.
+    #>
+    [CmdletBinding()]
+    param([string]$ProviderId)
+    return ($ProviderId -match '^(Local|Cloud|Deploy) Authority$' -or $ProviderId -match '^WMI_Bridge')
+}
+
 function Get-MdmProvider {
     <#
     .SYNOPSIS
@@ -183,6 +194,7 @@ function Get-MdmProvider {
         if (-not $p) { continue }
         $n = @($p.PSObject.Properties.Name)
         if ($n -notcontains 'ProviderID' -or $n -notcontains 'EnrollmentState') { continue }
+        if (Test-BuiltInEnrollment -ProviderId "$($p.ProviderID)") { continue }
         if ("$($p.ProviderID)" -and $p.EnrollmentState -eq 1 -and $found -notcontains "$($p.ProviderID)") { $found += "$($p.ProviderID)" }
     }
     return $found
@@ -255,5 +267,5 @@ function Get-Windows10EsuLicense {
 }
 
 Export-ModuleMember -Function Get-LocalAdministratorMember, Get-GuestAccount, ConvertFrom-AuditBackup, Get-LogonAuditSetting,
-    Get-StoredCredentialCount, Test-AntivirusStateEnabled, Get-ActiveAntivirus, Test-WindowsHelloEnrolled, Get-MdmProvider,
+    Get-StoredCredentialCount, Test-AntivirusStateEnabled, Get-ActiveAntivirus, Test-WindowsHelloEnrolled, Test-BuiltInEnrollment, Get-MdmProvider,
     Get-EditionChannel, Get-OsLifecycle, Get-Windows10EsuLicense
