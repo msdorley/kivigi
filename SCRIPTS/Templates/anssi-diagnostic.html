@@ -166,8 +166,7 @@ ol.li li:before{content:counter(s);position:absolute;left:0;font-weight:600;colo
 /* Two values, two scopes, two classes: the integrity test finds the DOCUMENT
    hash by its class, and a shared name made it read the findings digest. */
 .hash-block,.digest-block{font:400 8pt/1.6 var(--mono);word-break:break-all;background:var(--pap2);border:.4pt solid var(--hair2);border-radius:.8mm;padding:1.8mm 2.2mm;color:var(--ink)}
-.fpwrap{display:flex;gap:4mm;align-items:center;margin-top:2mm}
-.fpb{flex:none;line-height:0}.fpx{flex:1;min-width:0}
+.digest-block{margin-top:2mm}.digest-block b{font-weight:500;color:var(--seal)}
 .fph{font-size:8.6pt;color:var(--ink3);margin:1.4mm 0 0;line-height:1.45}
 
 /* signature: what signing commits to, and where the writable part ends */
@@ -185,7 +184,7 @@ label.fk{font:500 8.4pt/1.3 var(--sans);color:var(--ink3);display:block}
 .fi.mono8{font:500 9.2pt/1.4 var(--mono);text-transform:lowercase}
 .fi.mono8::placeholder{font:400 9.2pt/1.4 var(--sans);text-transform:none}
 .fi.sg{height:15mm;margin-bottom:0}
-.colo{margin-top:6mm;padding-top:3mm;border-top:.4pt solid var(--hair);font-size:8.6pt;color:var(--ink3);line-height:1.55;display:grid;grid-template-columns:repeat(3,1fr);gap:4.5mm}
+.colo{margin-top:6mm;padding-top:3mm;border-top:.4pt solid var(--hair);font-size:8.2pt;color:var(--ink3);line-height:1.55;display:grid;grid-template-columns:auto 46mm 1fr 54mm;gap:4mm}
 .colo b{color:var(--ink);font-weight:600;display:block}
 .tb{position:fixed;right:14px;bottom:14px;display:flex;gap:8px;z-index:9}
 .tb button{font:600 13px/1 var(--sans);padding:11px 15px;border-radius:5px;border:1px solid var(--seal);background:var(--seal);color:var(--on);cursor:pointer}

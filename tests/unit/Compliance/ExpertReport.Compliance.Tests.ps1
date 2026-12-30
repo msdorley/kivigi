@@ -192,6 +192,12 @@ Describe 'The rendered report' -Tag 'Slow' {
         $script:F.Html | Should -Match '<rect width="32" height="32" rx="7" fill="#17365D"/>'
         $script:F.Html | Should -Not -Match '\{(on|seal|size)\}'
     }
+    It 'carries one mark and no other drawing' {
+        # A pattern drawn from the fingerprint was taken for a second logo.
+        $svg = @([regex]::Matches($script:F.Html, '(?s)<svg [^>]*>(.*?)</svg>') | ForEach-Object { $_.Groups[1].Value })
+        $svg.Count | Should -BeGreaterThan 2
+        @($svg | Where-Object { $_ -notmatch '^\s*<rect width="32" height="32" rx="7"' }).Count | Should -Be 0
+    }
     It 'shows four figures that add up to 42, the same everywhere' {
         $sets = @([regex]::Matches($script:F.Html, '<div class="fig"><div class="df"><b>(\d+)</b>.*?<div class="pv"><b>(\d+)</b>.*?<div class="cv"><b>(\d+)</b>.*?<div class="hp"><b>(\d+)</b>'))
         $sets.Count | Should -Be 3

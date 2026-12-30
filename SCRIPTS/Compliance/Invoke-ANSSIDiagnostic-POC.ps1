@@ -705,48 +705,14 @@ function Get-FontFaceCss {
 }
 
 # --------------------------------------------------------------------------
-# Empreinte visuelle deterministe
+# Empreinte des constats
 # --------------------------------------------------------------------------
-# Une grille 5x5 symetrique derivee de l'empreinte des constats. Deux rapports
-# du meme poste dans le meme etat portent le meme motif ; un seul verdict qui
-# change le transforme. Un lecteur compare deux motifs d'un coup d'oeil la ou
-# il ne comparera jamais 64 caracteres hexadecimaux.
-#
-# Genere en PowerShell, pas en JavaScript : le PDF est imprime en mode sans
-# interface et rien ne garantit qu'un script se soit execute avant l'impression.
-function New-FingerprintSvg {
-    param([string]$Hash, [int]$Cell = 17, [string]$Ink = '')
-    if (-not $Ink) { $Ink = $script:SealColor }
-    if (-not $Hash) { return '' }
-    $n = 5
-    $q = 3
-    $bytes = @()
-    for ($i = 0; $i -lt ($Hash.Length - 1); $i += 2) {
-        $bytes += [Convert]::ToInt32($Hash.Substring($i, 2), 16)
-    }
-    if (@($bytes).Count -eq 0) { return '' }
-    $size = $n * $Cell
-    $rx   = Format-Invariant ($Cell * 0.15) '0.0'
-    $w    = $Cell - 2
-    $sb = New-Object System.Text.StringBuilder
-    [void]$sb.Append("<svg width=`"$size`" height=`"$size`" viewBox=`"0 0 $size $size`" role=`"img`" aria-label=`"empreinte`">")
-    for ($y = 0; $y -lt $n; $y++) {
-        for ($x = 0; $x -lt $q; $x++) {
-            $v = $bytes[((($y * $q) + $x) % @($bytes).Count)]
-            if (($v -band 1) -ne 1) { continue }
-            $o = 0.30 + (((($v -shr 1) -band 7)) / 7.0) * 0.70
-            $op = Format-Invariant $o '0.00'
-            $cols = @($x)
-            if (($n - 1 - $x) -ne $x) { $cols += ($n - 1 - $x) }
-            foreach ($cx in $cols) {
-                $px = ($cx * $Cell) + 1
-                $py = ($y * $Cell) + 1
-                [void]$sb.Append("<rect x=`"$px`" y=`"$py`" width=`"$w`" height=`"$w`" rx=`"$rx`" fill=`"$Ink`" opacity=`"$op`"/>")
-            }
-        }
-    }
-    [void]$sb.Append('</svg>')
-    return $sb.ToString()
+# Les huit premiers caracteres sont en gras : ce sont ceux que les signataires
+# recopient. Aucun dessin : un motif tire de l'empreinte passait pour un logo.
+function Format-Digest {
+    param([string]$Hash)
+    if ($Hash.Length -lt 8) { return (ConvertTo-HtmlSafe $Hash) }
+    return '<b>' + (ConvertTo-HtmlSafe $Hash.Substring(0, 8)) + '</b>' + (ConvertTo-HtmlSafe $Hash.Substring(8))
 }
 
 # --------------------------------------------------------------------------
@@ -1447,9 +1413,8 @@ function Get-ProvenanceBlocks {
     # Empreinte des constats : independante de la langue et de la mise en page.
     $vd = '<h3 class="sec">' + (ConvertTo-HtmlSafe (TX 'provenance.verdictTitle')) + '</h3>' +
           '<p class="sm">' + (ConvertTo-HtmlSafe (TX 'provenance.verdictBody')) + '</p>' +
-          '<div class="fpwrap"><div class="fpb">' + (New-FingerprintSvg -Hash $VerdictDigest -Cell 8) + '</div><div class="digest-block fpx">' +
-          (ConvertTo-HtmlSafe $VerdictDigest) + '</div></div>'
-    $b += New-Block -Html $vd -HeightMm (24.0 + (Get-TextMm -Text (TX 'provenance.verdictBody') -Pt 9 -Lh 1.5 -Cpl (Get-Cpl 174 9)))
+          '<div class="digest-block">' + (Format-Digest $VerdictDigest) + '</div>'
+    $b += New-Block -Html $vd -HeightMm (21.0 + (Get-TextMm -Text (TX 'provenance.verdictBody') -Pt 9 -Lh 1.5 -Cpl (Get-Cpl 174 9)))
 
     $eng = TX 'provenance.engineBody' @{ version = $script:ProductVersion }
     # 7.3-D3 : une marque blanche change le nom, jamais l'origine. Sous un autre
@@ -1589,15 +1554,14 @@ function Get-AttestationBlocks {
     $html = '<p>' + (ConvertTo-HtmlSafe $decl) + '</p><p style="margin-top:2mm"><b style="font-weight:600">' + (ConvertTo-HtmlSafe $ext) + '</b></p>'
     $b += New-Block -Html $html -HeightMm ((Get-TextMm -Text ($decl + "`n" + $ext) -Pt 9.6 -Lh 1.5 -Cpl (Get-Cpl 172 9.6)) + 2.0)
 
-    # L'empreinte des constats, avec son motif. C'est elle que les signatures
+    # L'empreinte des constats. C'est elle que les signatures
     # engagent, pas celle du fichier : une correction de mise en page ne doit
     # pas rendre une signature caduque.
     $hint = TX 'attestation.verdictHint' @{ page = $ProvenancePage }
     $html = '<h3 class="sec">' + (ConvertTo-HtmlSafe (TX 'attestation.verdictLabel')) + '</h3>' +
-            '<div class="fpwrap"><div class="fpb">' + (New-FingerprintSvg -Hash $VerdictDigest -Cell 13) + '</div><div class="fpx">' +
-            '<div class="digest-block">' + (ConvertTo-HtmlSafe $VerdictDigest) + '</div>' +
-            '<p class="fph">' + (ConvertTo-HtmlSafe $hint) + '</p></div></div>'
-    $b += New-Block -Html $html -HeightMm 31.0
+            '<div class="digest-block">' + (Format-Digest $VerdictDigest) + '</div>' +
+            '<p class="fph">' + (ConvertTo-HtmlSafe $hint) + '</p>'
+    $b += New-Block -Html $html -HeightMm 26.0
 
     # Ce que le lecteur doit pouvoir constater sans nous croire sur parole :
     # ou s'arrete l'inscriptible et ou commence le fige.
@@ -1668,7 +1632,7 @@ function Get-AttestationBlocks {
       "<label class=`"fk`" for=`"d3`">$fSg</label><input class=`"fi sg`" id=`"d3`" name=`"recip.sign`" $atr></div></div>"
     $b += New-Block -Html $sig -HeightMm 106.0
 
-    $colo = '<div class="colo">' +
+    $colo = '<div class="colo">' + $script:MarkSeal +
       '<div><b>' + (ConvertTo-HtmlSafe (TX 'attestation.coloFramework')) + '</b>' + (ConvertTo-HtmlSafe (TX 'attestation.frameworkName')) + '<br>' + (ConvertTo-HtmlSafe (TX 'attestation.frameworkEdition')) + '</div>' +
       '<div><b>' + (ConvertTo-HtmlSafe (TX 'attestation.coloTool')) + '</b>' + (ConvertTo-HtmlSafe (TX 'attestation.toolName' @{ version = $script:ProductVersion })) + '<br>' + (ConvertTo-HtmlSafe (TX 'attestation.toolMode')) + '</div>' +
       '<div><b>' + (ConvertTo-HtmlSafe (TX 'attestation.coloDoc')) + '</b>{{REPORT_ID}}<br>' + (ConvertTo-HtmlSafe $DateHuman) + '<br>' + (ConvertTo-HtmlSafe (TX 'attestation.pagesLine' @{ pages = $PageTotal })) + '</div></div>'
@@ -2111,6 +2075,7 @@ $script:ProductVersion = $productVersion
 $brand = Get-BrandProfile -ConfigDir (Join-Path $ProjectRoot 'CONFIG')
 $script:SealColor     = $brand.SealColor
 $script:Mark          = Get-BrandMark -Brand $brand -Size 16
+$script:MarkSeal      = Get-BrandMark -Brand $brand -Size 40
 $script:BrandNameHtml = Get-BrandNameHtml -Brand $brand
 $script:IsRebranded   = ($brand.ProductName -ne 'Kivigi')
 
