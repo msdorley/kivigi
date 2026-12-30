@@ -2451,19 +2451,20 @@
       },
       "actionPlan": {
         "title": "Plan d'action, par intervenant",
-        "lead": "Par ordre de priorité. Commandes et contrôles : voir le constat indiqué.",
-        "measureLabel": "Mesure à prendre",
-        "byLabel": "Par",
-        "effortLabel": "Durée estimée",
+        "lead": "Par ordre de priorité. Le numéro renvoie au constat, qui donne les commandes PowerShell (à lancer en administrateur), les précautions et le contrôle.",
+        "measureLabel": "Mesure",
+        "byLabel": "Intervenant",
+        "effortLabel": "Durée",
         "unit": "{count|mesure|mesures}",
         "hoursUnit": "h",
         "doneLabel": "Fait le",
         "sameAs": "voir {rule}",
         "followUp": "Suivi",
-        "commandLabel": "Commandes PowerShell (administrateur)",
+        "commandLabel": "Commandes",
         "checkLabel": "Contrôle",
         "cautionLabel": "Précaution",
-        "findingRef": "constat {n}"
+        "findingRef": "constat {n}",
+        "findingLabel": "Constat"
       },
       "brand": {
         "mark": "{product} · Service Diagnostic",
@@ -2481,7 +2482,7 @@
           "separator": "br"
         },
         "subtitle": "Évaluation du poste au regard des 42 règles du guide de l'ANSSI, édition 2017",
-        "disclaimerLead": "Diagnostic informatif.",
+        "disclaimerLead": "Diagnostic informatif",
         "disclaimerBody": "Ce document ne vaut ni certification de l'ANSSI, ni avis juridique. Il décrit l'état technique d'un seul poste, à la date du relevé.",
         "spectrumLabel": "Spectre de conformité — 42 règles",
         "spectrumCaption": "Empreinte {reportId} · {dateHuman}",
@@ -2500,7 +2501,7 @@
         "osLabel": "Système",
         "serialLabel": "N° de série",
         "figuresLabel": "Résultat",
-        "figures": "{cvCount} {cvCount|règle vérifiée|règles vérifiées}, {pvCount} {pvCount|partielle|partielles}, {hpCount} hors du périmètre d'un poste"
+        "figuresCaption": "42 règles du guide de l'ANSSI"
       },
       "machineFields": {
         "hostname": "Nom de poste",
@@ -2527,7 +2528,6 @@
       "toc": {
         "eyebrow": "Sommaire",
         "title": "Contenu du rapport",
-        "summary": "{pages} pages. Poste {hostname}, référence {reportId}, émis le {dateHuman}.",
         "sections": {
           "overview": "Synthèse pour la direction",
           "findings": "Constats et mesures",
@@ -2540,6 +2540,22 @@
           "conclusion": "Conclusion",
           "provenance": "Provenance et intégrité",
           "frameworks": "NIS2 et ISO/IEC 27001"
+        },
+        "guide": {
+          "title": "Par où commencer",
+          "managementLabel": "Direction",
+          "management": "La synthèse, page {summaryPage} : le verdict, les chiffres et ce qui vient en premier.",
+          "operatorLabel": "Intervenants",
+          "operator": "Le plan d'action, page {planPage}, puis les constats, page {findingsPage}, avec les commandes et les contrôles.",
+          "auditorLabel": "Auditeur",
+          "auditor": "Le relevé complet, page {recordPage}, et la provenance des données, page {provenancePage}."
+        },
+        "states": {
+          "title": "Les quatre états d'une règle",
+          "df": "Un défaut a été constaté sur le poste. Il se corrige en priorité.",
+          "pv": "Un élément manque, ou ne se vérifie pas depuis le poste.",
+          "cv": "Le réglage attendu a été lu directement sur le poste.",
+          "hp": "La règle porte sur l'organisation, le réseau ou les contrats. Ce n'est pas un défaut."
         }
       },
       "overview": {
@@ -2559,21 +2575,18 @@
         "coverageCaption": "10 modules · 42 règles · structure du Guide d'hygiène informatique",
         "footerRef": "Référentiel · ANSSI · Guide d'hygiène informatique · 42 règles"
       },
-      "severity": {
-        "s1": "À documenter",
-        "s2": "À compléter",
-        "s3": "Prioritaire"
-      },
       "status": {
         "cv": "Vérifié",
         "pv": "Partiel",
         "hp": "Hors périmètre",
         "cvLong": "Vérifiée",
-        "pvLong": "Partiellement vérifiée",
-        "hpLong": "Hors périmètre technique",
-        "cvAbbrev": "Vérifié",
-        "pvAbbrev": "Partiel",
-        "hpAbbrev": "Hors périmètre"
+        "pvLong": "À compléter",
+        "hpLong": "Hors périmètre",
+        "cvAbbrev": "Vérifiée",
+        "pvAbbrev": "À compléter",
+        "hpAbbrev": "Hors périmètre",
+        "dfAbbrev": "Écart",
+        "dfLong": "Écart avéré"
       },
       "summary": {
         "cvCount": "vérifiées",
@@ -2582,15 +2595,9 @@
         "rulesUnit": "règles",
         "modulesUnit": "modules",
         "eyebrow": "Synthèse pour la direction",
-        "title": "Ce qui est établi, et ce qui reste à faire",
-        "cvLabel": "Conformes vérifiées",
-        "cvBody": "Conformité observée par un contrôle technique direct.",
-        "pvLabel": "Partiellement vérifiées",
-        "pvBody": "Un écart a été constaté, ou un aspect reste à vérifier.",
-        "hpLabel": "Hors périmètre",
-        "hpBody": "Gouvernance ou architecture inter-machines.",
+        "title": "Ce qui est établi, ce qui reste à faire",
         "keyFigureLead": "À retenir.",
-        "keyFigureBody": "Sur les {evaluable} règles qu'un diagnostic de poste peut évaluer, {cvCount} sont vérifiées et {pvCount} restent partielles. {blindCount} {blindCount|règle n'a pas pu être lue|règles n'ont pas pu être lues} : une règle non lue n'est pas une règle conforme.",
+        "keyFigureBody": "Un diagnostic de poste peut évaluer {evaluable} des 42 règles. {blindCount} {blindCount|n'a pas pu être lue|n'ont pas pu être lues} : une règle non lue n'est pas une règle conforme.",
         "effortLine": "Durée totale estimée des mesures : {effortTotal}.",
         "urgentTitle": "À corriger en premier",
         "thRule": "Règle",
@@ -2601,7 +2608,7 @@
         "noUrgent": "Aucune mesure urgente n'a été identifiée sur ce poste.",
         "freshnessLead": "Fraîcheur des relevés.",
         "freshnessBody": "La source la plus ancienne de ce rapport a été observée le {oldestDate}, soit {oldestAge} jours avant l'émission. Les constats décrivent le poste tel qu'il était alors, pas tel qu'il est aujourd'hui. Détail par source : page {page}.",
-        "freshnessFresh": "Toutes les sources ont moins de 30 jours. Détail par source : page {page}.",
+        "freshnessFresh": "Les relevés datent de moins de 30 jours (détail page {page}).",
         "verdict": {
           "label": "Conclusion",
           "incomplete": "Diagnostic à compléter",
@@ -2624,7 +2631,8 @@
           "lostVisibility": "{count|devenue illisible|devenues illisibles}",
           "gainedVisibility": "{count|devenue lisible|devenues lisibles}"
         },
-        "keyFigureBodyFull": "Sur les {evaluable} règles qu'un diagnostic de poste peut évaluer, {cvCount} sont vérifiées et {pvCount} restent partielles. Toutes ont pu être lues."
+        "keyFigureBodyFull": "Un diagnostic de poste peut évaluer {evaluable} des 42 règles ; toutes ont pu être lues.",
+        "urgentMore": "Également à corriger : {rules}. Détail dans le plan d'action, page {page}."
       },
       "modules": {
         "I": {
@@ -2755,7 +2763,7 @@
             "act": "Supprimer les partages devenus inutiles. Sur les autres, remplacer « Tout le monde » par un groupe nommé, avec l'accord du responsable des données.",
             "who": "Administrateur",
             "eff": "1 h",
-            "cmd": "$sid = [Security.Principal.SecurityIdentifier]'S-1-1-0'\n$t = $sid.Translate([Security.Principal.NTAccount]).Value\nGet-SmbShare -Special $false | Get-SmbShareAccess\nGrant-SmbShareAccess -Name '<partage>' -AccountName '<groupe>' -AccessRight Change -Force\nRevoke-SmbShareAccess -Name '<partage>' -AccountName $t -Force",
+            "cmd": "$sid = [Security.Principal.SecurityIdentifier]'S-1-1-0'\n$t = $sid.Translate([Security.Principal.NTAccount]).Value\nGet-SmbShare -Special $false | Get-SmbShareAccess\nGrant-SmbShareAccess '<partage>' -AccountName '<groupe>' -AccessRight Change -Force\nRevoke-SmbShareAccess '<partage>' -AccountName $t -Force",
             "chk": "La troisième ligne ne cite plus « Tout le monde ».",
             "pre": "Accorder le nouveau groupe avant de retirer l'ancien droit : l'accès cesse aussitôt pour les autres comptes."
           },
@@ -2847,7 +2855,7 @@
             "eff": "-"
           },
           "defect": {
-            "act": "Rétablir les protections absentes : pare-feu sur tous les profils, antivirus en temps réel, BitLocker sur le volume système.",
+            "act": "Rétablir les protections absentes : pare-feu sur tous les profils, antivirus en temps réel, BitLocker sur le volume système (commandes au constat R31).",
             "who": "Technicien",
             "eff": "1 h",
             "cmd": "Set-NetFirewallProfile -All -Enabled True\nSet-MpPreference -DisableRealtimeMonitoring $false\nGet-BitLockerVolume",
@@ -2951,7 +2959,7 @@
             "who": "Administrateur",
             "eff": "2 h",
             "cmd": "Disable-WindowsOptionalFeature -Online -FeatureName SMB1Protocol -NoRestart\nreg add HKLM\\SYSTEM\\CurrentControlSet\\Control\\Lsa /v LmCompatibilityLevel /t REG_DWORD /d 5 /f\nreg add \"HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\DNSClient\" /v EnableMulticast /t REG_DWORD /d 0 /f\nGet-CimInstance Win32_NetworkAdapterConfiguration -Filter 'IPEnabled = TRUE' |\n  Invoke-CimMethod -MethodName SetTcpipNetbios -Arguments @{ TcpipNetbiosOptions = [uint32]2 }",
-            "chk": "La règle passe à l'état Vérifié au diagnostic suivant.",
+            "chk": "La règle passe à l'état « Vérifiée » au diagnostic suivant.",
             "pre": "Essayer d'abord sur un poste pilote : imprimantes, NAS et applications anciennes peuvent encore dépendre de NetBIOS ou de TLS 1.0. Redémarrer ensuite."
           },
           "gap": {
@@ -2959,7 +2967,7 @@
             "who": "Administrateur",
             "eff": "2 h",
             "cmd": "reg add \"HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\DNSClient\" /v EnableMulticast /t REG_DWORD /d 0 /f\nGet-CimInstance Win32_NetworkAdapterConfiguration -Filter 'IPEnabled = TRUE' |\n  Invoke-CimMethod -MethodName SetTcpipNetbios -Arguments @{ TcpipNetbiosOptions = [uint32]2 }\n$p = 'HKLM\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\SCHANNEL\\Protocols'\nforeach ($v in '1.0', '1.1') { foreach ($c in 'Client', 'Server') {\n  reg add \"$p\\TLS $v\\$c\" /v Enabled /t REG_DWORD /d 0 /f } }",
-            "chk": "La règle passe à l'état Vérifié au diagnostic suivant.",
+            "chk": "La règle passe à l'état « Vérifiée » au diagnostic suivant.",
             "pre": "Essayer d'abord sur un poste pilote : imprimantes, NAS et applications anciennes peuvent encore dépendre de NetBIOS ou de TLS 1.0. Redémarrer ensuite."
           },
           "blind": {
@@ -3043,7 +3051,7 @@
             "act": "Relancer le diagnostic tunnel VPN connecté, pour confirmer que la connexion nomade est chiffrée.",
             "who": "Technicien",
             "eff": "10 min",
-            "chk": "La règle passe à l'état Vérifié au diagnostic suivant."
+            "chk": "La règle passe à l'état « Vérifiée » au diagnostic suivant."
           },
           "gap": {
             "act": "Établir si le poste accède au système d'information hors des locaux. Si oui, déployer un client VPN (IPsec ou TLS) avec authentification multifacteur ; sinon, le consigner.",
@@ -3056,7 +3064,7 @@
             "act": "Relancer le diagnostic tunnel VPN connecté, pour confirmer que la connexion nomade est chiffrée.",
             "who": "Technicien",
             "eff": "10 min",
-            "chk": "La règle passe à l'état Vérifié au diagnostic suivant."
+            "chk": "La règle passe à l'état « Vérifiée » au diagnostic suivant."
           },
           "blind": {
             "act": "Relancer le diagnostic complet depuis une session administrateur (touche H du lanceur, clic droit « Exécuter en tant qu'administrateur »).",
@@ -3085,8 +3093,8 @@
             "act": "Migrer vers une version de Windows prise en charge, ou remplacer le poste. D'ici là, le retirer du réseau et des données sensibles.",
             "who": "Administrateur",
             "eff": "4 h",
-            "cmd": "winver",
-            "chk": "La nouvelle version figure dans le calendrier de support de Microsoft.",
+            "cmd": "Get-ItemProperty 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion' | Format-List DisplayVersion, CurrentBuild",
+            "chk": "La version affichée figure dans le calendrier de support de Microsoft.",
             "pre": "Sauvegarder les données et vérifier la compatibilité matérielle (TPM 2.0) avant la migration."
           },
           "gap": {
@@ -3109,12 +3117,12 @@
         },
         "R36": {
           "defect": {
-            "act": "Auditer les réussites et les échecs d'ouverture de session. Déployer le même réglage par GPO sur le parc.",
+            "act": "Auditer les réussites et les échecs d'ouverture de session, journaliser les blocs de script PowerShell et porter le journal Sécurité à 1 Go. Déployer les mêmes réglages par GPO sur le parc.",
             "who": "Administrateur",
             "eff": "30 min",
-            "cmd": "auditpol /set /subcategory:'{0CCE9215-69AE-11D9-BED3-505054503030}' /success:enable /failure:enable\nauditpol /get /subcategory:'{0CCE9215-69AE-11D9-BED3-505054503030}'",
-            "chk": "La seconde commande affiche « Succès et échec ».",
-            "pre": "Porter le journal Sécurité à 1 Go au moins, faute de quoi il s'écrase en quelques jours."
+            "cmd": "auditpol /set /subcategory:'{0CCE9215-69AE-11D9-BED3-505054503030}' /success:enable /failure:enable\nreg add HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\PowerShell\\ScriptBlockLogging /v EnableScriptBlockLogging /t REG_DWORD /d 1 /f\nwevtutil sl Security /ms:1073741824\nauditpol /get /subcategory:'{0CCE9215-69AE-11D9-BED3-505054503030}'",
+            "chk": "La dernière commande affiche « Succès et échec ».",
+            "pre": "La journalisation des scripts peut enregistrer des secrets écrits en clair : restreindre la lecture de ce journal."
           },
           "gap": {
             "act": "Activer la journalisation des blocs de script PowerShell, qui garde la trace des commandes exécutées, même masquées.",
@@ -3168,19 +3176,19 @@
         "R1": {
           "name": "Former les équipes opérationnelles à la sécurité des systèmes d'information",
           "detail": {
-            "hp_default": "Formation des équipes opérationnelles — démarche organisationnelle, non observable techniquement sur le poste."
+            "hp_default": "Le plan de formation des équipes informatiques."
           }
         },
         "R2": {
           "name": "Sensibiliser les utilisateurs aux bonnes pratiques élémentaires de sécurité informatique",
           "detail": {
-            "hp_default": "Sensibilisation des utilisateurs — démarche organisationnelle."
+            "hp_default": "La sensibilisation des utilisateurs, par exemple une session par an."
           }
         },
         "R3": {
           "name": "Maîtriser les risques de l'infogérance",
           "detail": {
-            "hp_default": "Maîtrise des risques de l'infogérance — disposition contractuelle."
+            "hp_default": "Les contrats d'infogérance et leurs clauses de sécurité."
           }
         },
         "R4": {
@@ -3200,7 +3208,7 @@
         "R6": {
           "name": "Organiser les procédures d'arrivée, de départ et de changement de fonction des utilisateurs",
           "detail": {
-            "hp_default": "Procédures d'arrivée, de départ et de changement de fonction — relèvent des ressources humaines et de la gouvernance."
+            "hp_default": "Les procédures des ressources humaines et la gestion des accès."
           }
         },
         "R7": {
@@ -3302,9 +3310,9 @@
           "name": "Se protéger des menaces relatives à l'utilisation de supports amovibles",
           "detail": {
             "pv_default": "Politique des supports amovibles non relevée : la collecte précède la sonde de SecurityScan, ou la lecture a échoué. Relancer SecurityScan sur ce poste.",
-            "pv_autorun": "Constaté : {state}. Un support inséré peut lancer son contenu sans action de l'utilisateur.",
-            "pv_no_policy": "Constaté : {state}. Aucune politique ne limite l'usage des supports amovibles sur ce poste.",
-            "pv_autorun_unread": "Constaté : {state}. L'état de l'exécution automatique n'a pas été relevé.",
+            "pv_autorun": "{state}. Un support inséré peut lancer son contenu sans action de l'utilisateur.",
+            "pv_no_policy": "{state}. Aucune politique ne limite l'usage des supports amovibles sur ce poste.",
+            "pv_autorun_unread": "{state}. L'état de l'exécution automatique n'a pas été relevé.",
             "cv_policy": "Politique des supports amovibles appliquée : {state}."
           },
           "phrases": {
@@ -3342,7 +3350,7 @@
         "R18": {
           "name": "Chiffrer les données sensibles transmises par voie Internet",
           "detail": {
-            "hp_default": "Chiffrement des données en transit — dépend des usages applicatifs et de la messagerie, hors du périmètre du poste."
+            "hp_default": "Le choix des outils de messagerie et d'échange de fichiers."
           }
         },
         "R19": {
@@ -3388,37 +3396,37 @@
         "R23": {
           "name": "Cloisonner les services visibles depuis Internet du reste du système d'information",
           "detail": {
-            "hp_default": "Cloisonnement des services exposés — relève de l'architecture réseau, hors du périmètre du poste."
+            "hp_default": "L'architecture réseau : zone exposée (DMZ) et pare-feu."
           }
         },
         "R24": {
           "name": "Protéger sa messagerie professionnelle",
           "detail": {
-            "hp_default": "Sécurité de la messagerie — configuration côté serveur, hors du périmètre du poste."
+            "hp_default": "La configuration du service de messagerie (SPF, DKIM, DMARC, filtrage)."
           }
         },
         "R25": {
           "name": "Sécuriser les interconnexions réseau dédiées avec les partenaires",
           "detail": {
-            "hp_default": "Interconnexions avec les partenaires — relèvent de l'architecture inter-entités, hors du périmètre du poste."
+            "hp_default": "L'architecture réseau partagée avec les partenaires."
           }
         },
         "R26": {
           "name": "Contrôler et protéger l'accès aux salles serveurs et aux locaux techniques",
           "detail": {
-            "hp_default": "Accès physiques — mesure organisationnelle, hors du périmètre logiciel."
+            "hp_default": "La sécurité physique des locaux et des baies."
           }
         },
         "R27": {
           "name": "Interdire l'accès à Internet depuis les postes ou serveurs utilisés pour l'administration du système d'information",
           "detail": {
-            "hp_default": "Usage des postes d'administration — relève de l'architecture et de la politique d'usage, hors périmètre."
+            "hp_default": "L'organisation des postes d'administration."
           }
         },
         "R28": {
           "name": "Utiliser un réseau dédié et cloisonné pour l'administration du système d'information",
           "detail": {
-            "hp_default": "Réseau dédié à l'administration — relève de l'architecture réseau, hors du périmètre du poste."
+            "hp_default": "L'architecture réseau de l'administration."
           }
         },
         "R29": {
@@ -3462,7 +3470,7 @@
         "R33": {
           "name": "Adopter des politiques de sécurité dédiées aux terminaux mobiles",
           "detail": {
-            "hp_default": "Politique des terminaux mobiles — concerne smartphones et tablettes, hors du périmètre d'un poste Windows."
+            "hp_default": "La gestion des smartphones et des tablettes (MDM)."
           }
         },
         "R34": {
@@ -3508,7 +3516,7 @@
         "R37": {
           "name": "Définir et appliquer une politique de sauvegarde des composants critiques",
           "detail": {
-            "hp_default": "Politique de sauvegarde — relève de l'infrastructure et des procédures, hors du périmètre du poste."
+            "hp_default": "La politique de sauvegarde et les essais de restauration."
           }
         },
         "R38": {
@@ -3520,19 +3528,19 @@
         "R39": {
           "name": "Désigner un point de contact en sécurité des systèmes d'information",
           "detail": {
-            "hp_default": "Désignation d'un référent SSI — mesure organisationnelle."
+            "hp_default": "La désignation du référent en sécurité numérique."
           }
         },
         "R40": {
           "name": "Définir une procédure de gestion des incidents de sécurité",
           "detail": {
-            "hp_default": "Procédure de gestion des incidents — mesure organisationnelle."
+            "hp_default": "La procédure de gestion des incidents."
           }
         },
         "R41": {
           "name": "Mener une analyse de risques formelle",
           "detail": {
-            "hp_default": "Analyse de risques formelle (méthode EBIOS RM) — démarche méthodologique, hors du périmètre technique."
+            "hp_default": "L'analyse de risques, par exemple selon la méthode EBIOS RM."
           }
         },
         "R42": {
@@ -3565,20 +3573,25 @@
         "limit5": "Aucun lien avec l'ANSSI : le nom désigne uniquement l'auteur du Guide d'hygiène informatique, document public.",
         "integrityLabel": "Intégrité cryptographique",
         "integrityBody": "Empreinte SHA-256 du contenu du rapport — toute modification ultérieure de ce document invaliderait cette signature :",
-        "technicianLabel": "Technicien auditeur",
-        "contactLabel": "Contact destinataire",
-        "contactPlaceholder": "À compléter",
+        "technicianLabel": "Technicien",
+        "contactLabel": "Destinataire",
+        "contactPlaceholder": "Nom et prénom",
         "signatureLabel": "Date et signature",
         "footerRef": "Référentiel · ANSSI · Guide d'hygiène informatique · 42 règles · 2017",
         "title": "Conclusion et limites",
-        "lead": "{cvCount} règles vérifiées par lecture directe du poste, {pvCount} à corriger ou à compléter, {hpCount} hors du périmètre d'un poste.",
+        "lead": "{dfCount} {dfCount|écart avéré|écarts avérés}, {pvCount} {pvCount|règle|règles} à compléter, {cvCount} {cvCount|vérifiée|vérifiées} et {hpCount} hors périmètre.",
         "saysTitle": "Ce que ce rapport établit",
-        "saysBody": "Les {cvCount} règles vérifiées reposent sur une lecture directe de la configuration. Relancer le diagnostic sur un poste inchangé donne les mêmes verdicts et la même empreinte.",
+        "saysBody": "Les écarts avérés et les règles vérifiées reposent sur une lecture directe de la configuration. Relancer le diagnostic sur un poste inchangé donne les mêmes verdicts et la même empreinte.",
         "notSaysTitle": "Ce qu'il n'établit pas",
         "notSaysBody": "{blindCount} {blindCount|règle n'a pas pu être lue|règles n'ont pas pu être lues}, faute d'accès ou de sonde : ni conforme, ni non conforme, mais inconnue. Lever ces inconnues passe avant le reste.",
         "otherTitle": "Ce qui relève d'un autre audit",
         "otherBody": "Les {hpCount} règles hors périmètre concernent l'organisation. Elles figurent au rapport pour que le référentiel soit complet.",
-        "notSaysBodyFull": "Toutes les règles évaluables ont été lues. Les constats partiels demandent encore une vérification humaine, sur le réseau, les équipements ou les pratiques."
+        "notSaysBodyFull": "Toutes les règles évaluables ont été lues. Les règles à compléter demandent encore une vérification humaine, sur le réseau, les équipements ou les pratiques.",
+        "stepsTitle": "Suites à donner",
+        "step1": "Corriger les écarts avérés, dans l'ordre du plan d'action (page {planPage}).",
+        "step2": "Compléter les règles qui demandent une vérification hors du poste et consigner le résultat, daté.",
+        "step3": "Relancer le diagnostic : la rubrique « Évolution » de la synthèse apporte la preuve des corrections.",
+        "step4": "Fixer la date du diagnostic suivant : tous les trois mois, et après tout changement important."
       },
       "pageHeader": {
         "pageOf": "Page {current} / {total}"
@@ -3589,7 +3602,7 @@
         "plan": "Plan d'action",
         "spectrum": "Vue d'ensemble",
         "findings": "Constats",
-        "module": "Module",
+        "module": "Relevé",
         "outOfScope": "Hors périmètre",
         "conclusion": "Conclusion",
         "attestation": "Attestation",
@@ -3598,21 +3611,23 @@
       },
       "spectrum": {
         "title": "Les 42 règles, d'un seul regard",
-        "lead": "Chaque carré est une règle : verte si elle est vérifiée, ocre si elle reste partielle, grise si elle sort du périmètre d'un poste.",
-        "whyLead": "Pourquoi trois états ?",
-        "whyBody": "Un diagnostic de poste ne peut pas tout voir. Annoncer « conforme » ce qui n'a pas été vérifié serait faux ; l'annoncer « non conforme » inventerait un défaut. L'état partiel signale ce qu'il reste à corriger ou à vérifier."
+        "lead": "Chaque carré est une règle du guide, à la couleur de son état.",
+        "whyLead": "Pourquoi « à compléter » ?",
+        "whyBody": "Un diagnostic de poste ne voit pas tout. Déclarer conforme ce qui n'a pas été vérifié serait faux ; le déclarer non conforme inventerait un défaut. Cet état dit qu'il manque un élément, et le plan d'action dit lequel.",
+        "thRules": "Règles",
+        "thTheme": "Thème"
       },
       "findings": {
         "title": "Constats et mesures",
-        "lead": "{findingCount} {findingCount|constat appelle|constats appellent} une suite, sur {evaluable} règles évaluables. Chacun indique quoi faire, comment, et comment vérifier le résultat."
+        "lead": "{findingCount} {findingCount|constat appelle|constats appellent} une suite, sur {evaluable} règles évaluables. Les écarts avérés viennent d'abord."
       },
       "outOfScope": {
         "title": "Les {hpCount} règles à traiter hors du poste",
         "lead": "Formation, contrats, procédures, architecture : ces règles relèvent d'un audit de l'organisation. Leur absence n'est pas un défaut du poste.",
         "thRule": "Règle",
         "thTitle": "Intitulé",
-        "thModule": "Mod.",
-        "thReason": "Motif"
+        "thModule": "Module",
+        "thReason": "À examiner"
       },
       "attestation": {
         "title": "Intégrité et signatures",
@@ -3621,28 +3636,28 @@
         "orgLabel": "Organisation",
         "orgPlaceholder": "Raison sociale",
         "datePlaceholder": "jj/mm/aaaa",
-        "roleLabel": "Fonction / organisation",
-        "rolePlaceholder": "Fonction, entité",
+        "roleLabel": "Fonction et organisation",
+        "rolePlaceholder": "Fonction, raison sociale",
         "coloFramework": "Référentiel",
         "coloTool": "Outil",
         "coloDoc": "Document",
         "pagesLine": "{pages} pages",
-        "frameworkName": "ANSSI — Guide d'hygiène informatique",
+        "frameworkName": "Guide d'hygiène informatique de l'ANSSI",
         "frameworkEdition": "42 règles, édition 2017",
-        "toolName": "{product} {version} — diagnostic de poste",
+        "toolName": "{product} {version}, diagnostic de poste",
         "toolMode": "Exécution locale, sans installation",
         "declarationTitle": "Objet de l'attestation",
         "declarationBody": "Le technicien soussigné atteste avoir exécuté le diagnostic {product} sur le poste {hostname} le {dateHuman}, et que les constats reproduits ici sont ceux restitués par l'outil, sans modification.",
         "extent": "Ce document comporte {pages} pages numérotées de 1 à {pages}. Toute page absente ou substituée invalide la présente attestation.",
         "verdictLabel": "Empreinte des constats",
         "verdictHint": "Indépendante de la langue et de la mise en page. Sources et vérification : page {page}.",
-        "digestFieldLabel": "Empreinte — 8 premiers caractères",
-        "digestFieldHint": "recopier {digest8}",
+        "digestFieldLabel": "Empreinte des constats, 8 premiers caractères",
+        "digestFieldHint": "Recopier {digest8}",
         "writableNote": "Les {count} champs ci-dessous sont les seuls inscriptibles. Les renseigner ne modifie ni les constats ni leur empreinte.",
-        "technicianRole": "atteste les constats",
-        "recipientRole": "accuse réception",
+        "technicianRole": "Atteste les constats",
+        "recipientRole": "Accuse réception du rapport",
         "placeLabel": "Fait à",
-        "placePlaceholder": "Lieu",
+        "placePlaceholder": "Ville",
         "dateLabel": "Le",
         "signLabel": "Signature",
         "unknownContact": "Le rapport ne connaît pas le destinataire : ce champ est laissé vide plutôt que rempli d'une valeur inventée."
@@ -3653,20 +3668,20 @@
       },
       "provenance": {
         "title": "Origine et intégrité des constats",
-        "lead": "Les constats décrivent le poste au moment du relevé. Voici la date et l'empreinte de chaque source.",
+        "lead": "Date et empreinte de chaque source. Les constats décrivent le poste au moment du relevé.",
         "noSources": "Aucune source n'a été enregistrée par le collecteur. Les constats ne peuvent pas être datés.",
         "thEngine": "Source",
         "thObserved": "Observé le",
         "thAge": "Âge",
         "thHash": "Empreinte SHA-256",
         "ageDays": "{days} j",
-        "staleNote": "Un relevé de plus de 30 jours est signalé en rouge : la configuration a pu changer. Relancer la sonde avant de conclure.",
+        "staleNote": "Au-delà de 30 jours, l'âge du relevé est signalé : la configuration a pu changer. Relancer la sonde avant de conclure.",
         "missingSources": "Non collecté pour ce poste : {engines}. Les règles qui en dépendent ne sont pas vérifiées par ce rapport ; rien n'a été repris des journaux d'un autre poste. Lancer la sonde manquante sur ce poste, puis régénérer le rapport.",
         "verdictTitle": "Empreinte des constats",
         "verdictBody": "SHA-256 des seuls verdicts (règle, état, classe, sévérité, source). Deux rapports du même poste dans le même état portent la même empreinte, en français comme en anglais ; un seul verdict différent la change entièrement. Le motif en est la version visuelle.",
         "documentTitle": "Empreinte du document",
         "documentBody": "SHA-256 du fichier HTML d'origine, calculé en remplaçant l'empreinte par 64 zéros, puisqu'un fichier ne peut pas contenir sa propre empreinte. Un simple certutil donne donc une autre valeur. Pour vérifier, lancer dans le dossier du rapport :",
-        "verifyLead": "La commande affiche True si le fichier est intact.",
+        "verifyLead": "La commande affiche True si le fichier est intact. Empreinte attendue :",
         "signedCopyTitle": "Exemplaire signé",
         "signedCopyBody": "L'enregistrement signé crée un nouveau fichier : l'empreinte du document ne vaut que pour l'original, à conserver avec lui. L'empreinte des constats est la même sur les deux et relie l'exemplaire signé à ce rapport.",
         "engineTitle": "Moteur d'évaluation",
@@ -3679,26 +3694,26 @@
       },
       "frameworksPage": {
         "title": "Lecture selon NIS2 et ISO/IEC 27001",
-        "lead": "Les mêmes constats, rapportés aux exigences de deux autres référentiels. C'est la lecture technique d'un poste, pas l'évaluation d'une organisation.",
-        "disclaimerLead": "Posture technique, pas conformité.",
-        "disclaimerBody": "Cette correspondance est la lecture propre à Kivigi des textes, assortie d'un niveau de confiance. Elle n'atteste aucune conformité à NIS2, à l'ISO/IEC 27001 ni à aucun autre régime : cela exige une évaluation humaine qualifiée et, le cas échéant, un audit accrédité. Les intitulés des exigences sont de courtes reformulations ; les textes qui font foi sont le Journal officiel de l'Union européenne et la norme ISO.",
-        "nis2Title": "NIS2 — article 21, paragraphe 2",
-        "nis2Version": "Directive (UE) 2022/2555, article 21, paragraphe 2, points a) à j), avec les sections de l'annexe du règlement d'exécution (UE) 2024/2690 qui les précisent.",
-        "nis2Scope": "Ce règlement s'impose aux fournisseurs de services numériques, dont les fournisseurs de services gérés et de services de sécurité gérés ; pour les autres entités, ses sections sont citées comme la lecture publiée la plus concrète de chaque point.",
-        "isoTitle": "ISO/IEC 27001:2022 — annexe A",
+        "lead": "Les mêmes constats, rapportés aux exigences de deux autres référentiels.",
+        "disclaimerLead": "Lecture technique, sans valeur de conformité.",
+        "disclaimerBody": "Cette correspondance est établie par Kivigi et n'atteste aucune conformité à NIS2 ni à l'ISO/IEC 27001, qui suppose une évaluation humaine qualifiée. Les intitulés sont abrégés ; seuls font foi le Journal officiel de l'Union européenne et la norme ISO.",
+        "nis2Title": "NIS2, article 21, paragraphe 2",
+        "nis2Version": "Directive (UE) 2022/2555, article 21, paragraphe 2, points a à j. La colonne « Annexe » cite les sections du règlement d'exécution (UE) 2024/2690 qui les précisent.",
+        "nis2Scope": "Ce règlement s'impose à certains fournisseurs numériques, dont les prestataires de services gérés ; pour les autres entités, il sert de lecture de référence.",
+        "isoTitle": "ISO/IEC 27001:2022, annexe A",
         "isoVersion": "La certification dépend aussi des chapitres 4 à 10 de la norme, qu'aucun audit de poste ne peut évaluer.",
         "isoMapped": "{mapped} des {total} mesures de l'annexe A s'appuient sur au moins une règle ANSSI ; elles sont listées ci-dessous.",
-        "counts": "Écart : {issue} · Partiel : {partial} · Sans constat : {clear} · Non évalué sur ce poste : {notAssessed}",
+        "counts": "Écart : {issue} · À compléter : {partial} · Sans constat : {clear} · Non évalué sur ce poste : {notAssessed}",
         "thPoint": "Point",
         "thControl": "Mesure",
         "thRequirement": "Exigence",
-        "thState": "Posture",
+        "thState": "État",
         "thRules": "Règles ANSSI",
-        "thIr": "Règl. 2024/2690",
+        "thIr": "Annexe",
         "thConfidence": "Confiance",
         "state": {
           "issue": "Écart",
-          "partial": "Partiel",
+          "partial": "À compléter",
           "clear": "Sans constat",
           "notAssessed": "Non évalué"
         },
@@ -3716,7 +3731,7 @@
           "dev": "Pratiques de développement",
           "obs": "Non observable sur un seul poste"
         },
-        "legend": "Écart : un défaut a été constaté sur le poste. Partiel : un élément manque ou reste à vérifier. Sans constat : rien à signaler, dans la seule étendue des règles citées. Les règles en gras ont été évaluées. La confiance est élevée si la règle couvre l'essentiel de l'exigence, moyenne si elle n'en couvre qu'une partie."
+        "legend": "Sans constat : rien à signaler, dans la seule étendue des règles citées. Les règles en gras ont été évaluées. La confiance est élevée si la règle couvre l'essentiel de l'exigence, moyenne si elle n'en couvre qu'une partie."
       },
       "values": {
         "uac": {
@@ -3774,11 +3789,21 @@
       },
       "moduleRecord": {
         "title": "Relevé complet, règle par règle",
-        "lead": "Ce que les sondes ont lu pour chaque règle évaluée. Les mesures à prendre figurent dans les constats.",
+        "lead": "Ce que les sondes ont lu pour chaque règle évaluée. Les mesures figurent dans les constats.",
         "thObserved": "Observation",
         "thState": "État",
         "hpOnly": "Hors périmètre : {rules} (page {page})",
         "eyebrow": "Relevé"
+      },
+      "figures": {
+        "df": "{count|écart avéré|écarts avérés}",
+        "pv": "à compléter",
+        "cv": "{count|vérifiée|vérifiées}",
+        "hp": "hors périmètre",
+        "dfNote": "Défaut constaté sur le poste, à corriger.",
+        "pvNote": "Élément absent ou à vérifier hors du poste.",
+        "cvNote": "Conformité lue directement sur le poste.",
+        "hpNote": "Organisation, réseau ou contrats."
       }
     }
   },
@@ -3998,12 +4023,12 @@
         "b": "Gestion des incidents",
         "c": "Continuité des activités, gestion des sauvegardes, reprise après sinistre et gestion de crise",
         "d": "Sécurité de la chaîne d'approvisionnement",
-        "e": "Sécurité de l'acquisition, du développement et de la maintenance, y compris le traitement et la divulgation des vulnérabilités",
+        "e": "Sécurité de l'acquisition, du développement et de la maintenance, traitement des vulnérabilités",
         "f": "Politiques et procédures d'évaluation de l'efficacité des mesures de cybersécurité",
         "g": "Pratiques de base en matière de cyberhygiène et formation à la cybersécurité",
         "h": "Cryptographie et, le cas échéant, chiffrement",
         "i": "Sécurité des ressources humaines, politiques de contrôle d'accès et gestion des actifs",
-        "j": "Authentification à plusieurs facteurs ou continue, communications sécurisées et systèmes de communication d'urgence sécurisés"
+        "j": "Authentification multifacteur ou continue, communications sécurisées, y compris d'urgence"
       },
       "ir": {
         "1": "Politique de sécurité",

@@ -270,7 +270,7 @@
           "Id": "R3",
           "Name": {
             "fr": "Maîtriser les risques de l'infogérance",
-            "en": "Master outsourcing risks"
+            "en": "Control outsourcing risks"
           },
           "Status": "hp",
           "StatusLabel": {
@@ -359,7 +359,7 @@
           "Id": "R7",
           "Name": {
             "fr": "Autoriser la connexion au réseau de l'entité aux seuls équipements maîtrisés",
-            "en": "Authorise network connection only to mastered equipment"
+            "en": "Authorise network connection only to managed devices"
           },
           "Status": "pv",
           "StatusLabel": {
@@ -428,7 +428,7 @@
           "Id": "R10",
           "Name": {
             "fr": "Définir et vérifier des règles de choix et de dimensionnement des mots de passe",
-            "en": "Define and verify password selection and sizing rules"
+            "en": "Define and verify rules for choosing passwords and setting their length"
           },
           "Status": "pv",
           "StatusLabel": {
@@ -557,7 +557,7 @@
           "Id": "R16",
           "Name": {
             "fr": "Utiliser un outil de gestion centralisée afin d'homogénéiser les politiques de sécurité",
-            "en": "Use a centralised management tool to homogenise security policies"
+            "en": "Use a centralised management tool to apply consistent security policies"
           },
           "Status": "cv",
           "StatusLabel": {
@@ -646,7 +646,7 @@
           "Id": "R20",
           "Name": {
             "fr": "S'assurer de la sécurité des réseaux d'accès Wi-Fi et de la séparation des usages",
-            "en": "Ensure security of Wi-Fi access networks and separation of usages"
+            "en": "Ensure security of Wi-Fi access networks and the separation of uses"
           },
           "Status": "cv",
           "StatusLabel": {
@@ -864,7 +864,7 @@
           "Id": "R30",
           "Name": {
             "fr": "Prendre des mesures de sécurisation physique des terminaux nomades",
-            "en": "Take physical security measures for mobile terminals"
+            "en": "Take physical security measures for mobile devices"
           },
           "Status": "pv",
           "StatusLabel": {
@@ -884,7 +884,7 @@
           "Id": "R31",
           "Name": {
             "fr": "Chiffrer les données sensibles, en particulier sur le matériel potentiellement perdable",
-            "en": "Encrypt sensitive data, particularly on potentially losable hardware"
+            "en": "Encrypt sensitive data, particularly on hardware that may be lost"
           },
           "Status": "cv",
           "StatusLabel": {
@@ -904,7 +904,7 @@
           "Id": "R32",
           "Name": {
             "fr": "Sécuriser la connexion réseau des postes utilisés en situation de nomadisme",
-            "en": "Secure the network connection of workstations in mobile situations"
+            "en": "Secure the network connection of workstations used off site"
           },
           "Status": "pv",
           "StatusLabel": {
@@ -924,7 +924,7 @@
           "Id": "R33",
           "Name": {
             "fr": "Adopter des politiques de sécurité dédiées aux terminaux mobiles",
-            "en": "Adopt security policies dedicated to mobile terminals"
+            "en": "Adopt security policies dedicated to mobile devices"
           },
           "Status": "hp",
           "StatusLabel": {
@@ -973,7 +973,7 @@
           "Id": "R35",
           "Name": {
             "fr": "Anticiper la fin de la maintenance des logiciels et systèmes et limiter les adhérences logicielles",
-            "en": "Anticipate end of maintenance of software and systems and limit software adhesions"
+            "en": "Anticipate the end of support of software and systems and limit software dependencies"
           },
           "Status": "cv",
           "StatusLabel": {

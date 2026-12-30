@@ -2451,19 +2451,20 @@
       },
       "actionPlan": {
         "title": "Action plan, by role",
-        "lead": "In order of priority. Commands and checks: see the finding indicated.",
-        "measureLabel": "Measure to take",
-        "byLabel": "By",
-        "effortLabel": "Estimated time",
+        "lead": "In order of priority. The number leads to the finding, which gives the PowerShell commands (to run as administrator), the precautions and the check.",
+        "measureLabel": "Measure",
+        "byLabel": "Done by",
+        "effortLabel": "Time",
         "unit": "{count|measure|measures}",
         "hoursUnit": "h",
         "doneLabel": "Done on",
         "sameAs": "see {rule}",
         "followUp": "Follow-up",
-        "commandLabel": "PowerShell commands (administrator)",
+        "commandLabel": "Commands",
         "checkLabel": "Check",
         "cautionLabel": "Caution",
-        "findingRef": "finding {n}"
+        "findingRef": "finding {n}",
+        "findingLabel": "Finding"
       },
       "brand": {
         "mark": "{product} - Service Diagnostic",
@@ -2475,13 +2476,13 @@
         "documentTitle": "ANSSI IT Hygiene Diagnostic",
         "title": {
           "parts": [
-            "IT Hygiene",
-            "Diagnostic"
+            "IT hygiene",
+            "diagnostic"
           ],
           "separator": "br"
         },
         "subtitle": "Assessment of the workstation against the 42 rules of the ANSSI guide, 2017 edition",
-        "disclaimerLead": "Informative diagnostic.",
+        "disclaimerLead": "Informative diagnostic",
         "disclaimerBody": "This document is neither an ANSSI certification nor legal advice. It describes the technical state of a single workstation, on the date of the reading.",
         "spectrumLabel": "Compliance spectrum — 42 rules",
         "spectrumCaption": "Imprint {reportId} - {dateHuman}",
@@ -2500,7 +2501,7 @@
         "osLabel": "System",
         "serialLabel": "Serial no.",
         "figuresLabel": "Result",
-        "figures": "{cvCount} {cvCount|rule|rules} verified, {pvCount} partial, {hpCount} outside the scope of one workstation"
+        "figuresCaption": "42 rules of the ANSSI guide"
       },
       "machineFields": {
         "hostname": "Hostname",
@@ -2527,7 +2528,6 @@
       "toc": {
         "eyebrow": "Contents",
         "title": "What this report contains",
-        "summary": "{pages} pages. Machine {hostname}, reference {reportId}, issued {dateHuman}.",
         "sections": {
           "overview": "Summary for management",
           "findings": "Findings and measures",
@@ -2540,6 +2540,22 @@
           "conclusion": "Conclusion",
           "provenance": "Provenance and integrity",
           "frameworks": "NIS2 and ISO/IEC 27001"
+        },
+        "guide": {
+          "title": "Where to start",
+          "managementLabel": "Management",
+          "management": "The summary, page {summaryPage}: the verdict, the figures and what comes first.",
+          "operatorLabel": "Technical staff",
+          "operator": "The action plan, page {planPage}, then the findings, page {findingsPage}, with the commands and the checks.",
+          "auditorLabel": "Auditor",
+          "auditor": "The full record, page {recordPage}, and where the data comes from, page {provenancePage}."
+        },
+        "states": {
+          "title": "The four states of a rule",
+          "df": "A fault was observed on the workstation. It is corrected first.",
+          "pv": "Something is missing, or cannot be checked from the workstation.",
+          "cv": "The expected setting was read directly on the workstation.",
+          "hp": "The rule concerns the organisation, the network or contracts. It is not a fault."
         }
       },
       "overview": {
@@ -2559,21 +2575,18 @@
         "coverageCaption": "10 modules · 42 rules · structure of the IT Hygiene Guide",
         "footerRef": "Framework · ANSSI · IT Hygiene Guide · 42 rules"
       },
-      "severity": {
-        "s1": "To document",
-        "s2": "To complete",
-        "s3": "Priority"
-      },
       "status": {
         "cv": "Verified",
         "pv": "Partial",
         "hp": "Out of scope",
         "cvLong": "Verified",
-        "pvLong": "Partially verified",
-        "hpLong": "Out of technical scope",
+        "pvLong": "To complete",
+        "hpLong": "Out of scope",
         "cvAbbrev": "Verified",
-        "pvAbbrev": "Partial",
-        "hpAbbrev": "OoS"
+        "pvAbbrev": "To complete",
+        "hpAbbrev": "Out of scope",
+        "dfAbbrev": "Defect",
+        "dfLong": "Confirmed defect"
       },
       "summary": {
         "cvCount": "verified",
@@ -2582,15 +2595,9 @@
         "rulesUnit": "rules",
         "modulesUnit": "modules",
         "eyebrow": "Summary for management",
-        "title": "What is established, and what remains",
-        "cvLabel": "Verified compliant",
-        "cvBody": "Compliance observed by a direct technical check.",
-        "pvLabel": "Partially verified",
-        "pvBody": "A defect was found, or an aspect remains to be checked.",
-        "hpLabel": "Out of scope",
-        "hpBody": "Governance or cross-machine architecture.",
+        "title": "What is established, what remains to be done",
         "keyFigureLead": "Key figure.",
-        "keyFigureBody": "Of the {evaluable} rules a workstation diagnostic can evaluate, {cvCount} are verified and {pvCount} remain partial. {blindCount} {blindCount|rule|rules} could not be read: an unread rule is not a compliant one.",
+        "keyFigureBody": "A workstation diagnostic can evaluate {evaluable} of the 42 rules. {blindCount} could not be read: an unread rule is not a compliant one.",
         "effortLine": "Total estimated time for the measures: {effortTotal}.",
         "urgentTitle": "To correct first",
         "thRule": "Rule",
@@ -2601,7 +2608,7 @@
         "noUrgent": "No urgent measure was identified on this machine.",
         "freshnessLead": "Freshness of the collections.",
         "freshnessBody": "The oldest source in this report was observed on {oldestDate}, {oldestAge} days before issue. The findings describe the machine as it then was, not as it is today. Per-source detail: page {page}.",
-        "freshnessFresh": "All sources are less than 30 days old. Per-source detail: page {page}.",
+        "freshnessFresh": "The readings are less than 30 days old (detail on page {page}).",
         "verdict": {
           "label": "Conclusion",
           "incomplete": "Diagnostic to be completed",
@@ -2624,7 +2631,8 @@
           "lostVisibility": "no longer readable",
           "gainedVisibility": "now readable"
         },
-        "keyFigureBodyFull": "Of the {evaluable} rules a workstation diagnostic can evaluate, {cvCount} are verified and {pvCount} remain partial. All of them could be read."
+        "keyFigureBodyFull": "A workstation diagnostic can evaluate {evaluable} of the 42 rules; all of them could be read.",
+        "urgentMore": "Also to correct: {rules}. Detail in the action plan, page {page}."
       },
       "modules": {
         "I": {
@@ -2755,7 +2763,7 @@
             "act": "Remove the shares no longer needed. On the others, replace \"Everyone\" with a named group, with the data owner's agreement.",
             "who": "Administrator",
             "eff": "1 h",
-            "cmd": "$sid = [Security.Principal.SecurityIdentifier]'S-1-1-0'\n$t = $sid.Translate([Security.Principal.NTAccount]).Value\nGet-SmbShare -Special $false | Get-SmbShareAccess\nGrant-SmbShareAccess -Name '<share>' -AccountName '<group>' -AccessRight Change -Force\nRevoke-SmbShareAccess -Name '<share>' -AccountName $t -Force",
+            "cmd": "$sid = [Security.Principal.SecurityIdentifier]'S-1-1-0'\n$t = $sid.Translate([Security.Principal.NTAccount]).Value\nGet-SmbShare -Special $false | Get-SmbShareAccess\nGrant-SmbShareAccess '<share>' -AccountName '<group>' -AccessRight Change -Force\nRevoke-SmbShareAccess '<share>' -AccountName $t -Force",
             "chk": "The third line no longer lists \"Everyone\".",
             "pre": "Grant the new group before revoking the old right: access stops at once for every other account."
           },
@@ -2847,7 +2855,7 @@
             "eff": "-"
           },
           "defect": {
-            "act": "Restore the missing protections: firewall on every profile, real-time antivirus, BitLocker on the system volume.",
+            "act": "Restore the missing protections: firewall on every profile, real-time antivirus, BitLocker on the system volume (commands in finding R31).",
             "who": "Technician",
             "eff": "1 h",
             "cmd": "Set-NetFirewallProfile -All -Enabled True\nSet-MpPreference -DisableRealtimeMonitoring $false\nGet-BitLockerVolume",
@@ -3085,8 +3093,8 @@
             "act": "Move to a supported Windows version, or replace the workstation. Until then, keep it off the network and away from sensitive data.",
             "who": "Administrator",
             "eff": "4 h",
-            "cmd": "winver",
-            "chk": "The new version is listed in Microsoft's support calendar.",
+            "cmd": "Get-ItemProperty 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion' | Format-List DisplayVersion, CurrentBuild",
+            "chk": "The version shown is listed in Microsoft's support calendar.",
             "pre": "Back up the data and check hardware compatibility (TPM 2.0) before migrating."
           },
           "gap": {
@@ -3109,12 +3117,12 @@
         },
         "R36": {
           "defect": {
-            "act": "Audit both successful and failed logons. Deploy the same setting to the fleet by GPO.",
+            "act": "Audit both successful and failed logons, log PowerShell script blocks and raise the Security log to 1 GB. Deploy the same settings to the fleet by GPO.",
             "who": "Administrator",
             "eff": "30 min",
-            "cmd": "auditpol /set /subcategory:'{0CCE9215-69AE-11D9-BED3-505054503030}' /success:enable /failure:enable\nauditpol /get /subcategory:'{0CCE9215-69AE-11D9-BED3-505054503030}'",
-            "chk": "The second command shows \"Success and Failure\".",
-            "pre": "Raise the Security log to at least 1 GB, or it overwrites itself within days."
+            "cmd": "auditpol /set /subcategory:'{0CCE9215-69AE-11D9-BED3-505054503030}' /success:enable /failure:enable\nreg add HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\PowerShell\\ScriptBlockLogging /v EnableScriptBlockLogging /t REG_DWORD /d 1 /f\nwevtutil sl Security /ms:1073741824\nauditpol /get /subcategory:'{0CCE9215-69AE-11D9-BED3-505054503030}'",
+            "chk": "The last command shows \"Success and Failure\".",
+            "pre": "Script logging can record secrets written in clear text: restrict who can read that log."
           },
           "gap": {
             "act": "Turn on PowerShell script block logging, which keeps a trace of the commands run, even obfuscated ones.",
@@ -3168,19 +3176,19 @@
         "R1": {
           "name": "Train operational teams in information system security",
           "detail": {
-            "hp_default": "Operational team training - organisational measure, not technically observable on the workstation."
+            "hp_default": "The training plan of the IT teams."
           }
         },
         "R2": {
           "name": "Raise user awareness of basic IT security practices",
           "detail": {
-            "hp_default": "User awareness - organisational measure."
+            "hp_default": "User awareness, for example one session a year."
           }
         },
         "R3": {
-          "name": "Master outsourcing risks",
+          "name": "Control outsourcing risks",
           "detail": {
-            "hp_default": "Outsourcing risk management - contractual measure."
+            "hp_default": "The outsourcing contracts and their security clauses."
           }
         },
         "R4": {
@@ -3200,11 +3208,11 @@
         "R6": {
           "name": "Organise procedures for arrival, departure, and change of role of users",
           "detail": {
-            "hp_default": "Arrival, departure, and role change procedures - HR and governance domain."
+            "hp_default": "The HR procedures and access management."
           }
         },
         "R7": {
-          "name": "Authorise network connection only to mastered equipment",
+          "name": "Authorise network connection only to managed devices",
           "detail": {
             "pv_joined": "Workstation joined to the organisation's directory. Network admission control (802.1X) is not observable from the workstation.",
             "pv_unknown": "Directory join status undetermined.",
@@ -3238,7 +3246,7 @@
           }
         },
         "R10": {
-          "name": "Define and verify password selection and sizing rules",
+          "name": "Define and verify rules for choosing passwords and setting their length",
           "detail": {
             "pv_default": "Password policy not collected: the collection predates the SecurityScan probe, or reading it failed. Re-run SecurityScan on this machine.",
             "pv_weak": "Local policy insufficient: {issues}. ANSSI recommends at least 12 characters of mixed types and a limited number of attempts.",
@@ -3302,9 +3310,9 @@
           "name": "Protect against threats related to removable media",
           "detail": {
             "pv_default": "Removable media policy not collected: the collection predates the SecurityScan probe, or reading it failed. Re-run SecurityScan on this machine.",
-            "pv_autorun": "Observed: {state}. An inserted medium can start its content without any user action.",
-            "pv_no_policy": "Observed: {state}. No policy limits the use of removable media on this machine.",
-            "pv_autorun_unread": "Observed: {state}. The AutoRun state was not collected.",
+            "pv_autorun": "{state}. An inserted medium can start its content without any user action.",
+            "pv_no_policy": "{state}. No policy limits the use of removable media on this machine.",
+            "pv_autorun_unread": "{state}. The AutoRun state was not collected.",
             "cv_policy": "Removable media policy in force: {state}."
           },
           "phrases": {
@@ -3321,7 +3329,7 @@
           }
         },
         "R16": {
-          "name": "Use a centralised management tool to homogenise security policies",
+          "name": "Use a centralised management tool to apply consistent security policies",
           "detail": {
             "pv_unknown": "Directory join state undetermined.",
             "cv_mdm": "Workstation enrolled in a centralised management tool: {tool}.",
@@ -3342,7 +3350,7 @@
         "R18": {
           "name": "Encrypt sensitive data transmitted over the Internet",
           "detail": {
-            "hp_default": "In-transit data encryption - depends on application and messaging usage, outside the workstation scope."
+            "hp_default": "The choice of e-mail and file exchange tools."
           }
         },
         "R19": {
@@ -3353,7 +3361,7 @@
           }
         },
         "R20": {
-          "name": "Ensure security of Wi-Fi access networks and separation of usages",
+          "name": "Ensure security of Wi-Fi access networks and the separation of uses",
           "detail": {
             "cv_wpa3": "Wi-Fi connection encrypted with WPA3, compliant with current recommendations.",
             "cv_wpa2": "Active Wi-Fi connection encrypted with {algorithm}, compliant with current recommendations.",
@@ -3388,37 +3396,37 @@
         "R23": {
           "name": "Isolate Internet-facing services from the rest of the information system",
           "detail": {
-            "hp_default": "Isolation of exposed services - network architecture domain, outside the workstation scope."
+            "hp_default": "The network architecture: exposed zone (DMZ) and firewall."
           }
         },
         "R24": {
           "name": "Protect professional email",
           "detail": {
-            "hp_default": "Email security - server-side configuration, outside the workstation scope."
+            "hp_default": "The configuration of the mail service (SPF, DKIM, DMARC, filtering)."
           }
         },
         "R25": {
           "name": "Secure dedicated network interconnections with partners",
           "detail": {
-            "hp_default": "Partner interconnections - inter-entity architecture, outside the workstation scope."
+            "hp_default": "The network architecture shared with partners."
           }
         },
         "R26": {
           "name": "Control and protect access to server rooms and technical premises",
           "detail": {
-            "hp_default": "Physical access - organisational measure, outside the software scope."
+            "hp_default": "The physical security of premises and racks."
           }
         },
         "R27": {
           "name": "Forbid Internet access from workstations or servers used for IS administration",
           "detail": {
-            "hp_default": "Administration workstation usage - architecture and usage policy, outside scope."
+            "hp_default": "The organisation of administration workstations."
           }
         },
         "R28": {
           "name": "Use a dedicated and isolated network for IS administration",
           "detail": {
-            "hp_default": "Administration-dedicated network - network architecture, outside the workstation scope."
+            "hp_default": "The administration network architecture."
           }
         },
         "R29": {
@@ -3432,7 +3440,7 @@
           }
         },
         "R30": {
-          "name": "Take physical security measures for mobile terminals",
+          "name": "Take physical security measures for mobile devices",
           "detail": {
             "pv_default": "Portable workstation, therefore exposed to loss and theft. Physical protection measures are not observable by a probe.",
             "pv_no_hardware_id": "Hardware identification unavailable.",
@@ -3441,7 +3449,7 @@
           }
         },
         "R31": {
-          "name": "Encrypt sensitive data, particularly on potentially losable hardware",
+          "name": "Encrypt sensitive data, particularly on hardware that may be lost",
           "detail": {
             "cv_single_volume": "System volume encrypted by BitLocker.",
             "cv_all_volumes": "All {total} detected volumes are encrypted by BitLocker.",
@@ -3451,7 +3459,7 @@
           }
         },
         "R32": {
-          "name": "Secure the network connection of workstations in mobile situations",
+          "name": "Secure the network connection of workstations used off site",
           "detail": {
             "cv_connected": "VPN tunnel active ({vpnInfo}). Mobile connection encrypted.",
             "pv_inactive": "VPN client installed but inactive at the time of the diagnostic ({vpnInfo}). Cryptographic tunnel quality is not assessable offline.",
@@ -3460,9 +3468,9 @@
           }
         },
         "R33": {
-          "name": "Adopt security policies dedicated to mobile terminals",
+          "name": "Adopt security policies dedicated to mobile devices",
           "detail": {
-            "hp_default": "Mobile terminal policy - concerns smartphones and tablets, outside the scope of a Windows workstation."
+            "hp_default": "Smartphone and tablet management (MDM)."
           }
         },
         "R34": {
@@ -3477,7 +3485,7 @@
           }
         },
         "R35": {
-          "name": "Anticipate end of maintenance of software and systems and limit software adhesions",
+          "name": "Anticipate the end of support of software and systems and limit software dependencies",
           "detail": {
             "cv_clean": "{product}, supported by Microsoft until {endDate}.",
             "pv_unsupported": "{product} has been out of support since {endDate}: this workstation no longer receives security fixes.",
@@ -3508,7 +3516,7 @@
         "R37": {
           "name": "Define and apply a backup policy for critical components",
           "detail": {
-            "hp_default": "Backup policy - infrastructure and procedures domain, outside the workstation scope."
+            "hp_default": "The backup policy and restore tests."
           }
         },
         "R38": {
@@ -3520,19 +3528,19 @@
         "R39": {
           "name": "Designate an information system security contact",
           "detail": {
-            "hp_default": "SSI reference designation - organisational measure."
+            "hp_default": "The appointment of a security point of contact."
           }
         },
         "R40": {
           "name": "Define a security incident management procedure",
           "detail": {
-            "hp_default": "Incident management procedure - organisational measure."
+            "hp_default": "The incident response procedure."
           }
         },
         "R41": {
           "name": "Conduct a formal risk analysis",
           "detail": {
-            "hp_default": "Formal risk analysis (EBIOS RM methodology) - methodological approach, outside the technical scope."
+            "hp_default": "The risk analysis, for example with the EBIOS RM method."
           }
         },
         "R42": {
@@ -3565,20 +3573,25 @@
         "limit5": "No link with ANSSI: the name only designates the author of the public IT hygiene guide.",
         "integrityLabel": "Cryptographic integrity",
         "integrityBody": "SHA-256 imprint of the report content - any subsequent modification of this document would invalidate this signature:",
-        "technicianLabel": "Auditing technician",
-        "contactLabel": "Recipient contact",
-        "contactPlaceholder": "To be completed",
+        "technicianLabel": "Technician",
+        "contactLabel": "Recipient",
+        "contactPlaceholder": "Full name",
         "signatureLabel": "Date and signature",
         "footerRef": "Framework · ANSSI · IT Hygiene Guide · 42 rules · 2017",
         "title": "Conclusion and limits",
-        "lead": "{cvCount} rules verified by reading the workstation directly, {pvCount} to correct or complete, {hpCount} outside a workstation's scope.",
+        "lead": "{dfCount} confirmed {dfCount|defect|defects}, {pvCount} {pvCount|rule|rules} to complete, {cvCount} verified and {hpCount} out of scope.",
         "saysTitle": "What this report establishes",
-        "saysBody": "The {cvCount} verified rules rest on a direct reading of the configuration. Re-running the diagnostic on an unchanged workstation gives the same verdicts and the same fingerprint.",
+        "saysBody": "The confirmed defects and the verified rules rest on a direct reading of the configuration. Re-running the diagnostic on an unchanged workstation gives the same verdicts and the same fingerprint.",
         "notSaysTitle": "What it does not establish",
         "notSaysBody": "{blindCount} {blindCount|rule|rules} could not be read, for lack of access or of a probe: neither compliant nor non-compliant, but unknown. Resolving these unknowns comes before the rest.",
         "otherTitle": "What belongs to another audit",
         "otherBody": "The {hpCount} rules out of scope concern the organisation. They are listed so that the framework is complete.",
-        "notSaysBodyFull": "Every rule that can be evaluated was read. Partial findings still need a human check, on the network, the equipment or working practices."
+        "notSaysBodyFull": "Every rule that can be evaluated was read. The rules to complete still need a human check, on the network, the equipment or working practices.",
+        "stepsTitle": "Next steps",
+        "step1": "Correct the confirmed defects, in the order of the action plan (page {planPage}).",
+        "step2": "Complete the rules that need a check away from the workstation, and record the dated result.",
+        "step3": "Run the diagnostic again: the \"Change\" block of the summary is the proof of the corrections.",
+        "step4": "Set the date of the next diagnostic: every three months, and after any significant change."
       },
       "pageHeader": {
         "pageOf": "Page {current} / {total}"
@@ -3589,7 +3602,7 @@
         "plan": "Action plan",
         "spectrum": "Overview",
         "findings": "Findings",
-        "module": "Module",
+        "module": "Record",
         "outOfScope": "Out of scope",
         "conclusion": "Conclusion",
         "attestation": "Attestation",
@@ -3598,21 +3611,23 @@
       },
       "spectrum": {
         "title": "The 42 rules at a glance",
-        "lead": "Each square is a rule: green if verified, ochre if still partial, grey if outside a workstation's scope.",
-        "whyLead": "Why three states?",
-        "whyBody": "A workstation diagnostic cannot see everything. Calling something compliant without checking it would be false; calling it non-compliant would invent a defect. The partial state marks what remains to be corrected or checked."
+        "lead": "Each square is a rule of the guide, in the colour of its state.",
+        "whyLead": "Why \"to complete\"?",
+        "whyBody": "A workstation diagnostic does not see everything. Calling something compliant without checking it would be false; calling it non-compliant would invent a defect. This state says that something is missing, and the action plan says what.",
+        "thRules": "Rules",
+        "thTheme": "Theme"
       },
       "findings": {
         "title": "Findings and measures",
-        "lead": "{findingCount} {findingCount|finding calls|findings call} for action, out of {evaluable} rules that can be evaluated. Each says what to do, how, and how to check the result."
+        "lead": "{findingCount} {findingCount|finding calls|findings call} for action, out of {evaluable} rules that can be evaluated. Confirmed defects come first."
       },
       "outOfScope": {
         "title": "The {hpCount} rules to handle away from the workstation",
         "lead": "Training, contracts, procedures, architecture: these rules belong to an audit of the organisation. Their absence is not a defect of the workstation.",
         "thRule": "Rule",
         "thTitle": "Title",
-        "thModule": "Mod.",
-        "thReason": "Reason"
+        "thModule": "Module",
+        "thReason": "To review"
       },
       "attestation": {
         "title": "Integrity and signatures",
@@ -3621,26 +3636,26 @@
         "orgLabel": "Organisation",
         "orgPlaceholder": "Company name",
         "datePlaceholder": "dd/mm/yyyy",
-        "roleLabel": "Role / organisation",
-        "rolePlaceholder": "Role, entity",
+        "roleLabel": "Role and organisation",
+        "rolePlaceholder": "Role, company name",
         "coloFramework": "Framework",
         "coloTool": "Tool",
         "coloDoc": "Document",
         "pagesLine": "{pages} pages",
-        "frameworkName": "ANSSI — IT Hygiene Guide",
+        "frameworkName": "ANSSI IT hygiene guide",
         "frameworkEdition": "42 rules, 2017 edition",
-        "toolName": "{product} {version} — endpoint diagnostic",
+        "toolName": "{product} {version}, workstation diagnostic",
         "toolMode": "Runs locally, no installation",
         "declarationTitle": "Purpose of this attestation",
         "declarationBody": "The undersigned technician attests to having run the {product} diagnostic on machine {hostname} on {dateHuman}, and that the findings reproduced here are those returned by the tool, unmodified.",
         "extent": "This document comprises {pages} pages numbered 1 to {pages}. Any missing or substituted page invalidates this attestation.",
         "verdictLabel": "Findings fingerprint",
         "verdictHint": "Independent of the report's language and layout. Sources and verification: page {page}.",
-        "digestFieldLabel": "Fingerprint — first 8 characters",
-        "digestFieldHint": "copy {digest8}",
+        "digestFieldLabel": "Findings fingerprint, first 8 characters",
+        "digestFieldHint": "Copy {digest8}",
         "writableNote": "The {count} fields below are the only writable ones. Filling them changes neither the findings nor their fingerprint.",
-        "technicianRole": "attests to the findings",
-        "recipientRole": "acknowledges receipt",
+        "technicianRole": "Attests to the findings",
+        "recipientRole": "Acknowledges receipt of the report",
         "placeLabel": "Place",
         "placePlaceholder": "Town",
         "dateLabel": "Date",
@@ -3653,20 +3668,20 @@
       },
       "provenance": {
         "title": "Origin and integrity of the findings",
-        "lead": "The findings describe the workstation at the time of the reading. Here are the date and fingerprint of each source.",
+        "lead": "Date and fingerprint of each source. The findings describe the workstation at the time of the reading.",
         "noSources": "The collector recorded no sources. The findings cannot be dated.",
         "thEngine": "Source",
         "thObserved": "Observed",
         "thAge": "Age",
         "thHash": "SHA-256 fingerprint",
         "ageDays": "{days} d",
-        "staleNote": "A reading more than 30 days old is shown in red: the configuration may have changed. Re-run the probe before concluding.",
+        "staleNote": "Beyond 30 days, the age of the reading is highlighted: the configuration may have changed. Re-run the probe before concluding.",
         "missingSources": "Not collected for this machine: {engines}. The rules that rely on them are not verified by this report; nothing was taken from another machine's logs. Run the missing probe on this machine, then rebuild the report.",
         "verdictTitle": "Findings fingerprint",
         "verdictBody": "SHA-256 of the verdicts alone (rule, state, class, severity, source). Two reports of the same workstation in the same state carry the same fingerprint, in French and in English; a single different verdict changes it entirely. The pattern is its visual form.",
         "documentTitle": "Document fingerprint",
         "documentBody": "SHA-256 of the original HTML file, computed with the fingerprint replaced by 64 zeros, since a file cannot contain its own fingerprint. A plain certutil therefore gives another value. To verify, run in the report's folder:",
-        "verifyLead": "The command shows True if the file is intact.",
+        "verifyLead": "The command shows True if the file is intact. Expected fingerprint:",
         "signedCopyTitle": "Signed copy",
         "signedCopyBody": "Saving a signed copy creates a new file: the document fingerprint applies only to the original, to be kept with it. The findings fingerprint is the same on both and ties the signed copy to this report.",
         "engineTitle": "Evaluation engine",
@@ -3679,26 +3694,26 @@
       },
       "frameworksPage": {
         "title": "Reading against NIS2 and ISO/IEC 27001",
-        "lead": "The same findings, related to the requirements of two other frameworks. This is a technical reading of one workstation, not an assessment of an organisation.",
-        "disclaimerLead": "Technical posture, not compliance.",
-        "disclaimerBody": "This mapping is Kivigi's own reading of the texts, rated by confidence. It does not certify conformity with NIS2, ISO/IEC 27001 or any other regime: that requires a qualified human assessment and, where applicable, an accredited audit. Requirement names are short paraphrases; the binding texts are the Official Journal of the European Union and the ISO standard.",
-        "nis2Title": "NIS2 — Article 21(2)",
-        "nis2Version": "Directive (EU) 2022/2555, Article 21(2), points (a) to (j), with the sections of the Annex to Implementing Regulation (EU) 2024/2690 that detail them.",
-        "nis2Scope": "That Regulation binds digital service providers, managed service and managed security service providers among them; for other entities its sections are cited as the most concrete published reading of each point.",
-        "isoTitle": "ISO/IEC 27001:2022 — Annex A",
+        "lead": "The same findings, related to the requirements of two other frameworks.",
+        "disclaimerLead": "A technical reading, not a compliance statement.",
+        "disclaimerBody": "This mapping is Kivigi's own and does not attest compliance with NIS2 or ISO/IEC 27001, which takes a qualified human assessment. Titles are shortened; only the Official Journal of the European Union and the ISO standard are authoritative.",
+        "nis2Title": "NIS2, Article 21(2)",
+        "nis2Version": "Directive (EU) 2022/2555, Article 21(2), points a to j. The \"Annex\" column cites the sections of Implementing Regulation (EU) 2024/2690 that detail them.",
+        "nis2Scope": "That regulation binds certain digital providers, managed service providers among them; for other entities it serves as a reference reading.",
+        "isoTitle": "ISO/IEC 27001:2022, Annex A",
         "isoVersion": "Certification also depends on clauses 4 to 10 of the standard, which no endpoint scan can assess.",
         "isoMapped": "{mapped} of the {total} Annex A controls are backed by at least one ANSSI rule; they are listed below.",
-        "counts": "Defect: {issue} · Partial: {partial} · Nothing found: {clear} · Not assessed on this workstation: {notAssessed}",
+        "counts": "Defect: {issue} · To complete: {partial} · Nothing found: {clear} · Not assessed on this workstation: {notAssessed}",
         "thPoint": "Point",
         "thControl": "Control",
         "thRequirement": "Requirement",
-        "thState": "Posture",
+        "thState": "State",
         "thRules": "ANSSI rules",
-        "thIr": "Reg. 2024/2690",
+        "thIr": "Annex",
         "thConfidence": "Confidence",
         "state": {
           "issue": "Defect",
-          "partial": "Partial",
+          "partial": "To complete",
           "clear": "Nothing found",
           "notAssessed": "Not assessed"
         },
@@ -3716,7 +3731,7 @@
           "dev": "Development practice",
           "obs": "Not observable on a single workstation"
         },
-        "legend": "Defect: a fault was observed on the workstation. Partial: something is missing or remains to be checked. Nothing found: nothing to report, within the rules cited only. Rules in bold were evaluated. Confidence is high when the rule covers most of the requirement, medium when it covers only part of it."
+        "legend": "Nothing found: nothing to report, within the rules cited only. Rules in bold were evaluated. Confidence is high when the rule covers most of the requirement, medium when it covers only part of it."
       },
       "values": {
         "uac": {
@@ -3774,11 +3789,21 @@
       },
       "moduleRecord": {
         "title": "Full record, rule by rule",
-        "lead": "What the probes read for each rule evaluated. The measures to take are in the findings.",
+        "lead": "What the probes read for each rule evaluated. The measures are in the findings.",
         "thObserved": "Observation",
         "thState": "State",
         "hpOnly": "Out of scope: {rules} (page {page})",
         "eyebrow": "Record"
+      },
+      "figures": {
+        "df": "confirmed {count|defect|defects}",
+        "pv": "to complete",
+        "cv": "verified",
+        "hp": "out of scope",
+        "dfNote": "Fault observed on the workstation, to correct.",
+        "pvNote": "Something missing, or to check off the machine.",
+        "cvNote": "Compliance read directly on the workstation.",
+        "hpNote": "Organisation, network or contracts."
       }
     }
   },

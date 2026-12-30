@@ -73,7 +73,7 @@ Describe 'Template token resolution (6.1-R4b / R7 foundation)' -Tag 'Fast' {
 
     It 'the rich-text cover title renders as real HTML, not an escaped or literal token' {
         $r = Invoke-TemplateRender -Lang 'fr'
-        $h1 = [regex]::Match($r.Content, '<h1 class="title-h1 serif">(.*?)</h1>')
+        $h1 = [regex]::Match($r.Content, '<h1 class="title-h1">(.*?)</h1>')
         $h1.Success | Should -BeTrue
         $h1.Groups[1].Value | Should -Match '<br>'
         $h1.Groups[1].Value | Should -Not -Match '&lt;br&gt;'

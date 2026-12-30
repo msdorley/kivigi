@@ -137,11 +137,23 @@ Describe 'Verdicts follow what was read' -Tag 'Fast' {
 }
 
 Describe 'Line estimate breaks at words' -Tag 'Fast' {
+    # Widths are the advance widths of Inter, in em, so the estimate follows
+    # the letters and not their number.
+    BeforeAll {
+        $src = [System.IO.File]::ReadAllText($script:Poc)
+        $m = [regex]::Match($src, '(?s)\$script:Adv\s*=\s.*?\n\)[^\r\n]*')
+        . ([scriptblock]::Create($m.Value))
+        . ([scriptblock]::Create((Import-ScriptFunction $script:Poc @('Get-TextEm', 'Get-Lines'))))
+    }
+    It 'knows that letters differ in width' {
+        (Get-TextEm 'mmmm') | Should -BeGreaterThan (2 * (Get-TextEm 'iiii'))
+    }
     It 'counts what a browser would' {
-        Get-Lines -Text 'aaaa bbbb cccc' -Cpl 9 | Should -Be 2
-        Get-Lines -Text 'aaaaaa bbbbbb' -Cpl 9 | Should -Be 2
-        Get-Lines -Text '<b>aaaa</b> bbbb' -Cpl 9 | Should -Be 1
-        Get-Lines -Text ('a' * 20) -Cpl 9 | Should -Be 3
+        $w = Get-TextEm 'aaaa bbbb'
+        Get-Lines -Text 'aaaa bbbb cccc' -Cpl ($w + 0.05) | Should -Be 2
+        Get-Lines -Text '<b>aaaa</b> bbbb' -Cpl ($w + 0.05) | Should -Be 1
+        Get-Lines -Text 'aaaa bbbb' -Cpl ($w - 0.05) | Should -Be 2
+        Get-Lines -Text ('a' * 20) -Cpl ((Get-TextEm ('a' * 9)) + 0.05) | Should -Be 3
         Get-Lines -Text '' -Cpl 9 | Should -Be 0
     }
 }
@@ -177,6 +189,40 @@ Describe 'The rendered report' -Tag 'Slow' {
         ([regex]::Matches($script:F.Html, '<tr id="R\d+">')).Count | Should -BeGreaterThan 20
     }
     It 'draws the mark in the seal colour' {
-        $script:F.Html | Should -Match '<rect width="26" height="26" rx="5\.6" fill="#7A2B2B"/>'
+        $script:F.Html | Should -Match '<rect width="32" height="32" rx="7" fill="#17365D"/>'
+        $script:F.Html | Should -Not -Match '\{(on|seal|size)\}'
+    }
+    It 'shows four figures that add up to 42, the same everywhere' {
+        $sets = @([regex]::Matches($script:F.Html, '<div class="fig"><div class="df"><b>(\d+)</b>.*?<div class="pv"><b>(\d+)</b>.*?<div class="cv"><b>(\d+)</b>.*?<div class="hp"><b>(\d+)</b>'))
+        $sets.Count | Should -Be 3
+        $vals = @($sets | ForEach-Object { "$($_.Groups[1].Value),$($_.Groups[2].Value),$($_.Groups[3].Value),$($_.Groups[4].Value)" } | Sort-Object -Unique)
+        $vals.Count | Should -Be 1
+        $sum = 0
+        foreach ($n in $vals[0].Split(',')) { $sum += [int]$n }
+        $sum | Should -Be 42
+    }
+    It 'embeds the fonts it names and no other family' {
+        $fam = @([regex]::Matches($script:F.Html, "font-family:'([^']+)'") | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
+        ($fam -join ',') | Should -Be 'Inter,JetBrains Mono'
+    }
+    It 'leaves no unresolved token on the page' {
+        $script:F.Html | Should -Not -Match '\{\{[A-Za-z_:.]+\}\}'
+    }
+}
+
+Describe 'States and colours of the report' -Tag 'Unit', 'Fast' {
+    BeforeAll {
+        . ([scriptblock]::Create((Import-ScriptFunction $script:Poc @('Get-StatusClass', 'Get-RuleState', 'Get-OnColor'))))
+    }
+    It 'separates an observed defect from what remains to be completed' {
+        Get-RuleState ([PSCustomObject]@{ Status = 'pv'; FindingClass = 'defect' }) | Should -Be 'df'
+        Get-RuleState ([PSCustomObject]@{ Status = 'pv'; FindingClass = 'gap' })    | Should -Be 'pv'
+        Get-RuleState ([PSCustomObject]@{ Status = 'cv'; FindingClass = 'defect' }) | Should -Be 'cv'
+        Get-RuleState ([PSCustomObject]@{ Status = 'pv' })                          | Should -Be 'pv'
+        Get-RuleState ([PSCustomObject]@{ Status = 'hp' })                          | Should -Be 'hp'
+    }
+    It 'writes in ink on a customer colour too light for white' {
+        Get-OnColor '#17365D' | Should -Be '#FFFFFF'
+        Get-OnColor '#F2C230' | Should -Be '#141C28'
     }
 }
