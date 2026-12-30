@@ -1337,8 +1337,8 @@ function Invoke-LocalClassification {
         # USERS
         elseif ($cat -eq 'Users' -and $ctype -eq 'ADDED') { $class='Suspicious'; $sev='High'; $desc="New local user account created: $item - verify this is authorized" }
         elseif ($cat -eq 'Users' -and $ctype -eq 'REMOVED') { $class='Neutral'; $sev='Medium'; $desc="Local user account removed: $item" }
-        elseif ($cat -eq 'Users' -and $item -match 'Guest' -and $after -match 'Enabled.*True') { $class='Regression'; $sev='High'; $desc='Guest account enabled - unauthenticated access possible' }
-        elseif ($cat -eq 'Users' -and $item -match 'Guest' -and $after -match 'Enabled.*False') { $class='Improvement'; $sev='Medium'; $desc='Guest account disabled' }
+        elseif ($cat -eq 'Users' -and $item -match 'Guest|^Invit' -and $after -match 'Enabled.*True') { $class='Regression'; $sev='High'; $desc='Guest account enabled - unauthenticated access possible' }
+        elseif ($cat -eq 'Users' -and $item -match 'Guest|^Invit' -and $after -match 'Enabled.*False') { $class='Improvement'; $sev='Medium'; $desc='Guest account disabled' }
 
         # SMB SHARES
         elseif ($cat -eq 'SmbShares' -and $ctype -eq 'ADDED' -and $item -notmatch '\$$') { $class='Suspicious'; $sev='High'; $desc="Non-admin SMB share created: $item - verify this is intentional and properly secured" }

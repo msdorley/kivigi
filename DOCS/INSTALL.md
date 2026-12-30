@@ -41,7 +41,7 @@ verified" rather than failing or reporting a false pass.
 Download the release zip from the Releases page, then:
 
 ```powershell
-Expand-Archive -Path .\kivigi-v0.12.0.zip -DestinationPath E:\ -Force
+Expand-Archive -Path .\kivigi-v0.13.0.zip -DestinationPath E:\ -Force
 ```
 
 Replace `E:\` with your USB drive letter. The zip expands to the stick's root,

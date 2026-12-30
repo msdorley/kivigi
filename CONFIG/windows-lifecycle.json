@@ -1,0 +1,36 @@
+{
+  "_meta": {
+    "purpose": "End-of-servicing dates of Windows client versions, read by SecurityScan (check 'OS Lifecycle') and through it by ANSSI rule R35.",
+    "checkedOn": "2026-12-23",
+    "sources": [
+      "https://learn.microsoft.com/en-us/windows/release-health/windows11-release-information",
+      "https://learn.microsoft.com/en-us/lifecycle/products/windows-11-home-and-pro",
+      "https://learn.microsoft.com/en-us/lifecycle/products/windows-11-enterprise-and-education",
+      "https://learn.microsoft.com/en-gb/windows/release-health/supported-versions-windows-client"
+    ],
+    "channels": "homePro: Home, Pro, Pro Education, Pro for Workstations. enterprise: Enterprise, Education, IoT Enterprise. ltsc: Enterprise LTSC/LTSB. iotLtsc: IoT Enterprise LTSC.",
+    "note": "A build that is not listed is reported as unknown, never as supported. Dates are the last day of servicing."
+  },
+  "versions": [
+    { "build": 14393, "name": "Windows 10 1607", "ltsc": "2026-10-13", "iotLtsc": "2026-10-13" },
+    { "build": 17763, "name": "Windows 10 1809", "ltsc": "2029-01-09", "iotLtsc": "2029-01-09" },
+    { "build": 19044, "name": "Windows 10 21H2", "ltsc": "2027-01-12", "iotLtsc": "2032-01-13" },
+    { "build": 19045, "name": "Windows 10 22H2", "homePro": "2025-10-14", "enterprise": "2025-10-14" },
+    { "build": 22000, "name": "Windows 11 21H2", "homePro": "2023-10-10", "enterprise": "2024-10-08" },
+    { "build": 22621, "name": "Windows 11 22H2", "homePro": "2024-10-08", "enterprise": "2025-10-14" },
+    { "build": 22631, "name": "Windows 11 23H2", "homePro": "2025-11-11", "enterprise": "2026-11-10" },
+    { "build": 26100, "name": "Windows 11 24H2", "homePro": "2026-10-13", "enterprise": "2027-10-12", "ltsc": "2029-10-09", "iotLtsc": "2034-10-10" },
+    { "build": 26200, "name": "Windows 11 25H2", "homePro": "2027-10-12", "enterprise": "2028-10-10" },
+    { "build": 26300, "name": "Windows 11 26H2", "homePro": "2028-10-10", "enterprise": "2029-10-09" },
+    { "build": 28000, "name": "Windows 11 26H1", "homePro": "2028-03-14", "enterprise": "2029-03-13" }
+  ],
+  "retiredClientBuildsBelow": 19045,
+  "windows10Esu": {
+    "build": 19045,
+    "years": [
+      { "activationId": "f520e45e-7413-4a34-a497-d2765967d094", "name": "Year1" },
+      { "activationId": "1043add5-23b1-4afb-9a0f-64343c8f3f8d", "name": "Year2" },
+      { "activationId": "83d49986-add3-41d7-ba33-87c7bfb5c0fb", "name": "Year3" }
+    ]
+  }
+}

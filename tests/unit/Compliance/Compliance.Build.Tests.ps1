@@ -189,9 +189,17 @@ Describe 'R14 socle de securite - universal hardware degradation' -Tag 'Fast' {
 }
 
 Describe 'R16 annuaire - directory join detection' -Tag 'Fast' {
-    It 'returns cv when a directory join is observed' {
+    It 'returns pv for a directory join without a management tool' {
+        # Joining a directory does not push any setting by itself.
         $eng = & $script:NewSecureEngine
-        (Get-R16 -Sec $eng).Status | Should -Be 'cv'
+        (Get-R16 -Sec $eng).Status | Should -Be 'pv'
+    }
+
+    It 'returns cv when an MDM or a domain manages the machine' {
+        foreach ($v in 'MDM=MS DM Server; GroupPolicy=None', 'MDM=None; GroupPolicy=Domain') {
+            $eng = @{ Checks = @(, @{ Category = 'Identity'; Check = 'Device Management'; Value = $v; Status = 'Info' }) }
+            (Get-R16 -Sec $eng).Status | Should -Be 'cv' -Because $v
+        }
     }
 
     It 'returns pv when directory status cannot be read' {
@@ -257,6 +265,8 @@ Describe 'All 42 evaluators produce a well-formed result' -Tag 'Fast' {
             # that declare fewer params, and rules that take none ignore all.
             $result = $null
             try {
+                # R42 takes a yes/no answer, not engine data.
+                if ($n -eq 42) { $result = & $fn $true } else {
                 $paramCount = @($cmd.Parameters.Keys | Where-Object {
                     $_ -notin @('Verbose','Debug','ErrorAction','WarningAction',
                                 'InformationAction','ErrorVariable','WarningVariable',
@@ -269,6 +279,7 @@ Describe 'All 42 evaluators produce a well-formed result' -Tag 'Fast' {
                     1       { $result = & $fn $script:SecureEng }
                     2       { $result = & $fn $script:SecureEng $script:SecureEng }
                     default { $result = & $fn $script:SecureEng $script:SecureEng $script:SecureEng }
+                }
                 }
             } catch {
                 $bad += "$fn threw: $($_.Exception.Message)"

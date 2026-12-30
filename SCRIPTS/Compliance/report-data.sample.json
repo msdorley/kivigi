@@ -31,7 +31,7 @@
         "AgeDays": 5
       }
     ],
-    "VerdictDigest": "55bfd3fb94e57f49676d2bb2a48b232f3e612fbdfda6ad54f7e16a5fa6cb526f",
+    "VerdictDigest": "ae298af5e41d9232b4067c5ceaa8890df8c09987e2be1c4ea225d7686070a901",
     "Client": "Demo Client",
     "Classification": ""
   },
@@ -50,21 +50,39 @@
   },
   "TopFindings": [
     {
-      "Title": "Trois mises à jour Windows en échec",
-      "RuleNote": "Règle 34 - Windows Update opérationnel mais 3 échecs détectés en mai 2026 (XboxGamingOverlay, VCLibs.140, définitions Defender). Retenter via Windows Update.",
-      "RuleId": "R34",
-      "Status": "cv"
-    },
-    {
-      "Title": "Cinq pilotes obsolètes (> 19 ans)",
-      "RuleNote": "Règle 35 - 5 pilotes Bluetooth LE / Device Information datés de 2006. Antérieurs aux versions supportées ; remplacement recommandé.",
-      "RuleId": "R35",
-      "Status": "cv"
-    },
-    {
-      "Title": "Politique d'audit des journaux minimale",
-      "RuleNote": "Règle 36 - Journalisation active mais politique d'audit des connexions au niveau minimal. Renforcement recommandé pour la traçabilité.",
+      "Title": {
+        "fr": "Activer et configurer les journaux des composants les plus importants",
+        "en": "Activate and configure logs of the most important components"
+      },
+      "RuleNote": {
+        "fr": "Règle 36 - Journalisation PowerShell (Script Block Logging) active, politique d'audit des connexions au niveau minimal — renforcement recommandé pour la traçabilité des évènements de sécurité.",
+        "en": "Rule 36 - PowerShell logging (Script Block Logging) active, connection audit policy at minimal level - reinforcement recommended for security event traceability."
+      },
       "RuleId": "R36",
+      "Status": "pv"
+    },
+    {
+      "Title": {
+        "fr": "Limiter au strict besoin opérationnel les droits d'administration sur les postes de travail",
+        "en": "Limit administration rights on workstations to strict operational need"
+      },
+      "RuleNote": {
+        "fr": "Règle 29 - UAC actif (politique : demande de consentement). Énumération des comptes administrateurs non disponible (accès refusé).",
+        "en": "Rule 29 - UAC active (policy: prompt for consent). Administrator account enumeration not available (access denied)."
+      },
+      "RuleId": "R29",
+      "Status": "pv"
+    },
+    {
+      "Title": {
+        "fr": "Identifier nommément chaque personne accédant au système et distinguer les rôles utilisateur et administrateur",
+        "en": "Identify each person accessing the system by name and distinguish user and administrator roles"
+      },
+      "RuleNote": {
+        "fr": "Règle 8 - Compte invité désactivé (observé). Énumération des comptes administrateurs non disponible (accès refusé).",
+        "en": "Rule 8 - Guest account disabled (observed). Administrator account enumeration not available (access denied)."
+      },
+      "RuleId": "R8",
       "Status": "pv"
     }
   ],
@@ -399,11 +417,11 @@
           },
           "Severity": 2,
           "Meta": {
-            "fr": "Inventaire des partages SMB capturé en instantané. L'adéquation des droits d'accès n'est pas évaluable sans contexte métier.",
-            "en": "SMB share inventory captured as a snapshot. Access rights adequacy is not assessable without business context."
+            "fr": "2 dossier(s) partagé(s), aucun ouvert à tout le monde. L'adéquation des droits dépend du contexte métier.",
+            "en": "2 shared folder(s), none open to everyone. Whether the rights are appropriate depends on the business context."
           },
           "Detail": "",
-          "Evidence": "ComplianceDiff - snapshot SmbShares",
+          "Evidence": "SecurityScan Surface / Shared Folders",
           "FindingClass": "gap"
         },
         {
@@ -419,8 +437,8 @@
           },
           "Severity": 3,
           "Meta": {
-            "fr": "La politique locale de mots de passe n'est pas extraite par les sondes actuelles (extension G1 prévue).",
-            "en": "Local password policy is not extracted by current probes (G1 extension planned)."
+            "fr": "Politique de mots de passe non relevée : la collecte précède la sonde de SecurityScan, ou la lecture a échoué. Relancer SecurityScan sur ce poste.",
+            "en": "Password policy not collected: the collection predates the SecurityScan probe, or reading it failed. Re-run SecurityScan on this machine."
           },
           "Detail": "",
           "Evidence": "",
@@ -479,8 +497,8 @@
           },
           "Severity": 2,
           "Meta": {
-            "fr": "TPM 2.0 présent et opérationnel — capacité d'authentification forte disponible. La configuration effective de Windows Hello n'est pas observée.",
-            "en": "TPM 2.0 present and operational - strong authentication capability available. Effective Windows Hello configuration is not observed."
+            "fr": "TPM présent et opérationnel — capacité d'authentification forte disponible. La configuration effective de Windows Hello n'est pas observée.",
+            "en": "TPM present and operational - strong authentication capability available. Effective Windows Hello configuration is not observed."
           },
           "Detail": "",
           "Evidence": "SecurityScan Firmware / TPM",
@@ -508,8 +526,8 @@
           },
           "Severity": 0,
           "Meta": {
-            "fr": "Conforme au niveau Standard : pare-feu local actif sur les profils, Microsoft Defender en protection temps réel, BitLocker actif sur le volume système. La détection des éléments d'auto-démarrage (autorun) n'est pas encore couverte (extension G2).",
-            "en": "Compliant at Standard level: local firewall active on all profiles, Microsoft Defender in real-time protection, BitLocker active on the system volume. Autorun element detection is not yet covered (G2 extension)."
+            "fr": "Conforme au niveau Standard : pare-feu local actif sur les profils, antivirus en protection temps réel, BitLocker actif sur le volume système.",
+            "en": "Compliant at Standard level: local firewall active on all profiles, antivirus in real-time protection, BitLocker active on the system volume."
           },
           "Detail": "",
           "Evidence": "SecurityScan NetSec + Defender + Encryption",
@@ -528,8 +546,8 @@
           },
           "Severity": 3,
           "Meta": {
-            "fr": "La politique de restriction des supports USB / AppLocker n'est pas extraite par les sondes actuelles (extension G3 prévue).",
-            "en": "USB restriction policy / AppLocker is not extracted by current probes (G3 extension planned)."
+            "fr": "Politique des supports amovibles non relevée : la collecte précède la sonde de SecurityScan, ou la lecture a échoué. Relancer SecurityScan sur ce poste.",
+            "en": "Removable media policy not collected: the collection predates the SecurityScan probe, or reading it failed. Re-run SecurityScan on this machine."
           },
           "Detail": "",
           "Evidence": "",
@@ -548,11 +566,11 @@
           },
           "Severity": 0,
           "Meta": {
-            "fr": "Poste rattaché à un annuaire — gestion centralisée du parc confirmée, vraisemblablement via Microsoft Intune.",
-            "en": "Workstation joined to a directory - centralised estate management confirmed, presumably via Microsoft Intune."
+            "fr": "Poste inscrit à un outil de gestion centralisée : Microsoft Intune.",
+            "en": "Workstation enrolled in a centralised management tool: Microsoft Intune."
           },
           "Detail": "",
-          "Evidence": "SecurityScan Identity / Directory Join Status",
+          "Evidence": "SecurityScan Identity / Directory Join Status, Device Management",
           "FindingClass": "ok"
         },
         {
@@ -657,11 +675,11 @@
           },
           "Severity": 2,
           "Meta": {
-            "fr": "SMBv1 : absent du poste. L'audit complet des protocoles obsolètes (TLS, LLMNR, NetBIOS) n'est pas encore implémenté.",
-            "en": "SMBv1: absent from the machine. Complete audit of obsolete protocols (TLS, LLMNR, NetBIOS) not yet implemented."
+            "fr": "Aucun protocole obsolète majeur activé. Reste à durcir : LLMNR, NetBIOS, TLS 1.0/1.1 laissés au réglage par défaut de Windows.",
+            "en": "No major obsolete protocol switched on. Hardening left to do: LLMNR, NetBIOS, TLS 1.0/1.1 left at the Windows default."
           },
           "Detail": "",
-          "Evidence": "SecurityScan Surface",
+          "Evidence": "SecurityScan Surface / SMBv1 Protocol, Legacy Protocols",
           "FindingClass": "gap"
         },
         {
@@ -855,11 +873,11 @@
           },
           "Severity": 2,
           "Meta": {
-            "fr": "Matériel identifié (poste portable). Les mesures de sécurisation physique ne sont pas observables techniquement.",
-            "en": "Hardware identified (portable workstation). Physical security measures are not technically observable."
+            "fr": "Poste portable. Les mesures de sécurisation physique ne sont pas observables techniquement.",
+            "en": "Portable workstation. Physical security measures are not technically observable."
           },
           "Detail": "",
-          "Evidence": "PCHealth - System Identity",
+          "Evidence": "PCHealth - System Identity, Battery",
           "FindingClass": "gap"
         },
         {
@@ -875,11 +893,11 @@
           },
           "Severity": 0,
           "Meta": {
-            "fr": "Volume système chiffré par BitLocker (chiffrement AES). Sur un poste portable, le volume système constitue le vecteur principal de perte de données.",
-            "en": "System volume encrypted by BitLocker (AES encryption). On a portable workstation, the system volume is the primary data-loss vector."
+            "fr": "Volume système chiffré par BitLocker. Sur un poste portable, le volume système constitue le vecteur principal de perte de données.",
+            "en": "System volume encrypted by BitLocker. On a portable workstation, the system volume is the primary data-loss vector."
           },
           "Detail": "",
-          "Evidence": "SecurityScan Encryption / BitLocker + PCHealth Storage",
+          "Evidence": "SecurityScan Encryption / BitLocker",
           "FindingClass": "ok"
         },
         {
@@ -962,14 +980,14 @@
             "fr": "Vérifié",
             "en": "Verified"
           },
-          "Severity": 2,
+          "Severity": 1,
           "Meta": {
-            "fr": "Système sous support actif. 5 pilote(s) obsolète(s) détecté(s), antérieur(s) aux versions supportées — remplacement recommandé.",
-            "en": "System under active support. 5 obsolete driver(s) detected, predating supported versions - replacement recommended."
+            "fr": "Windows 11 25H2 sous support jusqu'au 2027-10-12. 2 pilote(s) de plus de 4 ans relevé(s).",
+            "en": "Windows 11 25H2 supported until 2027-10-12. 2 driver(s) more than 4 years old found."
           },
           "Detail": "",
-          "Evidence": "PCHealth - Drivers & Windows Update + SecurityScan Patching",
-          "FindingClass": "defect"
+          "Evidence": "SecurityScan Patching / OS Lifecycle + PCHealth Drivers",
+          "FindingClass": "partial"
         }
       ]
     },
@@ -993,7 +1011,7 @@
           },
           "Severity": 3,
           "Meta": {
-            "fr": "journalisation PowerShell (Script Block Logging) active, politique d'audit des connexions au niveau minimal — renforcement recommandé pour la traçabilité des évènements de sécurité.",
+            "fr": "Journalisation PowerShell (Script Block Logging) active, politique d'audit des connexions au niveau minimal — renforcement recommandé pour la traçabilité des évènements de sécurité.",
             "en": "PowerShell logging (Script Block Logging) active, connection audit policy at minimal level - reinforcement recommended for security event traceability."
           },
           "Detail": "",
@@ -1033,7 +1051,7 @@
           },
           "Severity": 0,
           "Meta": {
-            "fr": "L'exécution de Kivigi Pro constitue elle-même un contrôle d'audit technique régulier, répondant directement à cette mesure.",
+            "fr": "L'exécution de Kivigi constitue elle-même un contrôle d'audit technique régulier, répondant directement à cette mesure.",
             "en": "Execution of Kivigi itself constitutes a regular technical audit control, directly responding to this measure."
           },
           "Detail": "",

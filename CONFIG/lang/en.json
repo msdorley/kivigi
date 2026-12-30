@@ -1407,6 +1407,7 @@
     "noRecentFailures": "No recent failures.",
     "ofDesignCapacity": "{healthPct}% of design capacity",
     "oldestDrivers": "Oldest 5 drivers:",
+    "updateHistory": "Update history",
     "openTheHtmlReport": "Open the HTML report in your browser for a printable version.",
     "osBuild": "OS Build",
     "overall": {
@@ -2309,7 +2310,8 @@
       "quit": "Quit / Reboot / Shutdown",
       "invalid": "Invalid option.",
       "autofixplan": "AutoFix Plan-Before-Execute (AI risk analysis per fix, full audit trail)",
-      "fleetdrift": "Fleet Drift Dashboard (machines and frameworks over time)"
+      "fleetdrift": "Fleet Drift Dashboard (machines and frameworks over time)",
+      "anssi": "ANSSI Report (42 hygiene rules, HTML and PDF)"
     },
     "prompt": {
       "option": "Enter option"
@@ -2683,6 +2685,11 @@
             "act": "Reconcile the local network map with the organisation's IT inventory and data classification.",
             "who": "IT Manager",
             "eff": "1/2 d"
+          },
+          "blind": {
+            "act": "Re-run NetRepair on this workstation to collect its network configuration.",
+            "who": "Technician",
+            "eff": "10 min"
           }
         },
         "R5": {
@@ -2704,11 +2711,31 @@
             "act": "Re-run with local administrator rights to enumerate the accounts and confirm the separation between everyday and administrative use.",
             "who": "Technician",
             "eff": "15 min"
+          },
+          "defect": {
+            "act": "Disable the guest account, then check that nothing depends on it.",
+            "who": "Technician",
+            "eff": "5 min"
           }
         },
         "R9": {
           "gap": {
             "act": "Have the SMB share permissions reviewed and approved by the owner of the data concerned.",
+            "who": "IT Manager",
+            "eff": "2 h"
+          },
+          "defect": {
+            "act": "Replace \"Everyone\" with named groups on the shares found, with the data owner's agreement.",
+            "who": "Administrator",
+            "eff": "1 h"
+          },
+          "blind": {
+            "act": "Re-run SecurityScan with administrator rights to collect the shares and their permissions.",
+            "who": "Technician",
+            "eff": "15 min"
+          },
+          "partial": {
+            "act": "Plan the review of rights on file servers and online storage.",
             "who": "IT Manager",
             "eff": "2 h"
           }
@@ -2730,6 +2757,11 @@
             "act": "No action required. The finding is partial by nature: exhaustive coverage of credential storage vectors is beyond what a workstation probe can establish.",
             "who": "-",
             "eff": "-"
+          },
+          "defect": {
+            "act": "Turn on LSA protection (RunAsPPL) through group policy or the registry, then restart. Check smart card and VPN client compatibility first.",
+            "who": "Administrator",
+            "eff": "30 min"
           }
         },
         "R12": {
@@ -2737,6 +2769,11 @@
             "act": "Spot-check service accounts and device consoles for default credentials.",
             "who": "Administrator",
             "eff": "1 h"
+          },
+          "defect": {
+            "act": "Turn off automatic logon, then change the password of the account concerned.",
+            "who": "Technician",
+            "eff": "15 min"
           }
         },
         "R13": {
@@ -2748,9 +2785,19 @@
         },
         "R14": {
           "ok": {
-            "act": "No action required. The Standard baseline is met. Autorun detection remains outside the current probe's coverage.",
+            "act": "No action required. The Standard baseline is met.",
             "who": "-",
             "eff": "-"
+          },
+          "defect": {
+            "act": "Restore the disabled parts of the baseline: firewall, antivirus, system volume encryption.",
+            "who": "Technician",
+            "eff": "1 h"
+          },
+          "gap": {
+            "act": "Re-run SecurityScan with administrator rights to read the unconfirmed parts of the baseline.",
+            "who": "Technician",
+            "eff": "15 min"
           }
         },
         "R15": {
@@ -2772,9 +2819,14 @@
         },
         "R16": {
           "ok": {
-            "act": "Document the centralised management solution in use, which the probe does not identify.",
-            "who": "IT Manager",
-            "eff": "15 min"
+            "act": "No action required. Check periodically that the workstation is still managed.",
+            "who": "-",
+            "eff": "-"
+          },
+          "gap": {
+            "act": "Enrol the workstation in a centralised management tool (domain, MDM or RMM), or document the one already managing it.",
+            "who": "Administrator",
+            "eff": "1 h"
           }
         },
         "R17": {
@@ -2782,6 +2834,11 @@
             "act": "Assess the Reinforced firewall level (blocking inbound administration ports).",
             "who": "Administrator",
             "eff": "2 h"
+          },
+          "defect": {
+            "act": "Turn Windows Firewall back on for every profile and find out what had disabled it.",
+            "who": "Technician",
+            "eff": "15 min"
           }
         },
         "R19": {
@@ -2796,13 +2853,28 @@
             "act": "Consider WPA3 at the next access-point refresh.",
             "who": "Network administrator",
             "eff": "-"
+          },
+          "defect": {
+            "act": "Reconfigure the access point for WPA2 or WPA3; until then, do not use this network without a VPN.",
+            "who": "Network administrator",
+            "eff": "1 h"
           }
         },
         "R21": {
           "defect": {
-            "act": "Extend the audit to the remaining obsolete protocols (TLS 1.0/1.1, LLMNR, NetBIOS).",
+            "act": "Disable the obsolete protocols found, after checking that no older equipment depends on them.",
             "who": "Administrator",
             "eff": "2 h"
+          },
+          "gap": {
+            "act": "Turn off LLMNR, NetBIOS and TLS 1.0/1.1 through group policy, after a trial on a pilot workstation.",
+            "who": "Administrator",
+            "eff": "2 h"
+          },
+          "blind": {
+            "act": "Re-run SecurityScan on this workstation to collect the obsolete protocols.",
+            "who": "Technician",
+            "eff": "15 min"
           }
         },
         "R22": {
@@ -2817,6 +2889,16 @@
             "act": "Re-run with local administrator rights to count the accounts holding administrative rights.",
             "who": "Technician",
             "eff": "15 min"
+          },
+          "defect": {
+            "act": "Restore UAC with a prompt on the secure desktop, then restart.",
+            "who": "Technician",
+            "eff": "15 min"
+          },
+          "gap": {
+            "act": "Review the list of local administrators and remove accounts with no demonstrated need.",
+            "who": "Administrator",
+            "eff": "1 h"
           }
         },
         "R30": {
@@ -2824,6 +2906,11 @@
             "act": "Record the physical security measures applicable to mobile machines (cable lock, locked room, transport instructions).",
             "who": "IT Manager",
             "eff": "2 h"
+          },
+          "partial": {
+            "act": "No action required for a fixed workstation. Confirm how the workstation is actually used.",
+            "who": "-",
+            "eff": "-"
           }
         },
         "R31": {
@@ -2857,16 +2944,36 @@
         },
         "R34": {
           "defect": {
-            "act": "Re-run the failed updates through Windows Update, then verify that they applied.",
+            "act": "Install the missing or failed updates through Windows Update, then verify that they applied.",
+            "who": "Technician",
+            "eff": "30 min"
+          },
+          "gap": {
+            "act": "Check for updates and confirm that the latest monthly fix is installed.",
             "who": "Technician",
             "eff": "30 min"
           }
         },
         "R35": {
           "defect": {
-            "act": "Update the drivers flagged as obsolete from the manufacturer's catalogue.",
+            "act": "Move to a supported Windows version, or replace the workstation. Failing that, isolate it from the network.",
+            "who": "Administrator",
+            "eff": "1/2 d"
+          },
+          "gap": {
+            "act": "Plan the move to a supported Windows version before the deadline.",
+            "who": "Administrator",
+            "eff": "1/2 d"
+          },
+          "partial": {
+            "act": "Update the old drivers from the manufacturer's catalogue.",
             "who": "Technician",
             "eff": "45 min"
+          },
+          "blind": {
+            "act": "Re-run SecurityScan on this workstation to collect the Windows version and its end-of-support date.",
+            "who": "Technician",
+            "eff": "15 min"
           }
         },
         "R36": {
@@ -2874,6 +2981,11 @@
             "act": "Raise the logon audit policy to the level recommended by ANSSI (success and failure) through GPO.",
             "who": "Administrator",
             "eff": "1 h"
+          },
+          "gap": {
+            "act": "Turn on PowerShell Script Block Logging through group policy.",
+            "who": "Administrator",
+            "eff": "30 min"
           }
         },
         "R38": {
@@ -2923,7 +3035,8 @@
         "R4": {
           "name": "Identify the most sensitive information and servers and maintain a network diagram",
           "detail": {
-            "pv_local_only": "Local network mapping observed (adapters, IP addresses, gateway). Global IS inventory and data classification remain outside the workstation scope."
+            "pv_local_only": "Local network mapping observed (adapters, IP addresses, gateway). Global IS inventory and data classification remain outside the workstation scope.",
+            "pv_no_data": "The workstation's network configuration was not collected. The global IT inventory and data classification remain outside the workstation's scope."
           }
         },
         "R5": {
@@ -2943,7 +3056,8 @@
           "name": "Authorise network connection only to mastered equipment",
           "detail": {
             "pv_joined": "Workstation joined to a directory - join confirmed. Network admission control (802.1X) is not observable from the workstation.",
-            "pv_unknown": "Directory join status undetermined."
+            "pv_unknown": "Directory join status undetermined.",
+            "pv_not_joined": "Not joined to any directory: nothing distinguishes this workstation from an unknown device. Network admission control (802.1X) is not observable from the workstation."
           }
         },
         "R8": {
@@ -2951,13 +3065,18 @@
           "detail": {
             "cv_both_observed": "Local administrators: {adminList}. Guest account: {guestState}.",
             "pv_guest_only": "Guest account {guestState} (observed). Administrator account enumeration not available (access denied).",
-            "pv_default": "Local account enumeration unavailable."
+            "pv_default": "Local account enumeration unavailable.",
+            "pv_guest_enabled": "Guest account: {guestState}. An anonymous account allows a session to be opened without a named identity."
           }
         },
         "R9": {
           "name": "Assign correct rights to sensitive resources of the information system",
           "detail": {
-            "pv_default": "SMB share inventory captured as a snapshot. Access rights adequacy is not assessable without business context."
+            "pv_default": "SMB share inventory not collected: the collection predates the probe, or the reading failed.",
+            "pv_no_share": "No shared folder on this workstation. Rights on file servers and online storage belong to their own review.",
+            "pv_open": "{open} of {count} share(s) open to everyone. Rights must designate named groups.",
+            "pv_unread": "{count} shared folder(s) on this workstation. Their permissions were not read, for lack of administrator rights.",
+            "pv_review": "{count} shared folder(s), none open to everyone. Whether the rights are appropriate depends on the business context."
           }
         },
         "R10": {
@@ -2980,28 +3099,31 @@
           "detail": {
             "pv_with_lsa": "Credential Manager: {credInfo}. LSA (PPL) protection active. Coverage of storage vectors remains partial.",
             "pv_without_lsa": "Credential Manager: {credInfo}. Coverage of storage vectors remains partial.",
-            "pv_no_inspect": "Credential Manager not inspected."
+            "pv_no_inspect": "Credential Manager not inspected.",
+            "pv_lsa_off": "LSA (PPL) protection disabled: session secrets held in memory can be extracted by a program with administrator rights."
           }
         },
         "R12": {
           "name": "Change default authentication elements on equipment and services",
           "detail": {
-            "pv_observed": "Auto-logon: {autoLogonValue}. Default authentications of other components have not been tested.",
-            "pv_default": "No auto-logon detected in the registry. Default authentications of other components have not been tested."
+            "pv_default": "No auto-logon detected in the registry. Default authentications of other components have not been tested.",
+            "pv_enabled": "Automatic logon enabled: the workstation starts without a password, and the account's password is kept on the machine.",
+            "pv_unread": "The automatic logon state was not collected."
           }
         },
         "R13": {
           "name": "Favour strong authentication where possible",
           "detail": {
-            "cv_full": "Strong authentication configured: Windows Hello ({helloValue}), TPM operational.",
-            "pv_tpm_ok": "TPM 2.0 present and operational - strong authentication capability available. Effective Windows Hello configuration is not observed.",
-            "pv_default": "Strong authentication state undetermined."
+            "cv_full": "Strong authentication configured: Windows Hello active for the user who ran the scan, TPM operational.",
+            "pv_tpm_ok": "TPM present and operational - strong authentication capability available. Effective Windows Hello configuration is not observed.",
+            "pv_default": "Strong authentication state undetermined.",
+            "pv_tpm_missing": "TPM absent or not operational: this workstation cannot back strong authentication with hardware. A FIDO2 security key remains possible."
           }
         },
         "R14": {
           "name": "Establish a minimum security level across the entire IT estate",
           "detail": {
-            "cv_default": "Compliant at Standard level: local firewall active on all profiles, Microsoft Defender in real-time protection, BitLocker active on the system volume. Autorun element detection is not yet covered (G2 extension).",
+            "cv_default": "Compliant at Standard level: local firewall active on all profiles, antivirus in real-time protection, BitLocker active on the system volume.",
             "pv_partial": "Partial security baseline: {bits}. Standard level not fully achieved."
           },
           "phrases": {
@@ -3010,7 +3132,11 @@
             "defOk": "Defender active",
             "defNotConfirmed": "Defender not confirmed",
             "blOk": "BitLocker active",
-            "blNotConfirmed": "BitLocker not confirmed"
+            "blNotConfirmed": "BitLocker not confirmed",
+            "fwOff": "firewall disabled on at least one profile",
+            "avOther": "third-party antivirus active",
+            "defOff": "no active antivirus",
+            "blOff": "system volume not encrypted"
           }
         },
         "R15": {
@@ -3038,8 +3164,11 @@
         "R16": {
           "name": "Use a centralised management tool to homogenise security policies",
           "detail": {
-            "cv_default": "Workstation joined to a directory - centralised estate management confirmed, presumably via Microsoft Intune.",
-            "pv_unknown": "Directory join state undetermined."
+            "pv_unknown": "Directory join state undetermined.",
+            "cv_mdm": "Workstation enrolled in a centralised management tool: {tool}.",
+            "cv_domain": "Workstation member of an Active Directory domain: group policy applies to it.",
+            "pv_standalone": "Standalone workstation: no domain, no enrolment in a management tool. This probe does not detect a third-party monitoring agent.",
+            "pv_join_only": "Workstation joined to an online directory, with no enrolment in a centralised management tool found."
           }
         },
         "R17": {
@@ -3059,14 +3188,15 @@
         "R19": {
           "name": "Segment the network and isolate zones of varying exposure",
           "detail": {
-            "pv_default": "Local subnet and virtual adapters observed. Network segmentation architecture is outside the workstation scope."
+            "pv_default": "Local subnet and virtual adapters observed. Network segmentation architecture is outside the workstation scope.",
+            "pv_no_data": "The workstation's network configuration was not collected. The network segmentation architecture remains outside the workstation's scope."
           }
         },
         "R20": {
           "name": "Ensure security of Wi-Fi access networks and separation of usages",
           "detail": {
             "cv_wpa3": "Wi-Fi connection encrypted with WPA3 - protocol compliant with current recommendations.",
-            "cv_wpa2": "Active Wi-Fi connection encrypted with WPA2-Personal. Encryption protocol compliant with current recommendations.",
+            "cv_wpa2": "Active Wi-Fi connection encrypted with {algorithm}. Encryption protocol compliant with current recommendations.",
             "pv_weak": "Wi-Fi network with weak or absent encryption ({algorithm}). Migration to WPA2 or WPA3 recommended.",
             "pv_other": "Wi-Fi observed: {value}. Encryption level to be confirmed.",
             "pv_no_wifi": "No Wi-Fi connection observed at the time of the diagnostic."
@@ -3075,8 +3205,16 @@
         "R21": {
           "name": "Use secure network protocols wherever they exist",
           "detail": {
-            "pv_smbv1_observed": "SMBv1: {smbStatus}. Complete audit of obsolete protocols (TLS, LLMNR, NetBIOS) not yet implemented.",
-            "pv_default": "SMBv1 absent from the workstation. Complete audit of obsolete protocols not yet implemented."
+            "pv_smbv1_observed": "SMBv1 disabled. The other obsolete protocols (TLS 1.0/1.1, LLMNR, NetBIOS, NTLMv1) were not collected.",
+            "pv_default": "Obsolete network protocols were not collected.",
+            "pv_obsolete": "Obsolete protocols active: {list}.",
+            "pv_hardening": "No major obsolete protocol switched on. Hardening left to do: {list}.",
+            "cv_clean": "Obsolete protocols disabled: SMBv1, NTLMv1, TLS 1.0/1.1, LLMNR and NetBIOS."
+          },
+          "phrases": {
+            "tlsDefault": "TLS 1.0/1.1 left at the Windows default",
+            "smbUnread": "SMBv1 not collected",
+            "netbiosUnread": "NetBIOS not collected"
           }
         },
         "R22": {
@@ -3127,23 +3265,28 @@
           "detail": {
             "cv_full": "Elevation control: UAC {uacPolicy}. Local administrators: {adminList}.",
             "pv_uac_only": "UAC active (policy: {uacPolicy}). Administrator account enumeration not available (access denied).",
-            "pv_no_data": "UAC state and number of administrators not extracted."
+            "pv_no_data": "UAC state and number of administrators not extracted.",
+            "pv_uac_off": "Insufficient elevation control: UAC {uacPolicy}. A program can obtain administrator rights without the user knowing.",
+            "pv_many_admins": "Elevation control: UAC {uacPolicy}. Local administrators: {adminList}, a number that needs justifying."
           }
         },
         "R30": {
           "name": "Take physical security measures for mobile terminals",
           "detail": {
-            "pv_default": "Hardware identified (portable workstation). Physical security measures are not technically observable.",
-            "pv_no_hardware_id": "Hardware identification unavailable."
+            "pv_default": "Portable workstation. Physical security measures are not technically observable.",
+            "pv_no_hardware_id": "Hardware identification unavailable.",
+            "pv_fixed": "No battery found: probably a fixed workstation, to which this rule hardly applies.",
+            "pv_unknown_form": "Hardware identified. Physical security measures are not technically observable."
           }
         },
         "R31": {
           "name": "Encrypt sensitive data, particularly on potentially losable hardware",
           "detail": {
-            "cv_single_volume": "System volume encrypted by BitLocker (AES encryption). On a portable workstation, the system volume is the primary data-loss vector.",
-            "cv_all_volumes": "All {total} detected volumes are encrypted by BitLocker (AES encryption).",
+            "cv_single_volume": "System volume encrypted by BitLocker. On a portable workstation, the system volume is the primary data-loss vector.",
+            "cv_all_volumes": "All {total} detected volumes are encrypted by BitLocker.",
             "pv_partial": "{on}/{total} volume(s) encrypted. Unencrypted volumes should be encrypted to limit risk in case of loss.",
-            "pv_no_data": "BitLocker status unavailable."
+            "pv_no_data": "BitLocker status unavailable.",
+            "pv_unread": "Volume encryption not read (access denied without administrator rights)."
           }
         },
         "R32": {
@@ -3166,14 +3309,24 @@
           "detail": {
             "cv_with_failures": "Windows Update operational. {count} update failure(s) detected in the last 30 days, to be retried.",
             "cv_clean": "Windows Update operational - no recent failures detected.",
-            "pv_no_data": "Update policy not observed in probes."
+            "pv_no_data": "Update policy not observed in probes.",
+            "pv_stale": "No update installed for {days} days, while Microsoft publishes fixes every month.",
+            "pv_late": "Last update installed {days} days ago: the latest monthly cycle appears to be missing.",
+            "cv_recent": "Last update installed {days} day(s) ago."
           }
         },
         "R35": {
           "name": "Anticipate end of maintenance of software and systems and limit software adhesions",
           "detail": {
-            "cv_obsolete_drivers": "System under active support. {count} obsolete driver(s) detected, predating supported versions - replacement recommended.",
-            "cv_clean": "System and components under active support - no obsolete components detected."
+            "cv_clean": "{product} supported until {endDate}.",
+            "pv_unsupported": "{product} has been out of support since {endDate}: this workstation no longer receives security fixes.",
+            "pv_retired": "Windows version retired from support ({product}): this workstation no longer receives security fixes.",
+            "pv_esu": "{product} is out of standard support; an Extended Security Updates (ESU) licence is active.",
+            "pv_ending": "{product}: support ends on {endDate}. Migration to be planned.",
+            "pv_unknown": "The support state of this Windows version was not determined."
+          },
+          "phrases": {
+            "oldDrivers": "{count} driver(s) more than 4 years old found."
           }
         },
         "R36": {
@@ -3186,7 +3339,9 @@
           "phrases": {
             "pwshActive": "PowerShell logging (Script Block Logging) active",
             "auditWeak": "connection audit policy at minimal level - reinforcement recommended for security event traceability",
-            "auditObservedTemplate": "connection audit: {value}"
+            "auditObservedTemplate": "connection audit: {value}",
+            "pwshOff": "PowerShell logging (Script Block Logging) not configured",
+            "auditUnread": "connection audit not read (access denied without administrator rights)"
           }
         },
         "R37": {
@@ -3222,7 +3377,8 @@
         "R42": {
           "name": "Favour the use of ANSSI-qualified products and services",
           "detail": {
-            "pv_default": "Software inventory captured as a snapshot. Automatic cross-referencing with the ANSSI catalogue of qualified products is not yet implemented (G7 extension)."
+            "pv_default": "Software inventory captured as a snapshot. Automatic cross-referencing with the ANSSI catalogue of qualified products is not yet implemented (G7 extension).",
+            "pv_no_inventory": "No software inventory of this workstation on the drive. The cross-reference with the ANSSI catalogue of qualified products remains to be done."
           }
         }
       },
@@ -3405,9 +3561,21 @@
           "noPrompt": "elevation without prompting (dangerous)",
           "secureDesktop": "prompt on the secure desktop",
           "credentials": "prompt for credentials",
-          "consent": "prompt for consent"
+          "consent": "prompt for consent",
+          "off": "disabled"
         },
-        "storedCredentials": "{count} stored credential(s)"
+        "storedCredentials": "{count} stored credential(s)",
+        "adminCount": "{count} account(s)",
+        "logonAudit": {
+          "full": "success and failure",
+          "success": "success only",
+          "failure": "failure only"
+        },
+        "proxy": {
+          "direct": "direct access, no proxy",
+          "server": "proxy {server}",
+          "script": "automatic configuration script ({url})"
+        }
       }
     }
   },
@@ -3927,5 +4095,33 @@
       "skipped": "Narrative summary skipped: no scans in this window (no cost).",
       "blocked": "Narrative summary blocked by the privacy check: a machine identifier would have been sent. Nothing was sent."
     }
+  },
+  "anssiReport": {
+    "banner": "KIVIGI -- ANSSI REPORT",
+    "intro": "Read-only: nothing is changed on {machine}.",
+    "notAdmin": "Not running as administrator: encryption, accounts and audit policy cannot be read, and their rules will be reported as not verified.",
+    "askClient": "Customer organisation (Enter to leave blank)",
+    "engine": {
+      "security": "Security Scan",
+      "health": "PC Health",
+      "network": "Network diagnostic"
+    },
+    "step": {
+      "collect": "1/3  Collecting",
+      "evaluate": "2/3  Evaluating the 42 rules",
+      "render": "3/3  Writing the report"
+    },
+    "reused": "{name}: result of {date} reused",
+    "running": "{name}: running...",
+    "collected": "{name}: done in {sec} s",
+    "stale": "{name}: no new result, the one of {date} is used",
+    "failed": "{name}: no result. Its rules will be reported as not verified.",
+    "nothing": "No engine produced a result, so no report was written. Details: {path}",
+    "evalFailed": "The evaluation failed. Details: {path}",
+    "counts": "Verified: {cv} | Partial: {pv} | Out of scope: {hp}",
+    "renderFailed": "The report could not be written. Details: {path}",
+    "noPdf": "No PDF: neither Edge nor Chrome could print it. Open the HTML and print it to PDF. Details: {path}",
+    "top": "To deal with first",
+    "history": "Scan history: {path}"
   }
 }

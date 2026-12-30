@@ -105,9 +105,9 @@ feedback decides the order.
 3. **Carry the stick on your jobs** for six weeks and use it wherever it earns
    its place. We are not prescribing an order: what you reach for unprompted
    tells us more than a guided tour would.
-4. **If compliance is relevant to you**, on each machine: collect with
-   SecurityScan, PCHealth and NetRepair, then build the report on that same
-   machine (`Build-ANSSIData.ps1`, then `Invoke-ANSSIDiagnostic-POC.ps1`).
+4. **If compliance is relevant to you**, on each machine: launcher key `H`,
+   as administrator. It collects what is missing, evaluates the 42 rules and
+   writes the report as HTML and PDF.
    Complete the attestation page and hand it to a customer under your normal
    conditions.
 

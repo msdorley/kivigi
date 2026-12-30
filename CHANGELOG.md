@@ -16,6 +16,28 @@ only lists additions is a marketing document.
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-24
+
+MINOR release: the engines read any Windows language, and the ANSSI report is
+one launcher key. Verdicts can change on an unchanged machine: see "Behaviour
+changes" below.
+
+### Added
+
+- **ANSSI report in one step.** Launcher key `H`, or
+  `Invoke-ANSSIReport.ps1`: reuses recent results, runs the missing
+  collections, evaluates the 42 rules and writes the HTML and PDF report, with
+  one history folder per customer. It took three collections and two scripts,
+  and the launcher had no entry for it.
+- Windows support dates (`CONFIG/windows-lifecycle.json`). SecurityScan reports
+  whether the installed version still receives fixes, and R35 uses it.
+- SecurityScan reads shared folders, obsolete protocols (TLS 1.0/1.1, LLMNR,
+  NetBIOS, NTLMv1), device management and third-party antivirus.
+- PDF through Google Chrome, or a browser carried on the stick
+  (`KIVIGI_PDF_BROWSER`), when Edge is missing.
+- Issue forms and a pull request template, which `CONTRIBUTING.md` already
+  referred to.
+
 ### Changed
 
 - The test workflow uses current GitHub actions pinned to exact commits, and no
@@ -25,10 +47,40 @@ only lists additions is a marketing document.
   code.
 - The public contact address is `contact@stackfaro.com` in every document.
 
-### Added
+### Fixed
 
-- Issue forms and a pull request template, which `CONTRIBUTING.md` already
-  referred to.
+- On a French Windows, SecurityScan, PCHealth and AutoFix looked for
+  `Administrators`, `Guest` and English command output, and found nothing. They
+  now use identifiers that Windows does not translate.
+- A check that could not run is `Undetermined`, not a pass or a gap.
+- R35 read "verified" without knowing whether Windows was still supported. R16
+  read "verified" for any directory join, managed or not. R9, R12, R21 and R29
+  now report a defect when the control is off.
+- SecurityScan failed on settings that a PC never had set, which is the usual
+  case. Removable storage read "Cannot query"; LSA protection, AutoRun and
+  AlwaysInstallElevated left the report without a word. AutoFix, for the same
+  reason, never offered some of its fixes. Affects R11 and R15.
+- Password complexity was asked for under a name that Windows does not know, so
+  it read "Unknown" everywhere (R10).
+- Azure AD Join listed the enrolment entries Windows creates on every machine
+  as existing management.
+- The most urgent findings are ranked by severity, defects first.
+- The PDF step failed on paths with a space, waited without limit, and took any
+  file on disk for a finished PDF. Section titles no longer stay alone at the
+  foot of a page.
+- `Invoke-ANSSIDiagnostic-POC.ps1` without `-DataFile` rendered the sample
+  silently. It now uses this machine's data, or says that it is the sample.
+- Demo reports named the sample's source files instead of their own machine's.
+- `DOCS/USING.md` said key `9` builds the compliance report. Key `9` is the
+  snapshot comparison.
+
+### Behaviour changes
+
+- Verdicts can change on an unchanged machine, and the first comparison with an
+  older report shows those differences. R16 and R35 can go from verified to
+  partial. R9, R12, R21 and R29 can go from a gap to a defect. Any rule whose
+  check could not run is now "not read" instead of a gap. On a French Windows,
+  rules that read as unknown can now have an answer.
 
 ## [0.12.0] - 2026-12-23
 
@@ -881,7 +933,8 @@ Initial release.
 
 ---
 
-[Unreleased]: https://github.com/msdorley/kivigi/compare/v0.12.0...HEAD
+[Unreleased]: https://github.com/msdorley/kivigi/compare/v0.13.0...HEAD
+[0.13.0]: https://github.com/msdorley/kivigi/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/msdorley/kivigi/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/msdorley/kivigi/compare/v0.10.1...v0.11.0
 [0.10.1]: https://github.com/msdorley/kivigi/compare/v0.10.0...v0.10.1
