@@ -2460,7 +2460,8 @@
         "doneLabel": "Fait le",
         "sameAs": "voir {rule}",
         "followUp": "Suivi",
-        "commandLabel": "Commandes",
+        "inspectLabel": "Consulter",
+        "commandLabel": "Appliquer",
         "checkLabel": "Contrôle",
         "cautionLabel": "Précaution",
         "findingRef": "constat {n}",
@@ -2705,8 +2706,8 @@
             "act": "Reporter ce poste sur le schéma du réseau (adresse, VLAN, passerelle), recenser les serveurs et les données sensibles auxquels il accède, puis dater et faire valider le document.",
             "who": "Responsable SI",
             "eff": "4 h",
-            "cmd": "Get-NetIPConfiguration",
-            "chk": "Le schéma, daté de moins d'un an, mentionne ce poste et les serveurs sensibles qu'il utilise."
+            "chk": "Le schéma, daté de moins d'un an, mentionne ce poste et les serveurs sensibles qu'il utilise.",
+            "see": "Get-NetIPConfiguration"
           },
           "blind": {
             "act": "Relancer le diagnostic complet depuis une session administrateur (touche H du lanceur, clic droit « Exécuter en tant qu'administrateur »).",
@@ -2719,7 +2720,7 @@
             "act": "Relancer le diagnostic complet depuis une session administrateur (touche H du lanceur, clic droit « Exécuter en tant qu'administrateur »).",
             "who": "Technicien",
             "eff": "15 min",
-            "cmd": "Get-LocalGroupMember -SID S-1-5-32-544"
+            "see": "Get-LocalGroupMember -SID S-1-5-32-544"
           }
         },
         "R7": {
@@ -2733,8 +2734,8 @@
             "act": "Si le poste appartient à l'entité, le joindre à Microsoft Entra ID ou au domaine Active Directory, puis réserver l'accès au réseau aux équipements ainsi identifiés (802.1X).",
             "who": "Administrateur",
             "eff": "2 h",
-            "cmd": "dsregcmd /status",
-            "chk": "AzureAdJoined ou DomainJoined affiche YES."
+            "chk": "AzureAdJoined ou DomainJoined affiche YES.",
+            "see": "dsregcmd /status"
           }
         },
         "R8": {
@@ -2747,8 +2748,9 @@
             "act": "Désactiver le compte Invité, après avoir vérifié qu'aucun usage n'en dépend.",
             "who": "Technicien",
             "eff": "5 min",
-            "cmd": "Get-LocalUser | Where-Object { $_.SID -like '*-501' } | Disable-LocalUser\nGet-LocalUser | Where-Object { $_.SID -like '*-501' }",
-            "chk": "La seconde commande affiche Enabled : False."
+            "chk": "La commande de consultation affiche Enabled : False.",
+            "see": "Get-LocalUser | Where-Object { $_.SID -like '*-501' }",
+            "cmd": "Get-LocalUser | Where-Object { $_.SID -like '*-501' } | Disable-LocalUser"
           }
         },
         "R9": {
@@ -2756,16 +2758,17 @@
             "act": "Faire valider par le responsable des données la liste des partages et des groupes qui y accèdent ; retirer les droits sans justification.",
             "who": "Responsable SI",
             "eff": "2 h",
-            "cmd": "Get-SmbShare -Special $false | Get-SmbShareAccess",
-            "chk": "La liste validée est datée et signée du responsable des données."
+            "chk": "La liste validée est datée et signée du responsable des données.",
+            "see": "Get-SmbShare -Special $false | Get-SmbShareAccess"
           },
           "defect": {
             "act": "Supprimer les partages devenus inutiles. Sur les autres, remplacer « Tout le monde » par un groupe nommé, avec l'accord du responsable des données.",
             "who": "Administrateur",
             "eff": "1 h",
-            "cmd": "$sid = [Security.Principal.SecurityIdentifier]'S-1-1-0'\n$t = $sid.Translate([Security.Principal.NTAccount]).Value\nGet-SmbShare -Special $false | Get-SmbShareAccess\nGrant-SmbShareAccess '<partage>' -AccountName '<groupe>' -AccessRight Change -Force\nRevoke-SmbShareAccess '<partage>' -AccountName $t -Force",
-            "chk": "La troisième ligne ne cite plus « Tout le monde ».",
-            "pre": "Accorder le nouveau groupe avant de retirer l'ancien droit : l'accès cesse aussitôt pour les autres comptes."
+            "chk": "La commande de consultation ne cite plus « Tout le monde ».",
+            "pre": "L'accès cesse aussitôt pour les comptes hors du groupe. La commande demande un groupe par partage ; sans groupe valide, le partage reste inchangé.",
+            "see": "Get-SmbShare -Special $false | Get-SmbShareAccess",
+            "cmd": "$e = [Security.Principal.SecurityIdentifier]'S-1-1-0';\n$t = $e.Translate([Security.Principal.NTAccount]).Value;\nforeach ($s in {targets}) {\n  $g = Read-Host \"Groupe pour $s\";\n  $a = Get-SmbShareAccess $s | Where-Object AccountName -eq $t;\n  $d = \"$($a.AccessRight)\" -replace 'Full', 'Change';\n  if (Grant-SmbShareAccess $s -AccountName $g -AccessRight $d -Force) {\n    Revoke-SmbShareAccess $s -AccountName $t -Force } }"
           },
           "blind": {
             "act": "Relancer le diagnostic complet depuis une session administrateur (touche H du lanceur, clic droit « Exécuter en tant qu'administrateur »).",
@@ -2788,9 +2791,10 @@
             "act": "Imposer 12 caractères et un verrouillage après 10 échecs. Activer ensuite la complexité dans secpol.msc : Stratégies de comptes › Stratégie de mot de passe › « Le mot de passe doit respecter des exigences de complexité ».",
             "who": "Administrateur",
             "eff": "30 min",
-            "cmd": "net accounts /minpwlen:12 /uniquepw:24\nnet accounts /lockoutthreshold:10 /lockoutwindow:15 /lockoutduration:15\nnet accounts",
-            "chk": "La dernière commande affiche une longueur minimale de 12 et un seuil de verrouillage de 10.",
-            "pre": "Sur un poste du domaine, régler la GPO du domaine : elle remplace la stratégie locale. La règle s'applique au prochain changement de mot de passe."
+            "chk": "La commande de consultation affiche une longueur minimale de 12 et un seuil de verrouillage de 10.",
+            "pre": "Sur un poste du domaine, régler la GPO du domaine : elle remplace la stratégie locale. La règle s'applique au prochain changement de mot de passe.",
+            "see": "net accounts",
+            "cmd": "net accounts /minpwlen:12 /uniquepw:24;\nnet accounts /lockoutthreshold:10 /lockoutwindow:15 /lockoutduration:15"
           }
         },
         "R11": {
@@ -2798,17 +2802,18 @@
             "act": "Passer en revue avec l'utilisateur les identifiants enregistrés dans Windows, supprimer ceux qui ne servent plus et déplacer les mots de passe dans un gestionnaire dédié.",
             "who": "Technicien",
             "eff": "20 min",
-            "cmd": "cmdkey /list\ncmdkey '/delete:<cible>'",
             "chk": "Chaque entrée restante correspond à un usage actuel.",
-            "pre": "La commande liste les identifiants de la session ouverte : la lancer dans celle de l'utilisateur."
+            "pre": "Ces commandes portent sur les identifiants de la session ouverte : les lancer dans celle de l'utilisateur.",
+            "see": "cmdkey /list",
+            "cmd": "cmdkey \"/delete:$(Read-Host 'Cible')\""
           },
           "defect": {
             "act": "Activer la protection LSA, puis redémarrer.",
             "who": "Administrateur",
             "eff": "30 min",
-            "cmd": "reg add HKLM\\SYSTEM\\CurrentControlSet\\Control\\Lsa /v RunAsPPL /t REG_DWORD /d 1 /f",
             "chk": "Après redémarrage, le journal Système contient l'événement 12 de la source Wininit : LSASS démarré en processus protégé.",
-            "pre": "Vérifier d'abord la compatibilité des lecteurs de carte et clients VPN. La valeur 1 peut poser un verrou UEFI, long à retirer."
+            "pre": "Vérifier d'abord la compatibilité des lecteurs de carte et clients VPN. La valeur 1 peut poser un verrou UEFI, long à retirer.",
+            "cmd": "reg add HKLM\\SYSTEM\\CurrentControlSet\\Control\\Lsa /v RunAsPPL /t REG_DWORD /d 1 /f"
           },
           "gap": {
             "act": "Relancer le diagnostic complet depuis une session administrateur (touche H du lanceur, clic droit « Exécuter en tant qu'administrateur »).",
@@ -2821,15 +2826,16 @@
             "act": "Lister les équipements et services joignables depuis ce poste (routeur, bornes, imprimantes, NAS, comptes de service) et remplacer tout mot de passe d'usine ou partagé.",
             "who": "Administrateur",
             "eff": "1 h",
-            "cmd": "Get-CimInstance Win32_Service | Group-Object StartName -NoElement",
-            "chk": "Aucun équipement n'accepte plus le mot de passe du constructeur ; aucun service ne tourne sous un compte personnel."
+            "chk": "Aucun équipement n'accepte plus le mot de passe du constructeur ; aucun service ne tourne sous un compte personnel.",
+            "see": "Get-CimInstance Win32_Service | Group-Object StartName -NoElement"
           },
           "defect": {
             "act": "Désactiver l'ouverture de session automatique, effacer le mot de passe conservé dans le registre, puis changer celui du compte concerné.",
             "who": "Technicien",
             "eff": "15 min",
-            "cmd": "$k = 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon'\nSet-ItemProperty $k AutoAdminLogon 0\nRemove-ItemProperty $k DefaultPassword -ErrorAction SilentlyContinue",
-            "chk": "Au redémarrage, Windows demande une authentification."
+            "chk": "Au redémarrage, Windows demande une authentification.",
+            "see": "$k = 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon';\nGet-ItemProperty $k | Format-List AutoAdminLogon, DefaultUserName",
+            "cmd": "$k = 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon';\nSet-ItemProperty $k AutoAdminLogon 0;\nRemove-ItemProperty $k DefaultPassword -ErrorAction SilentlyContinue"
           }
         },
         "R13": {
@@ -2837,15 +2843,15 @@
             "act": "Activer Windows Hello Entreprise par Intune ou par GPO (Modèles d'administration › Composants Windows › Windows Hello Entreprise), puis faire enrôler l'utilisateur.",
             "who": "Administrateur",
             "eff": "1 h",
-            "cmd": "dsregcmd /status",
-            "chk": "NgcSet affiche YES dans la session de l'utilisateur."
+            "chk": "NgcSet affiche YES dans la session de l'utilisateur.",
+            "see": "dsregcmd /status"
           },
           "tpmMissing": {
             "act": "Vérifier dans l'UEFI que le TPM n'est pas simplement désactivé. À défaut de TPM, équiper l'utilisateur d'une clé de sécurité FIDO2.",
             "who": "Administrateur",
             "eff": "1 h",
-            "cmd": "Get-Tpm",
-            "chk": "TpmPresent et TpmReady affichent True, ou la clé FIDO2 est enregistrée sur le compte."
+            "chk": "TpmPresent et TpmReady affichent True, ou la clé FIDO2 est enregistrée sur le compte.",
+            "see": "Get-Tpm"
           }
         },
         "R14": {
@@ -2858,9 +2864,10 @@
             "act": "Rétablir les protections absentes : pare-feu sur tous les profils, antivirus en temps réel, BitLocker sur le volume système (commandes au constat R31).",
             "who": "Technicien",
             "eff": "1 h",
-            "cmd": "Set-NetFirewallProfile -All -Enabled True\nSet-MpPreference -DisableRealtimeMonitoring $false\nGet-BitLockerVolume",
             "chk": "Les trois éléments sont relevés actifs au diagnostic suivant.",
-            "pre": "Avec un antivirus tiers, ne pas forcer Defender : corriger l'antivirus en place."
+            "pre": "Avec un antivirus tiers, ne pas forcer Defender : corriger l'antivirus en place.",
+            "see": "Get-NetFirewallProfile | Format-Table Name, Enabled;\nGet-MpComputerStatus | Format-List RealTimeProtectionEnabled;\nGet-BitLockerVolume",
+            "cmd": "Set-NetFirewallProfile -All -Enabled True;\nSet-MpPreference -DisableRealtimeMonitoring $false"
           },
           "gap": {
             "act": "Relancer le diagnostic complet depuis une session administrateur (touche H du lanceur, clic droit « Exécuter en tant qu'administrateur »).",
@@ -2878,8 +2885,8 @@
             "act": "Désactiver l'exécution automatique sur tous les lecteurs. Par GPO : Modèles d'administration › Composants Windows › Stratégies d'exécution automatique › « Désactiver l'exécution automatique ». Décider ensuite de la politique des supports amovibles.",
             "who": "Administrateur",
             "eff": "30 min",
-            "cmd": "reg add HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer /v NoDriveTypeAutoRun /t REG_DWORD /d 255 /f",
-            "chk": "Une clé USB insérée n'ouvre plus de fenêtre et ne lance plus rien."
+            "chk": "Une clé USB insérée n'ouvre plus de fenêtre et ne lance plus rien.",
+            "cmd": "$k = 'HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer';\nreg add $k /v NoDriveTypeAutoRun /t REG_DWORD /d 255 /f"
           },
           "gap": {
             "act": "Choisir une politique : interdiction, lecture seule ou chiffrement BitLocker To Go obligatoire. L'appliquer par Intune ou par GPO : Modèles d'administration › Système › Accès au stockage amovible.",
@@ -2899,8 +2906,8 @@
             "act": "Inscrire le poste à l'outil de gestion du parc (Intune, domaine Active Directory ou RMM). S'il l'est déjà par un agent tiers, consigner lequel.",
             "who": "Administrateur",
             "eff": "1 h",
-            "cmd": "dsregcmd /status",
-            "chk": "Le poste apparaît dans la console et reçoit les stratégies de sécurité."
+            "chk": "Le poste apparaît dans la console et reçoit les stratégies de sécurité.",
+            "see": "dsregcmd /status"
           }
         },
         "R17": {
@@ -2908,16 +2915,18 @@
             "act": "Contrôler les règles entrantes qui ouvrent les ports d'administration (RPC 135, SMB 445, RDP 3389, WinRM 5985 et 5986). Désactiver celles qui ne servent pas et limiter les autres aux adresses d'administration.",
             "who": "Administrateur",
             "eff": "1 h",
-            "cmd": "Get-NetFirewallRule -Direction Inbound -Action Allow -Enabled True | Where-Object {\n  ($_ | Get-NetFirewallPortFilter).LocalPort -match '^(135|445|3389|5985|5986)$'\n} | Format-Table DisplayName, Profile\nSet-NetFirewallRule -DisplayName '<règle>' -RemoteAddress '<adresses>'",
             "chk": "Chaque règle restante est justifiée et porte une adresse source précise.",
-            "pre": "Garder un accès local au poste avant de restreindre RDP ou WinRM."
+            "pre": "Garder un accès local au poste avant de restreindre RDP ou WinRM.",
+            "see": "$p = '^(135|445|3389|5985|5986)$';\nGet-NetFirewallRule -Direction Inbound -Action Allow -Enabled True |\n  Where-Object { ($_ | Get-NetFirewallPortFilter).LocalPort -match $p } |\n  Format-Table DisplayName, Profile",
+            "cmd": "$r = Read-Host 'Règle';\n$a = Read-Host 'Adresse ou sous-réseau autorisé';\nif ($r -and $a) { Set-NetFirewallRule -DisplayName $r -RemoteAddress $a }"
           },
           "defect": {
             "act": "Réactiver le pare-feu sur tous les profils et identifier ce qui l'avait coupé (GPO, logiciel tiers, intervention).",
             "who": "Technicien",
             "eff": "15 min",
-            "cmd": "Set-NetFirewallProfile -All -Enabled True\nGet-NetFirewallProfile | Format-Table Name, Enabled",
-            "chk": "Les trois profils affichent True."
+            "chk": "Les trois profils affichent True.",
+            "see": "Get-NetFirewallProfile | Format-Table Name, Enabled",
+            "cmd": "Set-NetFirewallProfile -All -Enabled True"
           },
           "blind": {
             "act": "Relancer le diagnostic complet depuis une session administrateur (touche H du lanceur, clic droit « Exécuter en tant qu'administrateur »).",
@@ -2943,14 +2952,14 @@
             "act": "Passer la borne en WPA2 (AES) ou WPA3 et changer la clé. D'ici là, ne pas utiliser ce réseau sans VPN.",
             "who": "Administrateur réseau",
             "eff": "1 h",
-            "cmd": "netsh wlan show interfaces",
-            "chk": "La ligne Authentification affiche WPA2 ou WPA3."
+            "chk": "La ligne Authentification affiche WPA2 ou WPA3.",
+            "see": "netsh wlan show interfaces"
           },
           "noWifi": {
             "act": "Relancer le diagnostic une fois le poste connecté à son réseau Wi-Fi habituel. Sans usage du Wi-Fi, le consigner.",
             "who": "Technicien",
             "eff": "10 min",
-            "cmd": "netsh wlan show interfaces"
+            "see": "netsh wlan show interfaces"
           }
         },
         "R21": {
@@ -2958,17 +2967,18 @@
             "act": "Désactiver les protocoles relevés. Pour SMBv1, NTLMv1, LLMNR et NetBIOS, utiliser les commandes fournies ; pour TLS 1.0 et 1.1, régler Enabled à 0 sous SCHANNEL\\Protocols.",
             "who": "Administrateur",
             "eff": "2 h",
-            "cmd": "Disable-WindowsOptionalFeature -Online -FeatureName SMB1Protocol -NoRestart\nreg add HKLM\\SYSTEM\\CurrentControlSet\\Control\\Lsa /v LmCompatibilityLevel /t REG_DWORD /d 5 /f\nreg add \"HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\DNSClient\" /v EnableMulticast /t REG_DWORD /d 0 /f\nGet-CimInstance Win32_NetworkAdapterConfiguration -Filter 'IPEnabled = TRUE' |\n  Invoke-CimMethod -MethodName SetTcpipNetbios -Arguments @{ TcpipNetbiosOptions = [uint32]2 }",
             "chk": "La règle passe à l'état « Vérifiée » au diagnostic suivant.",
-            "pre": "Essayer d'abord sur un poste pilote : imprimantes, NAS et applications anciennes peuvent encore dépendre de NetBIOS ou de TLS 1.0. Redémarrer ensuite."
+            "pre": "Essayer d'abord sur un poste pilote : imprimantes, NAS et applications anciennes peuvent encore dépendre de NetBIOS ou de TLS 1.0. Redémarrer ensuite.",
+            "see": "Get-WindowsOptionalFeature -Online -FeatureName SMB1Protocol | Format-List State",
+            "cmd": "Disable-WindowsOptionalFeature -Online -FeatureName SMB1Protocol -NoRestart;\n$k = 'HKLM\\SYSTEM\\CurrentControlSet\\Control\\Lsa';\nreg add $k /v LmCompatibilityLevel /t REG_DWORD /d 5 /f;\n$k = 'HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\DNSClient';\nreg add $k /v EnableMulticast /t REG_DWORD /d 0 /f;\n$a = @{ TcpipNetbiosOptions = [uint32]2 };\nGet-CimInstance Win32_NetworkAdapterConfiguration -Filter 'IPEnabled = TRUE' |\n  Invoke-CimMethod -MethodName SetTcpipNetbios -Arguments $a"
           },
           "gap": {
             "act": "Désactiver la résolution de noms LLMNR et NetBIOS, que les attaquants détournent pour capter des mots de passe, ainsi que TLS 1.0 et 1.1.",
             "who": "Administrateur",
             "eff": "2 h",
-            "cmd": "reg add \"HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\DNSClient\" /v EnableMulticast /t REG_DWORD /d 0 /f\nGet-CimInstance Win32_NetworkAdapterConfiguration -Filter 'IPEnabled = TRUE' |\n  Invoke-CimMethod -MethodName SetTcpipNetbios -Arguments @{ TcpipNetbiosOptions = [uint32]2 }\n$p = 'HKLM\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\SCHANNEL\\Protocols'\nforeach ($v in '1.0', '1.1') { foreach ($c in 'Client', 'Server') {\n  reg add \"$p\\TLS $v\\$c\" /v Enabled /t REG_DWORD /d 0 /f } }",
             "chk": "La règle passe à l'état « Vérifiée » au diagnostic suivant.",
-            "pre": "Essayer d'abord sur un poste pilote : imprimantes, NAS et applications anciennes peuvent encore dépendre de NetBIOS ou de TLS 1.0. Redémarrer ensuite."
+            "pre": "Essayer d'abord sur un poste pilote : imprimantes, NAS et applications anciennes peuvent encore dépendre de NetBIOS ou de TLS 1.0. Redémarrer ensuite.",
+            "cmd": "$k = 'HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\DNSClient';\nreg add $k /v EnableMulticast /t REG_DWORD /d 0 /f;\n$a = @{ TcpipNetbiosOptions = [uint32]2 };\nGet-CimInstance Win32_NetworkAdapterConfiguration -Filter 'IPEnabled = TRUE' |\n  Invoke-CimMethod -MethodName SetTcpipNetbios -Arguments $a;\n$p = 'HKLM\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\SCHANNEL\\Protocols';\nforeach ($v in '1.0', '1.1') {\n  foreach ($c in 'Client', 'Server') {\n    reg add \"$p\\TLS $v\\$c\" /v Enabled /t REG_DWORD /d 0 /f } }"
           },
           "blind": {
             "act": "Relancer le diagnostic complet depuis une session administrateur (touche H du lanceur, clic droit « Exécuter en tant qu'administrateur »).",
@@ -2979,9 +2989,10 @@
             "act": "Lire d'abord l'état de SMBv1 et le retirer s'il est présent. Désactiver ensuite LLMNR, NetBIOS, TLS 1.0 et TLS 1.1.",
             "who": "Administrateur",
             "eff": "2 h",
-            "cmd": "Get-WindowsOptionalFeature -Online -FeatureName SMB1Protocol\nDisable-WindowsOptionalFeature -Online -FeatureName SMB1Protocol -NoRestart\nreg add \"HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\DNSClient\" /v EnableMulticast /t REG_DWORD /d 0 /f\nGet-CimInstance Win32_NetworkAdapterConfiguration -Filter 'IPEnabled = TRUE' |\n  Invoke-CimMethod -MethodName SetTcpipNetbios -Arguments @{ TcpipNetbiosOptions = [uint32]2 }\n$p = 'HKLM\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\SCHANNEL\\Protocols'\nforeach ($v in '1.0', '1.1') { foreach ($c in 'Client', 'Server') {\n  reg add \"$p\\TLS $v\\$c\" /v Enabled /t REG_DWORD /d 0 /f } }",
-            "chk": "La première commande affiche State : Disabled.",
-            "pre": "Essayer d'abord sur un poste pilote : imprimantes, NAS et applications anciennes peuvent encore dépendre de NetBIOS ou de TLS 1.0. Redémarrer ensuite."
+            "chk": "La commande de consultation affiche State : Disabled.",
+            "pre": "Essayer d'abord sur un poste pilote : imprimantes, NAS et applications anciennes peuvent encore dépendre de NetBIOS ou de TLS 1.0. Redémarrer ensuite.",
+            "see": "Get-WindowsOptionalFeature -Online -FeatureName SMB1Protocol | Format-List State",
+            "cmd": "Disable-WindowsOptionalFeature -Online -FeatureName SMB1Protocol -NoRestart;\n$k = 'HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\DNSClient';\nreg add $k /v EnableMulticast /t REG_DWORD /d 0 /f;\n$a = @{ TcpipNetbiosOptions = [uint32]2 };\nGet-CimInstance Win32_NetworkAdapterConfiguration -Filter 'IPEnabled = TRUE' |\n  Invoke-CimMethod -MethodName SetTcpipNetbios -Arguments $a;\n$p = 'HKLM\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\SCHANNEL\\Protocols';\nforeach ($v in '1.0', '1.1') {\n  foreach ($c in 'Client', 'Server') {\n    reg add \"$p\\TLS $v\\$c\" /v Enabled /t REG_DWORD /d 0 /f } }"
           }
         },
         "R22": {
@@ -2989,8 +3000,8 @@
             "act": "Établir si la navigation passe par un filtrage (pare-feu, proxy, service en ligne). Sinon, mettre en place au minimum un filtrage DNS et bloquer les DNS externes au pare-feu.",
             "who": "Administrateur réseau",
             "eff": "4 h",
-            "cmd": "Get-DnsClientServerAddress -AddressFamily IPv4",
-            "chk": "Le site de test du fournisseur de filtrage est bloqué depuis ce poste."
+            "chk": "Le site de test du fournisseur de filtrage est bloqué depuis ce poste.",
+            "see": "Get-DnsClientServerAddress -AddressFamily IPv4"
           }
         },
         "R29": {
@@ -3003,16 +3014,18 @@
             "act": "Rétablir le contrôle de compte d'utilisateur (UAC) avec demande sur le bureau sécurisé, puis redémarrer.",
             "who": "Technicien",
             "eff": "15 min",
-            "cmd": "$k = 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System'\nSet-ItemProperty $k EnableLUA 1\nSet-ItemProperty $k ConsentPromptBehaviorAdmin 2\nSet-ItemProperty $k PromptOnSecureDesktop 1",
-            "chk": "Lancer un outil d'administration assombrit l'écran et demande confirmation."
+            "chk": "Lancer un outil d'administration assombrit l'écran et demande confirmation.",
+            "see": "$k = 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System';\nGet-ItemProperty $k |\n  Format-List EnableLUA, ConsentPromptBehaviorAdmin, PromptOnSecureDesktop",
+            "cmd": "$k = 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System';\nSet-ItemProperty $k EnableLUA 1;\nSet-ItemProperty $k ConsentPromptBehaviorAdmin 2;\nSet-ItemProperty $k PromptOnSecureDesktop 1"
           },
           "gap": {
             "act": "Retirer du groupe Administrateurs les comptes sans besoin démontré et donner un compte d'administration distinct à ceux qui en ont un.",
             "who": "Administrateur",
             "eff": "1 h",
-            "cmd": "Get-LocalGroupMember -SID S-1-5-32-544\nRemove-LocalGroupMember -SID S-1-5-32-544 -Member '<compte>'",
             "chk": "Seuls restent les comptes d'administration nommés.",
-            "pre": "Garder au moins un compte administrateur dont le mot de passe est connu."
+            "pre": "Garder au moins un compte administrateur dont le mot de passe est connu.",
+            "see": "Get-LocalGroupMember -SID S-1-5-32-544",
+            "cmd": "Remove-LocalGroupMember -SID S-1-5-32-544 -Member (Read-Host 'Compte à retirer')"
           }
         },
         "R30": {
@@ -3033,17 +3046,18 @@
             "act": "Vérifier que la clé de récupération BitLocker est conservée hors du poste (Entra ID, Active Directory ou coffre-fort) et qu'on sait la retrouver.",
             "who": "Technicien",
             "eff": "15 min",
-            "cmd": "(Get-BitLockerVolume -MountPoint 'C:').KeyProtector",
             "chk": "L'identifiant RecoveryPassword affiché correspond à une clé retrouvée dans l'annuaire ou le coffre.",
-            "pre": "La commande affiche la clé en clair : ne pas la copier dans un ticket ou un courriel."
+            "pre": "La commande affiche la clé en clair : ne pas la copier dans un ticket ou un courriel.",
+            "see": "(Get-BitLockerVolume -MountPoint 'C:').KeyProtector"
           },
           "defect": {
             "act": "Activer BitLocker sur chaque volume non chiffré, puis ranger la clé de récupération hors du poste.",
             "who": "Technicien",
             "eff": "30 min",
-            "cmd": "Add-BitLockerKeyProtector -MountPoint 'C:' -RecoveryPasswordProtector\nEnable-BitLocker -MountPoint 'C:' -TpmProtector\nEnable-BitLocker -MountPoint 'D:' -RecoveryPasswordProtector\nGet-BitLockerVolume",
             "chk": "ProtectionStatus affiche On pour chaque volume.",
-            "pre": "Adapter les lettres de lecteur. Sauvegarder la clé avant de redémarrer. Sous Windows Famille, utiliser Paramètres › Chiffrement de l'appareil."
+            "pre": "Noter la clé affichée avant de redémarrer. Ces commandes chiffrent le volume système ; pour un volume de données, utiliser Enable-BitLocker avec -RecoveryPasswordProtector. Sous Windows Famille : Paramètres › Chiffrement de l'appareil.",
+            "see": "Get-BitLockerVolume",
+            "cmd": "if (Add-BitLockerKeyProtector -MountPoint 'C:' -RecoveryPasswordProtector) {\n  Enable-BitLocker -MountPoint 'C:' -TpmProtector }"
           }
         },
         "R32": {
@@ -3057,8 +3071,8 @@
             "act": "Établir si le poste accède au système d'information hors des locaux. Si oui, déployer un client VPN (IPsec ou TLS) avec authentification multifacteur ; sinon, le consigner.",
             "who": "Administrateur",
             "eff": "4 h",
-            "cmd": "Get-VpnConnection",
-            "chk": "Hors des locaux, les ressources internes ne répondent que tunnel connecté."
+            "chk": "Hors des locaux, les ressources internes ne répondent que tunnel connecté.",
+            "see": "Get-VpnConnection"
           },
           "partial": {
             "act": "Relancer le diagnostic tunnel VPN connecté, pour confirmer que la connexion nomade est chiffrée.",
@@ -3077,15 +3091,16 @@
             "act": "Lancer Windows Update et installer les mises à jour manquantes ou en échec. Si l'échec persiste, réparer l'image système puis recommencer.",
             "who": "Technicien",
             "eff": "45 min",
-            "cmd": "DISM /Online /Cleanup-Image /RestoreHealth\nsfc /scannow\nGet-HotFix | Sort-Object InstalledOn -Descending | Select-Object -First 5",
-            "chk": "Paramètres › Windows Update affiche « Vous êtes à jour » et un correctif du mois est listé."
+            "chk": "Paramètres › Windows Update affiche « Vous êtes à jour » et un correctif du mois est listé.",
+            "see": "Get-HotFix | Sort-Object InstalledOn -Descending | Select-Object -First 5",
+            "cmd": "DISM /Online /Cleanup-Image /RestoreHealth;\nsfc /scannow"
           },
           "gap": {
             "act": "Rechercher les mises à jour et installer le dernier correctif mensuel, puis redémarrer.",
             "who": "Technicien",
             "eff": "30 min",
-            "cmd": "Get-HotFix | Sort-Object InstalledOn -Descending | Select-Object -First 5",
-            "chk": "Paramètres › Windows Update affiche « Vous êtes à jour » et un correctif du mois est listé."
+            "chk": "Paramètres › Windows Update affiche « Vous êtes à jour » et un correctif du mois est listé.",
+            "see": "Get-HotFix | Sort-Object InstalledOn -Descending | Select-Object -First 5"
           }
         },
         "R35": {
@@ -3093,9 +3108,9 @@
             "act": "Migrer vers une version de Windows prise en charge, ou remplacer le poste. D'ici là, le retirer du réseau et des données sensibles.",
             "who": "Administrateur",
             "eff": "4 h",
-            "cmd": "Get-ItemProperty 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion' | Format-List DisplayVersion, CurrentBuild",
             "chk": "La version affichée figure dans le calendrier de support de Microsoft.",
-            "pre": "Sauvegarder les données et vérifier la compatibilité matérielle (TPM 2.0) avant la migration."
+            "pre": "Sauvegarder les données et vérifier la compatibilité matérielle (TPM 2.0) avant la migration.",
+            "see": "$k = 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion';\nGet-ItemProperty $k | Format-List DisplayVersion, CurrentBuild"
           },
           "gap": {
             "act": "Inscrire la migration au planning, avec un responsable et une date antérieure à la fin de support.",
@@ -3106,8 +3121,8 @@
             "act": "Chercher une version plus récente des pilotes cités sur le site du fabricant du poste. L'âge seul n'est pas un défaut : garder un pilote qui reste le dernier publié.",
             "who": "Technicien",
             "eff": "45 min",
-            "cmd": "Get-CimInstance Win32_PnPSignedDriver | Where-Object { $_.DriverProviderName -ne 'Microsoft' } |\n  Sort-Object DriverDate | Select-Object -First 10 DeviceName, DriverVersion, DriverDate",
-            "chk": "Chaque pilote est à jour, ou noté comme dernier publié."
+            "chk": "Chaque pilote est à jour, ou noté comme dernier publié.",
+            "see": "Get-CimInstance Win32_PnPSignedDriver |\n  Where-Object DriverProviderName -ne 'Microsoft' |\n  Sort-Object DriverDate |\n  Select-Object -First 10 DeviceName, DriverVersion, DriverDate"
           },
           "blind": {
             "act": "Relancer le diagnostic complet depuis une session administrateur (touche H du lanceur, clic droit « Exécuter en tant qu'administrateur »).",
@@ -3120,17 +3135,18 @@
             "act": "Auditer les réussites et les échecs d'ouverture de session, journaliser les blocs de script PowerShell et porter le journal Sécurité à 1 Go. Déployer les mêmes réglages par GPO sur le parc.",
             "who": "Administrateur",
             "eff": "30 min",
-            "cmd": "auditpol /set /subcategory:'{0CCE9215-69AE-11D9-BED3-505054503030}' /success:enable /failure:enable\nreg add HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\PowerShell\\ScriptBlockLogging /v EnableScriptBlockLogging /t REG_DWORD /d 1 /f\nwevtutil sl Security /ms:1073741824\nauditpol /get /subcategory:'{0CCE9215-69AE-11D9-BED3-505054503030}'",
-            "chk": "La dernière commande affiche « Succès et échec ».",
-            "pre": "La journalisation des scripts peut enregistrer des secrets écrits en clair : restreindre la lecture de ce journal."
+            "chk": "La commande de consultation affiche « Succès et échec ».",
+            "pre": "La journalisation des scripts peut enregistrer des secrets écrits en clair : restreindre la lecture de ce journal.",
+            "see": "$c = '/subcategory:{0CCE9215-69AE-11D9-BED3-505054503030}';\nauditpol /get $c",
+            "cmd": "$c = '/subcategory:{0CCE9215-69AE-11D9-BED3-505054503030}';\nauditpol /set $c /success:enable /failure:enable;\n$k = 'HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\PowerShell\\ScriptBlockLogging';\nreg add $k /v EnableScriptBlockLogging /t REG_DWORD /d 1 /f;\nwevtutil sl Security /ms:1073741824"
           },
           "gap": {
             "act": "Activer la journalisation des blocs de script PowerShell, qui garde la trace des commandes exécutées, même masquées.",
             "who": "Administrateur",
             "eff": "30 min",
-            "cmd": "reg add HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\PowerShell\\ScriptBlockLogging /v EnableScriptBlockLogging /t REG_DWORD /d 1 /f",
             "chk": "Les commandes apparaissent en événement 4104 dans Microsoft-Windows-PowerShell/Operational.",
-            "pre": "Ces journaux peuvent contenir des secrets saisis en ligne de commande : en restreindre la lecture."
+            "pre": "Ces journaux peuvent contenir des secrets saisis en ligne de commande : en restreindre la lecture.",
+            "cmd": "$k = 'HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\PowerShell\\ScriptBlockLogging';\nreg add $k /v EnableScriptBlockLogging /t REG_DWORD /d 1 /f"
           },
           "blind": {
             "act": "Relancer le diagnostic complet depuis une session administrateur (touche H du lanceur, clic droit « Exécuter en tant qu'administrateur »).",
@@ -3157,8 +3173,8 @@
             "act": "Exporter la liste des logiciels installés, puis comparer les produits de sécurité (antivirus, VPN, chiffrement) au catalogue des produits qualifiés publié sur cyber.gouv.fr.",
             "who": "Responsable SI",
             "eff": "2 h",
-            "cmd": "Get-ItemProperty HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*,\n  HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\* |\n  Where-Object DisplayName | Select-Object DisplayName, DisplayVersion, Publisher |\n  Export-Csv \"$env:USERPROFILE\\logiciels.csv\" -NoTypeInformation -Encoding UTF8",
-            "chk": "Chaque produit de sécurité est noté qualifié, certifié, ou à remplacer lors du prochain renouvellement."
+            "chk": "Chaque produit de sécurité est noté qualifié, certifié, ou à remplacer lors du prochain renouvellement.",
+            "see": "$u = 'Microsoft\\Windows\\CurrentVersion\\Uninstall\\*';\nGet-ItemProperty \"HKLM:\\SOFTWARE\\$u\", \"HKLM:\\SOFTWARE\\WOW6432Node\\$u\" |\n  Where-Object DisplayName |\n  Select-Object DisplayName, DisplayVersion, Publisher |\n  Export-Csv \"$env:USERPROFILE\\logiciels.csv\" -NoTypeInformation -Encoding UTF8"
           }
         }
       },
@@ -3619,7 +3635,7 @@
       },
       "findings": {
         "title": "Constats et mesures",
-        "lead": "{findingCount} {findingCount|constat appelle|constats appellent} une suite, sur {evaluable} règles évaluables. Les écarts avérés viennent d'abord."
+        "lead": "{findingCount} {findingCount|constat appelle|constats appellent} une suite, sur {evaluable} règles évaluables. Les écarts avérés viennent d'abord. « Consulter » ne change aucun réglage ; « Appliquer » modifie le poste."
       },
       "outOfScope": {
         "title": "Les {hpCount} règles à traiter hors du poste",

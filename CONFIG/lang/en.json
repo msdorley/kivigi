@@ -2460,7 +2460,8 @@
         "doneLabel": "Done on",
         "sameAs": "see {rule}",
         "followUp": "Follow-up",
-        "commandLabel": "Commands",
+        "inspectLabel": "Inspect",
+        "commandLabel": "Apply",
         "checkLabel": "Check",
         "cautionLabel": "Caution",
         "findingRef": "finding {n}",
@@ -2705,8 +2706,8 @@
             "act": "Add this workstation to the network diagram (address, VLAN, gateway), list the servers and sensitive data it reaches, then date the document and have it approved.",
             "who": "IT Manager",
             "eff": "4 h",
-            "cmd": "Get-NetIPConfiguration",
-            "chk": "The diagram, less than a year old, shows this workstation and the sensitive servers it uses."
+            "chk": "The diagram, less than a year old, shows this workstation and the sensitive servers it uses.",
+            "see": "Get-NetIPConfiguration"
           },
           "blind": {
             "act": "Re-run the full diagnostic as administrator (key H of the launcher, right-click \"Run as administrator\").",
@@ -2719,7 +2720,7 @@
             "act": "Re-run the full diagnostic as administrator (key H of the launcher, right-click \"Run as administrator\").",
             "who": "Technician",
             "eff": "15 min",
-            "cmd": "Get-LocalGroupMember -SID S-1-5-32-544"
+            "see": "Get-LocalGroupMember -SID S-1-5-32-544"
           }
         },
         "R7": {
@@ -2733,8 +2734,8 @@
             "act": "If the workstation belongs to the organisation, join it to Microsoft Entra ID or to the Active Directory domain, then restrict network access to devices identified that way (802.1X).",
             "who": "Administrator",
             "eff": "2 h",
-            "cmd": "dsregcmd /status",
-            "chk": "AzureAdJoined or DomainJoined shows YES."
+            "chk": "AzureAdJoined or DomainJoined shows YES.",
+            "see": "dsregcmd /status"
           }
         },
         "R8": {
@@ -2747,8 +2748,9 @@
             "act": "Disable the Guest account, after checking that nothing depends on it.",
             "who": "Technician",
             "eff": "5 min",
-            "cmd": "Get-LocalUser | Where-Object { $_.SID -like '*-501' } | Disable-LocalUser\nGet-LocalUser | Where-Object { $_.SID -like '*-501' }",
-            "chk": "The second command shows Enabled: False."
+            "chk": "The Inspect command shows Enabled: False.",
+            "see": "Get-LocalUser | Where-Object { $_.SID -like '*-501' }",
+            "cmd": "Get-LocalUser | Where-Object { $_.SID -like '*-501' } | Disable-LocalUser"
           }
         },
         "R9": {
@@ -2756,16 +2758,17 @@
             "act": "Have the data owner approve the list of shares and the groups that reach them; remove any right without a reason.",
             "who": "IT Manager",
             "eff": "2 h",
-            "cmd": "Get-SmbShare -Special $false | Get-SmbShareAccess",
-            "chk": "The approved list is dated and signed by the data owner."
+            "chk": "The approved list is dated and signed by the data owner.",
+            "see": "Get-SmbShare -Special $false | Get-SmbShareAccess"
           },
           "defect": {
             "act": "Remove the shares no longer needed. On the others, replace \"Everyone\" with a named group, with the data owner's agreement.",
             "who": "Administrator",
             "eff": "1 h",
-            "cmd": "$sid = [Security.Principal.SecurityIdentifier]'S-1-1-0'\n$t = $sid.Translate([Security.Principal.NTAccount]).Value\nGet-SmbShare -Special $false | Get-SmbShareAccess\nGrant-SmbShareAccess '<share>' -AccountName '<group>' -AccessRight Change -Force\nRevoke-SmbShareAccess '<share>' -AccountName $t -Force",
-            "chk": "The third line no longer lists \"Everyone\".",
-            "pre": "Grant the new group before revoking the old right: access stops at once for every other account."
+            "chk": "The Inspect command no longer lists \"Everyone\".",
+            "pre": "Access stops at once for accounts outside the group. The command asks for a group for each share; without a valid group, the share is left unchanged.",
+            "see": "Get-SmbShare -Special $false | Get-SmbShareAccess",
+            "cmd": "$e = [Security.Principal.SecurityIdentifier]'S-1-1-0';\n$t = $e.Translate([Security.Principal.NTAccount]).Value;\nforeach ($s in {targets}) {\n  $g = Read-Host \"Group for $s\";\n  $a = Get-SmbShareAccess $s | Where-Object AccountName -eq $t;\n  $d = \"$($a.AccessRight)\" -replace 'Full', 'Change';\n  if (Grant-SmbShareAccess $s -AccountName $g -AccessRight $d -Force) {\n    Revoke-SmbShareAccess $s -AccountName $t -Force } }"
           },
           "blind": {
             "act": "Re-run the full diagnostic as administrator (key H of the launcher, right-click \"Run as administrator\").",
@@ -2788,9 +2791,10 @@
             "act": "Require 12 characters and a lockout after 10 failures. Then turn on complexity in secpol.msc: Account Policies › Password Policy › \"Password must meet complexity requirements\".",
             "who": "Administrator",
             "eff": "30 min",
-            "cmd": "net accounts /minpwlen:12 /uniquepw:24\nnet accounts /lockoutthreshold:10 /lockoutwindow:15 /lockoutduration:15\nnet accounts",
-            "chk": "The last command shows a minimum length of 12 and a lockout threshold of 10.",
-            "pre": "On a domain member, set the domain GPO: it overrides the local policy. The rule applies at the next password change."
+            "chk": "The Inspect command shows a minimum length of 12 and a lockout threshold of 10.",
+            "pre": "On a domain member, set the domain GPO: it overrides the local policy. The rule applies at the next password change.",
+            "see": "net accounts",
+            "cmd": "net accounts /minpwlen:12 /uniquepw:24;\nnet accounts /lockoutthreshold:10 /lockoutwindow:15 /lockoutduration:15"
           }
         },
         "R11": {
@@ -2798,17 +2802,18 @@
             "act": "Go through the credentials saved in Windows with the user, delete those no longer used and move passwords to a dedicated manager.",
             "who": "Technician",
             "eff": "20 min",
-            "cmd": "cmdkey /list\ncmdkey '/delete:<target>'",
             "chk": "Every remaining entry matches a current use.",
-            "pre": "The command lists the credentials of the open session: run it in the user's own."
+            "pre": "These commands act on the credentials of the open session: run them in the user's own.",
+            "see": "cmdkey /list",
+            "cmd": "cmdkey \"/delete:$(Read-Host 'Target')\""
           },
           "defect": {
             "act": "Turn on LSA protection, then restart.",
             "who": "Administrator",
             "eff": "30 min",
-            "cmd": "reg add HKLM\\SYSTEM\\CurrentControlSet\\Control\\Lsa /v RunAsPPL /t REG_DWORD /d 1 /f",
             "chk": "After the restart, the System log holds event 12 from Wininit: LSASS started as a protected process.",
-            "pre": "Check smart card reader and VPN client compatibility first. The value 1 can set a UEFI lock, slow to remove."
+            "pre": "Check smart card reader and VPN client compatibility first. The value 1 can set a UEFI lock, slow to remove.",
+            "cmd": "reg add HKLM\\SYSTEM\\CurrentControlSet\\Control\\Lsa /v RunAsPPL /t REG_DWORD /d 1 /f"
           },
           "gap": {
             "act": "Re-run the full diagnostic as administrator (key H of the launcher, right-click \"Run as administrator\").",
@@ -2821,15 +2826,16 @@
             "act": "List the devices and services this workstation reaches (router, access points, printers, NAS, service accounts) and replace every factory or shared password.",
             "who": "Administrator",
             "eff": "1 h",
-            "cmd": "Get-CimInstance Win32_Service | Group-Object StartName -NoElement",
-            "chk": "No device accepts the manufacturer's password any more; no service runs under a personal account."
+            "chk": "No device accepts the manufacturer's password any more; no service runs under a personal account.",
+            "see": "Get-CimInstance Win32_Service | Group-Object StartName -NoElement"
           },
           "defect": {
             "act": "Turn off automatic logon, erase the password kept in the registry, then change the password of the account concerned.",
             "who": "Technician",
             "eff": "15 min",
-            "cmd": "$k = 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon'\nSet-ItemProperty $k AutoAdminLogon 0\nRemove-ItemProperty $k DefaultPassword -ErrorAction SilentlyContinue",
-            "chk": "At restart, Windows asks the user to sign in."
+            "chk": "At restart, Windows asks the user to sign in.",
+            "see": "$k = 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon';\nGet-ItemProperty $k | Format-List AutoAdminLogon, DefaultUserName",
+            "cmd": "$k = 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon';\nSet-ItemProperty $k AutoAdminLogon 0;\nRemove-ItemProperty $k DefaultPassword -ErrorAction SilentlyContinue"
           }
         },
         "R13": {
@@ -2837,15 +2843,15 @@
             "act": "Turn on Windows Hello for Business through Intune or GPO (Administrative Templates › Windows Components › Windows Hello for Business), then have the user enrol.",
             "who": "Administrator",
             "eff": "1 h",
-            "cmd": "dsregcmd /status",
-            "chk": "NgcSet shows YES in the user's session."
+            "chk": "NgcSet shows YES in the user's session.",
+            "see": "dsregcmd /status"
           },
           "tpmMissing": {
             "act": "Check in the UEFI settings that the TPM is not simply switched off. Without a TPM, give the user a FIDO2 security key.",
             "who": "Administrator",
             "eff": "1 h",
-            "cmd": "Get-Tpm",
-            "chk": "TpmPresent and TpmReady show True, or the FIDO2 key is registered on the account."
+            "chk": "TpmPresent and TpmReady show True, or the FIDO2 key is registered on the account.",
+            "see": "Get-Tpm"
           }
         },
         "R14": {
@@ -2858,9 +2864,10 @@
             "act": "Restore the missing protections: firewall on every profile, real-time antivirus, BitLocker on the system volume (commands in finding R31).",
             "who": "Technician",
             "eff": "1 h",
-            "cmd": "Set-NetFirewallProfile -All -Enabled True\nSet-MpPreference -DisableRealtimeMonitoring $false\nGet-BitLockerVolume",
             "chk": "All three show as active in the next diagnostic.",
-            "pre": "With a third-party antivirus, do not force Defender: repair the one in place."
+            "pre": "With a third-party antivirus, do not force Defender: repair the one in place.",
+            "see": "Get-NetFirewallProfile | Format-Table Name, Enabled;\nGet-MpComputerStatus | Format-List RealTimeProtectionEnabled;\nGet-BitLockerVolume",
+            "cmd": "Set-NetFirewallProfile -All -Enabled True;\nSet-MpPreference -DisableRealtimeMonitoring $false"
           },
           "gap": {
             "act": "Re-run the full diagnostic as administrator (key H of the launcher, right-click \"Run as administrator\").",
@@ -2878,8 +2885,8 @@
             "act": "Turn off AutoRun on every drive. By GPO: Administrative Templates › Windows Components › AutoPlay Policies › \"Turn off Autoplay\". Then decide the removable media policy.",
             "who": "Administrator",
             "eff": "30 min",
-            "cmd": "reg add HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer /v NoDriveTypeAutoRun /t REG_DWORD /d 255 /f",
-            "chk": "An inserted USB stick opens no window and starts nothing."
+            "chk": "An inserted USB stick opens no window and starts nothing.",
+            "cmd": "$k = 'HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer';\nreg add $k /v NoDriveTypeAutoRun /t REG_DWORD /d 255 /f"
           },
           "gap": {
             "act": "Choose a policy: denied, read-only, or BitLocker To Go required. Apply it through Intune or GPO: Administrative Templates › System › Removable Storage Access.",
@@ -2899,8 +2906,8 @@
             "act": "Enrol the workstation in the fleet management tool (Intune, Active Directory domain or RMM). If a third-party agent already manages it, record which one.",
             "who": "Administrator",
             "eff": "1 h",
-            "cmd": "dsregcmd /status",
-            "chk": "The workstation appears in the console and receives the security policies."
+            "chk": "The workstation appears in the console and receives the security policies.",
+            "see": "dsregcmd /status"
           }
         },
         "R17": {
@@ -2908,16 +2915,18 @@
             "act": "Review the inbound rules that open administration ports (RPC 135, SMB 445, RDP 3389, WinRM 5985 and 5986). Disable those not needed and limit the others to the administration addresses.",
             "who": "Administrator",
             "eff": "1 h",
-            "cmd": "Get-NetFirewallRule -Direction Inbound -Action Allow -Enabled True | Where-Object {\n  ($_ | Get-NetFirewallPortFilter).LocalPort -match '^(135|445|3389|5985|5986)$'\n} | Format-Table DisplayName, Profile\nSet-NetFirewallRule -DisplayName '<rule>' -RemoteAddress '<addresses>'",
             "chk": "Every remaining rule is justified and names a precise source address.",
-            "pre": "Keep local access to the workstation before restricting RDP or WinRM."
+            "pre": "Keep local access to the workstation before restricting RDP or WinRM.",
+            "see": "$p = '^(135|445|3389|5985|5986)$';\nGet-NetFirewallRule -Direction Inbound -Action Allow -Enabled True |\n  Where-Object { ($_ | Get-NetFirewallPortFilter).LocalPort -match $p } |\n  Format-Table DisplayName, Profile",
+            "cmd": "$r = Read-Host 'Rule';\n$a = Read-Host 'Allowed address or subnet';\nif ($r -and $a) { Set-NetFirewallRule -DisplayName $r -RemoteAddress $a }"
           },
           "defect": {
             "act": "Turn the firewall back on for every profile and find what had switched it off (GPO, third-party software, manual change).",
             "who": "Technician",
             "eff": "15 min",
-            "cmd": "Set-NetFirewallProfile -All -Enabled True\nGet-NetFirewallProfile | Format-Table Name, Enabled",
-            "chk": "All three profiles show True."
+            "chk": "All three profiles show True.",
+            "see": "Get-NetFirewallProfile | Format-Table Name, Enabled",
+            "cmd": "Set-NetFirewallProfile -All -Enabled True"
           },
           "blind": {
             "act": "Re-run the full diagnostic as administrator (key H of the launcher, right-click \"Run as administrator\").",
@@ -2943,14 +2952,14 @@
             "act": "Move the access point to WPA2 (AES) or WPA3 and change the key. Until then, do not use this network without a VPN.",
             "who": "Network administrator",
             "eff": "1 h",
-            "cmd": "netsh wlan show interfaces",
-            "chk": "The Authentication line shows WPA2 or WPA3."
+            "chk": "The Authentication line shows WPA2 or WPA3.",
+            "see": "netsh wlan show interfaces"
           },
           "noWifi": {
             "act": "Re-run the diagnostic once the workstation is on its usual Wi-Fi network. If it never uses Wi-Fi, record that.",
             "who": "Technician",
             "eff": "10 min",
-            "cmd": "netsh wlan show interfaces"
+            "see": "netsh wlan show interfaces"
           }
         },
         "R21": {
@@ -2958,17 +2967,18 @@
             "act": "Turn off the protocols found. For SMBv1, NTLMv1, LLMNR and NetBIOS use the commands provided; for TLS 1.0 and 1.1, set Enabled to 0 under SCHANNEL\\Protocols.",
             "who": "Administrator",
             "eff": "2 h",
-            "cmd": "Disable-WindowsOptionalFeature -Online -FeatureName SMB1Protocol -NoRestart\nreg add HKLM\\SYSTEM\\CurrentControlSet\\Control\\Lsa /v LmCompatibilityLevel /t REG_DWORD /d 5 /f\nreg add \"HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\DNSClient\" /v EnableMulticast /t REG_DWORD /d 0 /f\nGet-CimInstance Win32_NetworkAdapterConfiguration -Filter 'IPEnabled = TRUE' |\n  Invoke-CimMethod -MethodName SetTcpipNetbios -Arguments @{ TcpipNetbiosOptions = [uint32]2 }",
             "chk": "The rule moves to Verified in the next diagnostic.",
-            "pre": "Try it on a pilot workstation first: older printers, NAS units and applications may still rely on NetBIOS or TLS 1.0. Restart afterwards."
+            "pre": "Try it on a pilot workstation first: older printers, NAS units and applications may still rely on NetBIOS or TLS 1.0. Restart afterwards.",
+            "see": "Get-WindowsOptionalFeature -Online -FeatureName SMB1Protocol | Format-List State",
+            "cmd": "Disable-WindowsOptionalFeature -Online -FeatureName SMB1Protocol -NoRestart;\n$k = 'HKLM\\SYSTEM\\CurrentControlSet\\Control\\Lsa';\nreg add $k /v LmCompatibilityLevel /t REG_DWORD /d 5 /f;\n$k = 'HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\DNSClient';\nreg add $k /v EnableMulticast /t REG_DWORD /d 0 /f;\n$a = @{ TcpipNetbiosOptions = [uint32]2 };\nGet-CimInstance Win32_NetworkAdapterConfiguration -Filter 'IPEnabled = TRUE' |\n  Invoke-CimMethod -MethodName SetTcpipNetbios -Arguments $a"
           },
           "gap": {
             "act": "Turn off LLMNR and NetBIOS name resolution, which attackers abuse to capture passwords, along with TLS 1.0 and 1.1.",
             "who": "Administrator",
             "eff": "2 h",
-            "cmd": "reg add \"HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\DNSClient\" /v EnableMulticast /t REG_DWORD /d 0 /f\nGet-CimInstance Win32_NetworkAdapterConfiguration -Filter 'IPEnabled = TRUE' |\n  Invoke-CimMethod -MethodName SetTcpipNetbios -Arguments @{ TcpipNetbiosOptions = [uint32]2 }\n$p = 'HKLM\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\SCHANNEL\\Protocols'\nforeach ($v in '1.0', '1.1') { foreach ($c in 'Client', 'Server') {\n  reg add \"$p\\TLS $v\\$c\" /v Enabled /t REG_DWORD /d 0 /f } }",
             "chk": "The rule moves to Verified in the next diagnostic.",
-            "pre": "Try it on a pilot workstation first: older printers, NAS units and applications may still rely on NetBIOS or TLS 1.0. Restart afterwards."
+            "pre": "Try it on a pilot workstation first: older printers, NAS units and applications may still rely on NetBIOS or TLS 1.0. Restart afterwards.",
+            "cmd": "$k = 'HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\DNSClient';\nreg add $k /v EnableMulticast /t REG_DWORD /d 0 /f;\n$a = @{ TcpipNetbiosOptions = [uint32]2 };\nGet-CimInstance Win32_NetworkAdapterConfiguration -Filter 'IPEnabled = TRUE' |\n  Invoke-CimMethod -MethodName SetTcpipNetbios -Arguments $a;\n$p = 'HKLM\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\SCHANNEL\\Protocols';\nforeach ($v in '1.0', '1.1') {\n  foreach ($c in 'Client', 'Server') {\n    reg add \"$p\\TLS $v\\$c\" /v Enabled /t REG_DWORD /d 0 /f } }"
           },
           "blind": {
             "act": "Re-run the full diagnostic as administrator (key H of the launcher, right-click \"Run as administrator\").",
@@ -2979,9 +2989,10 @@
             "act": "Read the SMBv1 state first and remove it if present. Then turn off LLMNR, NetBIOS, TLS 1.0 and TLS 1.1.",
             "who": "Administrator",
             "eff": "2 h",
-            "cmd": "Get-WindowsOptionalFeature -Online -FeatureName SMB1Protocol\nDisable-WindowsOptionalFeature -Online -FeatureName SMB1Protocol -NoRestart\nreg add \"HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\DNSClient\" /v EnableMulticast /t REG_DWORD /d 0 /f\nGet-CimInstance Win32_NetworkAdapterConfiguration -Filter 'IPEnabled = TRUE' |\n  Invoke-CimMethod -MethodName SetTcpipNetbios -Arguments @{ TcpipNetbiosOptions = [uint32]2 }\n$p = 'HKLM\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\SCHANNEL\\Protocols'\nforeach ($v in '1.0', '1.1') { foreach ($c in 'Client', 'Server') {\n  reg add \"$p\\TLS $v\\$c\" /v Enabled /t REG_DWORD /d 0 /f } }",
-            "chk": "The first command shows State: Disabled.",
-            "pre": "Try it on a pilot workstation first: older printers, NAS units and applications may still rely on NetBIOS or TLS 1.0. Restart afterwards."
+            "chk": "The Inspect command shows State: Disabled.",
+            "pre": "Try it on a pilot workstation first: older printers, NAS units and applications may still rely on NetBIOS or TLS 1.0. Restart afterwards.",
+            "see": "Get-WindowsOptionalFeature -Online -FeatureName SMB1Protocol | Format-List State",
+            "cmd": "Disable-WindowsOptionalFeature -Online -FeatureName SMB1Protocol -NoRestart;\n$k = 'HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\DNSClient';\nreg add $k /v EnableMulticast /t REG_DWORD /d 0 /f;\n$a = @{ TcpipNetbiosOptions = [uint32]2 };\nGet-CimInstance Win32_NetworkAdapterConfiguration -Filter 'IPEnabled = TRUE' |\n  Invoke-CimMethod -MethodName SetTcpipNetbios -Arguments $a;\n$p = 'HKLM\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\SCHANNEL\\Protocols';\nforeach ($v in '1.0', '1.1') {\n  foreach ($c in 'Client', 'Server') {\n    reg add \"$p\\TLS $v\\$c\" /v Enabled /t REG_DWORD /d 0 /f } }"
           }
         },
         "R22": {
@@ -2989,8 +3000,8 @@
             "act": "Establish whether browsing goes through filtering (firewall, proxy, cloud service). If not, set up DNS filtering at least and block external DNS at the firewall.",
             "who": "Network administrator",
             "eff": "4 h",
-            "cmd": "Get-DnsClientServerAddress -AddressFamily IPv4",
-            "chk": "The filtering provider's test site is blocked from this workstation."
+            "chk": "The filtering provider's test site is blocked from this workstation.",
+            "see": "Get-DnsClientServerAddress -AddressFamily IPv4"
           }
         },
         "R29": {
@@ -3003,16 +3014,18 @@
             "act": "Restore User Account Control (UAC) with a prompt on the secure desktop, then restart.",
             "who": "Technician",
             "eff": "15 min",
-            "cmd": "$k = 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System'\nSet-ItemProperty $k EnableLUA 1\nSet-ItemProperty $k ConsentPromptBehaviorAdmin 2\nSet-ItemProperty $k PromptOnSecureDesktop 1",
-            "chk": "Starting an administration tool dims the screen and asks for confirmation."
+            "chk": "Starting an administration tool dims the screen and asks for confirmation.",
+            "see": "$k = 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System';\nGet-ItemProperty $k |\n  Format-List EnableLUA, ConsentPromptBehaviorAdmin, PromptOnSecureDesktop",
+            "cmd": "$k = 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System';\nSet-ItemProperty $k EnableLUA 1;\nSet-ItemProperty $k ConsentPromptBehaviorAdmin 2;\nSet-ItemProperty $k PromptOnSecureDesktop 1"
           },
           "gap": {
             "act": "Remove accounts with no demonstrated need from the Administrators group, and give a separate administration account to those who have one.",
             "who": "Administrator",
             "eff": "1 h",
-            "cmd": "Get-LocalGroupMember -SID S-1-5-32-544\nRemove-LocalGroupMember -SID S-1-5-32-544 -Member '<account>'",
             "chk": "Only named administration accounts remain.",
-            "pre": "Keep at least one administrator account whose password is known."
+            "pre": "Keep at least one administrator account whose password is known.",
+            "see": "Get-LocalGroupMember -SID S-1-5-32-544",
+            "cmd": "Remove-LocalGroupMember -SID S-1-5-32-544 -Member (Read-Host 'Account to remove')"
           }
         },
         "R30": {
@@ -3033,17 +3046,18 @@
             "act": "Check that the BitLocker recovery key is kept off the machine (Entra ID, Active Directory or a vault) and that it can be found.",
             "who": "Technician",
             "eff": "15 min",
-            "cmd": "(Get-BitLockerVolume -MountPoint 'C:').KeyProtector",
             "chk": "The RecoveryPassword identifier shown matches a key found in the directory or the vault.",
-            "pre": "The command shows the key in clear: do not copy it into a ticket or an e-mail."
+            "pre": "The command shows the key in clear: do not copy it into a ticket or an e-mail.",
+            "see": "(Get-BitLockerVolume -MountPoint 'C:').KeyProtector"
           },
           "defect": {
             "act": "Turn on BitLocker for every unencrypted volume, then store the recovery key away from the machine.",
             "who": "Technician",
             "eff": "30 min",
-            "cmd": "Add-BitLockerKeyProtector -MountPoint 'C:' -RecoveryPasswordProtector\nEnable-BitLocker -MountPoint 'C:' -TpmProtector\nEnable-BitLocker -MountPoint 'D:' -RecoveryPasswordProtector\nGet-BitLockerVolume",
             "chk": "ProtectionStatus shows On for every volume.",
-            "pre": "Adapt the drive letters. Save the key before restarting. On Windows Home, use Settings › Device encryption."
+            "pre": "Write down the key shown before restarting. These commands encrypt the system volume; for a data volume, use Enable-BitLocker with -RecoveryPasswordProtector. On Windows Home: Settings › Device encryption.",
+            "see": "Get-BitLockerVolume",
+            "cmd": "if (Add-BitLockerKeyProtector -MountPoint 'C:' -RecoveryPasswordProtector) {\n  Enable-BitLocker -MountPoint 'C:' -TpmProtector }"
           }
         },
         "R32": {
@@ -3057,8 +3071,8 @@
             "act": "Establish whether the workstation reaches the information system from outside the premises. If so, deploy a VPN client (IPsec or TLS) with multi-factor authentication; if not, record it.",
             "who": "Administrator",
             "eff": "4 h",
-            "cmd": "Get-VpnConnection",
-            "chk": "Off site, internal resources answer only when the tunnel is up."
+            "chk": "Off site, internal resources answer only when the tunnel is up.",
+            "see": "Get-VpnConnection"
           },
           "partial": {
             "act": "Re-run the diagnostic with the VPN tunnel connected, to confirm that the mobile connection is encrypted.",
@@ -3077,15 +3091,16 @@
             "act": "Run Windows Update and install the missing or failed updates. If the failure persists, repair the system image and try again.",
             "who": "Technician",
             "eff": "45 min",
-            "cmd": "DISM /Online /Cleanup-Image /RestoreHealth\nsfc /scannow\nGet-HotFix | Sort-Object InstalledOn -Descending | Select-Object -First 5",
-            "chk": "Settings › Windows Update shows \"You're up to date\" and a fix from this month is listed."
+            "chk": "Settings › Windows Update shows \"You're up to date\" and a fix from this month is listed.",
+            "see": "Get-HotFix | Sort-Object InstalledOn -Descending | Select-Object -First 5",
+            "cmd": "DISM /Online /Cleanup-Image /RestoreHealth;\nsfc /scannow"
           },
           "gap": {
             "act": "Check for updates, install the latest monthly fix, then restart.",
             "who": "Technician",
             "eff": "30 min",
-            "cmd": "Get-HotFix | Sort-Object InstalledOn -Descending | Select-Object -First 5",
-            "chk": "Settings › Windows Update shows \"You're up to date\" and a fix from this month is listed."
+            "chk": "Settings › Windows Update shows \"You're up to date\" and a fix from this month is listed.",
+            "see": "Get-HotFix | Sort-Object InstalledOn -Descending | Select-Object -First 5"
           }
         },
         "R35": {
@@ -3093,9 +3108,9 @@
             "act": "Move to a supported Windows version, or replace the workstation. Until then, keep it off the network and away from sensitive data.",
             "who": "Administrator",
             "eff": "4 h",
-            "cmd": "Get-ItemProperty 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion' | Format-List DisplayVersion, CurrentBuild",
             "chk": "The version shown is listed in Microsoft's support calendar.",
-            "pre": "Back up the data and check hardware compatibility (TPM 2.0) before migrating."
+            "pre": "Back up the data and check hardware compatibility (TPM 2.0) before migrating.",
+            "see": "$k = 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion';\nGet-ItemProperty $k | Format-List DisplayVersion, CurrentBuild"
           },
           "gap": {
             "act": "Put the migration on the schedule, with an owner and a date before support ends.",
@@ -3106,8 +3121,8 @@
             "act": "Look for a newer version of the drivers named above on the manufacturer's site. Age alone is not a defect: keep a driver that is still the latest published.",
             "who": "Technician",
             "eff": "45 min",
-            "cmd": "Get-CimInstance Win32_PnPSignedDriver | Where-Object { $_.DriverProviderName -ne 'Microsoft' } |\n  Sort-Object DriverDate | Select-Object -First 10 DeviceName, DriverVersion, DriverDate",
-            "chk": "Every driver is up to date, or recorded as the latest published."
+            "chk": "Every driver is up to date, or recorded as the latest published.",
+            "see": "Get-CimInstance Win32_PnPSignedDriver |\n  Where-Object DriverProviderName -ne 'Microsoft' |\n  Sort-Object DriverDate |\n  Select-Object -First 10 DeviceName, DriverVersion, DriverDate"
           },
           "blind": {
             "act": "Re-run the full diagnostic as administrator (key H of the launcher, right-click \"Run as administrator\").",
@@ -3120,17 +3135,18 @@
             "act": "Audit both successful and failed logons, log PowerShell script blocks and raise the Security log to 1 GB. Deploy the same settings to the fleet by GPO.",
             "who": "Administrator",
             "eff": "30 min",
-            "cmd": "auditpol /set /subcategory:'{0CCE9215-69AE-11D9-BED3-505054503030}' /success:enable /failure:enable\nreg add HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\PowerShell\\ScriptBlockLogging /v EnableScriptBlockLogging /t REG_DWORD /d 1 /f\nwevtutil sl Security /ms:1073741824\nauditpol /get /subcategory:'{0CCE9215-69AE-11D9-BED3-505054503030}'",
-            "chk": "The last command shows \"Success and Failure\".",
-            "pre": "Script logging can record secrets written in clear text: restrict who can read that log."
+            "chk": "The Inspect command shows \"Success and Failure\".",
+            "pre": "Script logging can record secrets written in clear text: restrict who can read that log.",
+            "see": "$c = '/subcategory:{0CCE9215-69AE-11D9-BED3-505054503030}';\nauditpol /get $c",
+            "cmd": "$c = '/subcategory:{0CCE9215-69AE-11D9-BED3-505054503030}';\nauditpol /set $c /success:enable /failure:enable;\n$k = 'HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\PowerShell\\ScriptBlockLogging';\nreg add $k /v EnableScriptBlockLogging /t REG_DWORD /d 1 /f;\nwevtutil sl Security /ms:1073741824"
           },
           "gap": {
             "act": "Turn on PowerShell script block logging, which keeps a trace of the commands run, even obfuscated ones.",
             "who": "Administrator",
             "eff": "30 min",
-            "cmd": "reg add HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\PowerShell\\ScriptBlockLogging /v EnableScriptBlockLogging /t REG_DWORD /d 1 /f",
             "chk": "Commands appear as event 4104 in Microsoft-Windows-PowerShell/Operational.",
-            "pre": "These logs can hold secrets typed on the command line: restrict who reads them."
+            "pre": "These logs can hold secrets typed on the command line: restrict who reads them.",
+            "cmd": "$k = 'HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\PowerShell\\ScriptBlockLogging';\nreg add $k /v EnableScriptBlockLogging /t REG_DWORD /d 1 /f"
           },
           "blind": {
             "act": "Re-run the full diagnostic as administrator (key H of the launcher, right-click \"Run as administrator\").",
@@ -3157,8 +3173,8 @@
             "act": "Export the list of installed software, then compare the security products (antivirus, VPN, encryption) with the catalogue of qualified products published on cyber.gouv.fr.",
             "who": "IT Manager",
             "eff": "2 h",
-            "cmd": "Get-ItemProperty HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*,\n  HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\* |\n  Where-Object DisplayName | Select-Object DisplayName, DisplayVersion, Publisher |\n  Export-Csv \"$env:USERPROFILE\\software.csv\" -NoTypeInformation -Encoding UTF8",
-            "chk": "Every security product is marked qualified, certified, or to be replaced at the next renewal."
+            "chk": "Every security product is marked qualified, certified, or to be replaced at the next renewal.",
+            "see": "$u = 'Microsoft\\Windows\\CurrentVersion\\Uninstall\\*';\nGet-ItemProperty \"HKLM:\\SOFTWARE\\$u\", \"HKLM:\\SOFTWARE\\WOW6432Node\\$u\" |\n  Where-Object DisplayName |\n  Select-Object DisplayName, DisplayVersion, Publisher |\n  Export-Csv \"$env:USERPROFILE\\logiciels.csv\" -NoTypeInformation -Encoding UTF8"
           }
         }
       },
@@ -3619,7 +3635,7 @@
       },
       "findings": {
         "title": "Findings and measures",
-        "lead": "{findingCount} {findingCount|finding calls|findings call} for action, out of {evaluable} rules that can be evaluated. Confirmed defects come first."
+        "lead": "{findingCount} {findingCount|finding calls|findings call} for action, out of {evaluable} rules that can be evaluated. Confirmed defects come first. \"Inspect\" changes no setting; \"Apply\" modifies the workstation."
       },
       "outOfScope": {
         "title": "The {hpCount} rules to handle away from the workstation",

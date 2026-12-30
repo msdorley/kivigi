@@ -291,14 +291,42 @@ function TX {
     return $s
 }
 
-# One field of a measure. 'cmd' is a command to copy: it is returned as is.
+# One field of a measure. 'see' and 'cmd' are commands to copy: they are returned
+# as they are. A PDF reader can drop the line breaks when text is copied, so every
+# line but the last ends with ; | { or a comma, and none is long enough to wrap.
 function Get-MeasureText {
     param($Measure, [string]$Field)
     if (-not $Measure) { return '' }
     if (@($Measure.PSObject.Properties.Name) -notcontains $Field) { return '' }
     $v = "$($Measure.$Field)"
-    if ($Field -eq 'cmd') { return $v }
+    if ($Field -in @('see', 'cmd')) { return $v }
     return (Format-Typography $v)
+}
+
+# Puts the names the scan read into the commands of a measure. A name comes from
+# the machine: it is quoted as a literal, so it can never run. Without a name
+# (older data file), the command asks for it.
+function Set-CommandTargets {
+    param($Measure, $Targets)
+    if (-not $Measure -or @($Measure.PSObject.Properties.Name) -notcontains 'cmd') { return $Measure }
+    if (-not "$($Measure.cmd)".Contains('{targets}')) { return $Measure }
+    $q = @($Targets | Where-Object { "$_" } | ForEach-Object {
+        "'" + [System.Management.Automation.Language.CodeGeneration]::EscapeSingleQuotedStringContent("$_") + "'" })
+    $list = "(Read-Host 'SMB')"
+    if ($q.Count -gt 0) {
+        $list = ''
+        $used = 15
+        foreach ($n in $q) {
+            if ($list) {
+                if (($used + $n.Length + 5) -gt 84) { $list += ",`n  "; $used = 2 } else { $list += ', '; $used += 2 }
+            }
+            $list += $n
+            $used += $n.Length
+        }
+    }
+    $copy = $Measure | Select-Object -Property *
+    $copy.cmd = "$($Measure.cmd)".Replace('{targets}', $list)
+    return $copy
 }
 
 # The evidence string is data (English, part of the findings digest). The
@@ -542,6 +570,8 @@ function Get-FindingHeightMm {
         $chk = Get-MeasureText $Measure 'chk'
         $h += 1.5 + (Get-TextMm -Text (Get-MeasureText $Measure 'act') -Pt 9.2 -Lh 1.5 -Cpl (Get-Cpl 143 9.2 $true))
         if ($pre) { $h += 1.5 + (Get-TextMm -Text $pre -Pt 9.2 -Lh 1.5 -Cpl $row) }
+        $see = Get-MeasureText $Measure 'see'
+        if ($see) { $h += 1.5 + 2.9 + ((Get-CommandLines $see) * 7.8 * 1.5 * $script:PtMm) }
         if ($cmd) { $h += 1.5 + 2.9 + ((Get-CommandLines $cmd) * 7.8 * 1.5 * $script:PtMm) }
         if ($chk) { $h += 1.5 + (Get-TextMm -Text $chk -Pt 9.2 -Lh 1.5 -Cpl $row) }
     }
@@ -785,6 +815,7 @@ function Get-FindingItems {
             $mkey = ''
             if ($props -contains 'MeasureKey') { $mkey = [string]$r.MeasureKey }
             $node = Get-MeasureNode -Measures $Measures -RuleId $r.Id -Class $fcls -Key $mkey
+            if ($props -contains 'Targets') { $node = Set-CommandTargets $node $r.Targets } else { $node = Set-CommandTargets $node @() }
             $act  = Get-MeasureText $node 'act'
             $body = Get-LocalizedValue $r.Meta $Language
             if ($body) { $body = $body.Substring(0, 1).ToUpperInvariant() + $body.Substring(1) }
@@ -998,6 +1029,8 @@ function New-FindingBlock {
         $cmd = Get-MeasureText $F.Measure 'cmd'
         $chk = Get-MeasureText $F.Measure 'chk'
         if ($pre) { [void]$sb.Append((& $lab 'actionPlan.cautionLabel') + "<p>$(ConvertTo-HtmlSafe $pre)</p>") }
+        $see = Get-MeasureText $F.Measure 'see'
+        if ($see) { [void]$sb.Append((& $lab 'actionPlan.inspectLabel') + "<pre class=`"cm`">$(ConvertTo-HtmlSafe $see)</pre>") }
         if ($cmd) { [void]$sb.Append((& $lab 'actionPlan.commandLabel') + "<pre class=`"cm`">$(ConvertTo-HtmlSafe $cmd)</pre>") }
         if ($chk) { [void]$sb.Append((& $lab 'actionPlan.checkLabel') + "<p>$(ConvertTo-HtmlSafe $chk)</p>") }
     }
@@ -1431,10 +1464,10 @@ function Get-ProvenanceBlocks {
     # It runs in its own scope and checks that a hash was found: a missing file
     # must print False, never the True of a previous run.
     $verify = @(
-        '& { $e = [Text.Encoding]::GetEncoding(28591)'
-        '$t = $e.GetString([IO.File]::ReadAllBytes((Join-Path $PWD ''{{REPORT_ID}}.html'')))'
-        '$h = [regex]::Match($t, ''hash-block">([0-9a-f]{64})<'').Groups[1].Value'
-        '$s = [Security.Cryptography.SHA256]::Create().ComputeHash($e.GetBytes($t.Replace($h, "0" * 64)))'
+        '& { $e = [Text.Encoding]::GetEncoding(28591);'
+        '$t = $e.GetString([IO.File]::ReadAllBytes((Join-Path $PWD ''{{REPORT_ID}}.html'')));'
+        '$h = [regex]::Match($t, ''hash-block">([0-9a-f]{64})<'').Groups[1].Value;'
+        '$s = [Security.Cryptography.SHA256]::Create().ComputeHash($e.GetBytes($t.Replace($h, "0" * 64)));'
         '$h.Length -eq 64 -and (-join ($s | ForEach-Object { $_.ToString("x2") })) -eq $h }'
     ) -join "`n"
     $doc = '<h3 class="sec">' + (ConvertTo-HtmlSafe (TX 'provenance.documentTitle')) + '</h3>' +

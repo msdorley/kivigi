@@ -395,10 +395,12 @@ function Get-R9 {
         # "Open=Name:Right, Name:Right": a finding a technician can act on
         # names the shares. Logs collected before v0.13 carry only the count.
         $names = ''
+        $targets = @()
         if ($f.ContainsKey('Open') -and $f['Open']) {
             $items = @()
             foreach ($o in @($f['Open'] -split ',\s*' | Where-Object { $_ })) {
                 $p = $o -split ':', 2
+                $targets += $p[0].Trim()
                 $right = ''
                 if ($p.Count -eq 2) {
                     $right = switch ($p[1]) {
@@ -413,7 +415,7 @@ function Get-R9 {
             $list = $items -join ', '
             $names = (T 'report.anssi.rules.R9.phrases.names' @{ list=$list } " : $list")
         }
-        return @{ Status='pv'; FindingClass='defect'; Detail=(T 'report.anssi.rules.R9.detail.pv_open' @{ open=$open; count=$n; names=$names } "$open partage(s) sur $n ouvert(s) a tout le monde$names. Les droits doivent designer des groupes nommes."); Evidence=$ev }
+        return @{ Status='pv'; FindingClass='defect'; Detail=(T 'report.anssi.rules.R9.detail.pv_open' @{ open=$open; count=$n; names=$names } "$open partage(s) sur $n ouvert(s) a tout le monde$names. Les droits doivent designer des groupes nommes."); Evidence=$ev; Targets=$targets }
     }
     if ($open -eq 'Unknown') {
         return @{ Status='pv'; FindingClass='gap'; Detail=(T 'report.anssi.rules.R9.detail.pv_unread' @{ count=$n } "$n dossier(s) partage(s) sur ce poste. Leurs droits n'ont pas ete lus, faute de droits d'administrateur."); Evidence=$ev }
@@ -1407,6 +1409,7 @@ foreach ($m in $RuleMeta) {
         Status=$st
         StatusLabel=([PSCustomObject]@{ fr=$label; en=$lblEn })
         FindingClass=$fclass; Severity=$sev; MeasureKey="$(Get-DictValue $r 'MeasureKey' '')"
+        Targets=@(Get-DictValue $r 'Targets' @() | Where-Object { $_ })
         Meta=([PSCustomObject]@{ fr=$meta; en=$metaEn })
         Detail=''; Evidence=(Get-DictValue $r 'Evidence' '')
     }
@@ -1445,7 +1448,7 @@ foreach ($m in $ModuleMeta) {
         }
         $rules += [PSCustomObject]@{
             Id=$rr.Id; Name=$rr.Name; Status=$rr.Status; StatusLabel=$rr.StatusLabel
-            FindingClass=$rr.FindingClass; Severity=$rr.Severity; MeasureKey=$rr.MeasureKey
+            FindingClass=$rr.FindingClass; Severity=$rr.Severity; MeasureKey=$rr.MeasureKey; Targets=@($rr.Targets)
             Meta=$rr.Meta; Detail=$rr.Detail; Evidence=$rr.Evidence
         }
     }

@@ -77,6 +77,14 @@ changes" below.
 - The verification command printed in the report could never succeed: it hashed
   the file with its own hash inside. The new one answers True, or False once the
   file has changed.
+- Commands copied from the PDF can lose their line breaks, and a block of five
+  became one line that PowerShell refused. Every block now runs the same with or
+  without its line breaks, and no line is long enough for the page to cut it.
+- The report separates the commands that only read ("Inspect") from those that
+  change the workstation ("Apply"). They were mixed in one block.
+- The commands for R9 name the shares found by the scan and ask for the group.
+  They used to carry placeholders, and removed access for everyone even when the
+  new group had not been granted it.
 - The measure for R36 asked for a larger Security log and left out PowerShell
   script logging, which the finding named. It now gives the commands for both.
 - When Windows did not return the SMBv1 state, the check vanished and R21 could
