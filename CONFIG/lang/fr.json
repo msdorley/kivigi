@@ -2450,34 +2450,39 @@
         "rgsCrossRefAvailable": "false"
       },
       "actionPlan": {
-        "title": "Les mesures, par intervenant",
-        "lead": "Les mêmes mesures, regroupées par personne qui les exécute. Cette page se coche.",
+        "title": "Plan d'action, par intervenant",
+        "lead": "Par ordre de priorité. Commandes et contrôles : voir le constat indiqué.",
         "measureLabel": "Mesure à prendre",
         "byLabel": "Par",
-        "effortLabel": "Charge",
-        "unit": "mesure(s)",
+        "effortLabel": "Durée estimée",
+        "unit": "{count|mesure|mesures}",
         "hoursUnit": "h",
-        "doneLabel": "Fait le ______",
-        "sameAs": "voir {rule}"
+        "doneLabel": "Fait le",
+        "sameAs": "voir {rule}",
+        "followUp": "Suivi",
+        "commandLabel": "Commandes PowerShell (administrateur)",
+        "checkLabel": "Contrôle",
+        "cautionLabel": "Précaution",
+        "findingRef": "constat {n}"
       },
       "brand": {
         "mark": "{product} · Service Diagnostic",
-        "tagline": "Service diagnostic",
+        "tagline": "Diagnostic de sécurité des postes Windows",
         "docLine": "Diagnostic d'hygiène informatique"
       },
       "cover": {
-        "documentType": "Rapport d'audit technique",
+        "documentType": "Rapport de diagnostic technique",
         "documentTitle": "Diagnostic d'hygiène informatique ANSSI",
         "title": {
           "parts": [
-            "Diagnostic d'hygiène",
+            "Diagnostic d’hygiène",
             "informatique"
           ],
           "separator": "br"
         },
-        "subtitle": "Conformité au Guide d'hygiène informatique de l'ANSSI — référentiel des 42 règles, édition 2017",
+        "subtitle": "Évaluation du poste au regard des 42 règles du guide de l'ANSSI, édition 2017",
         "disclaimerLead": "Diagnostic informatif.",
-        "disclaimerBody": "Le présent document ne constitue ni une certification ANSSI, ni un avis juridique. Il propose une cartographie technique de la posture de sécurité du poste audité au regard du Guide d'hygiène informatique de l'ANSSI (référentiel de 42 règles).",
+        "disclaimerBody": "Ce document ne vaut ni certification de l'ANSSI, ni avis juridique. Il décrit l'état technique d'un seul poste, à la date du relevé.",
         "spectrumLabel": "Spectre de conformité — 42 règles",
         "spectrumCaption": "Empreinte {reportId} · {dateHuman}",
         "machineLabel": "Poste audité",
@@ -2490,7 +2495,12 @@
         "referenceLabel": "Référence",
         "issuedLabel": "Émis le",
         "fingerprintLabel": "Empreinte des constats",
-        "clientLabel": "Commanditaire"
+        "clientLabel": "Commanditaire",
+        "modelLabel": "Modèle",
+        "osLabel": "Système",
+        "serialLabel": "N° de série",
+        "figuresLabel": "Résultat",
+        "figures": "{cvCount} {cvCount|règle vérifiée|règles vérifiées}, {pvCount} {pvCount|partielle|partielles}, {hpCount} hors du périmètre d'un poste"
       },
       "machineFields": {
         "hostname": "Nom de poste",
@@ -2504,10 +2514,10 @@
         "undetermined": "Non déterminé"
       },
       "directoryStates": {
-        "azureAD": "Joint à Azure AD (Entra ID)",
-        "workplace": "Inscrit en Workplace Join",
-        "domain": "Joint au domaine",
-        "none": "Non rattaché à un annuaire",
+        "azureAD": "Joint à Microsoft Entra ID",
+        "workplace": "Aucun (compte professionnel enregistré)",
+        "domain": "Domaine Active Directory",
+        "none": "Aucun",
         "unknown": "Annuaire non déterminé"
       },
       "accountState": {
@@ -2520,9 +2530,9 @@
         "summary": "{pages} pages. Poste {hostname}, référence {reportId}, émis le {dateHuman}.",
         "sections": {
           "overview": "Synthèse pour la direction",
-          "findings": "Points d'attention et mesures",
+          "findings": "Constats et mesures",
           "actionPlan": "Plan d'action",
-          "moduleDetail": "Détail par module",
+          "moduleDetail": "Relevé complet, règle par règle",
           "attestation": "Attestation",
           "summary": "Synthèse pour la direction",
           "spectrum": "Les 42 règles, d'un seul regard",
@@ -2550,8 +2560,8 @@
         "footerRef": "Référentiel · ANSSI · Guide d'hygiène informatique · 42 règles"
       },
       "severity": {
-        "s1": "Observation",
-        "s2": "À traiter",
+        "s1": "À documenter",
+        "s2": "À compléter",
         "s3": "Prioritaire"
       },
       "status": {
@@ -2561,9 +2571,9 @@
         "cvLong": "Vérifiée",
         "pvLong": "Partiellement vérifiée",
         "hpLong": "Hors périmètre technique",
-        "cvAbbrev": "Vérif.",
+        "cvAbbrev": "Vérifié",
         "pvAbbrev": "Partiel",
-        "hpAbbrev": "H. périm."
+        "hpAbbrev": "Hors périmètre"
       },
       "summary": {
         "cvCount": "vérifiées",
@@ -2572,17 +2582,17 @@
         "rulesUnit": "règles",
         "modulesUnit": "modules",
         "eyebrow": "Synthèse pour la direction",
-        "title": "Ce qui a été vérifié, et ce qui ne l'a pas été",
+        "title": "Ce qui est établi, et ce qui reste à faire",
         "cvLabel": "Conformes vérifiées",
         "cvBody": "Conformité observée par un contrôle technique direct.",
         "pvLabel": "Partiellement vérifiées",
-        "pvBody": "Constat incomplet : sonde indisponible, matériel absent, ou jugement humain requis.",
+        "pvBody": "Un écart a été constaté, ou un aspect reste à vérifier.",
         "hpLabel": "Hors périmètre",
         "hpBody": "Gouvernance ou architecture inter-machines.",
-        "keyFigureLead": "Le chiffre à retenir.",
-        "keyFigureBody": "Sur les {evaluable} règles qu'un audit de poste peut évaluer, {cvCount} sont conformes et {pvCount} restent partielles. Parmi ces dernières, {blindCount} sont des angles morts : le poste a refusé la requête ou la sonde ne la couvre pas. Une règle non évaluable n'est pas une règle conforme.",
-        "effortLine": "Charge totale des mesures : {effortTotal}.",
-        "urgentTitle": "Les mesures les plus urgentes",
+        "keyFigureLead": "À retenir.",
+        "keyFigureBody": "Sur les {evaluable} règles qu'un diagnostic de poste peut évaluer, {cvCount} sont vérifiées et {pvCount} restent partielles. {blindCount} {blindCount|règle n'a pas pu être lue|règles n'ont pas pu être lues} : une règle non lue n'est pas une règle conforme.",
+        "effortLine": "Durée totale estimée des mesures : {effortTotal}.",
+        "urgentTitle": "À corriger en premier",
         "thRule": "Règle",
         "thObject": "Objet",
         "thModule": "Mod.",
@@ -2593,27 +2603,28 @@
         "freshnessBody": "La source la plus ancienne de ce rapport a été observée le {oldestDate}, soit {oldestAge} jours avant l'émission. Les constats décrivent le poste tel qu'il était alors, pas tel qu'il est aujourd'hui. Détail par source : page {page}.",
         "freshnessFresh": "Toutes les sources ont moins de 30 jours. Détail par source : page {page}.",
         "verdict": {
-          "label": "Verdict",
+          "label": "Conclusion",
           "incomplete": "Diagnostic à compléter",
           "defects": "Écarts avérés à corriger",
           "clear": "Aucun écart avéré sur le périmètre évalué",
-          "incompleteBody": "{count} règle(s) n'ont pas pu être lues faute de droits d'administrateur ({rules}). Une seule relance du diagnostic depuis une session administrateur les lèvera toutes : faites-la avant d'engager les autres mesures, le rapport pourra alors trancher.",
-          "alsoDefects": "Par ailleurs, {count} écart(s) avéré(s) sont déjà établis ({rules}).",
-          "defectsBody": "{count} écart(s) avéré(s) ont été observés sur le poste ({rules}). Ils figurent en tête du plan d'action.",
-          "clearBody": "Aucun écart n'a été observé sur les règles qu'une sonde de poste peut évaluer. Les points restants sont des vérifications qui dépassent le poste."
+          "incompleteBody": "{count} {count|règle n'a pas pu être lue|règles n'ont pas pu être lues} faute de droits d'administrateur ({rules}). Relancer le diagnostic depuis une session administrateur avant d'engager les autres mesures : le rapport pourra alors conclure.",
+          "alsoDefects": "Par ailleurs, {count} {count|écart avéré est déjà établi|écarts avérés sont déjà établis} ({rules}).",
+          "defectsBody": "{count} {count|écart avéré a été constaté|écarts avérés ont été constatés} sur le poste ({rules}). La correction de ces points vient en tête du plan d'action.",
+          "clearBody": "Aucun écart sur les règles qu'un diagnostic de poste peut évaluer. Les points restants se vérifient hors du poste."
         },
         "evolution": {
           "title": "Évolution depuis le diagnostic précédent",
           "first": "Premier diagnostic de ce poste dans l'historique : le prochain rapport dira ce qui a changé depuis celui-ci.",
           "lead": "Comparaison avec le diagnostic du {date}, règle par règle.",
           "unchanged": "Aucun verdict n'a changé depuis le diagnostic du {date}.",
-          "resolved": "corrigée(s)",
-          "improved": "améliorée(s)",
-          "regressed": "dégradée(s)",
-          "new": "nouvel(s) écart(s)",
-          "lostVisibility": "devenue(s) illisible(s)",
-          "gainedVisibility": "devenue(s) lisible(s)"
-        }
+          "resolved": "{count|corrigée|corrigées}",
+          "improved": "{count|améliorée|améliorées}",
+          "regressed": "{count|dégradée|dégradées}",
+          "new": "{count|nouvel écart|nouveaux écarts}",
+          "lostVisibility": "{count|devenue illisible|devenues illisibles}",
+          "gainedVisibility": "{count|devenue lisible|devenues lisibles}"
+        },
+        "keyFigureBodyFull": "Sur les {evaluable} règles qu'un diagnostic de poste peut évaluer, {cvCount} sont vérifiées et {pvCount} restent partielles. Toutes ont pu être lues."
       },
       "modules": {
         "I": {
@@ -2650,22 +2661,23 @@
       "measures": {
         "generic": {
           "blind": {
-            "act": "Relancer le diagnostic avec les droits nécessaires, ou relever la donnée manquante à sa source.",
+            "act": "Relancer le diagnostic complet depuis une session administrateur (touche H du lanceur, clic droit « Exécuter en tant qu'administrateur »).",
             "who": "Technicien",
-            "eff": "30 min"
+            "eff": "30 min",
+            "chk": "La règle change d'état dans le nouveau rapport."
           },
           "defect": {
-            "act": "Corriger l'écart constaté, puis relancer le diagnostic pour confirmer la reprise.",
+            "act": "Corriger l'écart constaté, puis relancer le diagnostic pour en apporter la preuve.",
             "who": "Administrateur",
             "eff": "1 h"
           },
           "gap": {
-            "act": "Compléter la vérification sur l'aspect non évalué, qui dépasse ce qu'une sonde de poste établit.",
+            "act": "Vérifier à la main l'aspect que la sonde ne lit pas et consigner le résultat, daté, dans le dossier du poste.",
             "who": "Administrateur",
             "eff": "1 h"
           },
           "partial": {
-            "act": "Aucune action technique immédiate. Documenter l'élément que la sonde ne peut pas établir.",
+            "act": "Consigner dans le dossier du poste l'élément que la sonde ne peut pas établir.",
             "who": "Responsable SI",
             "eff": "30 min"
           },
@@ -2682,105 +2694,150 @@
         },
         "R4": {
           "partial": {
-            "act": "Rapprocher la cartographie réseau locale de l'inventaire SI de l'organisation et de la classification des données.",
+            "act": "Reporter ce poste sur le schéma du réseau (adresse, VLAN, passerelle), recenser les serveurs et les données sensibles auxquels il accède, puis dater et faire valider le document.",
             "who": "Responsable SI",
-            "eff": "1/2 j"
+            "eff": "4 h",
+            "cmd": "Get-NetIPConfiguration",
+            "chk": "Le schéma, daté de moins d'un an, mentionne ce poste et les serveurs sensibles qu'il utilise."
           },
           "blind": {
-            "act": "Relancer NetRepair sur ce poste pour relever sa configuration réseau.",
+            "act": "Relancer le diagnostic complet depuis une session administrateur (touche H du lanceur, clic droit « Exécuter en tant qu'administrateur »).",
             "who": "Technicien",
             "eff": "10 min"
           }
         },
         "R5": {
           "blind": {
-            "act": "Relancer le diagnostic avec des droits d'administrateur local, ou extraire la liste des comptes privilégiés depuis l'annuaire.",
+            "act": "Relancer le diagnostic complet depuis une session administrateur (touche H du lanceur, clic droit « Exécuter en tant qu'administrateur »).",
             "who": "Technicien",
-            "eff": "15 min"
+            "eff": "15 min",
+            "cmd": "Get-LocalGroupMember -SID S-1-5-32-544"
           }
         },
         "R7": {
           "gap": {
-            "act": "Vérifier la configuration du contrôle d'admission réseau (802.1X) au niveau des commutateurs d'accès.",
+            "act": "Vérifier sur les commutateurs et les bornes Wi-Fi que l'accès au réseau exige une authentification 802.1X (serveur RADIUS, certificat machine). Ce réglage ne se lit pas depuis le poste.",
             "who": "Administrateur réseau",
-            "eff": "2 h"
+            "eff": "2 h",
+            "chk": "Un équipement inconnu branché sur une prise du site n'obtient pas d'accès au réseau interne."
+          },
+          "notJoined": {
+            "act": "Si le poste appartient à l'entité, le joindre à Microsoft Entra ID ou au domaine Active Directory, puis réserver l'accès au réseau aux équipements ainsi identifiés (802.1X).",
+            "who": "Administrateur",
+            "eff": "2 h",
+            "cmd": "dsregcmd /status",
+            "chk": "AzureAdJoined ou DomainJoined affiche YES."
           }
         },
         "R8": {
           "blind": {
-            "act": "Relancer avec des droits d'administrateur local pour énumérer les comptes et confirmer la séparation usage / administration.",
+            "act": "Relancer le diagnostic complet depuis une session administrateur (touche H du lanceur, clic droit « Exécuter en tant qu'administrateur »).",
             "who": "Technicien",
             "eff": "15 min"
           },
           "defect": {
-            "act": "Désactiver le compte invité, puis vérifier qu'aucun usage n'en dépend.",
+            "act": "Désactiver le compte Invité, après avoir vérifié qu'aucun usage n'en dépend.",
             "who": "Technicien",
-            "eff": "5 min"
+            "eff": "5 min",
+            "cmd": "Get-LocalUser | Where-Object { $_.SID -like '*-501' } | Disable-LocalUser\nGet-LocalUser | Where-Object { $_.SID -like '*-501' }",
+            "chk": "La seconde commande affiche Enabled : False."
           }
         },
         "R9": {
           "gap": {
-            "act": "Faire valider les droits des partages SMB relevés par le responsable des données concernées.",
+            "act": "Faire valider par le responsable des données la liste des partages et des groupes qui y accèdent ; retirer les droits sans justification.",
             "who": "Responsable SI",
-            "eff": "2 h"
+            "eff": "2 h",
+            "cmd": "Get-SmbShare -Special $false | Get-SmbShareAccess",
+            "chk": "La liste validée est datée et signée du responsable des données."
           },
           "defect": {
-            "act": "Remplacer « Tout le monde » par des groupes nommés sur les partages relevés, avec l'accord du responsable des données.",
+            "act": "Supprimer les partages devenus inutiles. Sur les autres, remplacer « Tout le monde » par un groupe nommé, avec l'accord du responsable des données.",
             "who": "Administrateur",
-            "eff": "1 h"
+            "eff": "1 h",
+            "cmd": "$sid = [Security.Principal.SecurityIdentifier]'S-1-1-0'\n$t = $sid.Translate([Security.Principal.NTAccount]).Value\nGet-SmbShare -Special $false | Get-SmbShareAccess\nGrant-SmbShareAccess -Name '<partage>' -AccountName '<groupe>' -AccessRight Change -Force\nRevoke-SmbShareAccess -Name '<partage>' -AccountName $t -Force",
+            "chk": "La troisième ligne ne cite plus « Tout le monde ».",
+            "pre": "Accorder le nouveau groupe avant de retirer l'ancien droit : l'accès cesse aussitôt pour les autres comptes."
           },
           "blind": {
-            "act": "Relancer SecurityScan avec des droits d'administrateur pour relever les partages et leurs droits.",
+            "act": "Relancer le diagnostic complet depuis une session administrateur (touche H du lanceur, clic droit « Exécuter en tant qu'administrateur »).",
             "who": "Technicien",
             "eff": "15 min"
           },
           "partial": {
-            "act": "Prévoir la revue des droits sur les serveurs de fichiers et les espaces en ligne.",
+            "act": "Programmer la revue annuelle des droits sur les serveurs de fichiers et les espaces en ligne (SharePoint, OneDrive, NAS), où se trouvent les données partagées.",
             "who": "Responsable SI",
             "eff": "2 h"
           }
         },
         "R10": {
           "blind": {
-            "act": "Relever la politique de mots de passe applicable (secpol.msc en local, ou la GPO / politique Entra ID si le poste est géré).",
+            "act": "Relancer le diagnostic complet depuis une session administrateur (touche H du lanceur, clic droit « Exécuter en tant qu'administrateur »).",
             "who": "Administrateur",
-            "eff": "30 min"
+            "eff": "15 min"
           },
           "defect": {
-            "act": "Porter la longueur minimale à 12 caractères, exiger la complexité et verrouiller le compte après quelques échecs (stratégie locale, GPO ou Intune), puis relancer le diagnostic.",
+            "act": "Imposer 12 caractères et un verrouillage après 10 échecs. Activer ensuite la complexité dans secpol.msc : Stratégies de comptes › Stratégie de mot de passe › « Le mot de passe doit respecter des exigences de complexité ».",
             "who": "Administrateur",
-            "eff": "30 min"
+            "eff": "30 min",
+            "cmd": "net accounts /minpwlen:12 /uniquepw:24\nnet accounts /lockoutthreshold:10 /lockoutwindow:15 /lockoutduration:15\nnet accounts",
+            "chk": "La dernière commande affiche une longueur minimale de 12 et un seuil de verrouillage de 10.",
+            "pre": "Sur un poste du domaine, régler la GPO du domaine : elle remplace la stratégie locale. La règle s'applique au prochain changement de mot de passe."
           }
         },
         "R11": {
           "partial": {
-            "act": "Aucune action requise. Le constat est partiel par nature : la couverture exhaustive des vecteurs de stockage d'identifiants dépasse ce qu'une sonde de poste peut établir.",
-            "who": "-",
-            "eff": "-"
+            "act": "Passer en revue avec l'utilisateur les identifiants enregistrés dans Windows, supprimer ceux qui ne servent plus et déplacer les mots de passe dans un gestionnaire dédié.",
+            "who": "Technicien",
+            "eff": "20 min",
+            "cmd": "cmdkey /list\ncmdkey '/delete:<cible>'",
+            "chk": "Chaque entrée restante correspond à un usage actuel.",
+            "pre": "La commande liste les identifiants de la session ouverte : la lancer dans celle de l'utilisateur."
           },
           "defect": {
-            "act": "Activer la protection LSA (RunAsPPL) par stratégie de groupe ou registre, puis redémarrer. Vérifier d'abord la compatibilité des lecteurs de carte et clients VPN.",
+            "act": "Activer la protection LSA, puis redémarrer.",
             "who": "Administrateur",
-            "eff": "30 min"
-          }
-        },
-        "R12": {
+            "eff": "30 min",
+            "cmd": "reg add HKLM\\SYSTEM\\CurrentControlSet\\Control\\Lsa /v RunAsPPL /t REG_DWORD /d 1 /f",
+            "chk": "Après redémarrage, le journal Système contient l'événement 12 de la source Wininit : LSASS démarré en processus protégé.",
+            "pre": "Vérifier d'abord la compatibilité des lecteurs de carte et clients VPN. La valeur 1 peut poser un verrou UEFI, long à retirer."
+          },
           "gap": {
-            "act": "Vérifier ponctuellement les comptes de service et les consoles d'équipement pour les identifiants par défaut.",
-            "who": "Administrateur",
-            "eff": "1 h"
-          },
-          "defect": {
-            "act": "Désactiver l'ouverture de session automatique, puis changer le mot de passe du compte concerné.",
+            "act": "Relancer le diagnostic complet depuis une session administrateur (touche H du lanceur, clic droit « Exécuter en tant qu'administrateur »).",
             "who": "Technicien",
             "eff": "15 min"
           }
         },
+        "R12": {
+          "gap": {
+            "act": "Lister les équipements et services joignables depuis ce poste (routeur, bornes, imprimantes, NAS, comptes de service) et remplacer tout mot de passe d'usine ou partagé.",
+            "who": "Administrateur",
+            "eff": "1 h",
+            "cmd": "Get-CimInstance Win32_Service | Group-Object StartName -NoElement",
+            "chk": "Aucun équipement n'accepte plus le mot de passe du constructeur ; aucun service ne tourne sous un compte personnel."
+          },
+          "defect": {
+            "act": "Désactiver l'ouverture de session automatique, effacer le mot de passe conservé dans le registre, puis changer celui du compte concerné.",
+            "who": "Technicien",
+            "eff": "15 min",
+            "cmd": "$k = 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon'\nSet-ItemProperty $k AutoAdminLogon 0\nRemove-ItemProperty $k DefaultPassword -ErrorAction SilentlyContinue",
+            "chk": "Au redémarrage, Windows demande une authentification."
+          }
+        },
         "R13": {
           "gap": {
-            "act": "Activer Windows Hello Entreprise via Intune ou stratégie de groupe, puis relancer le diagnostic.",
+            "act": "Activer Windows Hello Entreprise par Intune ou par GPO (Modèles d'administration › Composants Windows › Windows Hello Entreprise), puis faire enrôler l'utilisateur.",
             "who": "Administrateur",
-            "eff": "1 h"
+            "eff": "1 h",
+            "cmd": "dsregcmd /status",
+            "chk": "NgcSet affiche YES dans la session de l'utilisateur."
+          },
+          "tpmMissing": {
+            "act": "Vérifier dans l'UEFI que le TPM n'est pas simplement désactivé. À défaut de TPM, équiper l'utilisateur d'une clé de sécurité FIDO2.",
+            "who": "Administrateur",
+            "eff": "1 h",
+            "cmd": "Get-Tpm",
+            "chk": "TpmPresent et TpmReady affichent True, ou la clé FIDO2 est enregistrée sur le compte."
           }
         },
         "R14": {
@@ -2790,31 +2847,38 @@
             "eff": "-"
           },
           "defect": {
-            "act": "Rétablir les éléments désactivés du socle : pare-feu, antivirus, chiffrement du volume système.",
+            "act": "Rétablir les protections absentes : pare-feu sur tous les profils, antivirus en temps réel, BitLocker sur le volume système.",
             "who": "Technicien",
-            "eff": "1 h"
+            "eff": "1 h",
+            "cmd": "Set-NetFirewallProfile -All -Enabled True\nSet-MpPreference -DisableRealtimeMonitoring $false\nGet-BitLockerVolume",
+            "chk": "Les trois éléments sont relevés actifs au diagnostic suivant.",
+            "pre": "Avec un antivirus tiers, ne pas forcer Defender : corriger l'antivirus en place."
           },
           "gap": {
-            "act": "Relancer SecurityScan avec des droits d'administrateur pour lire les éléments non confirmés du socle.",
+            "act": "Relancer le diagnostic complet depuis une session administrateur (touche H du lanceur, clic droit « Exécuter en tant qu'administrateur »).",
             "who": "Technicien",
             "eff": "15 min"
           }
         },
         "R15": {
           "blind": {
-            "act": "Vérifier la politique de restriction des périphériques amovibles et les règles AppLocker dans la GPO applicable.",
-            "who": "Administrateur",
-            "eff": "1 h"
+            "act": "Relancer le diagnostic complet depuis une session administrateur (touche H du lanceur, clic droit « Exécuter en tant qu'administrateur »).",
+            "who": "Technicien",
+            "eff": "15 min"
           },
           "defect": {
-            "act": "Désactiver l'exécution automatique sur tous les lecteurs (GPO « Désactiver l'exécution automatique »), puis définir la politique des supports amovibles.",
+            "act": "Désactiver l'exécution automatique sur tous les lecteurs. Par GPO : Modèles d'administration › Composants Windows › Stratégies d'exécution automatique › « Désactiver l'exécution automatique ». Décider ensuite de la politique des supports amovibles.",
             "who": "Administrateur",
-            "eff": "30 min"
+            "eff": "30 min",
+            "cmd": "reg add HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer /v NoDriveTypeAutoRun /t REG_DWORD /d 255 /f",
+            "chk": "Une clé USB insérée n'ouvre plus de fenêtre et ne lance plus rien."
           },
           "gap": {
-            "act": "Définir la politique des supports amovibles (interdiction, lecture seule ou BitLocker To Go obligatoire) et l'appliquer par GPO ou Intune.",
+            "act": "Choisir une politique : interdiction, lecture seule ou chiffrement BitLocker To Go obligatoire. L'appliquer par Intune ou par GPO : Modèles d'administration › Système › Accès au stockage amovible.",
             "who": "Responsable SI",
-            "eff": "1 h"
+            "eff": "1 h",
+            "chk": "Une clé USB non autorisée est refusée, ou s'ouvre en lecture seule.",
+            "pre": "Recenser d'abord les usages légitimes : sauvegarde, instruments, échanges avec des tiers."
           }
         },
         "R16": {
@@ -2824,182 +2888,269 @@
             "eff": "-"
           },
           "gap": {
-            "act": "Inscrire le poste à un outil de gestion centralisée (domaine, MDM ou RMM), ou documenter celui qui le gère déjà.",
+            "act": "Inscrire le poste à l'outil de gestion du parc (Intune, domaine Active Directory ou RMM). S'il l'est déjà par un agent tiers, consigner lequel.",
             "who": "Administrateur",
-            "eff": "1 h"
+            "eff": "1 h",
+            "cmd": "dsregcmd /status",
+            "chk": "Le poste apparaît dans la console et reçoit les stratégies de sécurité."
           }
         },
         "R17": {
           "gap": {
-            "act": "Évaluer le niveau Renforcé du pare-feu (blocage des ports d'administration entrants).",
+            "act": "Contrôler les règles entrantes qui ouvrent les ports d'administration (RPC 135, SMB 445, RDP 3389, WinRM 5985 et 5986). Désactiver celles qui ne servent pas et limiter les autres aux adresses d'administration.",
             "who": "Administrateur",
-            "eff": "2 h"
+            "eff": "1 h",
+            "cmd": "Get-NetFirewallRule -Direction Inbound -Action Allow -Enabled True | Where-Object {\n  ($_ | Get-NetFirewallPortFilter).LocalPort -match '^(135|445|3389|5985|5986)$'\n} | Format-Table DisplayName, Profile\nSet-NetFirewallRule -DisplayName '<règle>' -RemoteAddress '<adresses>'",
+            "chk": "Chaque règle restante est justifiée et porte une adresse source précise.",
+            "pre": "Garder un accès local au poste avant de restreindre RDP ou WinRM."
           },
           "defect": {
-            "act": "Réactiver le pare-feu Windows sur tous les profils et identifier ce qui l'avait désactivé.",
+            "act": "Réactiver le pare-feu sur tous les profils et identifier ce qui l'avait coupé (GPO, logiciel tiers, intervention).",
+            "who": "Technicien",
+            "eff": "15 min",
+            "cmd": "Set-NetFirewallProfile -All -Enabled True\nGet-NetFirewallProfile | Format-Table Name, Enabled",
+            "chk": "Les trois profils affichent True."
+          },
+          "blind": {
+            "act": "Relancer le diagnostic complet depuis une session administrateur (touche H du lanceur, clic droit « Exécuter en tant qu'administrateur »).",
             "who": "Technicien",
             "eff": "15 min"
           }
         },
         "R19": {
           "partial": {
-            "act": "Documenter l'architecture de segmentation réseau et les VLAN applicables au poste.",
+            "act": "Décrire le VLAN de ce poste et les flux autorisés vers les serveurs, l'administration, les invités et les imprimantes ; séparer les zones qui partagent encore le même réseau.",
             "who": "Architecte réseau",
-            "eff": "1/2 j"
+            "eff": "4 h",
+            "chk": "Depuis ce poste, les interfaces d'administration et le réseau invité ne répondent pas."
           }
         },
         "R20": {
           "partial": {
-            "act": "Envisager WPA3 lors du prochain renouvellement des points d'accès.",
-            "who": "Administrateur réseau",
-            "eff": "-"
-          },
-          "defect": {
-            "act": "Reconfigurer le point d'accès en WPA2 ou WPA3 ; d'ici là, ne pas utiliser ce réseau sans VPN.",
+            "act": "Prévoir WPA3 au prochain renouvellement des bornes, et isoler le Wi-Fi des invités du réseau interne.",
             "who": "Administrateur réseau",
             "eff": "1 h"
+          },
+          "defect": {
+            "act": "Passer la borne en WPA2 (AES) ou WPA3 et changer la clé. D'ici là, ne pas utiliser ce réseau sans VPN.",
+            "who": "Administrateur réseau",
+            "eff": "1 h",
+            "cmd": "netsh wlan show interfaces",
+            "chk": "La ligne Authentification affiche WPA2 ou WPA3."
+          },
+          "noWifi": {
+            "act": "Relancer le diagnostic une fois le poste connecté à son réseau Wi-Fi habituel. Sans usage du Wi-Fi, le consigner.",
+            "who": "Technicien",
+            "eff": "10 min",
+            "cmd": "netsh wlan show interfaces"
           }
         },
         "R21": {
           "defect": {
-            "act": "Désactiver les protocoles obsolètes relevés, après avoir vérifié qu'aucun équipement ancien n'en dépend.",
+            "act": "Désactiver les protocoles relevés. Pour SMBv1, NTLMv1, LLMNR et NetBIOS, utiliser les commandes fournies ; pour TLS 1.0 et 1.1, régler Enabled à 0 sous SCHANNEL\\Protocols.",
             "who": "Administrateur",
-            "eff": "2 h"
+            "eff": "2 h",
+            "cmd": "Disable-WindowsOptionalFeature -Online -FeatureName SMB1Protocol -NoRestart\nreg add HKLM\\SYSTEM\\CurrentControlSet\\Control\\Lsa /v LmCompatibilityLevel /t REG_DWORD /d 5 /f\nreg add \"HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\DNSClient\" /v EnableMulticast /t REG_DWORD /d 0 /f\nGet-CimInstance Win32_NetworkAdapterConfiguration -Filter 'IPEnabled = TRUE' |\n  Invoke-CimMethod -MethodName SetTcpipNetbios -Arguments @{ TcpipNetbiosOptions = [uint32]2 }",
+            "chk": "La règle passe à l'état Vérifié au diagnostic suivant.",
+            "pre": "Essayer d'abord sur un poste pilote : imprimantes, NAS et applications anciennes peuvent encore dépendre de NetBIOS ou de TLS 1.0. Redémarrer ensuite."
           },
           "gap": {
-            "act": "Désactiver LLMNR, NetBIOS et TLS 1.0/1.1 par stratégie de groupe, après essai sur un poste pilote.",
+            "act": "Désactiver la résolution de noms LLMNR et NetBIOS, que les attaquants détournent pour capter des mots de passe, ainsi que TLS 1.0 et 1.1.",
             "who": "Administrateur",
-            "eff": "2 h"
+            "eff": "2 h",
+            "cmd": "reg add \"HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\DNSClient\" /v EnableMulticast /t REG_DWORD /d 0 /f\nGet-CimInstance Win32_NetworkAdapterConfiguration -Filter 'IPEnabled = TRUE' |\n  Invoke-CimMethod -MethodName SetTcpipNetbios -Arguments @{ TcpipNetbiosOptions = [uint32]2 }\n$p = 'HKLM\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\SCHANNEL\\Protocols'\nforeach ($v in '1.0', '1.1') { foreach ($c in 'Client', 'Server') {\n  reg add \"$p\\TLS $v\\$c\" /v Enabled /t REG_DWORD /d 0 /f } }",
+            "chk": "La règle passe à l'état Vérifié au diagnostic suivant.",
+            "pre": "Essayer d'abord sur un poste pilote : imprimantes, NAS et applications anciennes peuvent encore dépendre de NetBIOS ou de TLS 1.0. Redémarrer ensuite."
           },
           "blind": {
-            "act": "Relancer SecurityScan sur ce poste pour relever les protocoles obsolètes.",
+            "act": "Relancer le diagnostic complet depuis une session administrateur (touche H du lanceur, clic droit « Exécuter en tant qu'administrateur »).",
             "who": "Technicien",
             "eff": "15 min"
+          },
+          "smbUnread": {
+            "act": "Lire d'abord l'état de SMBv1 et le retirer s'il est présent. Désactiver ensuite LLMNR, NetBIOS, TLS 1.0 et TLS 1.1.",
+            "who": "Administrateur",
+            "eff": "2 h",
+            "cmd": "Get-WindowsOptionalFeature -Online -FeatureName SMB1Protocol\nDisable-WindowsOptionalFeature -Online -FeatureName SMB1Protocol -NoRestart\nreg add \"HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\DNSClient\" /v EnableMulticast /t REG_DWORD /d 0 /f\nGet-CimInstance Win32_NetworkAdapterConfiguration -Filter 'IPEnabled = TRUE' |\n  Invoke-CimMethod -MethodName SetTcpipNetbios -Arguments @{ TcpipNetbiosOptions = [uint32]2 }\n$p = 'HKLM\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\SCHANNEL\\Protocols'\nforeach ($v in '1.0', '1.1') { foreach ($c in 'Client', 'Server') {\n  reg add \"$p\\TLS $v\\$c\" /v Enabled /t REG_DWORD /d 0 /f } }",
+            "chk": "La première commande affiche State : Disabled.",
+            "pre": "Essayer d'abord sur un poste pilote : imprimantes, NAS et applications anciennes peuvent encore dépendre de NetBIOS ou de TLS 1.0. Redémarrer ensuite."
           }
         },
         "R22": {
           "gap": {
-            "act": "Confirmer si une passerelle filtrante existe au niveau réseau ; à défaut, évaluer l'opportunité d'un filtrage DNS.",
+            "act": "Établir si la navigation passe par un filtrage (pare-feu, proxy, service en ligne). Sinon, mettre en place au minimum un filtrage DNS et bloquer les DNS externes au pare-feu.",
             "who": "Administrateur réseau",
-            "eff": "1/2 j"
+            "eff": "4 h",
+            "cmd": "Get-DnsClientServerAddress -AddressFamily IPv4",
+            "chk": "Le site de test du fournisseur de filtrage est bloqué depuis ce poste."
           }
         },
         "R29": {
           "blind": {
-            "act": "Relancer avec des droits d'administrateur local pour dénombrer les comptes disposant de droits d'administration.",
+            "act": "Relancer le diagnostic complet depuis une session administrateur (touche H du lanceur, clic droit « Exécuter en tant qu'administrateur »).",
             "who": "Technicien",
             "eff": "15 min"
           },
           "defect": {
-            "act": "Rétablir l'UAC avec une demande sur le bureau sécurisé, puis redémarrer.",
+            "act": "Rétablir le contrôle de compte d'utilisateur (UAC) avec demande sur le bureau sécurisé, puis redémarrer.",
             "who": "Technicien",
-            "eff": "15 min"
+            "eff": "15 min",
+            "cmd": "$k = 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System'\nSet-ItemProperty $k EnableLUA 1\nSet-ItemProperty $k ConsentPromptBehaviorAdmin 2\nSet-ItemProperty $k PromptOnSecureDesktop 1",
+            "chk": "Lancer un outil d'administration assombrit l'écran et demande confirmation."
           },
           "gap": {
-            "act": "Revoir la liste des administrateurs locaux et retirer les comptes sans besoin démontré.",
+            "act": "Retirer du groupe Administrateurs les comptes sans besoin démontré et donner un compte d'administration distinct à ceux qui en ont un.",
             "who": "Administrateur",
-            "eff": "1 h"
+            "eff": "1 h",
+            "cmd": "Get-LocalGroupMember -SID S-1-5-32-544\nRemove-LocalGroupMember -SID S-1-5-32-544 -Member '<compte>'",
+            "chk": "Seuls restent les comptes d'administration nommés.",
+            "pre": "Garder au moins un compte administrateur dont le mot de passe est connu."
           }
         },
         "R30": {
           "gap": {
-            "act": "Consigner les mesures de sécurisation physique applicables aux postes nomades (câble, local fermé, consignes de transport).",
+            "act": "Fournir câble antivol et filtre de confidentialité, écrire la consigne de transport et de déclaration de perte, et la faire signer à l'utilisateur.",
             "who": "Responsable SI",
-            "eff": "2 h"
+            "eff": "2 h",
+            "chk": "L'utilisateur sait qui prévenir, et sous quel délai, en cas de perte ou de vol."
           },
           "partial": {
-            "act": "Aucune action requise pour un poste fixe. Confirmer l'usage réel du poste.",
+            "act": "Aucune action pour un poste fixe.",
             "who": "-",
             "eff": "-"
           }
         },
         "R31": {
           "ok": {
-            "act": "Vérifier que la clé de récupération BitLocker est sauvegardée hors du poste.",
+            "act": "Vérifier que la clé de récupération BitLocker est conservée hors du poste (Entra ID, Active Directory ou coffre-fort) et qu'on sait la retrouver.",
             "who": "Technicien",
-            "eff": "15 min"
+            "eff": "15 min",
+            "cmd": "(Get-BitLockerVolume -MountPoint 'C:').KeyProtector",
+            "chk": "L'identifiant RecoveryPassword affiché correspond à une clé retrouvée dans l'annuaire ou le coffre.",
+            "pre": "La commande affiche la clé en clair : ne pas la copier dans un ticket ou un courriel."
           },
           "defect": {
-            "act": "Activer BitLocker sur chaque volume non chiffré, puis sauvegarder la clé de récupération hors du poste.",
+            "act": "Activer BitLocker sur chaque volume non chiffré, puis ranger la clé de récupération hors du poste.",
             "who": "Technicien",
-            "eff": "30 min"
+            "eff": "30 min",
+            "cmd": "Add-BitLockerKeyProtector -MountPoint 'C:' -RecoveryPasswordProtector\nEnable-BitLocker -MountPoint 'C:' -TpmProtector\nEnable-BitLocker -MountPoint 'D:' -RecoveryPasswordProtector\nGet-BitLockerVolume",
+            "chk": "ProtectionStatus affiche On pour chaque volume.",
+            "pre": "Adapter les lettres de lecteur. Sauvegarder la clé avant de redémarrer. Sous Windows Famille, utiliser Paramètres › Chiffrement de l'appareil."
           }
         },
         "R32": {
           "defect": {
-            "act": "Relancer le diagnostic avec le tunnel VPN actif afin de qualifier la configuration cryptographique effective.",
+            "act": "Relancer le diagnostic tunnel VPN connecté, pour confirmer que la connexion nomade est chiffrée.",
             "who": "Technicien",
-            "eff": "10 min"
+            "eff": "10 min",
+            "chk": "La règle passe à l'état Vérifié au diagnostic suivant."
           },
           "gap": {
-            "act": "Établir si le poste se connecte hors des locaux ; si c'est le cas, déployer un client VPN conforme aux recommandations de l'ANSSI (IPsec ou TLS), puis relancer le diagnostic.",
+            "act": "Établir si le poste accède au système d'information hors des locaux. Si oui, déployer un client VPN (IPsec ou TLS) avec authentification multifacteur ; sinon, le consigner.",
             "who": "Administrateur",
-            "eff": "1/2 j"
+            "eff": "4 h",
+            "cmd": "Get-VpnConnection",
+            "chk": "Hors des locaux, les ressources internes ne répondent que tunnel connecté."
           },
           "partial": {
-            "act": "Relancer le diagnostic avec le tunnel VPN actif afin de qualifier la configuration cryptographique effective.",
+            "act": "Relancer le diagnostic tunnel VPN connecté, pour confirmer que la connexion nomade est chiffrée.",
             "who": "Technicien",
-            "eff": "10 min"
+            "eff": "10 min",
+            "chk": "La règle passe à l'état Vérifié au diagnostic suivant."
+          },
+          "blind": {
+            "act": "Relancer le diagnostic complet depuis une session administrateur (touche H du lanceur, clic droit « Exécuter en tant qu'administrateur »).",
+            "who": "Technicien",
+            "eff": "15 min"
           }
         },
         "R34": {
           "defect": {
-            "act": "Installer les mises à jour manquantes ou en échec via Windows Update, puis vérifier leur application.",
+            "act": "Lancer Windows Update et installer les mises à jour manquantes ou en échec. Si l'échec persiste, réparer l'image système puis recommencer.",
             "who": "Technicien",
-            "eff": "30 min"
+            "eff": "45 min",
+            "cmd": "DISM /Online /Cleanup-Image /RestoreHealth\nsfc /scannow\nGet-HotFix | Sort-Object InstalledOn -Descending | Select-Object -First 5",
+            "chk": "Paramètres › Windows Update affiche « Vous êtes à jour » et un correctif du mois est listé."
           },
           "gap": {
-            "act": "Lancer la recherche de mises à jour et confirmer l'installation du dernier correctif mensuel.",
+            "act": "Rechercher les mises à jour et installer le dernier correctif mensuel, puis redémarrer.",
             "who": "Technicien",
-            "eff": "30 min"
+            "eff": "30 min",
+            "cmd": "Get-HotFix | Sort-Object InstalledOn -Descending | Select-Object -First 5",
+            "chk": "Paramètres › Windows Update affiche « Vous êtes à jour » et un correctif du mois est listé."
           }
         },
         "R35": {
           "defect": {
-            "act": "Migrer vers une version de Windows sous support, ou remplacer le poste. À défaut, l'isoler du réseau.",
+            "act": "Migrer vers une version de Windows prise en charge, ou remplacer le poste. D'ici là, le retirer du réseau et des données sensibles.",
             "who": "Administrateur",
-            "eff": "1/2 j"
+            "eff": "4 h",
+            "cmd": "winver",
+            "chk": "La nouvelle version figure dans le calendrier de support de Microsoft.",
+            "pre": "Sauvegarder les données et vérifier la compatibilité matérielle (TPM 2.0) avant la migration."
           },
           "gap": {
-            "act": "Planifier le passage à une version de Windows sous support avant l'échéance.",
+            "act": "Inscrire la migration au planning, avec un responsable et une date antérieure à la fin de support.",
             "who": "Administrateur",
-            "eff": "1/2 j"
+            "eff": "4 h"
           },
           "partial": {
-            "act": "Mettre à jour les pilotes anciens depuis le catalogue du fabricant.",
+            "act": "Chercher une version plus récente des pilotes cités sur le site du fabricant du poste. L'âge seul n'est pas un défaut : garder un pilote qui reste le dernier publié.",
             "who": "Technicien",
-            "eff": "45 min"
+            "eff": "45 min",
+            "cmd": "Get-CimInstance Win32_PnPSignedDriver | Where-Object { $_.DriverProviderName -ne 'Microsoft' } |\n  Sort-Object DriverDate | Select-Object -First 10 DeviceName, DriverVersion, DriverDate",
+            "chk": "Chaque pilote est à jour, ou noté comme dernier publié."
           },
           "blind": {
-            "act": "Relancer SecurityScan sur ce poste pour relever la version de Windows et sa date de fin de support.",
+            "act": "Relancer le diagnostic complet depuis une session administrateur (touche H du lanceur, clic droit « Exécuter en tant qu'administrateur »).",
             "who": "Technicien",
             "eff": "15 min"
           }
         },
         "R36": {
           "defect": {
-            "act": "Porter la stratégie d'audit des connexions au niveau recommandé par l'ANSSI (succès et échecs) via GPO.",
+            "act": "Auditer les réussites et les échecs d'ouverture de session. Déployer le même réglage par GPO sur le parc.",
             "who": "Administrateur",
-            "eff": "1 h"
+            "eff": "30 min",
+            "cmd": "auditpol /set /subcategory:'{0CCE9215-69AE-11D9-BED3-505054503030}' /success:enable /failure:enable\nauditpol /get /subcategory:'{0CCE9215-69AE-11D9-BED3-505054503030}'",
+            "chk": "La seconde commande affiche « Succès et échec ».",
+            "pre": "Porter le journal Sécurité à 1 Go au moins, faute de quoi il s'écrase en quelques jours."
           },
           "gap": {
-            "act": "Activer le Script Block Logging PowerShell par stratégie de groupe.",
+            "act": "Activer la journalisation des blocs de script PowerShell, qui garde la trace des commandes exécutées, même masquées.",
             "who": "Administrateur",
-            "eff": "30 min"
+            "eff": "30 min",
+            "cmd": "reg add HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\PowerShell\\ScriptBlockLogging /v EnableScriptBlockLogging /t REG_DWORD /d 1 /f",
+            "chk": "Les commandes apparaissent en événement 4104 dans Microsoft-Windows-PowerShell/Operational.",
+            "pre": "Ces journaux peuvent contenir des secrets saisis en ligne de commande : en restreindre la lecture."
+          },
+          "blind": {
+            "act": "Relancer le diagnostic complet depuis une session administrateur (touche H du lanceur, clic droit « Exécuter en tant qu'administrateur »).",
+            "who": "Technicien",
+            "eff": "15 min"
           }
         },
         "R38": {
           "ok": {
-            "act": "Inscrire ce diagnostic dans un cycle périodique documenté (fréquence, périmètre, destinataire du rapport).",
+            "act": "Fixer la date du prochain diagnostic (tous les trois mois, et après tout changement important) et désigner qui reçoit le rapport et suit les mesures.",
             "who": "Responsable SI",
-            "eff": "2 h"
+            "eff": "30 min",
+            "chk": "Le prochain rapport affiche l'évolution depuis celui-ci."
           }
         },
         "R42": {
           "partial": {
-            "act": "Croiser l'inventaire logiciel relevé avec le catalogue ANSSI des produits qualifiés.",
+            "act": "Comparer les produits de sécurité relevés (antivirus, VPN, chiffrement, gestionnaire de mots de passe) au catalogue des produits qualifiés publié sur cyber.gouv.fr.",
             "who": "Responsable SI",
-            "eff": "1/2 j"
+            "eff": "2 h",
+            "chk": "Chaque produit de sécurité est noté qualifié, certifié, ou à remplacer lors du prochain renouvellement."
+          },
+          "noInventory": {
+            "act": "Exporter la liste des logiciels installés, puis comparer les produits de sécurité (antivirus, VPN, chiffrement) au catalogue des produits qualifiés publié sur cyber.gouv.fr.",
+            "who": "Responsable SI",
+            "eff": "2 h",
+            "cmd": "Get-ItemProperty HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*,\n  HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\* |\n  Where-Object DisplayName | Select-Object DisplayName, DisplayVersion, Publisher |\n  Export-Csv \"$env:USERPROFILE\\logiciels.csv\" -NoTypeInformation -Encoding UTF8",
+            "chk": "Chaque produit de sécurité est noté qualifié, certifié, ou à remplacer lors du prochain renouvellement."
           }
         }
       },
@@ -3035,14 +3186,14 @@
         "R4": {
           "name": "Identifier les informations et serveurs les plus sensibles et maintenir un schéma du réseau",
           "detail": {
-            "pv_local_only": "Cartographie réseau locale observée (adaptateurs, adresses IP, passerelle). L'inventaire global du système d'information et la classification des données restent hors du périmètre du poste.",
+            "pv_local_only": "Configuration réseau du poste relevée (cartes, adresses IP, passerelle). Le schéma du réseau et la classification des données ne se lisent pas depuis un poste.",
             "pv_no_data": "La configuration réseau du poste n'a pas été relevée. L'inventaire du SI global et la classification des données restent hors périmètre du poste."
           }
         },
         "R5": {
           "name": "Disposer d'un inventaire exhaustif des comptes privilégiés et le maintenir à jour",
           "detail": {
-            "cv_observed": "Inventaire des administrateurs locaux établi : {adminList}.",
+            "cv_observed": "Groupe Administrateurs local relevé : {adminList}.",
             "pv_access_denied": "Énumération des administrateurs locaux non disponible sur ce poste (accès refusé). Vérification manuelle requise."
           }
         },
@@ -3055,9 +3206,10 @@
         "R7": {
           "name": "Autoriser la connexion au réseau de l'entité aux seuls équipements maîtrisés",
           "detail": {
-            "pv_joined": "Poste rattaché à un annuaire — rattachement confirmé. Le contrôle d'admission réseau (802.1X) n'est pas observable depuis le poste.",
-            "pv_unknown": "Statut d'adhésion à l'annuaire non déterminé.",
-            "pv_not_joined": "Aucun rattachement à un annuaire : rien ne distingue ce poste d'un équipement inconnu. Le contrôle d'admission réseau (802.1X) n'est pas observable depuis le poste."
+            "pv_joined": "Poste joint à l'annuaire de l'entité. Le contrôle d'accès au réseau (802.1X) n'est pas observable depuis le poste.",
+            "pv_unknown": "Rattachement à un annuaire non déterminé.",
+            "pv_not_joined": "Poste joint à aucun annuaire : rien ne le distingue d'un équipement inconnu. Le contrôle d'accès au réseau (802.1X) n'est pas observable depuis le poste.",
+            "pv_workplace": "Un compte professionnel est enregistré sur le poste, mais le poste lui-même n'est joint à aucun annuaire : le réseau ne peut pas le reconnaître comme un équipement maîtrisé. Le contrôle 802.1X n'est pas observable depuis le poste."
           }
         },
         "R8": {
@@ -3074,39 +3226,46 @@
           "detail": {
             "pv_default": "Inventaire des partages SMB non relevé : collecte antérieure à la sonde, ou lecture impossible.",
             "pv_no_share": "Aucun dossier partagé sur ce poste. Les droits sur les serveurs de fichiers et les espaces en ligne relèvent de leur propre revue.",
-            "pv_open": "{open} partage(s) sur {count} ouvert(s) à tout le monde. Les droits doivent désigner des groupes nommés.",
-            "pv_unread": "{count} dossier(s) partagé(s) sur ce poste. Leurs droits n'ont pas été lus, faute de droits d'administrateur.",
-            "pv_review": "{count} dossier(s) partagé(s), aucun ouvert à tout le monde. L'adéquation des droits dépend du contexte métier."
+            "pv_open": "{open} {open|dossier partagé ouvert|dossiers partagés ouverts} à tout le monde, sur {count} {count|relevé|relevés}{names}. Les droits doivent désigner des groupes nommés.",
+            "pv_unread": "{count} {count|dossier partagé|dossiers partagés} sur ce poste. Les droits n'ont pas été lus, faute de session administrateur.",
+            "pv_review": "{count} {count|dossier partagé, non ouvert|dossiers partagés, aucun ouvert} à tout le monde. Seul le responsable des données peut dire si les droits conviennent."
+          },
+          "phrases": {
+            "names": " : {list}",
+            "Full": "contrôle total",
+            "Change": "modification",
+            "Read": "lecture"
           }
         },
         "R10": {
           "name": "Définir et vérifier des règles de choix et de dimensionnement des mots de passe",
           "detail": {
             "pv_default": "Politique de mots de passe non relevée : la collecte précède la sonde de SecurityScan, ou la lecture a échoué. Relancer SecurityScan sur ce poste.",
-            "pv_weak": "Politique locale insuffisante : {issues}. L'ANSSI recommande au moins 12 caractères de types différents et un verrouillage après quelques échecs.",
+            "pv_weak": "Politique locale insuffisante : {issues}. L'ANSSI recommande au moins 12 caractères de types différents et un nombre de tentatives limité.",
             "pv_complexity_unread": "Longueur minimale de {min} caractères, verrouillage après {lockout} échecs. L'exigence de complexité n'a pas été lue (accès refusé sans droits d'administrateur).",
             "cv_policy": "Politique locale conforme : {min} caractères minimum, complexité exigée, verrouillage après {lockout} échecs, historique de {history} mots de passe."
           },
           "phrases": {
-            "shortLength": "longueur minimale de {min} caractère(s)",
+            "shortLength": "longueur minimale de {min} {min|caractère|caractères}",
             "noComplexity": "complexité non exigée",
-            "noLockout": "aucun verrouillage après des échecs",
-            "entraNote": "Ces règles valent pour les comptes locaux ; les comptes Entra ID suivent la politique du tenant."
+            "noLockout": "aucun verrouillage après des échecs répétés",
+            "entraNote": "Ces règles valent pour les comptes locaux ; les comptes Entra ID suivent la politique de l'organisation.",
+            "noMinLength": "aucune longueur minimale imposée"
           }
         },
         "R11": {
           "name": "Protéger les mots de passe stockés sur les systèmes",
           "detail": {
-            "pv_with_lsa": "Credential Manager : {credInfo}. Protection LSA (PPL) active. La couverture des vecteurs de stockage demeure partielle.",
-            "pv_without_lsa": "Credential Manager : {credInfo}. La couverture des vecteurs de stockage demeure partielle.",
-            "pv_no_inspect": "Credential Manager non inspecté.",
+            "pv_with_lsa": "{credInfo} dans le Gestionnaire d'identification de Windows. Protection LSA active : les secrets de session en mémoire sont protégés. Les mots de passe conservés dans les navigateurs ou les fichiers ne sont pas relevés.",
+            "pv_without_lsa": "{credInfo} dans le Gestionnaire d'identification de Windows. L'état de la protection LSA n'a pas été relevé.",
+            "pv_no_inspect": "Le Gestionnaire d'identification de Windows n'a pas été lu.",
             "pv_lsa_off": "Protection LSA (PPL) désactivée : les secrets de session en mémoire peuvent être extraits par un programme disposant des droits d'administrateur."
           }
         },
         "R12": {
           "name": "Changer les éléments d'authentification par défaut sur les équipements et services",
           "detail": {
-            "pv_default": "Aucun auto-logon détecté dans le registre. Les authentifications par défaut d'autres composants n'ont pas été testées.",
+            "pv_default": "Aucune ouverture de session automatique dans le registre. Les mots de passe par défaut des autres équipements et services n'ont pas été testés.",
             "pv_enabled": "Ouverture de session automatique active : le poste démarre sans mot de passe, et celui du compte est conservé sur la machine.",
             "pv_unread": "L'état de l'ouverture de session automatique n'a pas été relevé."
           }
@@ -3115,7 +3274,7 @@
           "name": "Privilégier lorsque c'est possible une authentification forte",
           "detail": {
             "cv_full": "Authentification forte configurée : Windows Hello actif pour l'utilisateur du relevé, TPM opérationnel.",
-            "pv_tpm_ok": "TPM présent et opérationnel — capacité d'authentification forte disponible. La configuration effective de Windows Hello n'est pas observée.",
+            "pv_tpm_ok": "TPM présent et opérationnel : le poste peut porter une authentification forte. Windows Hello n'est pas observé pour l'utilisateur du relevé.",
             "pv_default": "Authentification forte non déterminée.",
             "pv_tpm_missing": "TPM absent ou non opérationnel : ce poste ne peut pas protéger une authentification forte par le matériel. Une clé de sécurité FIDO2 reste possible."
           }
@@ -3164,18 +3323,19 @@
         "R16": {
           "name": "Utiliser un outil de gestion centralisée afin d'homogénéiser les politiques de sécurité",
           "detail": {
-            "pv_unknown": "État d'adhésion à l'annuaire non déterminé.",
+            "pv_unknown": "Rattachement à un annuaire non déterminé.",
             "cv_mdm": "Poste inscrit à un outil de gestion centralisée : {tool}.",
             "cv_domain": "Poste membre d'un domaine Active Directory : les stratégies de groupe s'y appliquent.",
             "pv_standalone": "Poste autonome : ni domaine, ni inscription à un outil de gestion. Un agent de supervision tiers n'est pas détecté par cette sonde.",
-            "pv_join_only": "Poste rattaché à un annuaire en ligne, sans inscription relevée à un outil de gestion centralisée."
+            "pv_join_only": "Poste joint à Microsoft Entra ID, sans inscription relevée à un outil de gestion centralisée.",
+            "pv_workplace": "Poste autonome sur lequel un compte professionnel est enregistré : ni domaine, ni inscription relevée à un outil de gestion. Un agent de supervision tiers n'est pas détecté par cette sonde."
           }
         },
         "R17": {
           "name": "Activer et configurer le pare-feu local des postes de travail",
           "detail": {
-            "cv_all_active": "Les {count} profils du pare-feu Windows (Domaine, Privé, Public) sont actifs. La configuration de niveau Renforcé (blocage des ports d'administration) n'est pas évaluée.",
-            "pv_partial": "{passing}/{total} profil(s) de pare-feu actif(s). Le pare-feu doit être actif sur tous les profils.",
+            "cv_all_active": "Les {count} profils du pare-feu Windows (Domaine, Privé, Public) sont actifs. Les règles qui ouvrent les ports d'administration ne sont pas évaluées.",
+            "pv_partial": "{passing} {passing|profil|profils} de pare-feu sur {total} {passing|actif|actifs}. Le pare-feu doit être actif sur tous les profils.",
             "pv_no_data": "État du pare-feu local non extrait."
           }
         },
@@ -3188,15 +3348,15 @@
         "R19": {
           "name": "Segmenter le réseau et mettre en place un cloisonnement entre les zones d'exposition variée",
           "detail": {
-            "pv_default": "Sous-réseau local et adaptateurs virtuels observés. L'architecture de segmentation réseau est hors du périmètre du poste.",
+            "pv_default": "Sous-réseau et cartes du poste relevés. Le cloisonnement entre zones se vérifie sur les équipements réseau, pas depuis le poste.",
             "pv_no_data": "La configuration réseau du poste n'a pas été relevée. L'architecture de segmentation réseau reste hors périmètre du poste."
           }
         },
         "R20": {
           "name": "S'assurer de la sécurité des réseaux d'accès Wi-Fi et de la séparation des usages",
           "detail": {
-            "cv_wpa3": "Connexion Wi-Fi chiffrée en WPA3 — protocole conforme aux recommandations actuelles.",
-            "cv_wpa2": "Connexion Wi-Fi active chiffrée en {algorithm}. Protocole de chiffrement conforme aux recommandations actuelles.",
+            "cv_wpa3": "Connexion Wi-Fi chiffrée en WPA3, conforme aux recommandations actuelles.",
+            "cv_wpa2": "Connexion Wi-Fi active chiffrée en {algorithm}, conforme aux recommandations actuelles.",
             "pv_weak": "Réseau Wi-Fi en chiffrement faible ou absent ({algorithm}). Migration vers WPA2 ou WPA3 recommandée.",
             "pv_other": "Wi-Fi observé : {value}. Niveau de chiffrement à confirmer.",
             "pv_no_wifi": "Aucune connexion Wi-Fi observée au moment du diagnostic."
@@ -3208,19 +3368,20 @@
             "pv_smbv1_observed": "SMBv1 désactivé. Les autres protocoles obsolètes (TLS 1.0/1.1, LLMNR, NetBIOS, NTLMv1) n'ont pas été relevés.",
             "pv_default": "Les protocoles réseau obsolètes n'ont pas été relevés.",
             "pv_obsolete": "Protocoles obsolètes actifs : {list}.",
-            "pv_hardening": "Aucun protocole obsolète majeur activé. Reste à durcir : {list}.",
-            "cv_clean": "Protocoles obsolètes désactivés : SMBv1, NTLMv1, TLS 1.0/1.1, LLMNR et NetBIOS."
+            "pv_hardening": "SMBv1 et NTLMv1 désactivés. Reste à durcir : {list}.",
+            "cv_clean": "Protocoles obsolètes désactivés : SMBv1, NTLMv1, TLS 1.0/1.1, LLMNR et NetBIOS.",
+            "pv_smb_unread": "L'état de SMBv1 n'a pas pu être lu : il reste à vérifier en premier. Autres points à durcir : {list}.",
+            "pv_smb_unread_only": "L'état de SMBv1 n'a pas pu être lu. Les autres protocoles obsolètes sont désactivés."
           },
           "phrases": {
-            "tlsDefault": "TLS 1.0/1.1 laissés au réglage par défaut de Windows",
-            "smbUnread": "SMBv1 non relevé",
+            "tlsDefault": "TLS 1.0 et 1.1 laissés au réglage par défaut de Windows",
             "netbiosUnread": "NetBIOS non relevé"
           }
         },
         "R22": {
           "name": "Mettre en place une passerelle d'accès sécurisé à Internet",
           "detail": {
-            "pv_default": "Configuration d'accès Internet : {proxyConfig}. Le filtrage d'URL et le DNS sécurisé ne sont pas évalués en détail.",
+            "pv_default": "Accès à Internet : {proxyConfig}. La sonde ne voit pas si un filtrage web ou DNS s'applique en amont du poste.",
             "pv_no_analysis": "Passerelle d'accès Internet non analysée."
           }
         },
@@ -3263,17 +3424,17 @@
         "R29": {
           "name": "Limiter au strict besoin opérationnel les droits d'administration sur les postes de travail",
           "detail": {
-            "cv_full": "Contrôle d'élévation : UAC {uacPolicy}. Administrateurs locaux : {adminList}.",
+            "cv_full": "Contrôle de compte d'utilisateur actif : {uacPolicy}. Administrateurs locaux : {adminList}.",
             "pv_uac_only": "UAC actif (politique : {uacPolicy}). Énumération des comptes administrateurs non disponible (accès refusé).",
-            "pv_no_data": "État UAC et nombre d'administrateurs non extraits.",
+            "pv_no_data": "L'état du contrôle de compte d'utilisateur et le nombre d'administrateurs n'ont pas été extraits.",
             "pv_uac_off": "Contrôle d'élévation insuffisant : UAC {uacPolicy}. Un programme peut obtenir les droits d'administrateur sans que l'utilisateur le sache.",
-            "pv_many_admins": "Contrôle d'élévation : UAC {uacPolicy}. Administrateurs locaux : {adminList}, un nombre à justifier."
+            "pv_many_admins": "Contrôle de compte d'utilisateur : {uacPolicy}. Administrateurs locaux : {adminList}, un nombre à justifier."
           }
         },
         "R30": {
           "name": "Prendre des mesures de sécurisation physique des terminaux nomades",
           "detail": {
-            "pv_default": "Poste portable. Les mesures de sécurisation physique ne sont pas observables techniquement.",
+            "pv_default": "Poste portable, donc exposé à la perte et au vol. Les mesures de protection physique ne sont pas observables par une sonde.",
             "pv_no_hardware_id": "Identification matérielle indisponible.",
             "pv_fixed": "Aucune batterie relevée : poste vraisemblablement fixe, peu concerné par cette règle.",
             "pv_unknown_form": "Matériel identifié. Les mesures de sécurisation physique ne sont pas observables techniquement."
@@ -3282,9 +3443,9 @@
         "R31": {
           "name": "Chiffrer les données sensibles, en particulier sur le matériel potentiellement perdable",
           "detail": {
-            "cv_single_volume": "Volume système chiffré par BitLocker. Sur un poste portable, le volume système constitue le vecteur principal de perte de données.",
+            "cv_single_volume": "Volume système chiffré par BitLocker.",
             "cv_all_volumes": "Les {total} volumes détectés sont chiffrés par BitLocker.",
-            "pv_partial": "{on}/{total} volume(s) chiffré(s). Les volumes non chiffrés devraient l'être pour limiter le risque en cas de perte.",
+            "pv_partial": "{on} {on|volume chiffré|volumes chiffrés} sur {total}. En cas de perte du poste, les volumes non chiffrés sont lisibles.",
             "pv_no_data": "Statut BitLocker indisponible.",
             "pv_unread": "Chiffrement des volumes non lu (accès refusé sans droits d'administrateur)."
           }
@@ -3294,7 +3455,7 @@
           "detail": {
             "cv_connected": "Tunnel VPN actif ({vpnInfo}). Connexion nomade chiffrée.",
             "pv_inactive": "Client VPN installé mais inactif au moment du diagnostic ({vpnInfo}). La qualité cryptographique du tunnel n'est pas évaluable hors connexion.",
-            "pv_no_vpn": "Aucune solution VPN détectée.",
+            "pv_no_vpn": "Aucun client VPN détecté parmi ceux que la sonde connaît, ni connexion VPN Windows.",
             "pv_probe_failed": "État des clients VPN non disponible : la sonde a échoué."
           }
         },
@@ -3307,18 +3468,18 @@
         "R34": {
           "name": "Définir une politique de mise à jour des composants du système d'information",
           "detail": {
-            "cv_with_failures": "Windows Update opérationnel. {count} échec(s) de mise à jour détecté(s) sur les 30 derniers jours, à relancer.",
-            "cv_clean": "Windows Update opérationnel — aucun échec récent détecté.",
-            "pv_no_data": "Politique de mise à jour non observée dans les sondes.",
+            "cv_with_failures": "Windows Update fonctionne, mais {count} {count|mise à jour a échoué|mises à jour ont échoué} au cours des 30 derniers jours.",
+            "cv_clean": "Windows Update opérationnel, sans échec récent.",
+            "pv_no_data": "L'état des mises à jour n'a pas été relevé.",
             "pv_stale": "Aucune mise à jour installée depuis {days} jours, alors que Microsoft publie des correctifs chaque mois.",
             "pv_late": "Dernière mise à jour installée il y a {days} jours : le dernier cycle mensuel semble manquer.",
-            "cv_recent": "Dernière mise à jour installée il y a {days} jour(s)."
+            "cv_recent": "Dernière mise à jour installée il y a {days} {days|jour|jours}."
           }
         },
         "R35": {
           "name": "Anticiper la fin de la maintenance des logiciels et systèmes et limiter les adhérences logicielles",
           "detail": {
-            "cv_clean": "{product} sous support jusqu'au {endDate}.",
+            "cv_clean": "{product}, pris en charge par Microsoft jusqu'au {endDate}.",
             "pv_unsupported": "{product} n'est plus sous support depuis le {endDate} : ce poste ne reçoit plus de correctifs de sécurité.",
             "pv_retired": "Version de Windows retirée du support ({product}) : ce poste ne reçoit plus de correctifs de sécurité.",
             "pv_esu": "{product} n'est plus sous support standard ; une licence de mises à jour étendues (ESU) est active.",
@@ -3326,22 +3487,22 @@
             "pv_unknown": "L'état de support de cette version de Windows n'a pas été déterminé."
           },
           "phrases": {
-            "oldDrivers": "{count} pilote(s) de plus de 4 ans relevé(s)."
+            "oldDrivers": "{count} {count|pilote date|pilotes datent} de plus de 4 ans : {list}."
           }
         },
         "R36": {
           "name": "Activer et configurer les journaux des composants les plus importants",
           "detail": {
-            "cv_full": "Journalisation active : audit des connexions ({auditMode}), Script Block Logging PowerShell actif.",
+            "cv_full": "Journaux actifs : ouvertures de session ({auditMode}) et blocs de script PowerShell.",
             "pv_partial": "{bits}.",
-            "pv_no_data": "Configuration des journaux non extraite."
+            "pv_no_data": "La configuration des journaux n'a pas été relevée, la lecture étant non disponible."
           },
           "phrases": {
-            "pwshActive": "journalisation PowerShell (Script Block Logging) active",
-            "auditWeak": "politique d'audit des connexions au niveau minimal — renforcement recommandé pour la traçabilité des évènements de sécurité",
-            "auditObservedTemplate": "audit des connexions : {value}",
-            "pwshOff": "journalisation PowerShell (Script Block Logging) non configurée",
-            "auditUnread": "audit des connexions non lu (accès refusé sans droits d'administrateur)"
+            "pwshActive": "journalisation des blocs de script PowerShell active",
+            "auditWeak": "audit des ouvertures de session au niveau minimal, insuffisant pour retracer un incident",
+            "auditObservedTemplate": "audit des ouvertures de session : {value}",
+            "pwshOff": "journalisation des blocs de script PowerShell non configurée",
+            "auditUnread": "audit des ouvertures de session non lu, faute de session administrateur (accès refusé)"
           }
         },
         "R37": {
@@ -3353,7 +3514,7 @@
         "R38": {
           "name": "Procéder à des contrôles et audits de sécurité réguliers puis appliquer les actions correctives associées",
           "detail": {
-            "cv_default": "L'exécution de {product} constitue elle-même un contrôle d'audit technique régulier, répondant directement à cette mesure."
+            "cv_default": "Ce diagnostic constitue un contrôle technique de sécurité. Sa répétition et le suivi des mesures restent à organiser."
           }
         },
         "R39": {
@@ -3377,8 +3538,8 @@
         "R42": {
           "name": "Privilégier l'usage de produits et de services qualifiés par l'ANSSI",
           "detail": {
-            "pv_default": "Inventaire logiciel capturé en instantané. Le croisement automatique avec le catalogue ANSSI des produits qualifiés n'est pas encore implémenté (extension G7).",
-            "pv_no_inventory": "Aucun inventaire logiciel de ce poste sur le support. Le croisement avec le catalogue ANSSI des produits qualifiés reste à faire."
+            "pv_default": "Inventaire logiciel du poste disponible. La comparaison avec le catalogue des produits qualifiés par l'ANSSI reste à faire.",
+            "pv_no_inventory": "Aucun inventaire logiciel de ce poste. La comparaison avec le catalogue des produits qualifiés par l'ANSSI reste à faire."
           }
         }
       },
@@ -3396,12 +3557,12 @@
         "synthesisTitle": "Synthèse et attestation",
         "perimeterLabel": "Périmètre du diagnostic",
         "perimeterBody": "Le présent diagnostic technique vérifie automatiquement {cvCount} règles d'hygiène ANSSI sur 42 au niveau du poste local, et apporte des éléments d'observation pour {pvCount} règles supplémentaires. Les {hpCount} règles restantes relèvent de la gouvernance, de l'architecture inter-machines ou de procédures organisationnelles qui ne peuvent être attestées par un outil technique sur un poste isolé et nécessitent une évaluation contextuelle.",
-        "limitsLabel": "Limites explicites",
-        "limit1": "Diagnostic informatif. Le présent document ne constitue ni une certification ANSSI, ni une attestation au sens du Guide d'hygiène informatique.",
-        "limit2": "L'ANSSI est la seule autorité habilitée à délivrer des qualifications ou certifications officielles (cf. règle 42).",
-        "limit3": "Couverture limitée au poste audité. L'évaluation organisationnelle (formation, procédures, gouvernance) relève d'un audit séparé.",
-        "limit4": "État observé à un instant T. Toute modification ultérieure de la configuration invalide le constat.",
-        "limit5": "Aucune affiliation, agrément, partenariat ou approbation ANSSI. Le terme « ANSSI » est employé en référence au document public Guide d'hygiène informatique.",
+        "limitsLabel": "Limites",
+        "limit1": "Ce rapport n'est ni une certification, ni une qualification de l'ANSSI, seule habilitée à en délivrer.",
+        "limit2": "Il porte sur un seul poste. Les serveurs, le réseau et l'organisation relèvent d'un audit séparé.",
+        "limit3": "Il décrit l'état du poste au moment du relevé. Une modification ultérieure peut rendre un constat caduc.",
+        "limit4": "Les durées sont des estimations pour un seul poste, hors délais de validation et de déploiement.",
+        "limit5": "Aucun lien avec l'ANSSI : le nom désigne uniquement l'auteur du Guide d'hygiène informatique, document public.",
         "integrityLabel": "Intégrité cryptographique",
         "integrityBody": "Empreinte SHA-256 du contenu du rapport — toute modification ultérieure de ce document invaliderait cette signature :",
         "technicianLabel": "Technicien auditeur",
@@ -3409,14 +3570,15 @@
         "contactPlaceholder": "À compléter",
         "signatureLabel": "Date et signature",
         "footerRef": "Référentiel · ANSSI · Guide d'hygiène informatique · 42 règles · 2017",
-        "title": "Synthèse",
-        "lead": "Ce diagnostic établit la conformité de {cvCount} règles sur 42 par contrôle technique direct, documente {pvCount} constats partiels et écarte {hpCount} règles qui ne relèvent pas d'un audit de poste.",
-        "saysTitle": "Ce que dit ce rapport",
-        "saysBody": "Les {cvCount} règles vérifiées l'ont été par observation directe de l'état du poste. Ces constats sont reproductibles : relancer le diagnostic sur un poste inchangé produit le même verdict et la même empreinte.",
-        "notSaysTitle": "Ce qu'il ne dit pas",
-        "notSaysBody": "{blindCount} règles n'ont pas pu être évaluées faute d'accès ou de sonde. Elles ne sont ni conformes ni non conformes : elles sont inconnues, et le rapport le dit plutôt que de trancher. Les mesures visent d'abord à lever ces angles morts, parce qu'un inconnu coûte plus cher à un auditeur qu'un écart identifié.",
-        "otherTitle": "Ce qui relève d'un autre exercice",
-        "otherBody": "Les {hpCount} règles hors périmètre sont détaillées en annexe. Aucun outil exécuté sur un poste isolé ne peut les attester ; elles figurent au rapport pour que le référentiel reste complet."
+        "title": "Conclusion et limites",
+        "lead": "{cvCount} règles vérifiées par lecture directe du poste, {pvCount} à corriger ou à compléter, {hpCount} hors du périmètre d'un poste.",
+        "saysTitle": "Ce que ce rapport établit",
+        "saysBody": "Les {cvCount} règles vérifiées reposent sur une lecture directe de la configuration. Relancer le diagnostic sur un poste inchangé donne les mêmes verdicts et la même empreinte.",
+        "notSaysTitle": "Ce qu'il n'établit pas",
+        "notSaysBody": "{blindCount} {blindCount|règle n'a pas pu être lue|règles n'ont pas pu être lues}, faute d'accès ou de sonde : ni conforme, ni non conforme, mais inconnue. Lever ces inconnues passe avant le reste.",
+        "otherTitle": "Ce qui relève d'un autre audit",
+        "otherBody": "Les {hpCount} règles hors périmètre concernent l'organisation. Elles figurent au rapport pour que le référentiel soit complet.",
+        "notSaysBodyFull": "Toutes les règles évaluables ont été lues. Les constats partiels demandent encore une vérification humaine, sur le réseau, les équipements ou les pratiques."
       },
       "pageHeader": {
         "pageOf": "Page {current} / {total}"
@@ -3425,7 +3587,7 @@
         "toc": "Sommaire",
         "summary": "Synthèse",
         "plan": "Plan d'action",
-        "spectrum": "Spectre",
+        "spectrum": "Vue d'ensemble",
         "findings": "Constats",
         "module": "Module",
         "outOfScope": "Hors périmètre",
@@ -3436,17 +3598,17 @@
       },
       "spectrum": {
         "title": "Les 42 règles, d'un seul regard",
-        "lead": "Chaque carré est une règle. La forme de ce tableau est le diagnostic : ce qui est établi, ce qui reste à établir, et ce qu'un audit de poste ne peut pas trancher.",
-        "whyLead": "Pourquoi trois états et non deux.",
-        "whyBody": "Un poste sans TPM ne peut pas démontrer une authentification matérielle. L'annoncer conforme serait faux ; l'annoncer non conforme laisserait croire à un défaut qui n'existe pas. Partiellement vérifié nomme précisément ce que l'outil n'a pas pu établir — c'est l'information dont un auditeur a besoin, et c'est ce qu'un tableau à deux couleurs détruit."
+        "lead": "Chaque carré est une règle : verte si elle est vérifiée, ocre si elle reste partielle, grise si elle sort du périmètre d'un poste.",
+        "whyLead": "Pourquoi trois états ?",
+        "whyBody": "Un diagnostic de poste ne peut pas tout voir. Annoncer « conforme » ce qui n'a pas été vérifié serait faux ; l'annoncer « non conforme » inventerait un défaut. L'état partiel signale ce qu'il reste à corriger ou à vérifier."
       },
       "findings": {
-        "title": "Points d'attention et mesures",
-        "lead": "{findingCount} constats appellent une suite, sur {evaluable} règles évaluables. Chacun porte la mesure à prendre, qui l'exécute et la charge estimée."
+        "title": "Constats et mesures",
+        "lead": "{findingCount} {findingCount|constat appelle|constats appellent} une suite, sur {evaluable} règles évaluables. Chacun indique quoi faire, comment, et comment vérifier le résultat."
       },
       "outOfScope": {
-        "title": "Les {hpCount} règles qu'un audit de poste ne tranche pas",
-        "lead": "Ces règles figurent au référentiel et n'ont pas été évaluées : elles relèvent de la formation, des procédures, de l'architecture inter-machines ou de la gouvernance. Ce ne sont pas des défauts. Elles appellent un audit organisationnel distinct.",
+        "title": "Les {hpCount} règles à traiter hors du poste",
+        "lead": "Formation, contrats, procédures, architecture : ces règles relèvent d'un audit de l'organisation. Leur absence n'est pas un défaut du poste.",
         "thRule": "Règle",
         "thTitle": "Intitulé",
         "thModule": "Mod.",
@@ -3490,34 +3652,34 @@
         "print": "Imprimer / PDF"
       },
       "provenance": {
-        "title": "D'où viennent ces constats",
-        "lead": "Un constat décrit le poste tel qu'il était au moment du relevé, pas au moment où le rapport est émis. La date d'observation de chaque source figure ci-dessous, avec son écart à la date d'émission.",
+        "title": "Origine et intégrité des constats",
+        "lead": "Les constats décrivent le poste au moment du relevé. Voici la date et l'empreinte de chaque source.",
         "noSources": "Aucune source n'a été enregistrée par le collecteur. Les constats ne peuvent pas être datés.",
         "thEngine": "Source",
         "thObserved": "Observé le",
-        "thAge": "Écart",
+        "thAge": "Âge",
         "thHash": "Empreinte SHA-256",
         "ageDays": "{days} j",
-        "staleNote": "Un écart supérieur à 30 jours est signalé en rouge : la configuration a pu changer depuis le relevé. Relancer la sonde concernée avant de conclure.",
+        "staleNote": "Un relevé de plus de 30 jours est signalé en rouge : la configuration a pu changer. Relancer la sonde avant de conclure.",
         "missingSources": "Non collecté pour ce poste : {engines}. Les règles qui en dépendent ne sont pas vérifiées par ce rapport ; rien n'a été repris des journaux d'un autre poste. Lancer la sonde manquante sur ce poste, puis régénérer le rapport.",
         "verdictTitle": "Empreinte des constats",
-        "verdictBody": "SHA-256 de la liste canonique des verdicts — identifiant de règle, état, classe de constat, sévérité, source — triée par numéro de règle. Elle ne dépend ni de la langue du rapport ni de sa mise en page : deux rapports du même poste dans le même état portent la même empreinte, en français comme en anglais. Un seul verdict qui change la transforme entièrement. Le motif ci-contre en est le rendu visuel, comparable d'un coup d'œil.",
+        "verdictBody": "SHA-256 des seuls verdicts (règle, état, classe, sévérité, source). Deux rapports du même poste dans le même état portent la même empreinte, en français comme en anglais ; un seul verdict différent la change entièrement. Le motif en est la version visuelle.",
         "documentTitle": "Empreinte du document",
-        "documentBody": "SHA-256 du rapport HTML tel qu'écrit sur le disque. Elle atteste le fichier, non les verdicts : une correction de mise en page la change alors que les constats sont identiques. Les champs de signature sont renseignés après émission et n'entrent pas dans le calcul.",
-        "verifyLead": "Vérification hors ligne, sans cet outil :",
+        "documentBody": "SHA-256 du fichier HTML d'origine, calculé en remplaçant l'empreinte par 64 zéros, puisqu'un fichier ne peut pas contenir sa propre empreinte. Un simple certutil donne donc une autre valeur. Pour vérifier, lancer dans le dossier du rapport :",
+        "verifyLead": "La commande affiche True si le fichier est intact.",
         "signedCopyTitle": "Exemplaire signé",
-        "signedCopyBody": "Le fichier HTML est l'original inscriptible ; le PDF en est le tirage, figé. L'empreinte du document ci-dessus est calculée sur le rapport dont les champs de signature sont vides. Pour vérifier un exemplaire signé : vider les huit champs marqués, recalculer l'empreinte, la comparer. L'empreinte des constats, elle, se vérifie sur les deux exemplaires sans manipulation — c'est elle qui porte le fond.",
+        "signedCopyBody": "L'enregistrement signé crée un nouveau fichier : l'empreinte du document ne vaut que pour l'original, à conserver avec lui. L'empreinte des constats est la même sur les deux et relie l'exemplaire signé à ce rapport.",
         "engineTitle": "Moteur d'évaluation",
-        "engineBody": "Les 42 règles ont été évaluées par {product} {version}. Un verdict dépend de la version qui l'a produit : une règle « conforme » sous une version antérieure n'affirme pas la même chose. L'empreinte des constats ci-dessus est donc à lire avec ce numéro.",
+        "engineBody": "Les 42 règles ont été évaluées par {product} {version}. La façon d'évaluer évolue d'une version à l'autre : ne comparer que des rapports de même version.",
         "attribution": "Construit sur Kivigi, logiciel libre publié sous licence Apache 2.0. Le fichier NOTICE livré avec cet outil nomme l'œuvre d'origine et doit l'accompagner."
       },
       "classification": {
-        "default": "Diffusion restreinte",
-        "coverNote": "Ce document énumère les faiblesses de sécurité d'un poste nommé. Sa diffusion doit être limitée au commanditaire, au technicien signataire et aux personnes chargées d'exécuter les mesures."
+        "default": "Diffusion limitée",
+        "coverNote": "Ce document décrit les faiblesses de sécurité d'un poste nommé. À réserver au commanditaire, au technicien et aux personnes chargées des mesures."
       },
       "frameworksPage": {
-        "title": "Les mêmes constats, relus selon NIS2 et ISO/IEC 27001",
-        "lead": "Chaque règle ANSSI évaluée sur ce poste parle aussi à des exigences d'autres référentiels. Cette section montre où ces constats se situent. C'est une lecture technique d'un poste, pas une évaluation de l'organisation.",
+        "title": "Lecture selon NIS2 et ISO/IEC 27001",
+        "lead": "Les mêmes constats, rapportés aux exigences de deux autres référentiels. C'est la lecture technique d'un poste, pas l'évaluation d'une organisation.",
         "disclaimerLead": "Posture technique, pas conformité.",
         "disclaimerBody": "Cette correspondance est la lecture propre à Kivigi des textes, assortie d'un niveau de confiance. Elle n'atteste aucune conformité à NIS2, à l'ISO/IEC 27001 ni à aucun autre régime : cela exige une évaluation humaine qualifiée et, le cas échéant, un audit accrédité. Les intitulés des exigences sont de courtes reformulations ; les textes qui font foi sont le Journal officiel de l'Union européenne et la norme ISO.",
         "nis2Title": "NIS2 — article 21, paragraphe 2",
@@ -3554,7 +3716,7 @@
           "dev": "Pratiques de développement",
           "obs": "Non observable sur un seul poste"
         },
-        "legend": "Les règles en gras ont été évaluées sur ce poste ; les autres sortent de son périmètre technique. La confiance est élevée lorsque la règle ANSSI couvre la substance de l'exigence, moyenne lorsqu'elle n'en couvre qu'une partie. « Sans constat » ne vaut que pour l'étendue des règles qui le fondent."
+        "legend": "Écart : un défaut a été constaté sur le poste. Partiel : un élément manque ou reste à vérifier. Sans constat : rien à signaler, dans la seule étendue des règles citées. Les règles en gras ont été évaluées. La confiance est élevée si la règle couvre l'essentiel de l'exigence, moyenne si elle n'en couvre qu'une partie."
       },
       "values": {
         "uac": {
@@ -3564,18 +3726,59 @@
           "consent": "demande de consentement",
           "off": "désactivé"
         },
-        "storedCredentials": "{count} identifiant(s) enregistré(s)",
-        "adminCount": "{count} compte(s)",
+        "storedCredentials": "{count} {count|identifiant enregistré|identifiants enregistrés}",
+        "adminCount": "{count} {count|compte|comptes}",
         "logonAudit": {
-          "full": "succès et échecs",
-          "success": "succès seulement",
+          "full": "réussites et échecs",
+          "success": "réussites seulement",
           "failure": "échecs seulement"
         },
         "proxy": {
           "direct": "accès direct, sans proxy",
           "server": "proxy {server}",
           "script": "script de configuration automatique ({url})"
+        },
+        "wifi": {
+          "personal": "WPA{n}-Personnel",
+          "enterprise": "WPA{n}-Entreprise"
         }
+      },
+      "sources": {
+        "R4": "configuration réseau",
+        "R5": "administrateurs locaux",
+        "R7": "rattachement à un annuaire",
+        "R8": "comptes locaux",
+        "R9": "dossiers partagés",
+        "R10": "politique de mots de passe",
+        "R11": "identifiants enregistrés, protection LSA",
+        "R12": "ouverture de session automatique",
+        "R13": "Windows Hello, TPM",
+        "R14": "pare-feu, antivirus, chiffrement",
+        "R15": "supports amovibles, exécution automatique, AppLocker",
+        "R16": "annuaire, gestion du poste",
+        "R17": "profils du pare-feu",
+        "R19": "configuration IP",
+        "R20": "sécurité du Wi-Fi",
+        "R21": "SMBv1, protocoles obsolètes",
+        "R22": "proxy et WPAD",
+        "R29": "UAC, administrateurs locaux",
+        "R30": "identité matérielle, batterie",
+        "R31": "BitLocker",
+        "R32": "clients VPN",
+        "R34": "mises à jour",
+        "R35": "cycle de vie de Windows, pilotes",
+        "R36": "audit et journaux PowerShell",
+        "R38": "présent diagnostic",
+        "R42": "inventaire logiciel",
+        "label": "Source"
+      },
+      "moduleRecord": {
+        "title": "Relevé complet, règle par règle",
+        "lead": "Ce que les sondes ont lu pour chaque règle évaluée. Les mesures à prendre figurent dans les constats.",
+        "thObserved": "Observation",
+        "thState": "État",
+        "hpOnly": "Hors périmètre : {rules} (page {page})",
+        "eyebrow": "Relevé"
       }
     }
   },

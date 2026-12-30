@@ -239,6 +239,28 @@ function Flatten-Object {
     }
 }
 
+function Resolve-PluralForms {
+    <#
+    .SYNOPSIS
+        Resolve {name|singular|plural} in a string by the number in Vars[name].
+    #>
+    param([string]$Text, [hashtable]$Vars, [string]$Language = 'en')
+    if (-not $Text -or $Text.IndexOf('|') -lt 0) { return $Text }
+    foreach ($m in @([regex]::Matches($Text, '\{(\w+)\|([^|{}]*)\|([^|{}]*)\}'))) {
+        $name = $m.Groups[1].Value
+        if (-not $Vars.ContainsKey($name)) { continue }
+        # The renderer passes some numbers already wrapped in markup.
+        $raw = [regex]::Replace("$($Vars[$name])", '<[^>]*>', '')
+        $n = 0
+        if (-not [int]::TryParse($raw.Trim(), [ref]$n)) { $n = 2 }
+        $one = ($n -eq 1) -or ($Language -eq 'fr' -and $n -eq 0)
+        $form = $m.Groups[3].Value
+        if ($one) { $form = $m.Groups[2].Value }
+        $Text = $Text.Replace($m.Value, $form)
+    }
+    return $Text
+}
+
 function Get-LocaleString {
     <#
     .SYNOPSIS
@@ -278,10 +300,17 @@ function Get-LocaleString {
         $str = if ($Default) { $Default } else { $Key }
     }
 
+    # Singular or plural: {count|one form|other form}, chosen by the value of
+    # $Vars['count']. French takes the singular below 2, English for 1 only.
+    if ($Vars.Count -gt 0) {
+        $str = Resolve-PluralForms -Text $str -Vars $Vars -Language $script:CurrentLocale
+    }
+
     # Variable substitution: replace {VarName} with $Vars['VarName']
     if ($Vars.Count -gt 0) {
         foreach ($vk in $Vars.Keys) {
-            $str = $str -replace "\{$vk\}", "$($Vars[$vk])"
+            # A "$" in a value (a share named Data$) is text, not a regex group.
+            $str = $str -replace "\{$vk\}", "$($Vars[$vk])".Replace('$', '$$')
         }
     }
 
@@ -394,4 +423,4 @@ function Exit-ReportLocale {
 }
 
 # Export module members
-Export-ModuleMember -Function Initialize-Locale, Get-LocaleString, Get-CurrentLocale, Get-AvailableLocales, Get-TechnicianSetting, Get-TechnicianValue, Enter-ReportLocale, Exit-ReportLocale
+Export-ModuleMember -Function Initialize-Locale, Get-LocaleString, Resolve-PluralForms, Get-CurrentLocale, Get-AvailableLocales, Get-TechnicianSetting, Get-TechnicianValue, Enter-ReportLocale, Exit-ReportLocale

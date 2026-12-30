@@ -2450,23 +2450,28 @@
         "rgsCrossRefAvailable": "false"
       },
       "actionPlan": {
-        "title": "Measures, by role",
-        "lead": "The same measures, grouped by whoever carries them out. This page is meant to be ticked off.",
+        "title": "Action plan, by role",
+        "lead": "In order of priority. Commands and checks: see the finding indicated.",
         "measureLabel": "Measure to take",
         "byLabel": "By",
-        "effortLabel": "Effort",
-        "unit": "measure(s)",
+        "effortLabel": "Estimated time",
+        "unit": "{count|measure|measures}",
         "hoursUnit": "h",
-        "doneLabel": "Done on ______",
-        "sameAs": "see {rule}"
+        "doneLabel": "Done on",
+        "sameAs": "see {rule}",
+        "followUp": "Follow-up",
+        "commandLabel": "PowerShell commands (administrator)",
+        "checkLabel": "Check",
+        "cautionLabel": "Caution",
+        "findingRef": "finding {n}"
       },
       "brand": {
         "mark": "{product} - Service Diagnostic",
-        "tagline": "Diagnostic service",
+        "tagline": "Security diagnostics for Windows workstations",
         "docLine": "IT Hygiene Diagnostic"
       },
       "cover": {
-        "documentType": "Technical Audit Report",
+        "documentType": "Technical diagnostic report",
         "documentTitle": "ANSSI IT Hygiene Diagnostic",
         "title": {
           "parts": [
@@ -2475,9 +2480,9 @@
           ],
           "separator": "br"
         },
-        "subtitle": "Compliance with the ANSSI IT Hygiene Guide — the 42-rule framework, 2017 edition",
+        "subtitle": "Assessment of the workstation against the 42 rules of the ANSSI guide, 2017 edition",
         "disclaimerLead": "Informative diagnostic.",
-        "disclaimerBody": "This document constitutes neither an ANSSI certification nor a legal opinion. It provides a technical mapping of the audited workstation's security posture against the ANSSI IT Hygiene Guide (42-rule reference framework).",
+        "disclaimerBody": "This document is neither an ANSSI certification nor legal advice. It describes the technical state of a single workstation, on the date of the reading.",
         "spectrumLabel": "Compliance spectrum — 42 rules",
         "spectrumCaption": "Imprint {reportId} - {dateHuman}",
         "machineLabel": "Audited workstation",
@@ -2490,7 +2495,12 @@
         "referenceLabel": "Reference",
         "issuedLabel": "Issued",
         "fingerprintLabel": "Findings fingerprint",
-        "clientLabel": "Commissioned by"
+        "clientLabel": "Commissioned by",
+        "modelLabel": "Model",
+        "osLabel": "System",
+        "serialLabel": "Serial no.",
+        "figuresLabel": "Result",
+        "figures": "{cvCount} {cvCount|rule|rules} verified, {pvCount} partial, {hpCount} outside the scope of one workstation"
       },
       "machineFields": {
         "hostname": "Hostname",
@@ -2504,10 +2514,10 @@
         "undetermined": "Undetermined"
       },
       "directoryStates": {
-        "azureAD": "Azure AD Joined",
-        "workplace": "Workplace Joined",
-        "domain": "Domain Joined",
-        "none": "Not joined to a directory",
+        "azureAD": "Joined to Microsoft Entra ID",
+        "workplace": "None (work account registered)",
+        "domain": "Active Directory domain",
+        "none": "None",
         "unknown": "Directory state undetermined"
       },
       "accountState": {
@@ -2520,9 +2530,9 @@
         "summary": "{pages} pages. Machine {hostname}, reference {reportId}, issued {dateHuman}.",
         "sections": {
           "overview": "Summary for management",
-          "findings": "Points of attention and measures",
+          "findings": "Findings and measures",
           "actionPlan": "Action plan",
-          "moduleDetail": "Detail by module",
+          "moduleDetail": "Full record, rule by rule",
           "attestation": "Attestation",
           "summary": "Summary for management",
           "spectrum": "The 42 rules at a glance",
@@ -2550,8 +2560,8 @@
         "footerRef": "Framework · ANSSI · IT Hygiene Guide · 42 rules"
       },
       "severity": {
-        "s1": "Observation",
-        "s2": "To address",
+        "s1": "To document",
+        "s2": "To complete",
         "s3": "Priority"
       },
       "status": {
@@ -2561,7 +2571,7 @@
         "cvLong": "Verified",
         "pvLong": "Partially verified",
         "hpLong": "Out of technical scope",
-        "cvAbbrev": "Verif.",
+        "cvAbbrev": "Verified",
         "pvAbbrev": "Partial",
         "hpAbbrev": "OoS"
       },
@@ -2572,17 +2582,17 @@
         "rulesUnit": "rules",
         "modulesUnit": "modules",
         "eyebrow": "Summary for management",
-        "title": "What was checked, and what was not",
+        "title": "What is established, and what remains",
         "cvLabel": "Verified compliant",
         "cvBody": "Compliance observed by a direct technical check.",
         "pvLabel": "Partially verified",
-        "pvBody": "Incomplete finding: probe unavailable, hardware absent, or human judgement required.",
+        "pvBody": "A defect was found, or an aspect remains to be checked.",
         "hpLabel": "Out of scope",
         "hpBody": "Governance or cross-machine architecture.",
-        "keyFigureLead": "The number to remember.",
-        "keyFigureBody": "Of the {evaluable} rules an endpoint audit can assess, {cvCount} are compliant and {pvCount} remain partial. Among the latter, {blindCount} are blind spots: the machine refused the query, or the probe does not cover it. A rule that cannot be assessed is not a compliant rule.",
-        "effortLine": "Total effort for the measures: {effortTotal}.",
-        "urgentTitle": "The most urgent measures",
+        "keyFigureLead": "Key figure.",
+        "keyFigureBody": "Of the {evaluable} rules a workstation diagnostic can evaluate, {cvCount} are verified and {pvCount} remain partial. {blindCount} {blindCount|rule|rules} could not be read: an unread rule is not a compliant one.",
+        "effortLine": "Total estimated time for the measures: {effortTotal}.",
+        "urgentTitle": "To correct first",
         "thRule": "Rule",
         "thObject": "Subject",
         "thModule": "Mod.",
@@ -2593,27 +2603,28 @@
         "freshnessBody": "The oldest source in this report was observed on {oldestDate}, {oldestAge} days before issue. The findings describe the machine as it then was, not as it is today. Per-source detail: page {page}.",
         "freshnessFresh": "All sources are less than 30 days old. Per-source detail: page {page}.",
         "verdict": {
-          "label": "Verdict",
+          "label": "Conclusion",
           "incomplete": "Diagnostic to be completed",
-          "defects": "Confirmed gaps to correct",
-          "clear": "No confirmed gap within the assessed scope",
-          "incompleteBody": "{count} rule(s) could not be read for lack of administrator rights ({rules}). A single re-run of the diagnostic from an administrator session clears them all: do it before committing to the other measures, so that the report can decide.",
-          "alsoDefects": "Separately, {count} confirmed gap(s) are already established ({rules}).",
-          "defectsBody": "{count} confirmed gap(s) were observed on the machine ({rules}). They lead the action plan.",
-          "clearBody": "No gap was observed on the rules an endpoint probe can assess. The remaining points are checks that reach beyond the machine."
+          "defects": "Confirmed defects to correct",
+          "clear": "No confirmed defect within the assessed scope",
+          "incompleteBody": "{count} {count|rule|rules} could not be read for lack of administrator rights ({rules}). Re-run the diagnostic as administrator before starting the other measures: the report will then be able to conclude.",
+          "alsoDefects": "In addition, {count} confirmed {count|defect is|defects are} already established ({rules}).",
+          "defectsBody": "{count} confirmed {count|defect was|defects were} observed on the workstation ({rules}). Correcting them comes first in the action plan.",
+          "clearBody": "No defect on the rules a workstation diagnostic can evaluate. The remaining points are checked away from the workstation."
         },
         "evolution": {
           "title": "Change since the previous diagnostic",
           "first": "First diagnostic of this machine in the history: the next report will say what changed since this one.",
           "lead": "Compared with the diagnostic of {date}, rule by rule.",
           "unchanged": "No verdict has changed since the diagnostic of {date}.",
-          "resolved": "resolved",
+          "resolved": "fixed",
           "improved": "improved",
-          "regressed": "regressed",
-          "new": "new finding(s)",
+          "regressed": "worse",
+          "new": "{count|new defect|new defects}",
           "lostVisibility": "no longer readable",
           "gainedVisibility": "now readable"
-        }
+        },
+        "keyFigureBodyFull": "Of the {evaluable} rules a workstation diagnostic can evaluate, {cvCount} are verified and {pvCount} remain partial. All of them could be read."
       },
       "modules": {
         "I": {
@@ -2650,22 +2661,23 @@
       "measures": {
         "generic": {
           "blind": {
-            "act": "Re-run the diagnostic with the necessary rights, or collect the missing data at its source.",
+            "act": "Re-run the full diagnostic as administrator (key H of the launcher, right-click \"Run as administrator\").",
             "who": "Technician",
-            "eff": "30 min"
+            "eff": "30 min",
+            "chk": "The rule changes state in the new report."
           },
           "defect": {
-            "act": "Correct the observed gap, then re-run the diagnostic to confirm it is resolved.",
+            "act": "Correct the defect found, then re-run the diagnostic to prove it.",
             "who": "Administrator",
             "eff": "1 h"
           },
           "gap": {
-            "act": "Complete the check on the aspect left unevaluated, which is beyond what a workstation probe establishes.",
+            "act": "Check by hand the aspect the probe does not read, and record the dated result in the machine's file.",
             "who": "Administrator",
             "eff": "1 h"
           },
           "partial": {
-            "act": "No immediate technical action. Document the element the probe cannot establish.",
+            "act": "Record in the machine's file the element the probe cannot establish.",
             "who": "IT Manager",
             "eff": "30 min"
           },
@@ -2682,105 +2694,150 @@
         },
         "R4": {
           "partial": {
-            "act": "Reconcile the local network map with the organisation's IT inventory and data classification.",
+            "act": "Add this workstation to the network diagram (address, VLAN, gateway), list the servers and sensitive data it reaches, then date the document and have it approved.",
             "who": "IT Manager",
-            "eff": "1/2 d"
+            "eff": "4 h",
+            "cmd": "Get-NetIPConfiguration",
+            "chk": "The diagram, less than a year old, shows this workstation and the sensitive servers it uses."
           },
           "blind": {
-            "act": "Re-run NetRepair on this workstation to collect its network configuration.",
+            "act": "Re-run the full diagnostic as administrator (key H of the launcher, right-click \"Run as administrator\").",
             "who": "Technician",
             "eff": "10 min"
           }
         },
         "R5": {
           "blind": {
-            "act": "Re-run the diagnostic with local administrator rights, or extract the list of privileged accounts from the directory.",
+            "act": "Re-run the full diagnostic as administrator (key H of the launcher, right-click \"Run as administrator\").",
             "who": "Technician",
-            "eff": "15 min"
+            "eff": "15 min",
+            "cmd": "Get-LocalGroupMember -SID S-1-5-32-544"
           }
         },
         "R7": {
           "gap": {
-            "act": "Check the network access control configuration (802.1X) on the access switches.",
+            "act": "Check on the switches and access points that network access requires 802.1X authentication (RADIUS server, machine certificate). The setting cannot be read from the workstation.",
             "who": "Network administrator",
-            "eff": "2 h"
+            "eff": "2 h",
+            "chk": "An unknown device plugged into a socket on site gets no access to the internal network."
+          },
+          "notJoined": {
+            "act": "If the workstation belongs to the organisation, join it to Microsoft Entra ID or to the Active Directory domain, then restrict network access to devices identified that way (802.1X).",
+            "who": "Administrator",
+            "eff": "2 h",
+            "cmd": "dsregcmd /status",
+            "chk": "AzureAdJoined or DomainJoined shows YES."
           }
         },
         "R8": {
           "blind": {
-            "act": "Re-run with local administrator rights to enumerate the accounts and confirm the separation between everyday and administrative use.",
+            "act": "Re-run the full diagnostic as administrator (key H of the launcher, right-click \"Run as administrator\").",
             "who": "Technician",
             "eff": "15 min"
           },
           "defect": {
-            "act": "Disable the guest account, then check that nothing depends on it.",
+            "act": "Disable the Guest account, after checking that nothing depends on it.",
             "who": "Technician",
-            "eff": "5 min"
+            "eff": "5 min",
+            "cmd": "Get-LocalUser | Where-Object { $_.SID -like '*-501' } | Disable-LocalUser\nGet-LocalUser | Where-Object { $_.SID -like '*-501' }",
+            "chk": "The second command shows Enabled: False."
           }
         },
         "R9": {
           "gap": {
-            "act": "Have the SMB share permissions reviewed and approved by the owner of the data concerned.",
+            "act": "Have the data owner approve the list of shares and the groups that reach them; remove any right without a reason.",
             "who": "IT Manager",
-            "eff": "2 h"
+            "eff": "2 h",
+            "cmd": "Get-SmbShare -Special $false | Get-SmbShareAccess",
+            "chk": "The approved list is dated and signed by the data owner."
           },
           "defect": {
-            "act": "Replace \"Everyone\" with named groups on the shares found, with the data owner's agreement.",
+            "act": "Remove the shares no longer needed. On the others, replace \"Everyone\" with a named group, with the data owner's agreement.",
             "who": "Administrator",
-            "eff": "1 h"
+            "eff": "1 h",
+            "cmd": "$sid = [Security.Principal.SecurityIdentifier]'S-1-1-0'\n$t = $sid.Translate([Security.Principal.NTAccount]).Value\nGet-SmbShare -Special $false | Get-SmbShareAccess\nGrant-SmbShareAccess -Name '<share>' -AccountName '<group>' -AccessRight Change -Force\nRevoke-SmbShareAccess -Name '<share>' -AccountName $t -Force",
+            "chk": "The third line no longer lists \"Everyone\".",
+            "pre": "Grant the new group before revoking the old right: access stops at once for every other account."
           },
           "blind": {
-            "act": "Re-run SecurityScan with administrator rights to collect the shares and their permissions.",
+            "act": "Re-run the full diagnostic as administrator (key H of the launcher, right-click \"Run as administrator\").",
             "who": "Technician",
             "eff": "15 min"
           },
           "partial": {
-            "act": "Plan the review of rights on file servers and online storage.",
+            "act": "Schedule the yearly review of rights on the file servers and online storage (SharePoint, OneDrive, NAS) where shared data lives.",
             "who": "IT Manager",
             "eff": "2 h"
           }
         },
         "R10": {
           "blind": {
-            "act": "Collect the applicable password policy (secpol.msc locally, or the GPO / Entra ID policy if the machine is managed).",
+            "act": "Re-run the full diagnostic as administrator (key H of the launcher, right-click \"Run as administrator\").",
             "who": "Administrator",
-            "eff": "30 min"
+            "eff": "15 min"
           },
           "defect": {
-            "act": "Raise the minimum length to 12 characters, require complexity and lock the account after a few failures (local policy, GPO or Intune), then re-run the diagnostic.",
+            "act": "Require 12 characters and a lockout after 10 failures. Then turn on complexity in secpol.msc: Account Policies › Password Policy › \"Password must meet complexity requirements\".",
             "who": "Administrator",
-            "eff": "30 min"
+            "eff": "30 min",
+            "cmd": "net accounts /minpwlen:12 /uniquepw:24\nnet accounts /lockoutthreshold:10 /lockoutwindow:15 /lockoutduration:15\nnet accounts",
+            "chk": "The last command shows a minimum length of 12 and a lockout threshold of 10.",
+            "pre": "On a domain member, set the domain GPO: it overrides the local policy. The rule applies at the next password change."
           }
         },
         "R11": {
           "partial": {
-            "act": "No action required. The finding is partial by nature: exhaustive coverage of credential storage vectors is beyond what a workstation probe can establish.",
-            "who": "-",
-            "eff": "-"
+            "act": "Go through the credentials saved in Windows with the user, delete those no longer used and move passwords to a dedicated manager.",
+            "who": "Technician",
+            "eff": "20 min",
+            "cmd": "cmdkey /list\ncmdkey '/delete:<target>'",
+            "chk": "Every remaining entry matches a current use.",
+            "pre": "The command lists the credentials of the open session: run it in the user's own."
           },
           "defect": {
-            "act": "Turn on LSA protection (RunAsPPL) through group policy or the registry, then restart. Check smart card and VPN client compatibility first.",
+            "act": "Turn on LSA protection, then restart.",
             "who": "Administrator",
-            "eff": "30 min"
-          }
-        },
-        "R12": {
+            "eff": "30 min",
+            "cmd": "reg add HKLM\\SYSTEM\\CurrentControlSet\\Control\\Lsa /v RunAsPPL /t REG_DWORD /d 1 /f",
+            "chk": "After the restart, the System log holds event 12 from Wininit: LSASS started as a protected process.",
+            "pre": "Check smart card reader and VPN client compatibility first. The value 1 can set a UEFI lock, slow to remove."
+          },
           "gap": {
-            "act": "Spot-check service accounts and device consoles for default credentials.",
-            "who": "Administrator",
-            "eff": "1 h"
-          },
-          "defect": {
-            "act": "Turn off automatic logon, then change the password of the account concerned.",
+            "act": "Re-run the full diagnostic as administrator (key H of the launcher, right-click \"Run as administrator\").",
             "who": "Technician",
             "eff": "15 min"
           }
         },
+        "R12": {
+          "gap": {
+            "act": "List the devices and services this workstation reaches (router, access points, printers, NAS, service accounts) and replace every factory or shared password.",
+            "who": "Administrator",
+            "eff": "1 h",
+            "cmd": "Get-CimInstance Win32_Service | Group-Object StartName -NoElement",
+            "chk": "No device accepts the manufacturer's password any more; no service runs under a personal account."
+          },
+          "defect": {
+            "act": "Turn off automatic logon, erase the password kept in the registry, then change the password of the account concerned.",
+            "who": "Technician",
+            "eff": "15 min",
+            "cmd": "$k = 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon'\nSet-ItemProperty $k AutoAdminLogon 0\nRemove-ItemProperty $k DefaultPassword -ErrorAction SilentlyContinue",
+            "chk": "At restart, Windows asks the user to sign in."
+          }
+        },
         "R13": {
           "gap": {
-            "act": "Enable Windows Hello for Business through Intune or group policy, then re-run the diagnostic.",
+            "act": "Turn on Windows Hello for Business through Intune or GPO (Administrative Templates › Windows Components › Windows Hello for Business), then have the user enrol.",
             "who": "Administrator",
-            "eff": "1 h"
+            "eff": "1 h",
+            "cmd": "dsregcmd /status",
+            "chk": "NgcSet shows YES in the user's session."
+          },
+          "tpmMissing": {
+            "act": "Check in the UEFI settings that the TPM is not simply switched off. Without a TPM, give the user a FIDO2 security key.",
+            "who": "Administrator",
+            "eff": "1 h",
+            "cmd": "Get-Tpm",
+            "chk": "TpmPresent and TpmReady show True, or the FIDO2 key is registered on the account."
           }
         },
         "R14": {
@@ -2790,31 +2847,38 @@
             "eff": "-"
           },
           "defect": {
-            "act": "Restore the disabled parts of the baseline: firewall, antivirus, system volume encryption.",
+            "act": "Restore the missing protections: firewall on every profile, real-time antivirus, BitLocker on the system volume.",
             "who": "Technician",
-            "eff": "1 h"
+            "eff": "1 h",
+            "cmd": "Set-NetFirewallProfile -All -Enabled True\nSet-MpPreference -DisableRealtimeMonitoring $false\nGet-BitLockerVolume",
+            "chk": "All three show as active in the next diagnostic.",
+            "pre": "With a third-party antivirus, do not force Defender: repair the one in place."
           },
           "gap": {
-            "act": "Re-run SecurityScan with administrator rights to read the unconfirmed parts of the baseline.",
+            "act": "Re-run the full diagnostic as administrator (key H of the launcher, right-click \"Run as administrator\").",
             "who": "Technician",
             "eff": "15 min"
           }
         },
         "R15": {
           "blind": {
-            "act": "Check the removable-device restriction policy and the AppLocker rules in the applicable GPO.",
-            "who": "Administrator",
-            "eff": "1 h"
+            "act": "Re-run the full diagnostic as administrator (key H of the launcher, right-click \"Run as administrator\").",
+            "who": "Technician",
+            "eff": "15 min"
           },
           "defect": {
-            "act": "Turn off AutoRun on all drives (GPO \"Turn off AutoPlay\"), then define the removable media policy.",
+            "act": "Turn off AutoRun on every drive. By GPO: Administrative Templates › Windows Components › AutoPlay Policies › \"Turn off Autoplay\". Then decide the removable media policy.",
             "who": "Administrator",
-            "eff": "30 min"
+            "eff": "30 min",
+            "cmd": "reg add HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer /v NoDriveTypeAutoRun /t REG_DWORD /d 255 /f",
+            "chk": "An inserted USB stick opens no window and starts nothing."
           },
           "gap": {
-            "act": "Define the removable media policy (denied, read-only or BitLocker To Go required) and apply it through GPO or Intune.",
+            "act": "Choose a policy: denied, read-only, or BitLocker To Go required. Apply it through Intune or GPO: Administrative Templates › System › Removable Storage Access.",
             "who": "IT Manager",
-            "eff": "1 h"
+            "eff": "1 h",
+            "chk": "An unauthorised USB stick is refused, or opens read-only.",
+            "pre": "List legitimate uses first: backup, instruments, exchanges with third parties."
           }
         },
         "R16": {
@@ -2824,182 +2888,269 @@
             "eff": "-"
           },
           "gap": {
-            "act": "Enrol the workstation in a centralised management tool (domain, MDM or RMM), or document the one already managing it.",
+            "act": "Enrol the workstation in the fleet management tool (Intune, Active Directory domain or RMM). If a third-party agent already manages it, record which one.",
             "who": "Administrator",
-            "eff": "1 h"
+            "eff": "1 h",
+            "cmd": "dsregcmd /status",
+            "chk": "The workstation appears in the console and receives the security policies."
           }
         },
         "R17": {
           "gap": {
-            "act": "Assess the Reinforced firewall level (blocking inbound administration ports).",
+            "act": "Review the inbound rules that open administration ports (RPC 135, SMB 445, RDP 3389, WinRM 5985 and 5986). Disable those not needed and limit the others to the administration addresses.",
             "who": "Administrator",
-            "eff": "2 h"
+            "eff": "1 h",
+            "cmd": "Get-NetFirewallRule -Direction Inbound -Action Allow -Enabled True | Where-Object {\n  ($_ | Get-NetFirewallPortFilter).LocalPort -match '^(135|445|3389|5985|5986)$'\n} | Format-Table DisplayName, Profile\nSet-NetFirewallRule -DisplayName '<rule>' -RemoteAddress '<addresses>'",
+            "chk": "Every remaining rule is justified and names a precise source address.",
+            "pre": "Keep local access to the workstation before restricting RDP or WinRM."
           },
           "defect": {
-            "act": "Turn Windows Firewall back on for every profile and find out what had disabled it.",
+            "act": "Turn the firewall back on for every profile and find what had switched it off (GPO, third-party software, manual change).",
+            "who": "Technician",
+            "eff": "15 min",
+            "cmd": "Set-NetFirewallProfile -All -Enabled True\nGet-NetFirewallProfile | Format-Table Name, Enabled",
+            "chk": "All three profiles show True."
+          },
+          "blind": {
+            "act": "Re-run the full diagnostic as administrator (key H of the launcher, right-click \"Run as administrator\").",
             "who": "Technician",
             "eff": "15 min"
           }
         },
         "R19": {
           "partial": {
-            "act": "Document the network segmentation architecture and the VLANs applicable to this machine.",
+            "act": "Describe this workstation's VLAN and the flows allowed to servers, administration, guests and printers; separate the zones that still share one network.",
             "who": "Network architect",
-            "eff": "1/2 d"
+            "eff": "4 h",
+            "chk": "From this workstation, administration interfaces and the guest network do not answer."
           }
         },
         "R20": {
           "partial": {
-            "act": "Consider WPA3 at the next access-point refresh.",
-            "who": "Network administrator",
-            "eff": "-"
-          },
-          "defect": {
-            "act": "Reconfigure the access point for WPA2 or WPA3; until then, do not use this network without a VPN.",
+            "act": "Plan for WPA3 at the next access-point refresh, and isolate guest Wi-Fi from the internal network.",
             "who": "Network administrator",
             "eff": "1 h"
+          },
+          "defect": {
+            "act": "Move the access point to WPA2 (AES) or WPA3 and change the key. Until then, do not use this network without a VPN.",
+            "who": "Network administrator",
+            "eff": "1 h",
+            "cmd": "netsh wlan show interfaces",
+            "chk": "The Authentication line shows WPA2 or WPA3."
+          },
+          "noWifi": {
+            "act": "Re-run the diagnostic once the workstation is on its usual Wi-Fi network. If it never uses Wi-Fi, record that.",
+            "who": "Technician",
+            "eff": "10 min",
+            "cmd": "netsh wlan show interfaces"
           }
         },
         "R21": {
           "defect": {
-            "act": "Disable the obsolete protocols found, after checking that no older equipment depends on them.",
+            "act": "Turn off the protocols found. For SMBv1, NTLMv1, LLMNR and NetBIOS use the commands provided; for TLS 1.0 and 1.1, set Enabled to 0 under SCHANNEL\\Protocols.",
             "who": "Administrator",
-            "eff": "2 h"
+            "eff": "2 h",
+            "cmd": "Disable-WindowsOptionalFeature -Online -FeatureName SMB1Protocol -NoRestart\nreg add HKLM\\SYSTEM\\CurrentControlSet\\Control\\Lsa /v LmCompatibilityLevel /t REG_DWORD /d 5 /f\nreg add \"HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\DNSClient\" /v EnableMulticast /t REG_DWORD /d 0 /f\nGet-CimInstance Win32_NetworkAdapterConfiguration -Filter 'IPEnabled = TRUE' |\n  Invoke-CimMethod -MethodName SetTcpipNetbios -Arguments @{ TcpipNetbiosOptions = [uint32]2 }",
+            "chk": "The rule moves to Verified in the next diagnostic.",
+            "pre": "Try it on a pilot workstation first: older printers, NAS units and applications may still rely on NetBIOS or TLS 1.0. Restart afterwards."
           },
           "gap": {
-            "act": "Turn off LLMNR, NetBIOS and TLS 1.0/1.1 through group policy, after a trial on a pilot workstation.",
+            "act": "Turn off LLMNR and NetBIOS name resolution, which attackers abuse to capture passwords, along with TLS 1.0 and 1.1.",
             "who": "Administrator",
-            "eff": "2 h"
+            "eff": "2 h",
+            "cmd": "reg add \"HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\DNSClient\" /v EnableMulticast /t REG_DWORD /d 0 /f\nGet-CimInstance Win32_NetworkAdapterConfiguration -Filter 'IPEnabled = TRUE' |\n  Invoke-CimMethod -MethodName SetTcpipNetbios -Arguments @{ TcpipNetbiosOptions = [uint32]2 }\n$p = 'HKLM\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\SCHANNEL\\Protocols'\nforeach ($v in '1.0', '1.1') { foreach ($c in 'Client', 'Server') {\n  reg add \"$p\\TLS $v\\$c\" /v Enabled /t REG_DWORD /d 0 /f } }",
+            "chk": "The rule moves to Verified in the next diagnostic.",
+            "pre": "Try it on a pilot workstation first: older printers, NAS units and applications may still rely on NetBIOS or TLS 1.0. Restart afterwards."
           },
           "blind": {
-            "act": "Re-run SecurityScan on this workstation to collect the obsolete protocols.",
+            "act": "Re-run the full diagnostic as administrator (key H of the launcher, right-click \"Run as administrator\").",
             "who": "Technician",
             "eff": "15 min"
+          },
+          "smbUnread": {
+            "act": "Read the SMBv1 state first and remove it if present. Then turn off LLMNR, NetBIOS, TLS 1.0 and TLS 1.1.",
+            "who": "Administrator",
+            "eff": "2 h",
+            "cmd": "Get-WindowsOptionalFeature -Online -FeatureName SMB1Protocol\nDisable-WindowsOptionalFeature -Online -FeatureName SMB1Protocol -NoRestart\nreg add \"HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\DNSClient\" /v EnableMulticast /t REG_DWORD /d 0 /f\nGet-CimInstance Win32_NetworkAdapterConfiguration -Filter 'IPEnabled = TRUE' |\n  Invoke-CimMethod -MethodName SetTcpipNetbios -Arguments @{ TcpipNetbiosOptions = [uint32]2 }\n$p = 'HKLM\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\SCHANNEL\\Protocols'\nforeach ($v in '1.0', '1.1') { foreach ($c in 'Client', 'Server') {\n  reg add \"$p\\TLS $v\\$c\" /v Enabled /t REG_DWORD /d 0 /f } }",
+            "chk": "The first command shows State: Disabled.",
+            "pre": "Try it on a pilot workstation first: older printers, NAS units and applications may still rely on NetBIOS or TLS 1.0. Restart afterwards."
           }
         },
         "R22": {
           "gap": {
-            "act": "Confirm whether a filtering gateway exists at network level; failing that, assess the case for DNS filtering.",
+            "act": "Establish whether browsing goes through filtering (firewall, proxy, cloud service). If not, set up DNS filtering at least and block external DNS at the firewall.",
             "who": "Network administrator",
-            "eff": "1/2 d"
+            "eff": "4 h",
+            "cmd": "Get-DnsClientServerAddress -AddressFamily IPv4",
+            "chk": "The filtering provider's test site is blocked from this workstation."
           }
         },
         "R29": {
           "blind": {
-            "act": "Re-run with local administrator rights to count the accounts holding administrative rights.",
+            "act": "Re-run the full diagnostic as administrator (key H of the launcher, right-click \"Run as administrator\").",
             "who": "Technician",
             "eff": "15 min"
           },
           "defect": {
-            "act": "Restore UAC with a prompt on the secure desktop, then restart.",
+            "act": "Restore User Account Control (UAC) with a prompt on the secure desktop, then restart.",
             "who": "Technician",
-            "eff": "15 min"
+            "eff": "15 min",
+            "cmd": "$k = 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System'\nSet-ItemProperty $k EnableLUA 1\nSet-ItemProperty $k ConsentPromptBehaviorAdmin 2\nSet-ItemProperty $k PromptOnSecureDesktop 1",
+            "chk": "Starting an administration tool dims the screen and asks for confirmation."
           },
           "gap": {
-            "act": "Review the list of local administrators and remove accounts with no demonstrated need.",
+            "act": "Remove accounts with no demonstrated need from the Administrators group, and give a separate administration account to those who have one.",
             "who": "Administrator",
-            "eff": "1 h"
+            "eff": "1 h",
+            "cmd": "Get-LocalGroupMember -SID S-1-5-32-544\nRemove-LocalGroupMember -SID S-1-5-32-544 -Member '<account>'",
+            "chk": "Only named administration accounts remain.",
+            "pre": "Keep at least one administrator account whose password is known."
           }
         },
         "R30": {
           "gap": {
-            "act": "Record the physical security measures applicable to mobile machines (cable lock, locked room, transport instructions).",
+            "act": "Provide a cable lock and a privacy filter, write the instructions for transport and for reporting a loss, and have the user sign them.",
             "who": "IT Manager",
-            "eff": "2 h"
+            "eff": "2 h",
+            "chk": "The user knows whom to tell, and how fast, after a loss or theft."
           },
           "partial": {
-            "act": "No action required for a fixed workstation. Confirm how the workstation is actually used.",
+            "act": "No action for a fixed workstation.",
             "who": "-",
             "eff": "-"
           }
         },
         "R31": {
           "ok": {
-            "act": "Verify that the BitLocker recovery key is backed up off the machine.",
+            "act": "Check that the BitLocker recovery key is kept off the machine (Entra ID, Active Directory or a vault) and that it can be found.",
             "who": "Technician",
-            "eff": "15 min"
+            "eff": "15 min",
+            "cmd": "(Get-BitLockerVolume -MountPoint 'C:').KeyProtector",
+            "chk": "The RecoveryPassword identifier shown matches a key found in the directory or the vault.",
+            "pre": "The command shows the key in clear: do not copy it into a ticket or an e-mail."
           },
           "defect": {
             "act": "Turn on BitLocker for every unencrypted volume, then store the recovery key away from the machine.",
             "who": "Technician",
-            "eff": "30 min"
+            "eff": "30 min",
+            "cmd": "Add-BitLockerKeyProtector -MountPoint 'C:' -RecoveryPasswordProtector\nEnable-BitLocker -MountPoint 'C:' -TpmProtector\nEnable-BitLocker -MountPoint 'D:' -RecoveryPasswordProtector\nGet-BitLockerVolume",
+            "chk": "ProtectionStatus shows On for every volume.",
+            "pre": "Adapt the drive letters. Save the key before restarting. On Windows Home, use Settings › Device encryption."
           }
         },
         "R32": {
           "defect": {
-            "act": "Re-run the diagnostic with the VPN tunnel active in order to qualify the effective cryptographic configuration.",
+            "act": "Re-run the diagnostic with the VPN tunnel connected, to confirm that the mobile connection is encrypted.",
             "who": "Technician",
-            "eff": "10 min"
+            "eff": "10 min",
+            "chk": "The rule reads Verified at the next diagnostic."
           },
           "gap": {
-            "act": "Establish whether the machine connects from outside the premises; if so, deploy a VPN client that follows ANSSI recommendations (IPsec or TLS), then re-run the diagnostic.",
+            "act": "Establish whether the workstation reaches the information system from outside the premises. If so, deploy a VPN client (IPsec or TLS) with multi-factor authentication; if not, record it.",
             "who": "Administrator",
-            "eff": "1/2 d"
+            "eff": "4 h",
+            "cmd": "Get-VpnConnection",
+            "chk": "Off site, internal resources answer only when the tunnel is up."
           },
           "partial": {
-            "act": "Re-run the diagnostic with the VPN tunnel active in order to qualify the effective cryptographic configuration.",
+            "act": "Re-run the diagnostic with the VPN tunnel connected, to confirm that the mobile connection is encrypted.",
             "who": "Technician",
-            "eff": "10 min"
+            "eff": "10 min",
+            "chk": "The rule reads Verified at the next diagnostic."
+          },
+          "blind": {
+            "act": "Re-run the full diagnostic as administrator (key H of the launcher, right-click \"Run as administrator\").",
+            "who": "Technician",
+            "eff": "15 min"
           }
         },
         "R34": {
           "defect": {
-            "act": "Install the missing or failed updates through Windows Update, then verify that they applied.",
+            "act": "Run Windows Update and install the missing or failed updates. If the failure persists, repair the system image and try again.",
             "who": "Technician",
-            "eff": "30 min"
+            "eff": "45 min",
+            "cmd": "DISM /Online /Cleanup-Image /RestoreHealth\nsfc /scannow\nGet-HotFix | Sort-Object InstalledOn -Descending | Select-Object -First 5",
+            "chk": "Settings › Windows Update shows \"You're up to date\" and a fix from this month is listed."
           },
           "gap": {
-            "act": "Check for updates and confirm that the latest monthly fix is installed.",
+            "act": "Check for updates, install the latest monthly fix, then restart.",
             "who": "Technician",
-            "eff": "30 min"
+            "eff": "30 min",
+            "cmd": "Get-HotFix | Sort-Object InstalledOn -Descending | Select-Object -First 5",
+            "chk": "Settings › Windows Update shows \"You're up to date\" and a fix from this month is listed."
           }
         },
         "R35": {
           "defect": {
-            "act": "Move to a supported Windows version, or replace the workstation. Failing that, isolate it from the network.",
+            "act": "Move to a supported Windows version, or replace the workstation. Until then, keep it off the network and away from sensitive data.",
             "who": "Administrator",
-            "eff": "1/2 d"
+            "eff": "4 h",
+            "cmd": "winver",
+            "chk": "The new version is listed in Microsoft's support calendar.",
+            "pre": "Back up the data and check hardware compatibility (TPM 2.0) before migrating."
           },
           "gap": {
-            "act": "Plan the move to a supported Windows version before the deadline.",
+            "act": "Put the migration on the schedule, with an owner and a date before support ends.",
             "who": "Administrator",
-            "eff": "1/2 d"
+            "eff": "4 h"
           },
           "partial": {
-            "act": "Update the old drivers from the manufacturer's catalogue.",
+            "act": "Look for a newer version of the drivers named above on the manufacturer's site. Age alone is not a defect: keep a driver that is still the latest published.",
             "who": "Technician",
-            "eff": "45 min"
+            "eff": "45 min",
+            "cmd": "Get-CimInstance Win32_PnPSignedDriver | Where-Object { $_.DriverProviderName -ne 'Microsoft' } |\n  Sort-Object DriverDate | Select-Object -First 10 DeviceName, DriverVersion, DriverDate",
+            "chk": "Every driver is up to date, or recorded as the latest published."
           },
           "blind": {
-            "act": "Re-run SecurityScan on this workstation to collect the Windows version and its end-of-support date.",
+            "act": "Re-run the full diagnostic as administrator (key H of the launcher, right-click \"Run as administrator\").",
             "who": "Technician",
             "eff": "15 min"
           }
         },
         "R36": {
           "defect": {
-            "act": "Raise the logon audit policy to the level recommended by ANSSI (success and failure) through GPO.",
+            "act": "Audit both successful and failed logons. Deploy the same setting to the fleet by GPO.",
             "who": "Administrator",
-            "eff": "1 h"
+            "eff": "30 min",
+            "cmd": "auditpol /set /subcategory:'{0CCE9215-69AE-11D9-BED3-505054503030}' /success:enable /failure:enable\nauditpol /get /subcategory:'{0CCE9215-69AE-11D9-BED3-505054503030}'",
+            "chk": "The second command shows \"Success and Failure\".",
+            "pre": "Raise the Security log to at least 1 GB, or it overwrites itself within days."
           },
           "gap": {
-            "act": "Turn on PowerShell Script Block Logging through group policy.",
+            "act": "Turn on PowerShell script block logging, which keeps a trace of the commands run, even obfuscated ones.",
             "who": "Administrator",
-            "eff": "30 min"
+            "eff": "30 min",
+            "cmd": "reg add HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\PowerShell\\ScriptBlockLogging /v EnableScriptBlockLogging /t REG_DWORD /d 1 /f",
+            "chk": "Commands appear as event 4104 in Microsoft-Windows-PowerShell/Operational.",
+            "pre": "These logs can hold secrets typed on the command line: restrict who reads them."
+          },
+          "blind": {
+            "act": "Re-run the full diagnostic as administrator (key H of the launcher, right-click \"Run as administrator\").",
+            "who": "Technician",
+            "eff": "15 min"
           }
         },
         "R38": {
           "ok": {
-            "act": "Place this diagnostic in a documented periodic cycle (frequency, scope, report recipient).",
+            "act": "Set the date of the next diagnostic (every three months, and after any major change) and name who receives the report and follows up the measures.",
             "who": "IT Manager",
-            "eff": "2 h"
+            "eff": "30 min",
+            "chk": "The next report shows the change since this one."
           }
         },
         "R42": {
           "partial": {
-            "act": "Cross-reference the software inventory against the ANSSI catalogue of qualified products.",
+            "act": "Compare the security products found (antivirus, VPN, encryption, password manager) with the catalogue of qualified products published on cyber.gouv.fr.",
             "who": "IT Manager",
-            "eff": "1/2 d"
+            "eff": "2 h",
+            "chk": "Every security product is marked qualified, certified, or to be replaced at the next renewal."
+          },
+          "noInventory": {
+            "act": "Export the list of installed software, then compare the security products (antivirus, VPN, encryption) with the catalogue of qualified products published on cyber.gouv.fr.",
+            "who": "IT Manager",
+            "eff": "2 h",
+            "cmd": "Get-ItemProperty HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*,\n  HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\* |\n  Where-Object DisplayName | Select-Object DisplayName, DisplayVersion, Publisher |\n  Export-Csv \"$env:USERPROFILE\\software.csv\" -NoTypeInformation -Encoding UTF8",
+            "chk": "Every security product is marked qualified, certified, or to be replaced at the next renewal."
           }
         }
       },
@@ -3035,14 +3186,14 @@
         "R4": {
           "name": "Identify the most sensitive information and servers and maintain a network diagram",
           "detail": {
-            "pv_local_only": "Local network mapping observed (adapters, IP addresses, gateway). Global IS inventory and data classification remain outside the workstation scope.",
+            "pv_local_only": "The workstation's network configuration was read (adapters, IP addresses, gateway). The network diagram and data classification cannot be read from a workstation.",
             "pv_no_data": "The workstation's network configuration was not collected. The global IT inventory and data classification remain outside the workstation's scope."
           }
         },
         "R5": {
           "name": "Maintain an exhaustive inventory of privileged accounts and keep it up to date",
           "detail": {
-            "cv_observed": "Local administrator inventory established: {adminList}.",
+            "cv_observed": "Local Administrators group read: {adminList}.",
             "pv_access_denied": "Local administrator enumeration not available on this workstation (access denied). Manual verification required."
           }
         },
@@ -3055,9 +3206,10 @@
         "R7": {
           "name": "Authorise network connection only to mastered equipment",
           "detail": {
-            "pv_joined": "Workstation joined to a directory - join confirmed. Network admission control (802.1X) is not observable from the workstation.",
+            "pv_joined": "Workstation joined to the organisation's directory. Network admission control (802.1X) is not observable from the workstation.",
             "pv_unknown": "Directory join status undetermined.",
-            "pv_not_joined": "Not joined to any directory: nothing distinguishes this workstation from an unknown device. Network admission control (802.1X) is not observable from the workstation."
+            "pv_not_joined": "Not joined to any directory: nothing distinguishes this workstation from an unknown device. Network admission control (802.1X) is not observable from the workstation.",
+            "pv_workplace": "A work account is registered on the workstation, but the workstation itself is not joined to any directory: the network cannot recognise it as a managed device. 802.1X control is not observable from the workstation."
           }
         },
         "R8": {
@@ -3074,39 +3226,46 @@
           "detail": {
             "pv_default": "SMB share inventory not collected: the collection predates the probe, or the reading failed.",
             "pv_no_share": "No shared folder on this workstation. Rights on file servers and online storage belong to their own review.",
-            "pv_open": "{open} of {count} share(s) open to everyone. Rights must designate named groups.",
-            "pv_unread": "{count} shared folder(s) on this workstation. Their permissions were not read, for lack of administrator rights.",
-            "pv_review": "{count} shared folder(s), none open to everyone. Whether the rights are appropriate depends on the business context."
+            "pv_open": "{open} of {count} shared {count|folder|folders} open to everyone{names}. Rights must designate named groups.",
+            "pv_unread": "{count} shared {count|folder|folders} on this workstation. Permissions were not read, for lack of administrator rights.",
+            "pv_review": "{count} shared {count|folder|folders}, none open to everyone. Only the data owner can say whether the rights are appropriate."
+          },
+          "phrases": {
+            "names": ": {list}",
+            "Full": "full control",
+            "Change": "change",
+            "Read": "read"
           }
         },
         "R10": {
           "name": "Define and verify password selection and sizing rules",
           "detail": {
             "pv_default": "Password policy not collected: the collection predates the SecurityScan probe, or reading it failed. Re-run SecurityScan on this machine.",
-            "pv_weak": "Local policy insufficient: {issues}. ANSSI recommends at least 12 characters of mixed types and a lockout after a few failures.",
+            "pv_weak": "Local policy insufficient: {issues}. ANSSI recommends at least 12 characters of mixed types and a limited number of attempts.",
             "pv_complexity_unread": "Minimum length {min} characters, lockout after {lockout} failures. The complexity requirement was not read (access denied without administrator rights).",
             "cv_policy": "Local policy compliant: {min} characters minimum, complexity required, lockout after {lockout} failures, history of {history} passwords."
           },
           "phrases": {
-            "shortLength": "minimum length of {min} character(s)",
+            "shortLength": "minimum length of {min} {min|character|characters}",
             "noComplexity": "complexity not required",
-            "noLockout": "no lockout after failed attempts",
-            "entraNote": "These rules apply to local accounts; Entra ID accounts follow the tenant policy."
+            "noLockout": "no lockout after repeated failures",
+            "entraNote": "These rules apply to local accounts; Entra ID accounts follow the tenant policy.",
+            "noMinLength": "no minimum length required"
           }
         },
         "R11": {
           "name": "Protect passwords stored on systems",
           "detail": {
-            "pv_with_lsa": "Credential Manager: {credInfo}. LSA (PPL) protection active. Coverage of storage vectors remains partial.",
-            "pv_without_lsa": "Credential Manager: {credInfo}. Coverage of storage vectors remains partial.",
-            "pv_no_inspect": "Credential Manager not inspected.",
+            "pv_with_lsa": "{credInfo} in Windows Credential Manager. LSA protection active: session secrets held in memory are protected. Passwords kept in browsers or files are not collected.",
+            "pv_without_lsa": "{credInfo} in Windows Credential Manager. The LSA protection state was not collected.",
+            "pv_no_inspect": "Windows Credential Manager was not read.",
             "pv_lsa_off": "LSA (PPL) protection disabled: session secrets held in memory can be extracted by a program with administrator rights."
           }
         },
         "R12": {
           "name": "Change default authentication elements on equipment and services",
           "detail": {
-            "pv_default": "No auto-logon detected in the registry. Default authentications of other components have not been tested.",
+            "pv_default": "No automatic logon in the registry. Default passwords on other devices and services have not been tested.",
             "pv_enabled": "Automatic logon enabled: the workstation starts without a password, and the account's password is kept on the machine.",
             "pv_unread": "The automatic logon state was not collected."
           }
@@ -3115,7 +3274,7 @@
           "name": "Favour strong authentication where possible",
           "detail": {
             "cv_full": "Strong authentication configured: Windows Hello active for the user who ran the scan, TPM operational.",
-            "pv_tpm_ok": "TPM present and operational - strong authentication capability available. Effective Windows Hello configuration is not observed.",
+            "pv_tpm_ok": "TPM present and operational: the workstation can carry strong authentication. Windows Hello is not observed for the user who ran the scan.",
             "pv_default": "Strong authentication state undetermined.",
             "pv_tpm_missing": "TPM absent or not operational: this workstation cannot back strong authentication with hardware. A FIDO2 security key remains possible."
           }
@@ -3168,14 +3327,15 @@
             "cv_mdm": "Workstation enrolled in a centralised management tool: {tool}.",
             "cv_domain": "Workstation member of an Active Directory domain: group policy applies to it.",
             "pv_standalone": "Standalone workstation: no domain, no enrolment in a management tool. This probe does not detect a third-party monitoring agent.",
-            "pv_join_only": "Workstation joined to an online directory, with no enrolment in a centralised management tool found."
+            "pv_join_only": "Workstation joined to Microsoft Entra ID, with no enrolment in a centralised management tool found.",
+            "pv_workplace": "Standalone workstation with a registered work account: no domain, no enrolment in a management tool found. This probe does not detect a third-party monitoring agent."
           }
         },
         "R17": {
           "name": "Activate and configure the local firewall on workstations",
           "detail": {
-            "cv_all_active": "All {count} Windows Firewall profiles (Domain, Private, Public) are active. Reinforced-level configuration (administration port blocking) is not evaluated.",
-            "pv_partial": "{passing}/{total} firewall profile(s) active. The firewall must be active on all profiles.",
+            "cv_all_active": "All {count} Windows Firewall profiles (Domain, Private, Public) are active. The rules that open administration ports are not evaluated.",
+            "pv_partial": "{passing} of {total} firewall profiles active. The firewall must be active on all profiles.",
             "pv_no_data": "Local firewall state not extracted."
           }
         },
@@ -3188,15 +3348,15 @@
         "R19": {
           "name": "Segment the network and isolate zones of varying exposure",
           "detail": {
-            "pv_default": "Local subnet and virtual adapters observed. Network segmentation architecture is outside the workstation scope.",
+            "pv_default": "The workstation's subnet and adapters were read. Separation between zones is checked on the network equipment, not from the workstation.",
             "pv_no_data": "The workstation's network configuration was not collected. The network segmentation architecture remains outside the workstation's scope."
           }
         },
         "R20": {
           "name": "Ensure security of Wi-Fi access networks and separation of usages",
           "detail": {
-            "cv_wpa3": "Wi-Fi connection encrypted with WPA3 - protocol compliant with current recommendations.",
-            "cv_wpa2": "Active Wi-Fi connection encrypted with {algorithm}. Encryption protocol compliant with current recommendations.",
+            "cv_wpa3": "Wi-Fi connection encrypted with WPA3, compliant with current recommendations.",
+            "cv_wpa2": "Active Wi-Fi connection encrypted with {algorithm}, compliant with current recommendations.",
             "pv_weak": "Wi-Fi network with weak or absent encryption ({algorithm}). Migration to WPA2 or WPA3 recommended.",
             "pv_other": "Wi-Fi observed: {value}. Encryption level to be confirmed.",
             "pv_no_wifi": "No Wi-Fi connection observed at the time of the diagnostic."
@@ -3208,19 +3368,20 @@
             "pv_smbv1_observed": "SMBv1 disabled. The other obsolete protocols (TLS 1.0/1.1, LLMNR, NetBIOS, NTLMv1) were not collected.",
             "pv_default": "Obsolete network protocols were not collected.",
             "pv_obsolete": "Obsolete protocols active: {list}.",
-            "pv_hardening": "No major obsolete protocol switched on. Hardening left to do: {list}.",
-            "cv_clean": "Obsolete protocols disabled: SMBv1, NTLMv1, TLS 1.0/1.1, LLMNR and NetBIOS."
+            "pv_hardening": "SMBv1 and NTLMv1 disabled. Hardening left to do: {list}.",
+            "cv_clean": "Obsolete protocols disabled: SMBv1, NTLMv1, TLS 1.0/1.1, LLMNR and NetBIOS.",
+            "pv_smb_unread": "The SMBv1 state could not be read: check it first. Other hardening left to do: {list}.",
+            "pv_smb_unread_only": "The SMBv1 state could not be read. The other obsolete protocols are disabled."
           },
           "phrases": {
-            "tlsDefault": "TLS 1.0/1.1 left at the Windows default",
-            "smbUnread": "SMBv1 not collected",
+            "tlsDefault": "TLS 1.0 and 1.1 left at the Windows default",
             "netbiosUnread": "NetBIOS not collected"
           }
         },
         "R22": {
           "name": "Establish a secure Internet access gateway",
           "detail": {
-            "pv_default": "Internet access configuration: {proxyConfig}. URL filtering and secure DNS are not evaluated in detail.",
+            "pv_default": "Internet access: {proxyConfig}. The probe cannot see whether web or DNS filtering applies upstream of the workstation.",
             "pv_no_analysis": "Internet access gateway not analysed."
           }
         },
@@ -3263,17 +3424,17 @@
         "R29": {
           "name": "Limit administration rights on workstations to strict operational need",
           "detail": {
-            "cv_full": "Elevation control: UAC {uacPolicy}. Local administrators: {adminList}.",
+            "cv_full": "User Account Control active: {uacPolicy}. Local administrators: {adminList}.",
             "pv_uac_only": "UAC active (policy: {uacPolicy}). Administrator account enumeration not available (access denied).",
             "pv_no_data": "UAC state and number of administrators not extracted.",
             "pv_uac_off": "Insufficient elevation control: UAC {uacPolicy}. A program can obtain administrator rights without the user knowing.",
-            "pv_many_admins": "Elevation control: UAC {uacPolicy}. Local administrators: {adminList}, a number that needs justifying."
+            "pv_many_admins": "User Account Control: {uacPolicy}. Local administrators: {adminList}, a number that needs justifying."
           }
         },
         "R30": {
           "name": "Take physical security measures for mobile terminals",
           "detail": {
-            "pv_default": "Portable workstation. Physical security measures are not technically observable.",
+            "pv_default": "Portable workstation, therefore exposed to loss and theft. Physical protection measures are not observable by a probe.",
             "pv_no_hardware_id": "Hardware identification unavailable.",
             "pv_fixed": "No battery found: probably a fixed workstation, to which this rule hardly applies.",
             "pv_unknown_form": "Hardware identified. Physical security measures are not technically observable."
@@ -3282,9 +3443,9 @@
         "R31": {
           "name": "Encrypt sensitive data, particularly on potentially losable hardware",
           "detail": {
-            "cv_single_volume": "System volume encrypted by BitLocker. On a portable workstation, the system volume is the primary data-loss vector.",
+            "cv_single_volume": "System volume encrypted by BitLocker.",
             "cv_all_volumes": "All {total} detected volumes are encrypted by BitLocker.",
-            "pv_partial": "{on}/{total} volume(s) encrypted. Unencrypted volumes should be encrypted to limit risk in case of loss.",
+            "pv_partial": "{on} of {total} volumes encrypted. If the machine is lost, the unencrypted ones can be read.",
             "pv_no_data": "BitLocker status unavailable.",
             "pv_unread": "Volume encryption not read (access denied without administrator rights)."
           }
@@ -3294,7 +3455,7 @@
           "detail": {
             "cv_connected": "VPN tunnel active ({vpnInfo}). Mobile connection encrypted.",
             "pv_inactive": "VPN client installed but inactive at the time of the diagnostic ({vpnInfo}). Cryptographic tunnel quality is not assessable offline.",
-            "pv_no_vpn": "No VPN solution detected.",
+            "pv_no_vpn": "No VPN client detected among those the probe knows, nor any Windows VPN connection.",
             "pv_probe_failed": "VPN client state not available: the probe failed."
           }
         },
@@ -3307,18 +3468,18 @@
         "R34": {
           "name": "Define a policy for updating IS components",
           "detail": {
-            "cv_with_failures": "Windows Update operational. {count} update failure(s) detected in the last 30 days, to be retried.",
-            "cv_clean": "Windows Update operational - no recent failures detected.",
-            "pv_no_data": "Update policy not observed in probes.",
+            "cv_with_failures": "Windows Update works, but {count} {count|update|updates} failed in the last 30 days.",
+            "cv_clean": "Windows Update operational, with no recent failure.",
+            "pv_no_data": "The update state was not collected.",
             "pv_stale": "No update installed for {days} days, while Microsoft publishes fixes every month.",
             "pv_late": "Last update installed {days} days ago: the latest monthly cycle appears to be missing.",
-            "cv_recent": "Last update installed {days} day(s) ago."
+            "cv_recent": "Last update installed {days} {days|day|days} ago."
           }
         },
         "R35": {
           "name": "Anticipate end of maintenance of software and systems and limit software adhesions",
           "detail": {
-            "cv_clean": "{product} supported until {endDate}.",
+            "cv_clean": "{product}, supported by Microsoft until {endDate}.",
             "pv_unsupported": "{product} has been out of support since {endDate}: this workstation no longer receives security fixes.",
             "pv_retired": "Windows version retired from support ({product}): this workstation no longer receives security fixes.",
             "pv_esu": "{product} is out of standard support; an Extended Security Updates (ESU) licence is active.",
@@ -3326,22 +3487,22 @@
             "pv_unknown": "The support state of this Windows version was not determined."
           },
           "phrases": {
-            "oldDrivers": "{count} driver(s) more than 4 years old found."
+            "oldDrivers": "{count} {count|driver is|drivers are} more than 4 years old: {list}."
           }
         },
         "R36": {
           "name": "Activate and configure logs of the most important components",
           "detail": {
-            "cv_full": "Active logging: connection auditing ({auditMode}), PowerShell Script Block Logging active.",
+            "cv_full": "Logs active: logons ({auditMode}) and PowerShell script blocks.",
             "pv_partial": "{bits}.",
-            "pv_no_data": "Log configuration not extracted."
+            "pv_no_data": "The log configuration was not collected: reading it was not available."
           },
           "phrases": {
-            "pwshActive": "PowerShell logging (Script Block Logging) active",
-            "auditWeak": "connection audit policy at minimal level - reinforcement recommended for security event traceability",
-            "auditObservedTemplate": "connection audit: {value}",
-            "pwshOff": "PowerShell logging (Script Block Logging) not configured",
-            "auditUnread": "connection audit not read (access denied without administrator rights)"
+            "pwshActive": "PowerShell script block logging active",
+            "auditWeak": "logon auditing at the minimal level, not enough to trace an incident",
+            "auditObservedTemplate": "logon auditing: {value}",
+            "pwshOff": "PowerShell script block logging not configured",
+            "auditUnread": "logon auditing not read, for lack of administrator rights (access denied)"
           }
         },
         "R37": {
@@ -3353,7 +3514,7 @@
         "R38": {
           "name": "Carry out regular security controls and audits and apply associated corrective actions",
           "detail": {
-            "cv_default": "Execution of {product} itself constitutes a regular technical audit control, directly responding to this measure."
+            "cv_default": "This diagnostic is a technical security check. Repeating it and following up the measures remain to be organised."
           }
         },
         "R39": {
@@ -3377,8 +3538,8 @@
         "R42": {
           "name": "Favour the use of ANSSI-qualified products and services",
           "detail": {
-            "pv_default": "Software inventory captured as a snapshot. Automatic cross-referencing with the ANSSI catalogue of qualified products is not yet implemented (G7 extension).",
-            "pv_no_inventory": "No software inventory of this workstation on the drive. The cross-reference with the ANSSI catalogue of qualified products remains to be done."
+            "pv_default": "Software inventory of the workstation available. Comparing it with the ANSSI catalogue of qualified products remains to be done.",
+            "pv_no_inventory": "No software inventory of this workstation. Comparing it with the ANSSI catalogue of qualified products remains to be done."
           }
         }
       },
@@ -3396,12 +3557,12 @@
         "synthesisTitle": "Synthesis and attestation",
         "perimeterLabel": "Diagnostic perimeter",
         "perimeterBody": "This technical diagnostic automatically verifies {cvCount} ANSSI hygiene rules out of 42 at the local workstation level, and provides observational elements for {pvCount} additional rules. The remaining {hpCount} rules pertain to governance, inter-machine architecture, or organisational procedures that cannot be attested by a technical tool on an isolated workstation and require contextual evaluation.",
-        "limitsLabel": "Explicit limits",
-        "limit1": "Informative diagnostic. This document constitutes neither an ANSSI certification nor an attestation within the meaning of the IT Hygiene Guide.",
-        "limit2": "ANSSI is the sole authority empowered to deliver official qualifications or certifications (see rule 42).",
-        "limit3": "Coverage limited to the audited workstation. Organisational evaluation (training, procedures, governance) is the subject of a separate audit.",
-        "limit4": "State observed at a given point in time. Any subsequent configuration change invalidates the finding.",
-        "limit5": "No ANSSI affiliation, accreditation, partnership, or approval. The term \"ANSSI\" is used in reference to the public document IT Hygiene Guide.",
+        "limitsLabel": "Limits",
+        "limit1": "This report is neither a certification nor a qualification by ANSSI, the only body entitled to issue them.",
+        "limit2": "It covers a single workstation. Servers, network and organisation belong to a separate audit.",
+        "limit3": "It describes the workstation at the time of the reading. A later change can make a finding obsolete.",
+        "limit4": "Times are estimates for a single workstation, excluding approval and roll-out.",
+        "limit5": "No link with ANSSI: the name only designates the author of the public IT hygiene guide.",
         "integrityLabel": "Cryptographic integrity",
         "integrityBody": "SHA-256 imprint of the report content - any subsequent modification of this document would invalidate this signature:",
         "technicianLabel": "Auditing technician",
@@ -3409,14 +3570,15 @@
         "contactPlaceholder": "To be completed",
         "signatureLabel": "Date and signature",
         "footerRef": "Framework · ANSSI · IT Hygiene Guide · 42 rules · 2017",
-        "title": "Summary",
-        "lead": "This diagnostic establishes the compliance of {cvCount} rules out of 42 by direct technical check, documents {pvCount} partial findings and sets aside {hpCount} rules that do not belong to an endpoint audit.",
-        "saysTitle": "What this report says",
-        "saysBody": "The {cvCount} verified rules were verified by direct observation of the machine's state. These findings are reproducible: running the diagnostic again on an unchanged machine yields the same verdict and the same fingerprint.",
-        "notSaysTitle": "What it does not say",
-        "notSaysBody": "{blindCount} rules could not be assessed for want of access or of a probe. They are neither compliant nor non-compliant: they are unknown, and the report says so rather than deciding. The measures aim first at clearing these blind spots, because an unknown costs an auditor more than an identified gap.",
-        "otherTitle": "What belongs to another exercise",
-        "otherBody": "The {hpCount} out-of-scope rules are listed in the annex. No tool running on an isolated machine can attest to them; they appear in the report so that the framework stays complete."
+        "title": "Conclusion and limits",
+        "lead": "{cvCount} rules verified by reading the workstation directly, {pvCount} to correct or complete, {hpCount} outside a workstation's scope.",
+        "saysTitle": "What this report establishes",
+        "saysBody": "The {cvCount} verified rules rest on a direct reading of the configuration. Re-running the diagnostic on an unchanged workstation gives the same verdicts and the same fingerprint.",
+        "notSaysTitle": "What it does not establish",
+        "notSaysBody": "{blindCount} {blindCount|rule|rules} could not be read, for lack of access or of a probe: neither compliant nor non-compliant, but unknown. Resolving these unknowns comes before the rest.",
+        "otherTitle": "What belongs to another audit",
+        "otherBody": "The {hpCount} rules out of scope concern the organisation. They are listed so that the framework is complete.",
+        "notSaysBodyFull": "Every rule that can be evaluated was read. Partial findings still need a human check, on the network, the equipment or working practices."
       },
       "pageHeader": {
         "pageOf": "Page {current} / {total}"
@@ -3425,7 +3587,7 @@
         "toc": "Contents",
         "summary": "Summary",
         "plan": "Action plan",
-        "spectrum": "Spectrum",
+        "spectrum": "Overview",
         "findings": "Findings",
         "module": "Module",
         "outOfScope": "Out of scope",
@@ -3436,17 +3598,17 @@
       },
       "spectrum": {
         "title": "The 42 rules at a glance",
-        "lead": "Each square is a rule. The shape of this table is the diagnosis: what is established, what remains to be established, and what an endpoint audit cannot settle.",
-        "whyLead": "Why three states and not two.",
-        "whyBody": "A machine without a TPM cannot demonstrate hardware-backed authentication. Calling it compliant would be false; calling it non-compliant would suggest a defect that is not there. Partially verified names precisely what the tool could not establish — that is the information an auditor needs, and it is what a two-colour table destroys."
+        "lead": "Each square is a rule: green if verified, ochre if still partial, grey if outside a workstation's scope.",
+        "whyLead": "Why three states?",
+        "whyBody": "A workstation diagnostic cannot see everything. Calling something compliant without checking it would be false; calling it non-compliant would invent a defect. The partial state marks what remains to be corrected or checked."
       },
       "findings": {
-        "title": "Points of attention and measures",
-        "lead": "{findingCount} findings call for follow-up, out of {evaluable} assessable rules. Each carries the measure to take, who carries it out, and the estimated effort."
+        "title": "Findings and measures",
+        "lead": "{findingCount} {findingCount|finding calls|findings call} for action, out of {evaluable} rules that can be evaluated. Each says what to do, how, and how to check the result."
       },
       "outOfScope": {
-        "title": "The {hpCount} rules an endpoint audit cannot settle",
-        "lead": "These rules belong to the framework and were not assessed: they concern training, procedures, cross-machine architecture or governance. They are not defects. They call for a separate organisational audit.",
+        "title": "The {hpCount} rules to handle away from the workstation",
+        "lead": "Training, contracts, procedures, architecture: these rules belong to an audit of the organisation. Their absence is not a defect of the workstation.",
         "thRule": "Rule",
         "thTitle": "Title",
         "thModule": "Mod.",
@@ -3490,34 +3652,34 @@
         "print": "Print / PDF"
       },
       "provenance": {
-        "title": "Where these findings come from",
-        "lead": "A finding describes the machine as it was when it was collected, not when the report was issued. The observation date of each source appears below, with its gap to the issue date.",
+        "title": "Origin and integrity of the findings",
+        "lead": "The findings describe the workstation at the time of the reading. Here are the date and fingerprint of each source.",
         "noSources": "The collector recorded no sources. The findings cannot be dated.",
         "thEngine": "Source",
         "thObserved": "Observed",
-        "thAge": "Gap",
+        "thAge": "Age",
         "thHash": "SHA-256 fingerprint",
         "ageDays": "{days} d",
-        "staleNote": "A gap of more than 30 days is flagged in red: the configuration may have changed since the collection. Re-run the probe concerned before concluding.",
+        "staleNote": "A reading more than 30 days old is shown in red: the configuration may have changed. Re-run the probe before concluding.",
         "missingSources": "Not collected for this machine: {engines}. The rules that rely on them are not verified by this report; nothing was taken from another machine's logs. Run the missing probe on this machine, then rebuild the report.",
         "verdictTitle": "Findings fingerprint",
-        "verdictBody": "SHA-256 of the canonical list of verdicts — rule identifier, status, finding class, severity, source — sorted by rule number. It depends on neither the report's language nor its layout: two reports of the same machine in the same state carry the same fingerprint, in French as in English. A single changed verdict transforms it entirely. The pattern alongside is its visual rendering, comparable at a glance.",
+        "verdictBody": "SHA-256 of the verdicts alone (rule, state, class, severity, source). Two reports of the same workstation in the same state carry the same fingerprint, in French and in English; a single different verdict changes it entirely. The pattern is its visual form.",
         "documentTitle": "Document fingerprint",
-        "documentBody": "SHA-256 of the HTML report as written to disk. It attests the file, not the verdicts: a layout correction changes it while the findings are identical. The signature fields are filled in after issue and do not enter the calculation.",
-        "verifyLead": "Offline verification, without this tool:",
+        "documentBody": "SHA-256 of the original HTML file, computed with the fingerprint replaced by 64 zeros, since a file cannot contain its own fingerprint. A plain certutil therefore gives another value. To verify, run in the report's folder:",
+        "verifyLead": "The command shows True if the file is intact.",
         "signedCopyTitle": "Signed copy",
-        "signedCopyBody": "The HTML file is the writable original; the PDF is its fixed impression. The document fingerprint above is computed on the report with the signature fields empty. To verify a signed copy: clear the eight marked fields, recompute the fingerprint, compare. The findings fingerprint verifies on either copy with no manipulation at all — that is the one that carries the substance.",
+        "signedCopyBody": "Saving a signed copy creates a new file: the document fingerprint applies only to the original, to be kept with it. The findings fingerprint is the same on both and ties the signed copy to this report.",
         "engineTitle": "Evaluation engine",
-        "engineBody": "The 42 rules were evaluated by {product} {version}. A verdict depends on the version that produced it: a rule marked compliant under an earlier version does not assert the same thing. The findings fingerprint above is to be read together with this number.",
+        "engineBody": "The 42 rules were evaluated by {product} {version}. Evaluation changes from one version to the next: compare only reports from the same version.",
         "attribution": "Built on Kivigi, open-source software published under the Apache License 2.0. The NOTICE file shipped with this tool names the original work and must stay with it."
       },
       "classification": {
-        "default": "Restricted distribution",
-        "coverNote": "This document enumerates the security weaknesses of a named machine. Its distribution should be limited to the commissioning party, the signing technician and those carrying out the measures."
+        "default": "Limited distribution",
+        "coverNote": "This document describes the security weaknesses of a named workstation. For the client, the technician and those carrying out the measures only."
       },
       "frameworksPage": {
-        "title": "The same findings, read against NIS2 and ISO/IEC 27001",
-        "lead": "Each ANSSI rule assessed on this machine also speaks to controls of other frameworks. This section shows where these findings land. It is a technical reading of one workstation, not an assessment of the organisation.",
+        "title": "Reading against NIS2 and ISO/IEC 27001",
+        "lead": "The same findings, related to the requirements of two other frameworks. This is a technical reading of one workstation, not an assessment of an organisation.",
         "disclaimerLead": "Technical posture, not compliance.",
         "disclaimerBody": "This mapping is Kivigi's own reading of the texts, rated by confidence. It does not certify conformity with NIS2, ISO/IEC 27001 or any other regime: that requires a qualified human assessment and, where applicable, an accredited audit. Requirement names are short paraphrases; the binding texts are the Official Journal of the European Union and the ISO standard.",
         "nis2Title": "NIS2 — Article 21(2)",
@@ -3526,7 +3688,7 @@
         "isoTitle": "ISO/IEC 27001:2022 — Annex A",
         "isoVersion": "Certification also depends on clauses 4 to 10 of the standard, which no endpoint scan can assess.",
         "isoMapped": "{mapped} of the {total} Annex A controls are backed by at least one ANSSI rule; they are listed below.",
-        "counts": "Issue: {issue} · Partial: {partial} · Nothing found: {clear} · Not assessed on this machine: {notAssessed}",
+        "counts": "Defect: {issue} · Partial: {partial} · Nothing found: {clear} · Not assessed on this workstation: {notAssessed}",
         "thPoint": "Point",
         "thControl": "Control",
         "thRequirement": "Requirement",
@@ -3535,7 +3697,7 @@
         "thIr": "Reg. 2024/2690",
         "thConfidence": "Confidence",
         "state": {
-          "issue": "Issue",
+          "issue": "Defect",
           "partial": "Partial",
           "clear": "Nothing found",
           "notAssessed": "Not assessed"
@@ -3554,7 +3716,7 @@
           "dev": "Development practice",
           "obs": "Not observable on a single workstation"
         },
-        "legend": "Rules in bold were assessed on this machine; the others are out of its technical scope. Confidence is high when the ANSSI rule covers the substance of the requirement and medium when it covers one part of it. “Nothing found” is only as wide as the rules behind it."
+        "legend": "Defect: a fault was observed on the workstation. Partial: something is missing or remains to be checked. Nothing found: nothing to report, within the rules cited only. Rules in bold were evaluated. Confidence is high when the rule covers most of the requirement, medium when it covers only part of it."
       },
       "values": {
         "uac": {
@@ -3564,8 +3726,8 @@
           "consent": "prompt for consent",
           "off": "disabled"
         },
-        "storedCredentials": "{count} stored credential(s)",
-        "adminCount": "{count} account(s)",
+        "storedCredentials": "{count} stored {count|credential|credentials}",
+        "adminCount": "{count} {count|account|accounts}",
         "logonAudit": {
           "full": "success and failure",
           "success": "success only",
@@ -3575,7 +3737,48 @@
           "direct": "direct access, no proxy",
           "server": "proxy {server}",
           "script": "automatic configuration script ({url})"
+        },
+        "wifi": {
+          "personal": "WPA{n}-Personal",
+          "enterprise": "WPA{n}-Enterprise"
         }
+      },
+      "sources": {
+        "R4": "network configuration",
+        "R5": "local administrators",
+        "R7": "directory join",
+        "R8": "local accounts",
+        "R9": "shared folders",
+        "R10": "password policy",
+        "R11": "stored credentials, LSA protection",
+        "R12": "automatic logon",
+        "R13": "Windows Hello, TPM",
+        "R14": "firewall, antivirus, encryption",
+        "R15": "removable media, AutoRun, AppLocker",
+        "R16": "directory, device management",
+        "R17": "firewall profiles",
+        "R19": "IP configuration",
+        "R20": "Wi-Fi security",
+        "R21": "SMBv1, legacy protocols",
+        "R22": "proxy and WPAD",
+        "R29": "UAC, local administrators",
+        "R30": "hardware identity, battery",
+        "R31": "BitLocker",
+        "R32": "VPN clients",
+        "R34": "updates",
+        "R35": "Windows lifecycle, drivers",
+        "R36": "audit and PowerShell logs",
+        "R38": "this diagnostic",
+        "R42": "software inventory",
+        "label": "Source"
+      },
+      "moduleRecord": {
+        "title": "Full record, rule by rule",
+        "lead": "What the probes read for each rule evaluated. The measures to take are in the findings.",
+        "thObserved": "Observation",
+        "thState": "State",
+        "hpOnly": "Out of scope: {rules} (page {page})",
+        "eyebrow": "Record"
       }
     }
   },

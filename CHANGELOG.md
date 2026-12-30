@@ -16,10 +16,10 @@ only lists additions is a marketing document.
 
 ## [Unreleased]
 
-## [0.13.0] - 2026-12-24
+## [0.13.0] - 2026-12-30
 
 MINOR release: the engines read any Windows language, and the ANSSI report is
-one launcher key. Verdicts can change on an unchanged machine: see "Behaviour
+one launcher key, rewritten for the technician who has to act on it. Verdicts can change on an unchanged machine: see "Behaviour
 changes" below.
 
 ### Added
@@ -35,6 +35,13 @@ changes" below.
   NetBIOS, NTLMv1), device management and third-party antivirus.
 - PDF through Google Chrome, or a browser carried on the stick
   (`KIVIGI_PDF_BROWSER`), when Edge is missing.
+- Measures a technician can carry out: who, how long, the PowerShell commands,
+  the precaution to take and how to check the result. The action plan links each
+  task to its finding.
+- The report names what it found: the shares open to everyone and their rights,
+  the drivers that are out of date.
+- `{count|singular|plural}` in the language bundles, so that sentences agree
+  with their number.
 - Issue forms and a pull request template, which `CONTRIBUTING.md` already
   referred to.
 
@@ -45,6 +52,14 @@ changes" below.
 - `SECURITY.md` and `CONTRIBUTING.md` described an older state: per-script
   versions, no automated tests, scripts saved with a BOM. They now match the
   code.
+- The French of the report is rewritten in the words French administrators use,
+  with French punctuation. Default marking is "Diffusion limitée": "Diffusion
+  restreinte" is a regulated State marking.
+- New report layout: the verdict on the cover, higher contrast, wider text, the
+  full record as a table instead of repeated findings, rule numbers in the
+  overview. New mark (see `BRAND.md`).
+- In the NIS2 and ISO/IEC 27001 tables, only an observed defect is an issue. A
+  gap now reads "partial", as in the ANSSI pages.
 - The public contact address is `contact@stackfaro.com` in every document.
 
 ### Fixed
@@ -52,6 +67,13 @@ changes" below.
 - On a French Windows, SecurityScan, PCHealth and AutoFix looked for
   `Administrators`, `Guest` and English command output, and found nothing. They
   now use identifiers that Windows does not translate.
+- The verification command printed in the report could never succeed: it hashed
+  the file with its own hash inside. The new one answers True, or False once the
+  file has changed.
+- When Windows did not return the SMBv1 state, the check vanished and R21 could
+  not say so. It now reads the optional feature, or says that SMBv1 is unread.
+- A registered work account read as a joined machine (R7, R16).
+- Rules with nothing left to do were counted as findings.
 - A check that could not run is `Undetermined`, not a pass or a gap.
 - R35 read "verified" without knowing whether Windows was still supported. R16
   read "verified" for any directory join, managed or not. R9, R12, R21 and R29

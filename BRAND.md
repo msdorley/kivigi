@@ -161,11 +161,12 @@ status vocabulary makes, carried into the page.
 
 ### The mark
 
-Three squares on the diagonal: filled, half, open. That is `cv`, `pv`, `hp`.
+A white key on a square in the seal colour. The bow of the key is an eye: *clé*
+and *vigie*, the two words the name is made of. It is one shape in one colour,
+so it still reads at 14 px in a running head and prints in black and white.
 
-A product whose whole argument is that there are three answers rather than two
-cannot carry a symbol that says nothing. The mark states the argument. It holds
-at 16 px, prints in a single ink, and laser-etches on a USB housing.
+It lives in `CONFIG/brand.json` (`markSvg`). `{size}` and `{seal}` are replaced
+when the report is rendered, so changing `sealColor` recolours the mark too.
 
 ### Palette
 

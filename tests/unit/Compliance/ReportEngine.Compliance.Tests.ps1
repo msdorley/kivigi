@@ -52,7 +52,7 @@ Describe 'Rules read the state of the control' -Tag 'Fast' {
     It 'R35: a Windows version without support is a defect that names its end date' {
         $r = Get-R35 -Sec (New-Sec @(, @('Patching', 'OS Lifecycle', 'Status=Unsupported; Product=Windows 10 22H2; EndDate=2025-10-14; DaysLeft=-435; Esu=None', 'Fail'))) -Pch $null
         $r.FindingClass | Should -Be 'defect'
-        $r.Detail | Should -Match '2025-10-14'
+        $r.Detail | Should -Match '14/10/2025|14 October 2025'
     }
 }
 

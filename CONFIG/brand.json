@@ -3,5 +3,5 @@
   "schemaVersion": "1.0",
   "productName": "Kivigi",
   "sealColor": "#7A2B2B",
-  "markSvg": "<svg width=\"{size}\" height=\"{size}\" viewBox=\"0 0 26 26\" fill=\"none\" aria-hidden=\"true\"><rect x=\".6\" y=\".6\" width=\"24.8\" height=\"24.8\" rx=\"3.2\" stroke=\"#141821\" stroke-width=\"1.1\" opacity=\".22\"/><rect x=\"5\" y=\"5\" width=\"5.4\" height=\"5.4\" rx=\"1.1\" fill=\"#141821\"/><rect x=\"10.3\" y=\"10.3\" width=\"5.4\" height=\"5.4\" rx=\"1.1\" fill=\"#141821\" opacity=\".42\"/><rect x=\"15.6\" y=\"15.6\" width=\"5.4\" height=\"5.4\" rx=\"1.1\" stroke=\"#141821\" stroke-width=\"1.1\" opacity=\".5\"/></svg>"
+  "markSvg": "<svg width=\"{size}\" height=\"{size}\" viewBox=\"0 0 26 26\" fill=\"none\" aria-hidden=\"true\"><rect width=\"26\" height=\"26\" rx=\"5.6\" fill=\"{seal}\"/><g stroke=\"#fff\" stroke-width=\"2.5\" stroke-linecap=\"round\"><circle cx=\"10\" cy=\"10\" r=\"4.9\"/><path d=\"M13.6 13.6 20.8 20.8M17.2 17.2l2.5-2.5M20.4 20.4l2-2\"/></g><circle cx=\"10\" cy=\"10\" r=\"1.7\" fill=\"#fff\"/></svg>"
 }

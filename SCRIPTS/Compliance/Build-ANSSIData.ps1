@@ -309,7 +309,7 @@ function Get-R4 {
     if (@(Find-AllChecks -EngineData $Net -Category 'IP Config' | Where-Object { Test-Observed $_ }).Count -eq 0) {
         return @{ Status='pv'; FindingClass='blind'; Detail=(T 'report.anssi.rules.R4.detail.pv_no_data' @{} 'Configuration reseau du poste non relevee. Inventaire SI global et classification des donnees hors perimetre du poste.'); Evidence='' }
     }
-    @{ Status='pv'; Detail=(T 'report.anssi.rules.R4.detail.pv_local_only' @{} 'Cartographie reseau locale observee (adaptateurs, IP, passerelle). Inventaire SI global et classification des donnees hors perimetre du poste.'); Evidence='NetRepair - Network Configuration' }
+    @{ Status='pv'; FindingClass='partial'; Detail=(T 'report.anssi.rules.R4.detail.pv_local_only' @{} 'Cartographie reseau locale observee (adaptateurs, IP, passerelle). Inventaire SI global et classification des donnees hors perimetre du poste.'); Evidence='NetRepair - Network Configuration' }
 }
 function Get-R5 {
     param($Sec, $Net, $Pch)
@@ -321,6 +321,10 @@ function Get-R5 {
     return @{ Status='pv'; FindingClass='blind'; Detail=(T 'report.anssi.rules.R5.detail.pv_access_denied' @{} 'Enumeration des administrateurs locaux non disponible sur ce poste (acces refuse). Verification manuelle requise.'); Evidence='SecurityScan Identity / Local Administrators' }
 }
 function Get-R6 { @{ Status='hp'; Detail=(T 'report.anssi.rules.R6.detail.hp_default' @{} 'Procedures arrivee/depart/changement - releve RH et gouvernance.'); Evidence='' } }
+function Test-WorkplaceOnly {
+    param([string]$Value)
+    return ($Value -match 'Workplace:\s*Yes' -and $Value -notmatch '(Azure AD|(?<!\w)Domain):\s*Yes')
+}
 function Get-R7 {
     param($Sec)
     $c = Find-Check -EngineData $Sec -Category 'Identity' -CheckLike 'Directory'
@@ -329,7 +333,12 @@ function Get-R7 {
         # "Azure AD: No | Domain: No | Workplace: No" was read, and says the
         # opposite of what this rule used to print for it.
         if ($v -match ':\s*No\b' -and $v -notmatch ':\s*Yes\b') {
-            return @{ Status='pv'; FindingClass='gap'; Detail=(T 'report.anssi.rules.R7.detail.pv_not_joined' @{} 'Aucun rattachement a un annuaire : rien ne distingue ce poste d''un equipement inconnu. Controle d''admission reseau (802.1X) non observable depuis le poste.'); Evidence='SecurityScan Identity / Directory Join Status' }
+            return @{ Status='pv'; FindingClass='gap'; MeasureKey='notJoined'; Detail=(T 'report.anssi.rules.R7.detail.pv_not_joined' @{} 'Aucun rattachement a un annuaire : rien ne distingue ce poste d''un equipement inconnu. Controle d''admission reseau (802.1X) non observable depuis le poste.'); Evidence='SecurityScan Identity / Directory Join Status' }
+        }
+        # A registered work account is not a joined machine: it lets a personal
+        # PC open company mail. It used to read "directory join confirmed".
+        if (Test-WorkplaceOnly $v) {
+            return @{ Status='pv'; FindingClass='gap'; MeasureKey='notJoined'; Detail=(T 'report.anssi.rules.R7.detail.pv_workplace' @{} 'Compte professionnel enregistre, poste joint a aucun annuaire. Controle 802.1X non observable depuis le poste.'); Evidence='SecurityScan Identity / Directory Join Status' }
         }
         return @{ Status='pv'; FindingClass='gap'; Detail=(T 'report.anssi.rules.R7.detail.pv_joined' @{} 'Poste rattache a un annuaire - rattachement confirme. Controle d''admission reseau (802.1X) non observable depuis le poste.'); Evidence='SecurityScan Identity / Directory Join Status' }
     }
@@ -383,7 +392,28 @@ function Get-R9 {
         return @{ Status='pv'; FindingClass='partial'; Detail=(T 'report.anssi.rules.R9.detail.pv_no_share' @{} 'Aucun dossier partage sur ce poste. Les droits sur les serveurs de fichiers et espaces en ligne relevent de leur propre revue.'); Evidence=$ev }
     }
     if ($open -notin @('0', 'Unknown')) {
-        return @{ Status='pv'; FindingClass='defect'; Detail=(T 'report.anssi.rules.R9.detail.pv_open' @{ open=$open; count=$n } "$open partage(s) sur $n ouvert(s) a tout le monde. Les droits doivent designer des groupes nommes."); Evidence=$ev }
+        # "Open=Name:Right, Name:Right": a finding a technician can act on
+        # names the shares. Logs collected before v0.13 carry only the count.
+        $names = ''
+        if ($f.ContainsKey('Open') -and $f['Open']) {
+            $items = @()
+            foreach ($o in @($f['Open'] -split ',\s*' | Where-Object { $_ })) {
+                $p = $o -split ':', 2
+                $right = ''
+                if ($p.Count -eq 2) {
+                    $right = switch ($p[1]) {
+                        'Full'   { T 'report.anssi.rules.R9.phrases.Full' @{} 'controle total' }
+                        'Change' { T 'report.anssi.rules.R9.phrases.Change' @{} 'modification' }
+                        'Read'   { T 'report.anssi.rules.R9.phrases.Read' @{} 'lecture' }
+                        default  { '' }
+                    }
+                }
+                if ($right) { $items += "$($p[0]) ($right)" } else { $items += $p[0] }
+            }
+            $list = $items -join ', '
+            $names = (T 'report.anssi.rules.R9.phrases.names' @{ list=$list } " : $list")
+        }
+        return @{ Status='pv'; FindingClass='defect'; Detail=(T 'report.anssi.rules.R9.detail.pv_open' @{ open=$open; count=$n; names=$names } "$open partage(s) sur $n ouvert(s) a tout le monde$names. Les droits doivent designer des groupes nommes."); Evidence=$ev }
     }
     if ($open -eq 'Unknown') {
         return @{ Status='pv'; FindingClass='gap'; Detail=(T 'report.anssi.rules.R9.detail.pv_unread' @{ count=$n } "$n dossier(s) partage(s) sur ce poste. Leurs droits n'ont pas ete lus, faute de droits d'administrateur."); Evidence=$ev }
@@ -421,7 +451,8 @@ function Get-R10 {
         $entra = ' ' + (T 'report.anssi.rules.R10.phrases.entraNote' @{} 'Ces regles valent pour les comptes locaux ; les comptes Entra ID suivent la politique du tenant.')
     }
     $issues = @()
-    if ($min -lt 12) { $issues += (T 'report.anssi.rules.R10.phrases.shortLength' @{ min = $min } "longueur minimale de $min caractere(s)") }
+    if ($min -eq 0) { $issues += (T 'report.anssi.rules.R10.phrases.noMinLength' @{} 'aucune longueur minimale imposee') }
+    elseif ($min -lt 12) { $issues += (T 'report.anssi.rules.R10.phrases.shortLength' @{ min = $min } "longueur minimale de $min caractere(s)") }
     if ($cx -eq 'Off') { $issues += (T 'report.anssi.rules.R10.phrases.noComplexity' @{} 'complexite non exigee') }
     if ($lock -eq 0) { $issues += (T 'report.anssi.rules.R10.phrases.noLockout' @{} 'aucun verrouillage apres des echecs') }
     if ($issues.Count -gt 0) {
@@ -474,6 +505,15 @@ function ConvertTo-ReportValue {
                 if ($px -ne 'Direct') { return (T 'report.anssi.values.proxy.server' @{ server = $px } $v) }
                 if ($pac -ne 'None')  { return (T 'report.anssi.values.proxy.script' @{ url = $pac } $v) }
                 return (T 'report.anssi.values.proxy.direct' @{} $v)
+            }
+            return $v
+        }
+        'wifi' {
+            # netsh answers in the language of Windows: "WPA2 - Personnel".
+            if ($v -match '^WPA([23])\s*-\s*(Person|Entrepr|Enterpr)') {
+                $gen = $Matches[1]
+                if ($Matches[2] -eq 'Person') { return (T 'report.anssi.values.wifi.personal' @{ n = $gen } $v) }
+                return (T 'report.anssi.values.wifi.enterprise' @{ n = $gen } $v)
             }
             return $v
         }
@@ -530,7 +570,7 @@ function Get-R13 {
         return @{ Status='pv'; FindingClass='gap'; Detail=(T 'report.anssi.rules.R13.detail.pv_tpm_ok' @{} 'TPM present et operationnel - capacite d''authentification forte disponible. Configuration effective de Windows Hello non observee.'); Evidence='SecurityScan Firmware / TPM' }
     }
     if (Test-Observed $tpm) {
-        return @{ Status='pv'; FindingClass='gap'; Detail=(T 'report.anssi.rules.R13.detail.pv_tpm_missing' @{} 'TPM absent ou non operationnel : ce poste ne peut pas proteger une authentification forte par materiel. Une cle de securite FIDO2 reste possible.'); Evidence='SecurityScan Firmware / TPM' }
+        return @{ Status='pv'; FindingClass='gap'; MeasureKey='tpmMissing'; Detail=(T 'report.anssi.rules.R13.detail.pv_tpm_missing' @{} 'TPM absent ou non operationnel : ce poste ne peut pas proteger une authentification forte par materiel. Une cle de securite FIDO2 reste possible.'); Evidence='SecurityScan Firmware / TPM' }
     }
     return @{ Status='pv'; FindingClass='blind'; Detail=(T 'report.anssi.rules.R13.detail.pv_default' @{} 'Authentification forte non determinee.'); Evidence='' }
 }
@@ -662,6 +702,9 @@ function Get-R16 {
     if ($d -match ':\s*No\b' -and $d -notmatch ':\s*Yes\b') {
         return @{ Status='pv'; FindingClass='gap'; Detail=(T 'report.anssi.rules.R16.detail.pv_standalone' @{} 'Poste autonome : ni domaine, ni inscription a un outil de gestion. Un agent de supervision tiers n''est pas detecte par cette sonde.'); Evidence=$ev }
     }
+    if (Test-WorkplaceOnly $d) {
+        return @{ Status='pv'; FindingClass='gap'; Detail=(T 'report.anssi.rules.R16.detail.pv_workplace' @{} 'Poste autonome avec un compte professionnel enregistre : ni domaine, ni inscription relevee a un outil de gestion.'); Evidence=$ev }
+    }
     return @{ Status='pv'; FindingClass='gap'; Detail=(T 'report.anssi.rules.R16.detail.pv_join_only' @{} 'Poste rattache a un annuaire en ligne, sans inscription relevee a un outil de gestion centralisee.'); Evidence=$ev }
 }
 function Get-R17 {
@@ -686,14 +729,14 @@ function Get-R19 {
     if (@(Find-AllChecks -EngineData $Net -Category 'IP Config' | Where-Object { Test-Observed $_ }).Count -eq 0) {
         return @{ Status='pv'; FindingClass='blind'; Detail=(T 'report.anssi.rules.R19.detail.pv_no_data' @{} 'Configuration reseau du poste non relevee. Architecture de segmentation reseau hors perimetre du poste.'); Evidence='' }
     }
-    @{ Status='pv'; Detail=(T 'report.anssi.rules.R19.detail.pv_default' @{} 'Sous-reseau local et adaptateurs virtuels observes. Architecture de segmentation reseau hors perimetre du poste.'); Evidence='NetRepair - IP Configuration' }
+    @{ Status='pv'; FindingClass='partial'; Detail=(T 'report.anssi.rules.R19.detail.pv_default' @{} 'Sous-reseau local et adaptateurs virtuels observes. Architecture de segmentation reseau hors perimetre du poste.'); Evidence='NetRepair - IP Configuration' }
 }
 function Get-R20 {
     param($Sec, $Net)
     $wif = Find-Check -EngineData $Sec -Category 'NetSec' -CheckLike 'WiFi'
     if (-not $wif) { $wif = Find-Check -EngineData $Sec -Category 'NetSec' -CheckLike 'Wi-Fi' }
     if (Test-Observed $wif) {
-        $val = "$(Get-CheckValue $wif)"
+        $val = ConvertTo-ReportValue 'wifi' "$(Get-CheckValue $wif)"
         if ($val -match 'WPA3') {
             return @{ Status='cv'; Detail=(T 'report.anssi.rules.R20.detail.cv_wpa3' @{} 'Connexion Wi-Fi chiffree en WPA3 - protocole conforme aux recommandations actuelles.'); Evidence='SecurityScan NetSec / WiFi Security' }
         }
@@ -704,9 +747,9 @@ function Get-R20 {
         if ($val -match 'WEP|Open|ouvert|\bWPA(?![23])') {
             return @{ Status='pv'; FindingClass='defect'; Detail=(T 'report.anssi.rules.R20.detail.pv_weak' @{ algorithm=$val } "Reseau Wi-Fi en chiffrement faible ou absent ($val). Migration vers WPA2/WPA3 recommandee."); Evidence='SecurityScan NetSec / WiFi Security' }
         }
-        return @{ Status='pv'; Detail=(T 'report.anssi.rules.R20.detail.pv_other' @{ value=$val } "Wi-Fi observe : $val. Niveau de chiffrement a confirmer."); Evidence='SecurityScan NetSec / WiFi Security' }
+        return @{ Status='pv'; FindingClass='gap'; Detail=(T 'report.anssi.rules.R20.detail.pv_other' @{ value=$val } "Wi-Fi observe : $val. Niveau de chiffrement a confirmer."); Evidence='SecurityScan NetSec / WiFi Security' }
     }
-    return @{ Status='pv'; Detail=(T 'report.anssi.rules.R20.detail.pv_no_wifi' @{} 'Pas de connexion Wi-Fi observee au moment du diagnostic.'); Evidence='' }
+    return @{ Status='pv'; FindingClass='partial'; MeasureKey='noWifi'; Detail=(T 'report.anssi.rules.R20.detail.pv_no_wifi' @{} 'Pas de connexion Wi-Fi observee au moment du diagnostic.'); Evidence='' }
 }
 # R21: SMBv1 plus the legacy protocols SecurityScan reads. SMBv1, NTLMv1 and
 # TLS 1.0/1.1 switched on are defects; LLMNR and NetBIOS answering, or TLS left
@@ -744,8 +787,15 @@ function Get-R21 {
         return @{ Status='pv'; FindingClass='gap'; Detail=(T 'report.anssi.rules.R21.detail.pv_smbv1_observed' @{} 'SMBv1 desactive. Les autres protocoles obsoletes (TLS 1.0/1.1, LLMNR, NetBIOS, NTLMv1) ne sont pas releves.'); Evidence=$ev }
     }
     if ($tlsDefault) { $soft += (T 'report.anssi.rules.R21.phrases.tlsDefault' @{} 'TLS 1.0/1.1 laisses au reglage par defaut de Windows') }
-    if (-not $smbOK) { $soft += (T 'report.anssi.rules.R21.phrases.smbUnread' @{} 'SMBv1 non releve') }
     if (($f.ContainsKey('NetBIOS')) -and $f['NetBIOS'] -eq 'Unknown') { $soft += (T 'report.anssi.rules.R21.phrases.netbiosUnread' @{} 'NetBIOS non releve') }
+    # "No major protocol on" cannot be said while SMBv1 is unread.
+    if (-not $smbOK) {
+        if ($soft.Count -eq 0) {
+            return @{ Status='pv'; FindingClass='gap'; MeasureKey='smbUnread'; Detail=(T 'report.anssi.rules.R21.detail.pv_smb_unread_only' @{} 'Etat de SMBv1 non lu. Les autres protocoles obsoletes sont desactives.'); Evidence=$ev }
+        }
+        $list = $soft -join ', '
+        return @{ Status='pv'; FindingClass='gap'; MeasureKey='smbUnread'; Detail=(T 'report.anssi.rules.R21.detail.pv_smb_unread' @{ list=$list } "Etat de SMBv1 non lu : a verifier en premier. Autres points a durcir : $list."); Evidence=$ev }
+    }
     if ($soft.Count -gt 0) {
         $list = $soft -join ', '
         return @{ Status='pv'; FindingClass='gap'; Detail=(T 'report.anssi.rules.R21.detail.pv_hardening' @{ list=$list } "Aucun protocole obsolete majeur actif. Reste a durcir : $list."); Evidence=$ev }
@@ -913,18 +963,30 @@ function Get-R34 {
 }
 # R35: whether Microsoft still services this Windows version. The rule used to
 # state "under active support" without looking, on any machine, with no data.
+function Format-ReportDate {
+    # The lifecycle probe writes 2028-10-10; a French reader expects 10/10/2028.
+    param([string]$Iso)
+    $dt = [datetime]::MinValue
+    $inv = [System.Globalization.CultureInfo]::InvariantCulture
+    if (-not [datetime]::TryParseExact("$Iso", 'yyyy-MM-dd', $inv, [System.Globalization.DateTimeStyles]::None, [ref]$dt)) { return "$Iso" }
+    $lang = 'fr'
+    if (Get-Command Get-CurrentLocale -ErrorAction SilentlyContinue) { try { $lang = Get-CurrentLocale } catch { } }
+    if ($lang -eq 'en') { return $dt.ToString('d MMMM yyyy', $inv) }
+    return $dt.ToString('dd/MM/yyyy', $inv)
+}
 function Get-R35 {
     param($Pch, $Sec)
     $drv = @(Find-AllChecks -EngineData $Pch -Category 'Drivers')
     $old = @($drv | Where-Object { (Get-DictValue $_ 'Status') -eq 'Warning' }).Count
     $note = ''
-    if ($old -gt 0) { $note = ' ' + (T 'report.anssi.rules.R35.phrases.oldDrivers' @{ count=$old } "$old pilote(s) obsolete(s) de plus de 4 ans releve(s).") }
+    $oldNames = @($drv | Where-Object { (Get-DictValue $_ 'Status') -eq 'Warning' } | ForEach-Object { "$(Get-CheckName $_)".Trim() } | Where-Object { $_ } | Select-Object -Unique) -join ', '
+    if ($old -gt 0) { $note = ' ' + (T 'report.anssi.rules.R35.phrases.oldDrivers' @{ count=$old; list=$oldNames } "$old pilote(s) obsolete(s) de plus de 4 ans releve(s).") }
     $c = Find-Check -EngineData $Sec -Category 'Patching' -CheckLike 'OS Lifecycle'
     $f = @{}
     if (Test-Observed $c) { $f = ConvertFrom-ProbeFields "$(Get-CheckValue $c)" }
     $st = 'Unknown'; if ($f.ContainsKey('Status')) { $st = $f['Status'] }
     $prod = ''; if ($f.ContainsKey('Product')) { $prod = $f['Product'] }
-    $end = ''; if ($f.ContainsKey('EndDate')) { $end = $f['EndDate'] }
+    $end = ''; if ($f.ContainsKey('EndDate')) { $end = Format-ReportDate $f['EndDate'] }
     $esu = 'None'; if ($f.ContainsKey('Esu')) { $esu = $f['Esu'] }
     $ev = 'SecurityScan Patching / OS Lifecycle + PCHealth Drivers'
     if ($st -eq 'Unsupported') {
@@ -977,7 +1039,7 @@ function Get-R36 {
     return @{ Status='pv'; FindingClass=$cls; Detail=(T 'report.anssi.rules.R36.detail.pv_partial' @{ bits=$joined } ($joined + '.')); Evidence='SecurityScan WinSec / Logon Audit Policy + PSSecurity' }
 }
 function Get-R37 { @{ Status='hp'; Detail=(T 'report.anssi.rules.R37.detail.hp_default' @{} 'Politique de sauvegarde - infrastructure et procedures, hors perimetre du poste.'); Evidence='' } }
-function Get-R38 { @{ Status='cv'; Detail=(T 'report.anssi.rules.R38.detail.cv_default' @{} 'L''execution de Kivigi constitue elle-meme un controle d''audit technique regulier, repondant directement a cette mesure.'); Evidence='Kivigi - current run' } }
+function Get-R38 { @{ Status='cv'; FindingClass='ok'; Detail=(T 'report.anssi.rules.R38.detail.cv_default' @{} 'L''execution de Kivigi constitue elle-meme un controle d''audit technique regulier, repondant directement a cette mesure.'); Evidence='Kivigi - current run' } }
 function Get-R39 { @{ Status='hp'; Detail=(T 'report.anssi.rules.R39.detail.hp_default' @{} 'Designation d''un referent SSI - mesure organisationnelle.'); Evidence='' } }
 function Get-R40 { @{ Status='hp'; Detail=(T 'report.anssi.rules.R40.detail.hp_default' @{} 'Procedure de gestion des incidents - mesure organisationnelle.'); Evidence='' } }
 
@@ -986,7 +1048,7 @@ function Get-R41 { @{ Status='hp'; Detail=(T 'report.anssi.rules.R41.detail.hp_d
 function Get-R42 {
     param([bool]$HasInventory = $false)
     if (-not $HasInventory) {
-        return @{ Status='pv'; FindingClass='partial'; Detail=(T 'report.anssi.rules.R42.detail.pv_no_inventory' @{} 'Aucun inventaire logiciel de ce poste sur le support. Le croisement avec le catalogue ANSSI des produits qualifies reste a faire.'); Evidence='' }
+        return @{ Status='pv'; FindingClass='partial'; MeasureKey='noInventory'; Detail=(T 'report.anssi.rules.R42.detail.pv_no_inventory' @{} 'Aucun inventaire logiciel de ce poste sur le support. Le croisement avec le catalogue ANSSI des produits qualifies reste a faire.'); Evidence='' }
     }
     @{ Status='pv'; FindingClass='partial'; Detail=(T 'report.anssi.rules.R42.detail.pv_default' @{} 'Inventaire logiciel capture en instantane. Croisement automatique avec le catalogue ANSSI des produits qualifies non encore implemente (extension G7).'); Evidence='ComplianceDiff - snapshot Software' }
 }
@@ -1123,8 +1185,8 @@ $dirChk = Find-Check -EngineData $sec -Category 'Identity' -CheckLike 'Directory
 if (Test-Observed $dirChk) {
     $dirRaw = "$(Get-CheckValue $dirChk)"
     if     ($dirRaw -match 'Azure AD:\s*Yes')  { $machineDir = 'Azure AD Joined' }
+    elseif ($dirRaw -match '(?<!\w)Domain:\s*Yes') { $machineDir = 'Domain Joined' }
     elseif ($dirRaw -match 'Workplace:\s*Yes') { $machineDir = 'Workplace Joined' }
-    elseif ($dirRaw -match 'Domain:\s*Yes')    { $machineDir = 'Domain Joined' }
     else                                       { $machineDir = 'Non rattache a un annuaire' }
 }
 
@@ -1344,7 +1406,7 @@ foreach ($m in $RuleMeta) {
         Name=([PSCustomObject]@{ fr=$m.Name; en=$nameEn })
         Status=$st
         StatusLabel=([PSCustomObject]@{ fr=$label; en=$lblEn })
-        FindingClass=$fclass; Severity=$sev
+        FindingClass=$fclass; Severity=$sev; MeasureKey="$(Get-DictValue $r 'MeasureKey' '')"
         Meta=([PSCustomObject]@{ fr=$meta; en=$metaEn })
         Detail=''; Evidence=(Get-DictValue $r 'Evidence' '')
     }
@@ -1383,7 +1445,7 @@ foreach ($m in $ModuleMeta) {
         }
         $rules += [PSCustomObject]@{
             Id=$rr.Id; Name=$rr.Name; Status=$rr.Status; StatusLabel=$rr.StatusLabel
-            FindingClass=$rr.FindingClass; Severity=$rr.Severity
+            FindingClass=$rr.FindingClass; Severity=$rr.Severity; MeasureKey=$rr.MeasureKey
             Meta=$rr.Meta; Detail=$rr.Detail; Evidence=$rr.Evidence
         }
     }

@@ -177,7 +177,7 @@ Describe 'English report render (6.1-R9)' -Tag 'Slow' {
         $r = Invoke-ReportRender -Language 'en'
         try {
             $r.Content | Should -Match 'IT Hygiene'
-            $r.Content | Should -Match 'What was checked, and what was not'
+            $r.Content | Should -Match 'What is established, and what remains'
             $r.Content | Should -Match 'Verified compliant'
             $r.Content | Should -Match 'Partially verified'
             $r.Content | Should -Match 'Out of technical scope'

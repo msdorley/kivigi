@@ -25,7 +25,7 @@ BeforeAll {
     foreach ($lang in @('en', 'fr')) {
         $script:Bundles[$lang] = (Get-Content -LiteralPath (Join-Path $script:RepoRoot ("CONFIG\lang\{0}.json" -f $lang)) -Raw -Encoding UTF8 | ConvertFrom-Json).report.anssi.frameworksPage
     }
-    function ConvertTo-Html { param([string]$s) return ($s -replace '&','&amp;' -replace '<','&lt;' -replace '>','&gt;') }
+    function ConvertTo-Html { param([string]$s) return ($s -replace '&','&amp;' -replace '<','&lt;' -replace '>','&gt;').Replace([string][char]0x2019, "'").Replace([string][char]0x00A0, ' ') }
 
     function Invoke-Render {
         param([string]$Language, [string[]]$Frameworks, [string]$Poc = $script:Poc)
@@ -36,7 +36,7 @@ BeforeAll {
         & $Poc @a *>&1 | Out-Null
         $html = Get-ChildItem -LiteralPath $out -Filter 'KVG-*.html' -ErrorAction SilentlyContinue | Select-Object -First 1
         $text = ''
-        if ($html) { $text = [System.IO.File]::ReadAllText($html.FullName) }
+        if ($html) { $text = [System.IO.File]::ReadAllText($html.FullName).Replace([string][char]0x2019, "'").Replace([string][char]0x00A0, ' ') }
         Remove-Item -LiteralPath $out -Recurse -Force -ErrorAction SilentlyContinue
         return $text
     }

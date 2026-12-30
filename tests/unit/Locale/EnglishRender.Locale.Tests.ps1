@@ -77,6 +77,8 @@ BeforeAll {
         $t = $t.Replace('&middot;', ' ').Replace('&mdash;', ' ').Replace('&nbsp;', ' ')
         $t = $t.Replace('&amp;', ' ').Replace('&lt;', ' ').Replace('&gt;', ' ')
         $t = [regex]::Replace($t, '&[a-z]+;', ' ')
+        # The page curves the apostrophe of "Guide d'hygiene"; the allow-list does not.
+        $t = $t.Replace([string][char]0x2019, "'")
         return $t
     }
 
