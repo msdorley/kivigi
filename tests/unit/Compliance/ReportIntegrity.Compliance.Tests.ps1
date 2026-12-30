@@ -170,17 +170,17 @@ Describe 'English report render (6.1-R9)' -Tag 'Slow' {
         # belonged to the page the A4 port replaced, so the assertion outlived
         # the markup it was written against and failed for the wrong reason.
         #
-        # What it should prove is that the THREE-STATE VOCABULARY -- the thing
+        # What it should prove is that the vocabulary of STATES -- the thing
         # this product exists for -- reaches an English reader in English. That
         # is a stronger claim than the old one, and it is checked in the words
         # a reader actually sees rather than in a class name.
         $r = Invoke-ReportRender -Language 'en'
         try {
             $r.Content | Should -Match 'IT Hygiene'
-            $r.Content | Should -Match 'What was checked, and what was not'
-            $r.Content | Should -Match 'Verified compliant'
-            $r.Content | Should -Match 'Partially verified'
-            $r.Content | Should -Match 'Out of technical scope'
+            $r.Content | Should -Match 'What is established, what remains'
+            $r.Content | Should -Match '(?-i)>Verified<'
+            $r.Content | Should -Match 'To complete'
+            $r.Content | Should -Match '(?i)out of scope'
         } finally {
             Remove-Item $r.OutDir -Recurse -Force -ErrorAction SilentlyContinue
         }

@@ -735,8 +735,27 @@ Write-Host ''
 Write-Host ('[7/15] ' + (L 'securityScan.section.attackSurface' 'Attack Surface Analysis')) -ForegroundColor White
 
 # SMBv1
+# The SMB cmdlet can fail or answer without the property on a client Windows;
+# the check then vanished from the results. The optional feature is read next:
+# 1 = installed, 2 = disabled, 3 = absent, readable without elevation.
 try {
-    $smb1 = (Get-SmbServerConfiguration -ErrorAction Stop).EnableSMB1Protocol
+    $smb1 = $null
+    $smbWhy = ''
+    try {
+        $smbCfg = Get-SmbServerConfiguration -ErrorAction Stop
+        if (@($smbCfg.PSObject.Properties.Name) -contains 'EnableSMB1Protocol') { $smb1 = $smbCfg.EnableSMB1Protocol }
+    } catch { $smbWhy = $_.Exception.Message }
+    if ($null -eq $smb1) {
+        $feat = @(Get-CimInstance Win32_OptionalFeature -Filter "Name = 'SMB1Protocol'" -ErrorAction Stop)
+        if ($feat.Count -gt 0) {
+            if ([int]$feat[0].InstallState -in @(2, 3)) { $smb1 = $false }
+            elseif ([int]$feat[0].InstallState -eq 1) {
+                $smbReg = (Get-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\LanmanServer\Parameters' -Name 'SMB1' -ErrorAction SilentlyContinue).SMB1
+                $smb1 = -not (($null -ne $smbReg) -and ([int]$smbReg -eq 0))
+            }
+        }
+    }
+    if ($null -eq $smb1) { throw "SMBv1 state not readable. $smbWhy" }
     Add-Check -Category 'Surface' -Check 'SMBv1 Protocol' -Status $(if(-not $smb1){'Pass'}else{'Fail'}) `
         -Value $(if($smb1){'ENABLED (vulnerable)'}else{'Disabled'}) -Detail 'WannaCry/EternalBlue attack vector'
     if ($smb1) {
@@ -745,7 +764,7 @@ try {
             -Action 'Disable SMBv1 immediately.' `
             -FixCommands @(@{Desc='Disable SMBv1';Cmd='Set-SmbServerConfiguration -EnableSMB1Protocol $false -Force; Write-Host "SMBv1 disabled"'}) -FixMinutes 1 -CIS 'CIS 18.3.3'
     }
-} catch {}
+} catch { Add-Check -Category 'Surface' -Check 'SMBv1 Protocol' -Status 'Undetermined' -Value 'Cannot query' -Detail $_.Exception.Message }
 
 # Legacy protocols (ANSSI R21). Registry and CIM only, so readable without
 # elevation. TLS 1.0/1.1 is 'Default' when nothing sets it: whether Windows
@@ -794,15 +813,21 @@ try {
 try {
     $shares = @(Get-SmbShare -ErrorAction Stop | Where-Object { -not $_.Special -and "$($_.ShareType)" -eq 'FileSystemDirectory' })
     $openShares = 'Unknown'
+    $openNames = ''
     if ($shares.Count -eq 0) { $openShares = '0' }
     elseif ($script:IsAdmin) {
         $everyone = (New-Object System.Security.Principal.SecurityIdentifier('S-1-1-0')).Translate([System.Security.Principal.NTAccount]).Value
-        $openShares = "$(@($shares | Where-Object {
-            @(Get-SmbShareAccess -Name $_.Name -ErrorAction Stop | Where-Object { "$($_.AccountName)" -eq $everyone -and "$($_.AccessControlType)" -eq 'Allow' }).Count -gt 0
-        }).Count)"
+        $openList = @()
+        foreach ($sh in $shares) {
+            $grants = @(Get-SmbShareAccess -Name $sh.Name -ErrorAction Stop | Where-Object { "$($_.AccountName)" -eq $everyone -and "$($_.AccessControlType)" -eq 'Allow' })
+            if ($grants.Count -gt 0) { $openList += "$($sh.Name):$($grants[0].AccessRight)" }
+        }
+        $openShares = "$($openList.Count)"
+        # A share name cannot hold ; = : or a comma, so the list parses back.
+        if ($openList.Count -gt 0) { $openNames = '; Open=' + ($openList -join ', ') }
     }
     Add-Check -Category 'Surface' -Check 'Shared Folders' -Status $(if($shares.Count -eq 0){'Pass'}elseif($openShares -notin @('0','Unknown')){'Warning'}else{'Info'}) `
-        -Value "Shares=$($shares.Count); Everyone=$openShares" -Detail (($shares | ForEach-Object { $_.Name }) -join ', ')
+        -Value "Shares=$($shares.Count); Everyone=$openShares$openNames" -Detail (($shares | ForEach-Object { $_.Name }) -join ', ')
     if ($openShares -notin @('0', 'Unknown')) {
         Add-Finding -Severity 'Warning' -Title "$openShares shared folder(s) open to everyone" `
             -Detail 'The share permission grants access to every account.' `

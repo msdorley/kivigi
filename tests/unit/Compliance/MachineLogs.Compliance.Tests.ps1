@@ -94,8 +94,8 @@ Describe 'The collector reads only the audited machine''s logs (v0.9.1)' -Tag 'S
         & $script:Poc -DataFile $script:A.Path -OutputDir $out -Language $lang -NoPdf -NoOpen *>&1 | Out-Null
         $html = Get-ChildItem -LiteralPath $out -Filter 'KVG-*.html' | Select-Object -First 1
         $html | Should -Not -BeNullOrEmpty
-        $text = [System.IO.File]::ReadAllText($html.FullName)
-        $b = (Get-Content -LiteralPath (Join-Path $script:RepoRoot ("CONFIG\lang\{0}.json" -f $lang)) -Raw -Encoding UTF8 | ConvertFrom-Json).report.anssi.provenance.missingSources
+        $text = [System.IO.File]::ReadAllText($html.FullName).Replace([string][char]0x2019, "'").Replace([string][char]0x00A0, ' ')
+        $b = (Get-Content -LiteralPath (Join-Path $script:RepoRoot ("CONFIG\lang\{0}.json" -f $lang)) -Raw -Encoding UTF8 | ConvertFrom-Json).report.anssi.provenance.missingSources.Replace([string][char]0x2019, "'").Replace([string][char]0x00A0, ' ')
         $expected = ($b -replace '\{engines\}', 'PCHealth') -replace '&', '&amp;' -replace "'", '&#39;'
         ($text.Contains($expected) -or $text.Contains(($b -replace '\{engines\}', 'PCHealth'))) | Should -BeTrue
     }

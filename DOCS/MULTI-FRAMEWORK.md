@@ -67,8 +67,8 @@ all.
 
 | Posture | Meaning |
 |---|---|
-| **Issue** | At least one rule behind it found a gap or a defect on this machine |
-| **Partial** | The rules found partial application, and no gap |
+| **Issue** | At least one rule behind it observed a defect on this machine |
+| **Partial** | No defect, but something is missing or remains to be checked |
 | **Nothing found** | Every rule that could be assessed found nothing |
 | **Not assessed** | No rule behind it could be observed on this machine |
 

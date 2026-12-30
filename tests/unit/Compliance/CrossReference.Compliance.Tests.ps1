@@ -42,8 +42,8 @@ AfterAll { Remove-Module 'Kivigi-CrossReference' -Force -ErrorAction SilentlyCon
 
 Describe 'Cross-reference posture' -Tag 'Fast' {
 
-    It 'a gap or a defect on any mapped measure makes the control an issue' {
-        (Get-State @{ R1 = 'ok'; R2 = 'gap' } 'C1').State    | Should -Be 'issue'
+    It 'only an observed defect makes the control an issue; a gap leaves it partial' {
+        (Get-State @{ R1 = 'ok'; R2 = 'gap' } 'C1').State    | Should -Be 'partial'
         (Get-State @{ R1 = 'defect'; R2 = 'ok' } 'C1').State | Should -Be 'issue'
     }
 
@@ -79,7 +79,7 @@ Describe 'Cross-reference posture' -Tag 'Fast' {
     }
 
     It 'the summary adds up' {
-        $p = Get-FrameworkPosture -Verdicts @{ R1 = 'gap'; R2 = 'ok' } -FrameworkId 'iso27001' -Set (New-Set)
+        $p = Get-FrameworkPosture -Verdicts @{ R1 = 'defect'; R2 = 'ok' } -FrameworkId 'iso27001' -Set (New-Set)
         $s = $p.Summary
         ($s.Issue + $s.Partial + $s.Clear + $s.NotAssessed) | Should -Be $s.Total
         $s.Issue  | Should -Be 1

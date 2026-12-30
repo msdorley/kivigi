@@ -106,8 +106,10 @@ function Get-FrameworkPosture {
 
         $state = 'notAssessed'
         if ($classes.Count -gt 0) {
-            if (($classes -contains 'gap') -or ($classes -contains 'defect')) { $state = 'issue' }
-            elseif ($classes -contains 'partial') { $state = 'partial' }
+            # Only an observed defect is an issue. A gap means the control is
+            # partly in place, which is what the ANSSI pages call partial.
+            if ($classes -contains 'defect') { $state = 'issue' }
+            elseif (($classes -contains 'gap') -or ($classes -contains 'partial')) { $state = 'partial' }
             else { $state = 'clear' }
         }
 

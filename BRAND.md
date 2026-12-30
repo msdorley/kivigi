@@ -161,62 +161,65 @@ status vocabulary makes, carried into the page.
 
 ### The mark
 
-Three squares on the diagonal: filled, half, open. That is `cv`, `pv`, `hp`.
+A K in white on a square in the seal colour. The two arms of the letter open
+like a field of view, and the point between them is what is being looked at:
+*vigie*, the lookout in the name. Two strokes and a point, no gradient and no
+detail that disappears: it reads at 16 px in a running head and prints in black
+and white.
 
-A product whose whole argument is that there are three answers rather than two
-cannot carry a symbol that says nothing. The mark states the argument. It holds
-at 16 px, prints in a single ink, and laser-etches on a USB housing.
+It lives in `CONFIG/brand.json` (`markSvg`). `{size}`, `{seal}` and `{on}` are
+replaced when the report is rendered. `{on}` is the colour that reads on the
+seal: white, or ink when a customer's colour is too light for white text. On the
+cover panel the two are swapped, so the mark stays visible on its own colour.
 
 ### Palette
 
 | Token | Value | Use |
 |-------|-------|-----|
-| Ink | `#141821` | Headings and body. The colour of what is |
-| Paper | `#FAF8F3` | Background. Warm, never pure white |
-| Seal | `#7A2B2B` | The single brand accent: wordmark, rules, letterhead |
-| Conforme verifie | `#1F4F2F` | Verdict only. Forest, not signal green |
-| Partiellement verifie | `#8A6420` | Verdict only. Document ochre, not alert amber |
-| Hors perimetre | `#6E6A5E` | Verdict only. Stone. The absence of a judgement |
+| Ink | `#141C28` | Headings and body |
+| Paper | `#FFFFFF`, `#F4F6F9` | Page, and the light band of tables and notes |
+| Seal | `#17365D` | The single brand colour: mark, cover, section numbers, links |
+| Ecart | `#A3262A` | State only. A defect that was observed |
+| A completer | `#83560A` | State only. Something missing, or to check elsewhere |
+| Verifiee | `#1D6540` | State only. Read directly on the workstation |
+| Hors perimetre | `#55606E` | State only. The absence of a judgement |
 
 **The rule that structures everything: the brand colour never touches a
-verdict.** The seal carries identity. The three status colours carry status and
-are never decorative. A reader must never have to ask whether a colour means
-something -- if it is saturated, it is a judgement.
+verdict, and a state colour is never decoration.** The seal used to be a dark
+red, next to a red that meant "defect": a reader could not tell identity from
+alarm. It is navy for that reason. A caution, a command or a check carries no
+colour at all.
 
-**Why not red, amber and green.** Section 4 states that `cv`/`pv`/`hp` are not a
-traffic light. A traffic light reads as *good, medium, bad*. `hp` is not bad; it
-is a question a workstation audit does not ask. Forest, ochre and stone read as
-three categories, which is what they are.
+**Four states, not a traffic light.** `pv` in the data covers two opposite
+situations: a guest account left enabled, and a network diagram nobody can read
+from a workstation. The page separates them, on the finding class: *ecart* or
+*a completer*. The four figures add up to 42 and appear in the same order on
+the cover, in the summary and in the overview.
 
 ### Typography
 
 | Face | Licence | Use |
 |------|---------|-----|
-| Spectral | SIL OFL | Report headings and body |
-| Inter | SIL OFL | Interface, labels, tables |
-| JetBrains Mono | SIL OFL | Evidence, hashes, commands |
+| Inter 400, 500, 600 | SIL OFL | Everything a reader reads |
+| JetBrains Mono 400 | SIL OFL | What a machine reads: commands, file names, hashes |
 
-Spectral was drawn by Production Type, a French foundry, for reading on screen
-and in print. A French compliance report set in a French typeface is a coherence
-the reader registers without naming it.
+One family, three weights, sentence case. No tracked capitals, and no italic:
+a weight that is not embedded is drawn by the browser, and it shows.
 
-**All three must be embedded in the report, never linked.** The product claims
+**Both must be embedded in the report, never linked.** The product claims
 every core function works air-gapped; a report that fetches a stylesheet from a
 CDN breaks that claim the first time it is opened on an isolated machine. OFL
 permits embedding. This is a build step in `RELEASE.md`, not a `<link>`.
 
 ### The report fingerprint
 
-Every report embeds a SHA-256 of its own findings. Nobody compares 64 hex
-characters by eye, so as printed text the hash is decoration.
+Every report carries a SHA-256 of its own findings, in full, with the first
+eight characters in the seal colour. Those eight are what both signatories copy
+by hand: that is the use of the fingerprint.
 
-Rendered as a deterministic symmetric motif derived from the hash bytes, it
-becomes usable: two identical reports carry the same pattern, two different
-reports do not resemble each other. A technician holding two versions sees the
-difference immediately.
-
-It is the only illustration in the system, and it is **generated by the data
-rather than drawn**. Nothing about it is decorative.
+It is never drawn. A pattern derived from the hash used to sit beside it, and
+readers took it for a second logo. A report has one mark, and it is Kivigi's or
+the customer's.
 
 ### What we never do
 

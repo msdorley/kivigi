@@ -53,11 +53,12 @@ BeforeAll {
         & $poc -DataFile $data -OutputDir $out -Language $Language -NoPdf -NoOpen *>&1 | Out-Null
         $html = Get-ChildItem -LiteralPath $out -Filter 'KVG-*.html' -ErrorAction SilentlyContinue | Select-Object -First 1
         if (-not $html) { return '' }
-        return [System.IO.File]::ReadAllText($html.FullName)
+        # The page sets curved apostrophes and no-break spaces; the bundle does not.
+        return [System.IO.File]::ReadAllText($html.FullName).Replace([string][char]0x2019, "'").Replace([string][char]0x00A0, ' ')
     }
 
     # The renderer's own escaping (ConvertTo-HtmlSafe): quotes stay as they are.
-    function ConvertTo-Html { param([string]$s) return ($s -replace '&','&amp;' -replace '<','&lt;' -replace '>','&gt;') }
+    function ConvertTo-Html { param([string]$s) return ($s -replace '&','&amp;' -replace '<','&lt;' -replace '>','&gt;').Replace([string][char]0x2019, "'").Replace([string][char]0x00A0, ' ') }
 
     $script:Rebranded = New-ProductCopy -ProductName 'Acme Diagnostics'
     $script:Own       = New-ProductCopy -ProductName ''
