@@ -2766,7 +2766,7 @@
             "chk": "The Inspect command no longer lists \"Everyone\".",
             "pre": "Access stops at once for accounts outside the group. The command asks for a group for each share; without a valid group, the share is left unchanged.",
             "see": "Get-SmbShare -Special $false | Get-SmbShareAccess",
-            "cmd": "$e = [Security.Principal.SecurityIdentifier]'S-1-1-0';\n$t = $e.Translate([Security.Principal.NTAccount]).Value;\nforeach ($s in {targets}) {\n  $g = Read-Host \"Group for $s\";\n  $a = Get-SmbShareAccess $s | Where-Object AccountName -eq $t;\n  $d = \"$($a.AccessRight)\" -replace 'Full', 'Change';\n  if (Grant-SmbShareAccess $s -AccountName $g -AccessRight $d -Force) {\n    Revoke-SmbShareAccess $s -AccountName $t -Force } }"
+            "cmd": "$e = [Security.Principal.SecurityIdentifier]'S-1-1-0';\n$t = $e.Translate([Security.Principal.NTAccount]).Value;\n$o = @{ Force = $true; ErrorAction = 'Stop' };\nforeach ($s in {targets}) {\n  try {\n    if (-not (Get-SmbShare $s -ErrorAction 0)) {\n      throw 'no such share on this workstation' };\n    $a = Get-SmbShareAccess $s -ErrorAction Stop | Where-Object AccountName -eq $t;\n    if (-not $a) { throw \"$t has no access, nothing to change\" };\n    $g = Read-Host \"Group for $s (Enter: change nothing)\";\n    if (-not $g) { throw 'no group given, nothing changes' };\n    $d = \"$($a.AccessRight)\" -replace 'Full', 'Change';\n    if (Grant-SmbShareAccess $s -AccountName $g -AccessRight $d @o) {\n      Revoke-SmbShareAccess $s -AccountName $t @o }\n  } catch { Write-Warning \"$s : $_\" } }"
           },
           "blind": {
             "act": "Re-run the full diagnostic as administrator (key H of the launcher, right-click \"Run as administrator\").",
@@ -2803,7 +2803,7 @@
             "chk": "Every remaining entry matches a current use.",
             "pre": "These commands act on the credentials of the open session: run them in the user's own.",
             "see": "cmdkey /list",
-            "cmd": "cmdkey \"/delete:$(Read-Host 'Target')\""
+            "cmd": "& { $c = Read-Host 'Target to delete, as shown in the list';\n  if ($c) { cmdkey \"/delete:$c\" }\n  else { Write-Warning 'no target given, nothing changes' } }"
           },
           "defect": {
             "act": "Turn on LSA protection, then restart.",
@@ -2916,7 +2916,7 @@
             "chk": "Every remaining rule is justified and names a precise source address.",
             "pre": "Keep local access to the workstation before restricting RDP or WinRM.",
             "see": "$p = '^(135|445|3389|5985|5986)$';\nGet-NetFirewallRule -Direction Inbound -Action Allow -Enabled True |\n  Where-Object { ($_ | Get-NetFirewallPortFilter).LocalPort -match $p } |\n  Format-Table DisplayName, Profile",
-            "cmd": "$r = Read-Host 'Rule';\n$a = Read-Host 'Allowed address or subnet';\nif ($r -and $a) { Set-NetFirewallRule -DisplayName $r -RemoteAddress $a }"
+            "cmd": "& { $r = Read-Host 'Rule';\n  $a = Read-Host 'Allowed address or subnet';\n  try {\n    if (-not ($r -and $a)) { throw 'incomplete answer, nothing changes' };\n    Set-NetFirewallRule -DisplayName $r -RemoteAddress $a -ErrorAction Stop\n  } catch { Write-Warning \"$_\" } }"
           },
           "defect": {
             "act": "Turn the firewall back on for every profile and find what had switched it off (GPO, third-party software, manual change).",
@@ -3023,7 +3023,7 @@
             "chk": "Only named administration accounts remain.",
             "pre": "Keep at least one administrator account whose password is known.",
             "see": "Get-LocalGroupMember -SID S-1-5-32-544",
-            "cmd": "Remove-LocalGroupMember -SID S-1-5-32-544 -Member (Read-Host 'Account to remove')"
+            "cmd": "& { $m = Read-Host 'Account to remove';\n  try {\n    if (-not $m) { throw 'no account given, nothing changes' };\n    Remove-LocalGroupMember -SID S-1-5-32-544 -Member $m -ErrorAction Stop\n  } catch { Write-Warning \"$_\" } }"
           }
         },
         "R30": {
@@ -3707,7 +3707,9 @@
       },
       "classification": {
         "default": "Limited distribution",
-        "coverNote": "This document describes the security weaknesses of a named workstation. For the client, the technician and those carrying out the measures only."
+        "coverNote": "This document describes the security weaknesses of a named workstation. For the client, the technician and those carrying out the measures only.",
+        "sample": "Sample, fictional workstation",
+        "sampleNote": "This document describes a workstation that does not exist. Its commands name invented shares and accounts: do not run them."
       },
       "frameworksPage": {
         "title": "Reading against NIS2 and ISO/IEC 27001",
@@ -3828,11 +3830,13 @@
         "shellAdmin": "PowerShell as administrator",
         "verify": "Verify",
         "copy": "Copy",
-        "copied": "Copied"
+        "copied": "Copied",
+        "shellSample": "Sample, do not run"
       },
       "commandFile": {
         "lead": "One section per finding. Copy one command at a time: \"Apply\" modifies the workstation.",
-        "suffix": "commands"
+        "suffix": "commands",
+        "sample": "SAMPLE: fictional workstation. Do not run these commands, they name invented shares and accounts."
       },
       "continued": "{name}, continued"
     }

@@ -696,6 +696,7 @@ function Get-CommandFileText {
     if ($Language -eq 'fr') { $sep = ' : ' }
     $rule = '# ' + ('-' * 76)
     $o = @("# $ReportId", "# $(TX 'commandFile.lead')")
+    if ($script:IsSample) { $o += "# $(TX 'commandFile.sample')" }
     $n = 0
     $any = $false
     foreach ($f in @($Ranked)) {
@@ -1265,6 +1266,7 @@ function New-FindingBlock {
         $cmd = Get-MeasureText $F.Measure 'cmd'
         $chk = Get-MeasureText $F.Measure 'chk'
         $shell = TX 'terminal.shellAdmin'
+        if ($script:IsSample) { $shell = TX 'terminal.shellSample' }
         if ($see) { [void]$sb.Append((New-CommandHtml -Cmd $see -Label (TX 'actionPlan.inspectLabel') -Note (TX 'terminal.readOnly') -Shell $shell)) }
         # The caution stands right before the command it is about.
         if ($pre) { $end += (& $note 'wr' 'actionPlan.cautionLabel' $pre) }
@@ -2375,7 +2377,16 @@ $script:Classification = ''
 if (@($data.Report.PSObject.Properties.Name) -contains 'Classification') {
     $script:Classification = "$($data.Report.Classification)"
 }
-if (-not $script:Classification) { $script:Classification = TX 'classification.default' }
+# A sample names shares and accounts that exist nowhere: it says so on the cover,
+# in the footer and above every command. The demo fleet and the bundled sample
+# carry serial numbers that no real machine has.
+$script:IsSample = $script:UsingSample -or ("$($data.Machine.Serial)" -match '^(DEMOSN\d+|SAMPLE0+)$')
+$classNote = TX 'classification.coverNote'
+if ($script:IsSample) { $classNote = TX 'classification.sampleNote' }
+if (-not $script:Classification) {
+    $script:Classification = TX 'classification.default'
+    if ($script:IsSample) { $script:Classification = TX 'classification.sample' }
+}
 
 # Commanditaire : affiche s'il est connu, omis sinon. Jamais un texte de
 # remplissage -- la meme regle que pour le destinataire de la signature.
@@ -2674,6 +2685,7 @@ $replacements = @{
     '{{COVER_META}}'        = $coverMeta
     '{product}'             = (ConvertTo-HtmlSafe $brand.ProductName)
     '{{CLASSIFICATION}}'    = (ConvertTo-HtmlSafe $script:Classification)
+    '{{CLASSIFICATION_NOTE}}' = (ConvertTo-HtmlSafe $classNote)
     '{{REPORT_ID}}'         = (ConvertTo-HtmlSafe $data.Report.Id)
     '{{REPORT_DATE_HUMAN}}' = (ConvertTo-HtmlSafe (Format-ReportDate $data.Report.GeneratedAtHuman))
     '{{TECHNICIAN}}'        = (ConvertTo-HtmlSafe $data.Report.Technician)

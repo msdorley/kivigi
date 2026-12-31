@@ -115,13 +115,13 @@ Describe 'Every measure can be carried out' -Tag 'Fast' {
             if ($p.Name -eq 'generic' -or @($p.Value.PSObject.Properties.Name) -notcontains 'defect') { continue }
             "$($p.Value.defect.chk)" | Should -Not -BeNullOrEmpty -Because "$($p.Name) needs a check"
         }
-        # Only the question put to the technician is translated.
-        $ask = 'Read-Host (?:''[^'']*''|"[^"]*")'
+        # Only what the technician reads is translated: the question, and why it stopped.
+        $ask = '(?:Read-Host|throw|Write-Warning) (?:''[^'']*''|"[^"]*")'
         foreach ($p in $fr.PSObject.Properties) {
             foreach ($v in $p.Value.PSObject.Properties) {
                 if ($v.Value -isnot [PSCustomObject]) { continue }
                 foreach ($k in @('see', 'cmd')) {
-                    "$($en.($p.Name).($v.Name).$k)" -replace $ask, 'Read-Host' | Should -Be ("$($v.Value.$k)" -replace $ask, 'Read-Host') -Because "$($p.Name).$($v.Name).$k"
+                    "$($en.($p.Name).($v.Name).$k)" -replace $ask, 'TEXT' | Should -Be ("$($v.Value.$k)" -replace $ask, 'TEXT') -Because "$($p.Name).$($v.Name).$k"
                 }
             }
         }
@@ -169,21 +169,82 @@ Describe 'Every measure can be carried out' -Tag 'Fast' {
         @(& ([scriptblock]::Create(($many -replace "`n\s*", '')))).Count | Should -Be 20
     }
     It 'R9: never removes Everyone from a share unless the group got its access' {
-        $code = "$((Read-Anssi 'fr').measures.R9.defect.cmd)".Replace('{targets}', "'A', 'B'")
+        $code = "$((Read-Anssi 'fr').measures.R9.defect.cmd)".Replace('{targets}', "'Absent', 'A', 'Vide', 'Refus', 'Fini', 'B'")
         # The account name comes from Windows; everything else is the real command.
-        $code = '$t = "Everyone";' + $code.Substring($code.IndexOf('foreach'))
-        $script:Revoked = @()
-        function Read-Host { param($Prompt) if ($Prompt -match 'A$') { 'GG_Compta' } else { '' } }
-        function Get-SmbShareAccess { param($Name) [PSCustomObject]@{ AccountName = 'Everyone'; AccessRight = 'Full' } }
+        $code = '$t = "Everyone";' + $code.Substring($code.IndexOf('$o ='))
+        $script:Revoked = @(); $script:Asked = @(); $script:Said = @()
+        function Read-Host { param($Prompt) $script:Asked += $Prompt; if ($Prompt -match 'Vide') { '' } elseif ($Prompt -match 'Refus') { 'inconnu' } else { 'GG_Compta' } }
+        function Write-Warning { param($Message) $script:Said += "$Message" }
+        function Get-SmbShare { [CmdletBinding()] param($Name) if ($Name -eq 'Absent') { Write-Error 'not found' } else { $Name } }
+        function Get-SmbShareAccess { [CmdletBinding()] param($Name) if ($Name -ne 'Fini') { [PSCustomObject]@{ AccountName = 'Everyone'; AccessRight = 'Full' } } }
         function Grant-SmbShareAccess {
-            param($Name, $AccountName, $AccessRight, [switch]$Force)
-            if (-not $AccountName) { Write-Error 'no such account' -ErrorAction SilentlyContinue; return }
+            [CmdletBinding()] param($Name, $AccountName, $AccessRight, [switch]$Force)
+            if ($AccountName -eq 'inconnu') { Write-Error 'no such account'; return }
             $AccessRight | Should -Be 'Change'
             [PSCustomObject]@{ Name = $Name }
         }
-        function Revoke-SmbShareAccess { param($Name, $AccountName, [switch]$Force) $script:Revoked += "$Name/$AccountName" }
-        . ([scriptblock]::Create($code))
-        $script:Revoked | Should -Be @('A/Everyone')
+        function Revoke-SmbShareAccess { [CmdletBinding()] param($Name, $AccountName, [switch]$Force) $script:Revoked += "$Name/$AccountName" }
+        $err = @(. ([scriptblock]::Create($code)) 2>&1 | Where-Object { $_ -is [System.Management.Automation.ErrorRecord] })
+        $err.Count | Should -Be 0 -Because 'a missing share or an empty answer is a sentence, not a red error'
+        $script:Revoked | Should -Be @('A/Everyone', 'B/Everyone')
+        @($script:Asked).Count | Should -Be 4 -Because 'no group is asked for a share that needs none'
+        @($script:Said | ForEach-Object { ($_ -split ' : ')[0] }) | Should -Be @('Absent', 'Vide', 'Refus', 'Fini')
+    }
+    It '<Id>: an empty answer changes nothing, and a refusal is one sentence' -ForEach @(
+        @{ Id = 'R11'; Kind = 'partial' }, @{ Id = 'R17'; Kind = 'gap' }, @{ Id = 'R29'; Kind = 'gap' }
+    ) {
+        foreach ($lang in @('fr', 'en')) {
+            $code = [scriptblock]::Create("$((Read-Anssi $lang).measures.$Id.$Kind.cmd)")
+            $script:Changed = 0; $script:Said = @(); $script:Answer = ''
+            function Read-Host { param($Prompt) $script:Answer }
+            function Write-Warning { param($Message) $script:Said += "$Message" }
+            function cmdkey { $script:Changed++ }
+            function Set-NetFirewallRule { [CmdletBinding()] param($DisplayName, $RemoteAddress) $script:Changed++; Write-Error 'refused' }
+            function Remove-LocalGroupMember { [CmdletBinding()] param($SID, $Member) $script:Changed++; Write-Error 'refused' }
+            @(. $code 2>&1).Count | Should -Be 0
+            $script:Changed | Should -Be 0
+            @($script:Said).Count | Should -Be 1
+            $script:Answer = 'x'
+            @(. $code 2>&1).Count | Should -Be 0
+            $script:Changed | Should -Be 1
+        }
+    }
+    # Creates and removes a share: only on the throwaway machine of the CI.
+    It 'R9: on a real share, gives the group its access and removes Everyone' -Skip:(-not $env:GITHUB_ACTIONS) {
+        $name = 'KvTest' + [guid]::NewGuid().ToString('N').Substring(0, 6)
+        $dir = Join-Path ([System.IO.Path]::GetTempPath()) $name
+        $all = ([Security.Principal.SecurityIdentifier]'S-1-1-0').Translate([Security.Principal.NTAccount]).Value
+        $script:Group = ([Security.Principal.SecurityIdentifier]'S-1-5-32-545').Translate([Security.Principal.NTAccount]).Value
+        New-Item -ItemType Directory -Path $dir -Force | Out-Null
+        New-SmbShare -Name $name -Path $dir -FullAccess $all | Out-Null
+        try {
+            $code = [scriptblock]::Create("$((Read-Anssi 'fr').measures.R9.defect.cmd)".Replace('{targets}', "'KvAbsent', '$name'"))
+            $script:Said = @()
+            function Read-Host { param($Prompt) $script:Group }
+            function Write-Warning { param($Message) $script:Said += "$Message" }
+            $script:Group = 'KvNoSuchGroup'
+            @(. $code 2>&1 | Where-Object { $_ -is [System.Management.Automation.ErrorRecord] }).Count | Should -Be 0
+            @($script:Said).Count | Should -Be 2
+            @(Get-SmbShareAccess $name | Where-Object AccountName -eq $all).Count | Should -Be 1 -Because 'an unknown group changes nothing'
+            $script:Group = ([Security.Principal.SecurityIdentifier]'S-1-5-32-545').Translate([Security.Principal.NTAccount]).Value
+            $script:Said = @()
+            . $code | Out-Null
+            @($script:Said).Count | Should -Be 1 -Because 'only the absent share is reported'
+            $left = @(Get-SmbShareAccess $name)
+            @($left | Where-Object AccountName -eq $all).Count | Should -Be 0
+            "$(($left | Where-Object AccountName -eq $script:Group).AccessRight)" | Should -Be 'Change'
+        } finally {
+            Remove-SmbShare -Name $name -Force -ErrorAction SilentlyContinue
+            Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
+    It 'every command that asks for something says what happens without an answer' {
+        foreach ($rule in (Read-Anssi 'fr').measures.PSObject.Properties) {
+            foreach ($v in $rule.Value.PSObject.Properties) {
+                if ($v.Value -isnot [PSCustomObject] -or "$($v.Value.cmd)" -notmatch 'Read-Host') { continue }
+                "$($v.Value.cmd)" | Should -Match 'Write-Warning' -Because "$($rule.Name).$($v.Name)"
+            }
+        }
     }
 }
 
@@ -242,7 +303,7 @@ Describe 'The rendered report' -Tag 'Slow' {
         ($script:F.Html -replace '(?s)<style>.*?</style>|<script>.*?</script>|<div class="tc">.*?</div>', '') | Should -Not -Match '\{[a-z]\w+\}'
     }
     It 'prints a verification command that answers True, and False once the file changed' {
-        $v = @(Get-PrintedCommand $script:F.Html | Where-Object { $_.StartsWith('& {') })
+        $v = @(Get-PrintedCommand $script:F.Html | Where-Object { $_.StartsWith('& { $e') })
         $v.Count | Should -Be 1
         $code = [scriptblock]::Create($v[0])
         Push-Location -LiteralPath $script:F.Dir
@@ -253,6 +314,16 @@ Describe 'The rendered report' -Tag 'Slow' {
             [System.IO.File]::WriteAllBytes($script:F.File.FullName, $bytes)
             & $code | Should -BeFalse
         } finally { Pop-Location }
+    }
+    It 'says on every command of a sample that it is not to be run, and never on a real machine' {
+        $label = (Read-Anssi 'fr').terminal.shellSample
+        ([regex]::Matches($script:F.Html, [regex]::Escape($label))).Count | Should -BeGreaterThan 5
+        $script:F.Html | Should -Match ([regex]::Escape((Read-Anssi 'fr').classification.sample))
+        $src = [System.IO.File]::ReadAllText((Join-Path $script:RepoRoot 'SCRIPTS\Compliance\Invoke-ANSSIDiagnostic-POC.ps1'))
+        $rx = [regex]::Match($src, "Machine\.Serial\)`" -match '([^']+)'").Groups[1].Value
+        $rx | Should -Not -BeNullOrEmpty
+        foreach ($s in @('DEMOSN0000000004', 'SAMPLE0000000000000000')) { $s | Should -Match $rx }
+        foreach ($s in @('', '5CD1234ABC', 'DEMO', 'XDEMOSN001', 'Unknown')) { $s | Should -Not -Match $rx }
     }
     It 'links every task of the plan to a finding that exists' {
         $refs = @([regex]::Matches($script:F.Html, 'href="#(f\d\d)"') | ForEach-Object { $_.Groups[1].Value })
