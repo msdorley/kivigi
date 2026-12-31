@@ -22,7 +22,8 @@
     Organisation the report is for. Printed on the report, and used to keep
     that customer's scan history apart (REPORTS\Fleet-<Client>).
 .PARAMETER AskClient
-    Ask for the organisation on the console. The launcher uses this.
+    Ask on the console for the organisation, and whether to write the version to
+    share. The launcher uses this.
 .PARAMETER MaxAgeHours
     A result younger than this is reused. Default 12.
 .PARAMETER Refresh
@@ -33,6 +34,9 @@
     Where the report is written. Default REPORTS\.
 .PARAMETER Language
     'en' or 'fr'. Empty inherits the launcher's language, or detects it.
+.PARAMETER Anonymize
+    Also write a version to share, without the names of the machine, its domain,
+    its owner, people and shared folders. It goes to an Anonymised folder.
 .PARAMETER NoPdf
     HTML only.
 .PARAMETER NoOpen
@@ -50,6 +54,7 @@ param(
     [string]$FleetStore = '',
     [string]$OutputDir = '',
     [ValidateSet('', 'en', 'fr')][string]$Language = '',
+    [switch]$Anonymize,
     [switch]$NoPdf,
     [switch]$NoOpen
 )
@@ -189,6 +194,10 @@ if ($AskClient -and -not $Client) {
     Write-Host ''
     try { $Client = "$(Read-Host ('  ' + (L 'anssiReport.askClient' 'Customer organisation (Enter to leave blank)')))".Trim() } catch { $Client = '' }
 }
+if ($AskClient -and -not $Anonymize) {
+    # Enter means no: a file made to leave the customer is asked for, never assumed.
+    try { $Anonymize = ("$(Read-Host ('  ' + (L 'anssiReport.askAnonymise' 'Also write an anonymised version to share? [y/N]')))".Trim() -match '^(y|yes|o|oui)$') } catch { $Anonymize = $false }
+}
 if (-not $FleetStore) {
     $folder = 'Fleet'
     # One history per customer, so that a dashboard never shows one customer
@@ -306,6 +315,28 @@ foreach ($ext in @('.pdf', '.html')) {
 $commands = @($made | Where-Object { $_.Extension -eq '.txt' }) | Select-Object -First 1
 if ($commands) { Write-Host ('  [OK] ' + (L 'anssiReport.commands' 'Commands as text: {path}' @{ path = $commands.FullName })) -ForegroundColor Green }
 
+# The version to share: drawn from the same data, in a folder of its own.
+$shareFailed = $false
+if ($Anonymize) {
+    $shareDir = Join-Path $OutputDir 'Anonymised'
+    $labelFile = Join-Path $reportsDir 'report-labels.json'
+    $shareArgs = @('-DataFile', (ConvertTo-Argument $dataFile), '-OutputDir', (ConvertTo-Argument $shareDir),
+        '-FleetStore', (ConvertTo-Argument $FleetStore), '-LabelFile', (ConvertTo-Argument $labelFile), '-Language', $reportLanguage, '-NoOpen', '-Anonymize')
+    if ($NoPdf) { $shareArgs += '-NoPdf' }
+    $stamp = (Get-Date).AddSeconds(-2)
+    $r = Invoke-Step -Path (Join-Path $scriptDir 'Invoke-ANSSIDiagnostic-POC.ps1') -Arguments $shareArgs
+    Add-Trace -Title 'Invoke-ANSSIDiagnostic-POC -Anonymize' -Text $r.Text
+    $shared = @(Get-ChildItem -LiteralPath $shareDir -Filter 'KVG-*-ANON-*' -File -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -ge $stamp } | Sort-Object Extension -Descending)
+    Write-Host ''
+    if ($shared.Count -gt 0) {
+        foreach ($f in $shared) { Write-Host ('  [OK] ' + (L 'anssiReport.anonymised' 'Anonymised version, to share: {path}' @{ path = $f.FullName })) -ForegroundColor Green }
+        Write-Host ('  [!] ' + (L 'anssiReport.labels' 'Do not send {path}: it says which workstation is A, B or C.' @{ path = $labelFile })) -ForegroundColor Yellow
+    } else {
+        $shareFailed = $true
+        Write-Host ('  [X] ' + (L 'anssiReport.anonymiseFailed' 'The anonymised version was not written. The full report is complete. Details: {path}' @{ path = $traceFile })) -ForegroundColor Red
+    }
+}
+
 # The three findings a manager reads first.
 $top = @(@($data.TopFindings) | Where-Object { $_.RuleId })
 if ($top.Count -gt 0) {
@@ -321,4 +352,5 @@ if (-not $NoOpen) {
     if ($pdf) { $target = $pdf.FullName }
     try { Start-Process -FilePath $target } catch { Write-Host "  $target" }
 }
+if ($shareFailed) { exit 2 }
 exit 0

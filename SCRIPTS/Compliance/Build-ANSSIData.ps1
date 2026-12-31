@@ -415,7 +415,7 @@ function Get-R9 {
             $list = $items -join ', '
             $names = (T 'report.anssi.rules.R9.phrases.names' @{ list=$list } " : $list")
         }
-        return @{ Status='pv'; FindingClass='defect'; Detail=(T 'report.anssi.rules.R9.detail.pv_open' @{ open=$open; count=$n; names=$names } "$open partage(s) sur $n ouvert(s) a tout le monde$names. Les droits doivent designer des groupes nommes."); Evidence=$ev; Targets=$targets }
+        return @{ Status='pv'; FindingClass='defect'; Detail=(T 'report.anssi.rules.R9.detail.pv_open' @{ open=$open; count=$n; names=$names } "$open partage(s) sur $n ouvert(s) a tout le monde$names. Les droits doivent designer des groupes nommes."); Evidence=$ev; Targets=$targets; Private=@($targets | ForEach-Object { @{ Kind='share'; Value=$_ } }) }
     }
     if ($open -eq 'Unknown') {
         return @{ Status='pv'; FindingClass='gap'; Detail=(T 'report.anssi.rules.R9.detail.pv_unread' @{ count=$n } "$n dossier(s) partage(s) sur ce poste. Leurs droits n'ont pas ete lus, faute de droits d'administrateur."); Evidence=$ev }
@@ -471,6 +471,25 @@ function Get-R10 {
 # report verbatim, so they are translated here through the bundle. An
 # unknown value passes through unchanged: untranslated reads better than
 # wrong.
+# The report never carries a network address: it helps an attacker more than it
+# helps the reader. [IP] and [MAC] read the same in both languages.
+function Hide-NetworkAddress {
+    param([string]$Text)
+    $o = '(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)'
+    $t = [regex]::Replace("$Text", '(?i)(?<![0-9a-f:-])(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}(?![0-9a-f:-])', '[MAC]')
+    $t = [regex]::Replace($t, "(?<![\d.])(?:$o\.){3}$o(?!\d|\.\d)", '[IP]')
+    return [regex]::Replace($t, '(?i)\[?(?<![\w:])(?=[0-9a-f:]*::|(?:[0-9a-f]{1,4}:){7})[0-9a-f:]{3,39}(?:%\w+)?(?![\w:])\]?', '[IP]')
+}
+# The proxy server or script as the report prints it: no address, and no
+# account or password when the setting carries them (http://user:pass@proxy).
+function Get-ProxyName {
+    param([string]$Value)
+    if ("$Value" -notmatch '^Proxy:\s*(.*?)\s*\|\s*PAC:\s*(.*?)\s*$') { return '' }
+    $n = $Matches[1]
+    if ($n -eq 'Direct') { $n = $Matches[2] }
+    if ($n -eq 'None') { return '' }
+    return (Hide-NetworkAddress ($n -replace '(^|//|=)[^/@\s;=]+@', '$1'))
+}
 function ConvertTo-ReportValue {
     param([string]$Kind, [string]$Value)
     $v = "$Value".Trim()
@@ -504,8 +523,9 @@ function ConvertTo-ReportValue {
         'proxy' {
             if ($v -match '^Proxy:\s*(.*?)\s*\|\s*PAC:\s*(.*?)\s*$') {
                 $px = $Matches[1]; $pac = $Matches[2]
-                if ($px -ne 'Direct') { return (T 'report.anssi.values.proxy.server' @{ server = $px } $v) }
-                if ($pac -ne 'None')  { return (T 'report.anssi.values.proxy.script' @{ url = $pac } $v) }
+                $name = Get-ProxyName $v
+                if ($px -ne 'Direct') { return (T 'report.anssi.values.proxy.server' @{ server = $name } "proxy $name") }
+                if ($pac -ne 'None')  { return (T 'report.anssi.values.proxy.script' @{ url = $name } "script ($name)") }
                 return (T 'report.anssi.values.proxy.direct' @{} $v)
             }
             return $v
@@ -809,7 +829,8 @@ function Get-R22 {
     $px = Find-Check -EngineData $Net -Category 'Proxy'
     if (Test-Observed $px) {
         $v = ConvertTo-ReportValue 'proxy' "$(Get-CheckValue $px)"
-        return @{ Status='pv'; FindingClass='gap'; Detail=(T 'report.anssi.rules.R22.detail.pv_default' @{ proxyConfig=$v } "Configuration d'acces Internet : $v. Filtrage d'URL et DNS securise non evalues en detail."); Evidence='NetRepair - Proxy & WPAD' }
+        return @{ Status='pv'; FindingClass='gap'; Detail=(T 'report.anssi.rules.R22.detail.pv_default' @{ proxyConfig=$v } "Configuration d'acces Internet : $v. Filtrage d'URL et DNS securise non evalues en detail."); Evidence='NetRepair - Proxy & WPAD'
+                  Private=@(Get-ProxyName "$(Get-CheckValue $px)" | Where-Object { $_ } | ForEach-Object { @{ Kind='server'; Value=$_ } }) }
     }
     return @{ Status='pv'; FindingClass='blind'; Detail=(T 'report.anssi.rules.R22.detail.pv_no_analysis' @{} 'Passerelle d''acces Internet non analysee.'); Evidence='' }
 }
@@ -912,17 +933,23 @@ function Get-R32 {
     $present = @($all | Where-Object {
         (Test-Observed $_) -and ("$(Get-CheckValue $_)" -notmatch '^\s*(Not installed|Error)\s*$')
     })
+    # The connection is named; its server and its address are not printed.
+    $nameOf = { param($c) (Hide-NetworkAddress ("$(Get-CheckName $c)" -replace '^VPN\s*-\s*', '')).Trim() }
     foreach ($vpn in $present) {
         $val = "$(Get-CheckValue $vpn)"
         if ($val -match '\b(?<!dis)(?<!not\s)(connected|connecte|actif)\b') {
-            return @{ Status='cv'; Detail=(T 'report.anssi.rules.R32.detail.cv_connected' @{ vpnInfo=$val } "Tunnel VPN actif ($val). Connexion nomade chiffree."); Evidence='NetRepair - VPN Status' }
+            $name = & $nameOf $vpn
+            return @{ Status='cv'; Detail=(T 'report.anssi.rules.R32.detail.cv_connected' @{ vpnInfo=$name } "Tunnel VPN actif ($name). Connexion nomade chiffree."); Evidence='NetRepair - VPN Status'
+                      Private=@(@{ Kind='vpn'; Value=$name }) }
         }
     }
     if ($present.Count -gt 0) {
-        $names = @($present | ForEach-Object { ("$(Get-CheckName $_)" -replace '^VPN\s*-\s*', '').Trim() } | Where-Object { $_ } | Select-Object -Unique) -join ', '
+        $list = @($present | ForEach-Object { & $nameOf $_ } | Where-Object { $_ } | Select-Object -Unique)
+        $names = $list -join ', '
         # A tunnel that is down at collection time is not a defect of the
         # machine; the measure is a re-run with the tunnel up.
-        return @{ Status='pv'; FindingClass='partial'; Detail=(T 'report.anssi.rules.R32.detail.pv_inactive' @{ vpnInfo=$names } "Client VPN installe mais inactif au moment du diagnostic ($names). Qualite cryptographique du tunnel non evaluable hors connexion."); Evidence='NetRepair - VPN Status' }
+        return @{ Status='pv'; FindingClass='partial'; Detail=(T 'report.anssi.rules.R32.detail.pv_inactive' @{ vpnInfo=$names } "Client VPN installe mais inactif au moment du diagnostic ($names). Qualite cryptographique du tunnel non evaluable hors connexion."); Evidence='NetRepair - VPN Status'
+                  Private=@($list | ForEach-Object { @{ Kind='vpn'; Value=$_ } }) }
     }
     $probeFailed = @($all | Where-Object { "$(Get-CheckValue $_)" -match '^\s*Error\s*$' }).Count -gt 0
     if ($probeFailed) {
@@ -1192,6 +1219,16 @@ if (Test-Observed $dirChk) {
     else                                       { $machineDir = 'Non rattache a un annuaire' }
 }
 
+# The name of that directory, when the machine is joined and the log has it.
+$machineDomain = ''
+$machineTenant = ''
+$nameChk = Find-Check -EngineData $sec -Category 'Identity' -CheckLike 'Domain Name'
+if (Test-Observed $nameChk) {
+    $nf = ConvertFrom-ProbeFields "$(Get-CheckValue $nameChk)"
+    if ($nf.ContainsKey('Domain')) { $machineDomain = $nf['Domain'] }
+    if ($nf.ContainsKey('Tenant')) { $machineTenant = $nf['Tenant'] }
+}
+
 # --- Technician ---
 if (-not $Technician) {
     $techFile = Join-Path $ProjectRoot 'CONFIG\technician.json'
@@ -1295,6 +1332,20 @@ function Get-RuleFindingClass {
     if ($t -match "($neg)($gapNeg)") { return 'gap' }
     if ($Status -eq 'pv') { return 'partial' }
     return 'ok'
+}
+
+# What a rule prints from the machine and that names somebody or something, so
+# that a version to share can replace it (Kivigi-Anonymise.psm1). R35 has
+# several verdicts, all followed by the names of its old drivers: a phone paired
+# by Bluetooth is one of them, and carries its owner's name.
+function Get-RulePrivate {
+    param([string]$RuleId, $Result, $Pch)
+    $p = @(Get-DictValue $Result 'Private' @() | Where-Object { $_ })
+    if ($RuleId -eq 'R35') {
+        $p = @(Find-AllChecks -EngineData $Pch -Category 'Drivers' | Where-Object { (Get-DictValue $_ 'Status') -eq 'Warning' } |
+            ForEach-Object { "$(Get-CheckName $_)".Trim() } | Where-Object { $_ } | Select-Object -Unique | ForEach-Object { @{ Kind='device'; Value=(Hide-NetworkAddress $_) } })
+    }
+    return @($p | Where-Object { "$($_.Value)" } | ForEach-Object { [PSCustomObject]@{ Kind="$($_.Kind)"; Value="$($_.Value)" } })
 }
 
 # Severity exists only as an ordering of the classes above.
@@ -1409,7 +1460,7 @@ foreach ($m in $RuleMeta) {
         Status=$st
         StatusLabel=([PSCustomObject]@{ fr=$label; en=$lblEn })
         FindingClass=$fclass; Severity=$sev; MeasureKey="$(Get-DictValue $r 'MeasureKey' '')"
-        Targets=@(Get-DictValue $r 'Targets' @() | Where-Object { $_ })
+        Targets=@(Get-DictValue $r 'Targets' @() | Where-Object { $_ }); Private=@(Get-RulePrivate -RuleId $rid -Result $r -Pch $pch)
         Meta=([PSCustomObject]@{ fr=$meta; en=$metaEn })
         Detail=''; Evidence=(Get-DictValue $r 'Evidence' '')
     }
@@ -1443,12 +1494,12 @@ foreach ($m in $ModuleMeta) {
     $rules = @()
     foreach ($rr in $mr) {
         $rr.Meta = [PSCustomObject]@{
-            fr = (Format-DetailString $rr.Meta.fr)
-            en = (Format-DetailString $rr.Meta.en)
+            fr = (Format-DetailString (Hide-NetworkAddress $rr.Meta.fr))
+            en = (Format-DetailString (Hide-NetworkAddress $rr.Meta.en))
         }
         $rules += [PSCustomObject]@{
             Id=$rr.Id; Name=$rr.Name; Status=$rr.Status; StatusLabel=$rr.StatusLabel
-            FindingClass=$rr.FindingClass; Severity=$rr.Severity; MeasureKey=$rr.MeasureKey; Targets=@($rr.Targets)
+            FindingClass=$rr.FindingClass; Severity=$rr.Severity; MeasureKey=$rr.MeasureKey; Targets=@($rr.Targets); Private=@($rr.Private)
             Meta=$rr.Meta; Detail=$rr.Detail; Evidence=$rr.Evidence
         }
     }
@@ -1559,10 +1610,11 @@ $reportData = [PSCustomObject]@{
         Technician=$Technician; CustomerContact=$CustomerContact
         Sources=$sourceList; MissingSources=@($missingSources); VerdictDigest=$verdictDigest
         Client=$ClientOrganisation; Classification=$Classification
+        PrivateMarks=1
     }
     Machine = [PSCustomObject]@{
         Hostname=$hostname; MakeModel=$machineMake; Serial=$machineSerial
-        Os=$machineOs; Directory=$machineDir
+        Os=$machineOs; Directory=$machineDir; Domain=$machineDomain; Tenant=$machineTenant
     }
     Summary = [PSCustomObject]@{ CountCV=$countCV; CountPV=$countPV; CountHP=$countHP; Total=42 }
     TopFindings   = $topFindings

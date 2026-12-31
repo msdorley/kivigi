@@ -87,6 +87,7 @@ the report to `REPORTS\`. It reads the machine and changes nothing.
 | `-Client <name>` | keep this customer's history in its own folder, `REPORTS\Fleet-<Client>\` |
 | `-Language fr` or `en` | language of the report |
 | `-NoPdf` | HTML only |
+| `-Anonymize` | also write a version to share, without the names |
 
 Without administrator rights the encryption, accounts and audit policy cannot be
 read; the report then names those rules as not verified.
@@ -94,6 +95,32 @@ read; the report then names those rules as not verified.
 **The PDF** is printed by Microsoft Edge, or Google Chrome when Edge is missing.
 To use a browser carried on the stick, set `KIVIGI_PDF_BROWSER` to the full path
 of its executable. When no browser can print, the HTML report is still written.
+
+### What a report says about the workstation
+
+The report names the workstation: computer name, serial number, model, Windows
+version, domain or Microsoft Entra ID organisation when it is joined to one, and
+the names of the customer and technician you typed. It never contains passwords,
+BitLocker recovery keys, the content of personal files, or IP and MAC addresses.
+
+### The anonymised version
+
+`-Anonymize`, or `Y` when key `H` asks, also writes a second version to
+`REPORTS\Anonymised\`. The full version stays with the customer; the second one is
+for a supplier, a forum or a tender.
+
+| Replaced or removed | Kept |
+|---------------------|------|
+| computer name, serial number, domain, organisation, customer, technician | the state of the 42 rules and the findings fingerprint |
+| names of shared folders, VPN connections, proxy servers, devices | model, Windows version, date of the reading |
+
+The same workstation keeps the same label (`Workstation A`) from one report to
+the next. The labels are matched to the real names in `REPORTS\report-labels.json`.
+**Do not send that file.**
+
+What is kept can still identify a workstation in a small fleet, so give this
+version only to people who need it. If one of the original names is still found
+in the finished document, nothing is written and the command says so.
 
 ---
 

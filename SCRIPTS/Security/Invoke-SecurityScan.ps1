@@ -509,6 +509,18 @@ try {
         -Detail 'Enterprise directory membership'
 } catch {}
 
+# The name of that directory, for the cover of the ANSSI report. A machine that
+# is not joined has none, and no line. ';' and '=' separate the two values.
+try {
+    $dirNames = @()
+    $cs = Get-CimInstance Win32_ComputerSystem -ErrorAction Stop
+    if ($cs.PartOfDomain -and "$($cs.Domain)") { $dirNames += "Domain=$("$($cs.Domain)" -replace '[;=]', ' ')" }
+    if ($azureJoined -eq 'Yes' -and $dsreg -match '(?m)^[^\S\r\n]*TenantName[^\S\r\n]*:[^\S\r\n]*(\S[^\r\n]*)') { $dirNames += "Tenant=$($Matches[1].Trim() -replace '[;=]', ' ')" }
+    if ($dirNames.Count -gt 0) {
+        Add-Check -Category 'Identity' -Check 'Domain Name' -Status 'Info' -Value ($dirNames -join '; ') -Detail 'Active Directory domain and Entra ID organisation'
+    }
+} catch { Add-Check -Category 'Identity' -Check 'Domain Name' -Status 'Undetermined' -Value 'Cannot query' -Detail $_.Exception.Message }
+
 # Central management (ANSSI R16): a directory join alone does not manage a
 # machine; an MDM enrolment or a domain, through group policy, does.
 try {

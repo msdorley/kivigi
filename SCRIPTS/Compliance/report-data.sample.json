@@ -33,7 +33,8 @@
     ],
     "VerdictDigest": "ae298af5e41d9232b4067c5ceaa8890df8c09987e2be1c4ea225d7686070a901",
     "Client": "Demo Client",
-    "Classification": ""
+    "Classification": "",
+    "PrivateMarks": 1
   },
   "Machine": {
     "Hostname": "SAMPLE-WS01",
@@ -917,6 +918,12 @@
             "en": "VPN client installed but inactive at the time of the diagnostic (GlobalProtect, disabled). Cryptographic tunnel quality is not assessable offline."
           },
           "Detail": "",
+          "Private": [
+            {
+              "Kind": "vpn",
+              "Value": "GlobalProtect"
+            }
+          ],
           "Evidence": "NetRepair - Statut VPN",
           "FindingClass": "partial"
         },

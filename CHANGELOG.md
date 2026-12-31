@@ -16,6 +16,30 @@ only lists additions is a marketing document.
 
 ## [Unreleased]
 
+### Added
+
+- An anonymised version of the ANSSI report, to share (`-Anonymize`, or the
+  question asked by key `H`). The names of the workstation, domain, organisation,
+  people, shared folders, VPN connections, servers and devices are replaced by
+  labels or removed; the findings and their fingerprint do not change. The
+  finished document is searched for every original name, and nothing is written
+  if one remains. It says itself what can still be recognised.
+- The cover of the full version shows the domain and the Microsoft Entra ID
+  organisation of a joined workstation.
+
+### Changed
+
+- Report data built by an earlier version has to be built again before an
+  anonymised version can be made from it.
+
+### Fixed
+
+- The report could print a proxy address, with its user name and password when
+  they were part of it, and the server and tunnel address of a VPN. IP and MAC
+  addresses and credentials no longer reach the report.
+- With a relative `-DataFile`, the renderer left out the evolution since the
+  previous report.
+
 ## [0.14.0] - 2026-12-31
 
 ### Added
