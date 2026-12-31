@@ -419,7 +419,7 @@ Describe 'The rendered report' -Tag 'Slow' {
         $svg.Count | Should -BeGreaterThan 2
         @($svg | Where-Object { $_.Groups[1].Value -match 'class="ring"' }).Count | Should -Be 2
         @($svg | Where-Object { $_.Groups[1].Value -match 'class="cvg"' }).Count | Should -Be 1
-        @($svg | Where-Object { $_.Groups[1].Value -notmatch 'class="(ring|cvg|ic)"' -and $_.Groups[2].Value -notmatch '^\s*<rect width="32" height="32" rx="7"' }).Count | Should -Be 0
+        @($svg | Where-Object { $_.Groups[1].Value -notmatch 'class="(ring|cvg|ic|seal)"' -and $_.Groups[2].Value -notmatch '^\s*<rect width="32" height="32" rx="7"' }).Count | Should -Be 0
     }
     It 'closes the ring: its arcs add up to the whole' {
         $r = [regex]::Match($script:F.Html, '(?s)<svg class="ring".*?</svg>').Value
@@ -470,11 +470,26 @@ Describe 'The rendered report' -Tag 'Slow' {
         $style = [regex]::Match($script:F.Html, '(?s)<style>.*?</style>').Value
         ($style -replace '@media screen\{(::highlight\([a-z-]+\)\{[^}]*\})+\}', '') | Should -Not -Match '::highlight'
     }
-    It 'prints the findings fingerprint as one text, beside the mark' {
+    It 'prints the findings fingerprint as one text, under the seal' {
         $fp = @([regex]::Matches($script:F.Html, '<p class="dg">([0-9a-f]{64})</p>') | ForEach-Object { $_.Groups[1].Value })
         $fp.Count | Should -Be 2
         $fp[0] | Should -Be $fp[1]
-        $script:F.Html | Should -Match '<div class="fpp"><svg [^>]*>.*?</svg><div><p class="dg">'
+        $script:F.Html | Should -Match ('<p class="f8">' + $fp[0].Substring(0, 8) + '</p>')
+        $script:F.Html | Should -Match '<div class="fpv">.*?<p class="dg">'
+    }
+    It 'draws one segment of the seal for each rule, in the colour of its state' {
+        $seal = [regex]::Match($script:F.Html, '(?s)<svg class="seal".*?</svg>').Value
+        $seg = @([regex]::Matches($seal, '<path class="(df|pv|cv|hp)"') | ForEach-Object { $_.Groups[1].Value })
+        $seg.Count | Should -Be 42
+        $fig = [regex]::Match($script:F.Html, '<div class="fig"><div class="df">.*?<b>(\d+).*?<div class="pv">.*?<b>(\d+).*?<div class="cv">.*?<b>(\d+).*?<div class="hp">.*?<b>(\d+)')
+        $i = 1
+        foreach ($k in @('df', 'pv', 'cv', 'hp')) { @($seg | Where-Object { $_ -eq $k }).Count | Should -Be ([int]$fig.Groups[$i].Value); $i++ }
+    }
+    It 'keeps the panel of the fingerprint flat: Acrobat drops drawings laid on a gradient' {
+        $style = [regex]::Match($script:F.Html, '(?s)<style>.*?</style>').Value
+        $rules = @([regex]::Matches($style, '(?m)^[^{}]*\.(fpp|fpt|fpx|fpv|sea|seal|dg|f8|fpk)\b[^{}]*\{[^}]*\}') | ForEach-Object { $_.Value })
+        $rules.Count | Should -BeGreaterThan 5
+        foreach ($r in $rules) { $r | Should -Not -Match 'gradient|opacity|rgba|filter|shadow' }
     }
     It 'writes the same commands to a text file that a paste can run whole' {
         $file = @(Get-ChildItem -LiteralPath $script:F.Dir -Filter 'KVG-*-commandes.txt')

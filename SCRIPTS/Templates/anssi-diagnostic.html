@@ -272,28 +272,48 @@ ol.li li:before{content:counter(s);position:absolute;left:0;top:1.7mm;width:5.4m
    hash by its class, and a shared name made it read the findings digest. */
 .hash-block,.digest-block{font:400 8pt/1.6 var(--mono);word-break:break-all;background:var(--pap2);border-radius:1.4mm;padding:2.2mm 3mm;color:var(--ink)}
 .digest-block{margin-top:2mm}
-.dg{font:700 9.6pt/1.3 var(--mono);font-variant-ligatures:none;white-space:nowrap;padding-bottom:1.5mm;background:linear-gradient(var(--lk),var(--lk)) 0 100%/8ch .7mm no-repeat}
-.fpp{display:flex;align-items:center;gap:6mm;margin-top:2mm;padding:4.4mm 5.4mm;border-radius:2mm;color:var(--on);background:linear-gradient(115deg,var(--hi),var(--mid) 55%,var(--deep))}
-.fpp svg{flex:none}
-.fpp .dg{font-size:10.2pt;background-image:linear-gradient(var(--acc),var(--acc))}
-.fph{font-size:8.6pt;margin:2.2mm 0 0;line-height:1.45}
+.dg{font:700 9.6pt/1.3 var(--mono);font-variant-ligatures:none;white-space:nowrap;padding-bottom:1.5mm;position:relative}
+.dg:after{content:"";position:absolute;left:0;bottom:0;width:8ch;height:.7mm;background:var(--lk)}
+/* The fingerprint of the findings: flat colours and opaque strokes only. */
+.fpp{margin-top:4mm;border-radius:2.4mm;color:var(--on);background:var(--seal)}
+.fpt{display:flex;align-items:center;gap:7mm;padding:4.4mm 5mm}
+.sea{position:relative;flex:none;width:41mm;height:41mm}
+.seal{display:block;width:41mm;height:41mm}
+.seal .s0{fill:#fff}.seal .s1{fill:none;stroke:#17365D;stroke-width:.9}.seal .s2{fill:none;stroke:#8FA6C4;stroke-width:.55}
+.seal .df{fill:#C0272D}.seal .pv{fill:#C27A0A}.seal .cv{fill:#17864F}.seal .hp{fill:#B4BFCE}
+.sea>svg:not(.seal){position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+.fpx{flex:1;min-width:0}
+.fpp h3{color:var(--on);font-size:14pt;margin:0}
+.fph{font-size:9pt;margin:1mm 0 0;line-height:1.45}
+.fk8{font:600 8.4pt/1.3 var(--sans);color:var(--acc);margin:3.2mm 0 0}
+.f8{font:700 27pt/1.1 var(--mono);font-variant-ligatures:none;letter-spacing:.06em;margin:.4mm 0 0}
+.fpk li{white-space:nowrap}
+.fpk{list-style:none;display:flex;flex-wrap:wrap;gap:1mm 4mm;margin:2.8mm 0 0;padding:0;font-size:8.4pt;line-height:1.4}
+.fpk b{font-weight:600}
+.fpk u{display:inline-block;width:2.5mm;height:2.5mm;border-radius:50%;border:.35mm solid #fff;margin-right:1.1mm;vertical-align:-.2mm}
+.fpk .df u{background:#C0272D}.fpk .pv u{background:#C27A0A}.fpk .cv u{background:#17864F}.fpk .hp u{background:#B4BFCE}
+.fpv{margin:0 .5mm;padding:2.8mm 5mm 2.2mm;background:var(--pap2);border-radius:0 0 2mm 2mm;color:var(--ink)}
+.fpl{display:flex;justify-content:space-between;gap:6mm;font-size:8.4pt;line-height:1.4;color:var(--ink3);margin-bottom:1.6mm}
+.fpl b{font-weight:600;color:var(--ink)}
+.fpv .dg{font-size:11.9pt}
+.fpp{padding-bottom:.5mm}
 
 /* signature: what signing commits to, and where the writable part ends */
 .sig{display:grid;grid-template-columns:1fr 1fr;gap:5mm;margin-top:3mm}
-.sgb{border:.6pt solid var(--hair);border-radius:2mm;padding:4.6mm 4mm 4mm;overflow:hidden;background:linear-gradient(var(--seal),var(--seal)) 0 0/100% .9mm no-repeat}
-.sgb .l{font:600 10.6pt/1.3 var(--sans);margin:0 0 3mm}
+.sgb{border:.6pt solid var(--hair);border-radius:2mm;padding:4mm 4mm 3.4mm;overflow:hidden;background:linear-gradient(var(--seal),var(--seal)) 0 0/100% .9mm no-repeat}
+.sgb .l{font:600 10.6pt/1.3 var(--sans);margin:0 0 2.4mm}
 .sgb .l .rl{display:block;font:400 8.6pt/1.4 var(--sans);color:var(--ink3)}
 .sgb .pd{display:grid;grid-template-columns:1fr 1fr;gap:4mm}
 label.fk{font:500 8.4pt/1.3 var(--sans);color:var(--ink3);display:block}
-.fi{display:block;width:100%;height:7.4mm;border:0;border-bottom:.6pt solid var(--ink3);border-radius:0;background:transparent;font:400 9.6pt/1.4 var(--sans);color:var(--ink);padding:0;margin:0 0 2.8mm;outline:none}
+.fi{display:block;width:100%;height:7.4mm;border:0;border-bottom:.6pt solid var(--ink3);border-radius:0;background:transparent;font:400 9.6pt/1.4 var(--sans);color:var(--ink);padding:0;margin:0 0 2.2mm;outline:none}
 .fi:focus{outline:1.5pt solid var(--lk);outline-offset:1pt}
 /* A hint is lighter than the value it waits for, and never slanted: Inter 600
    italic is not embedded and Chrome would synthesise it (a Type 3 font). */
 .fi::placeholder{color:#7A8594;font-style:normal;opacity:1}
 .fi.mono8{font:700 9.2pt/1.4 var(--mono);text-transform:lowercase}
 .fi.mono8::placeholder{font:400 9.2pt/1.4 var(--sans);text-transform:none}
-.fi.sg{height:15mm;margin-bottom:0}
-.colo{margin-top:5mm;padding-top:3mm;border-top:.5pt solid var(--hair);font-size:8.2pt;color:var(--ink3);line-height:1.55;display:grid;grid-template-columns:1fr 1fr 1fr;gap:4mm}
+.fi.sg{height:12mm;margin-bottom:0}
+.colo{margin-top:5mm;padding-top:3mm;border-top:.5pt solid var(--hair);font-size:8.2pt;color:var(--ink3);line-height:1.55;display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:4mm}
 .colo b{color:var(--ink);font-weight:600;display:block}
 .tb{position:fixed;right:14px;bottom:14px;display:flex;gap:8px;z-index:9}
 .tb button{font:600 13px/1 var(--sans);padding:11px 15px;border-radius:5px;border:1px solid var(--seal);background:var(--seal);color:var(--on);cursor:pointer}

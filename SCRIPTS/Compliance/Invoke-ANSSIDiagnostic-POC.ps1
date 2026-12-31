@@ -165,6 +165,48 @@ function Get-StateCounts {
     return $c
 }
 
+# The seal of the attestation page: what the fingerprint stands for. One segment a
+# rule, clockwise from the top in the order of the guide, in the colour of its
+# state; a wider gap parts two modules. The fine lines around the mark are the same
+# on every report: nothing here is drawn from the hash, and nothing looks like a
+# code to scan. Every stroke is opaque, because Acrobat has dropped drawings laid on
+# a gradient or on a transparent frame.
+function Get-SealHtml {
+    param($ModuleDetails)
+    $n = 0; $groups = 0
+    foreach ($m in @($ModuleDetails)) { $k = @($m.Rules).Count; if ($k -gt 0) { $n += $k; $groups++ } }
+    if ($n -eq 0) { return '' }
+    $between = 2.6
+    $pitch = (360.0 - $groups * $between) / $n
+    $at = -90.0 + $between / 2
+    $point = {
+        param([double]$R, [double]$Deg)
+        $a = $Deg * [math]::PI / 180
+        (Format-Invariant (100 + $R * [math]::Cos($a))) + ' ' + (Format-Invariant (100 + $R * [math]::Sin($a)))
+    }
+    $seg = ''
+    foreach ($m in @($ModuleDetails)) {
+        $rules = @($m.Rules)
+        if ($rules.Count -eq 0) { continue }
+        foreach ($r in $rules) {
+            $a = $at + 0.75; $b = $at + $pitch - 0.75
+            $seg += "<path class=`"$(Get-RuleState $r)`" d=`"M$(& $point 91 $a)A91 91 0 0 1 $(& $point 91 $b)L$(& $point 76 $b)A76 76 0 0 0 $(& $point 76 $a)Z`"/>"
+            $at += $pitch
+        }
+        $at += $between
+    }
+    # One wave, turned five times.
+    $d = ''
+    for ($i = 0; $i -lt 180; $i++) {
+        $deg = 2.0 * $i
+        $d += $(if ($i -eq 0) { 'M' } else { 'L' }) + (& $point (57.5 + 12.5 * [math]::Sin(12 * $deg * [math]::PI / 180)) $deg)
+    }
+    $w = ''
+    for ($i = 0; $i -lt 5; $i++) { $w += "<path d=`"${d}Z`" transform=`"rotate($(6 * $i) 100 100)`"/>" }
+    return '<div class="sea"><svg class="seal" viewBox="0 0 200 200" aria-hidden="true"><circle class="s0" cx="100" cy="100" r="99"/><circle class="s1" cx="100" cy="100" r="95.6"/>' +
+           $seg + '<circle class="s1" cx="100" cy="100" r="72.4"/><g class="s2">' + $w + '</g><circle class="s0" cx="100" cy="100" r="43"/><circle class="s1" cx="100" cy="100" r="43"/></svg>' + $script:MarkSeal + '</div>'
+}
+
 function Get-FiguresHtml {
     param([hashtable]$Counts, [bool]$WithNotes = $false)
     $h = '<div class="fig">'
@@ -1768,7 +1810,7 @@ function Get-ConclusionBlocks {
 }
 
 function Get-AttestationBlocks {
-    param($VerdictDigest, [int]$PageTotal, [int]$ProvenancePage, [string]$Hostname,
+    param($VerdictDigest, $ModuleDetails, [hashtable]$Counts, [int]$PageTotal, [int]$ProvenancePage, [string]$Hostname,
           [string]$DateHuman, [string]$Technician, [string]$Contact, [string]$Language)
     $b = @()
     $b += New-IntroBlock -Section 'attestation' -Eyebrow (TX 'rh.attestation') -Title (TX 'attestation.title')
@@ -1784,11 +1826,23 @@ function Get-AttestationBlocks {
     # L'empreinte des constats. C'est elle que les signatures
     # engagent, pas celle du fichier : une correction de mise en page ne doit
     # pas rendre une signature caduque.
-    $hint = TX 'attestation.verdictHint' @{ page = $ProvenancePage }
-    $html = '<h3 class="sec">' + (ConvertTo-HtmlSafe (TX 'attestation.verdictLabel')) + '</h3>' +
-            '<div class="fpp">' + $script:MarkPanel + '<div>' + (Format-Digest $VerdictDigest) +
-            '<p class="fph">' + (ConvertTo-HtmlSafe $hint) + '</p></div></div>'
-    $b += New-Block -Html $html -HeightMm 34.0
+    $total = 0
+    $key = ''
+    foreach ($k in @('df', 'pv', 'cv', 'hp')) {
+        $total += [int]$Counts[$k]
+        $key += "<li class=`"$k`"><u></u><b>$($Counts[$k])</b> $(ConvertTo-HtmlSafe (TX ('figures.' + $k) @{ count = $Counts[$k] }))</li>"
+    }
+    $eight = ''
+    if ("$VerdictDigest".Length -ge 8) {
+        $eight = '<p class="fk8">' + (ConvertTo-HtmlSafe (TX 'attestation.digestCopy')) + '</p><p class="f8">' + "$VerdictDigest".Substring(0, 8) + '</p>'
+    }
+    $html = '<div class="fpp"><div class="fpt">' + (Get-SealHtml $ModuleDetails) +
+            '<div class="fpx"><h3>' + (ConvertTo-HtmlSafe (TX 'attestation.verdictLabel')) + '</h3>' +
+            '<p class="fph">' + (ConvertTo-HtmlSafe (TX 'attestation.verdictLead' @{ total = $total })) + '</p>' + $eight +
+            '<ul class="fpk">' + $key + '</ul></div></div>' +
+            '<div class="fpv"><div class="fpl"><b>' + (ConvertTo-HtmlSafe (TX 'attestation.digestFull')) + '</b><span>' +
+            (ConvertTo-HtmlSafe (TX 'attestation.verdictHint' @{ page = $ProvenancePage })) + '</span></div>' + (Format-Digest $VerdictDigest) + '</div></div>'
+    $b += New-Block -Html $html -HeightMm 72.4
 
     # Ce que le lecteur doit pouvoir constater sans nous croire sur parole :
     # ou s'arrete l'inscriptible et ou commence le fige.
@@ -1857,13 +1911,13 @@ function Get-AttestationBlocks {
         "<div><label class=`"fk`" for=`"d5`">$fPl</label><input class=`"fi`" id=`"d5`" name=`"recip.place`" $atr placeholder=`"$fPlP`"></div>" +
         "<div><label class=`"fk`" for=`"d6`">$fDt</label><input class=`"fi`" id=`"d6`" name=`"recip.date`" $atr placeholder=`"$fDtP`"></div></div>" +
       "<label class=`"fk`" for=`"d3`">$fSg</label><input class=`"fi sg`" id=`"d3`" name=`"recip.sign`" $atr></div></div>"
-    $b += New-Block -Html $sig -HeightMm 101.0
+    $b += New-Block -Html $sig -HeightMm 93.4
 
     $colo = '<div class="colo">' +
       '<div><b>' + (ConvertTo-HtmlSafe (TX 'attestation.coloFramework')) + '</b>' + (ConvertTo-HtmlSafe (TX 'attestation.frameworkName')) + '<br>' + (ConvertTo-HtmlSafe (TX 'attestation.frameworkEdition')) + '</div>' +
       '<div><b>' + (ConvertTo-HtmlSafe (TX 'attestation.coloTool')) + '</b>' + (ConvertTo-HtmlSafe (TX 'attestation.toolName' @{ version = $script:ProductVersion })) + '<br>' + (ConvertTo-HtmlSafe (TX 'attestation.toolMode')) + '</div>' +
-      '<div><b>' + (ConvertTo-HtmlSafe (TX 'attestation.coloDoc')) + '</b>{{REPORT_ID}}<br>' + (ConvertTo-HtmlSafe $DateHuman) + '<br>' + (ConvertTo-HtmlSafe (TX 'attestation.pagesLine' @{ pages = $PageTotal })) + '</div></div>'
-    $b += New-Block -Html $colo -HeightMm 24.0
+      '<div><b>' + (ConvertTo-HtmlSafe (TX 'attestation.coloDoc')) + '</b>{{REPORT_ID}}<br>' + (ConvertTo-HtmlSafe $DateHuman) + ', ' + (ConvertTo-HtmlSafe (TX 'attestation.pagesLine' @{ pages = $PageTotal })) + '</div></div>'
+    $b += New-Block -Html $colo -HeightMm 18.4
     return ,@($b)
 }
 
@@ -2332,7 +2386,7 @@ $script:SealColor     = $brand.SealColor
 $script:Mark          = Get-BrandMark -Brand $brand -Size 16
 $script:MarkInverse   = Get-BrandMark -Brand $brand -Size 16 -Inverse $true
 # Beside the fingerprint that the signatures commit to, on the last page.
-$script:MarkPanel     = Get-BrandMark -Brand $brand -Size 46 -Inverse $true
+$script:MarkSeal      = Get-BrandMark -Brand $brand -Size 38
 $script:BrandNameHtml = Get-BrandNameHtml -Brand $brand
 $script:IsRebranded   = ($brand.ProductName -ne 'Kivigi')
 
@@ -2529,13 +2583,13 @@ $conclusionPage = $provenancePage + $nProv
 # Elle est donc mesuree une premiere fois pour connaitre ce nombre, puis
 # reconstruite avec lui. Une seule iteration suffit : seuls des chiffres
 # changent, jamais la structure -- et le controle plus bas le verifie.
-$attProbe  = Get-AttestationBlocks -VerdictDigest $verdictDigest -PageTotal 0 -ProvenancePage $provenancePage `
+$attProbe  = Get-AttestationBlocks -VerdictDigest $verdictDigest -ModuleDetails $data.ModuleDetails -Counts $counts -PageTotal 0 -ProvenancePage $provenancePage `
                                    -Hostname "$($data.Machine.Hostname)" -DateHuman "$(Format-ReportDate $data.Report.GeneratedAtHuman)" `
                                    -Technician "$($data.Report.Technician)" -Contact "$($data.Report.CustomerContact)" -Language $Language
 $nAtt      = @(Split-IntoPages -Items $attProbe -Budget $script:UsablePageMm).Count
 $attestationPage = $conclusionPage + $nConc
 $pageTotal       = $attestationPage + $nAtt - 1
-$attBlocks = Get-AttestationBlocks -VerdictDigest $verdictDigest -PageTotal $pageTotal -ProvenancePage $provenancePage `
+$attBlocks = Get-AttestationBlocks -VerdictDigest $verdictDigest -ModuleDetails $data.ModuleDetails -Counts $counts -PageTotal $pageTotal -ProvenancePage $provenancePage `
                                    -Hostname "$($data.Machine.Hostname)" -DateHuman "$(Format-ReportDate $data.Report.GeneratedAtHuman)" `
                                    -Technician "$($data.Report.Technician)" -Contact "$($data.Report.CustomerContact)" -Language $Language
 # Comme le spectre, l'attestation a une taille qui ne depend pas du poste :

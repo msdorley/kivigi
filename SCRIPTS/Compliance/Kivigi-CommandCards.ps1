@@ -206,7 +206,7 @@ function New-CardBlock {
         }
     }
     $steps = @($first) + @($rest) + @($last)
-    if ($steps.Count -eq 0) { return (New-Block -Html "<div class=`"gc`" id=`"$Anchor`">$($sb.ToString())<div class=`"ss`"></div></div>" -HeightMm ($h + 9.0)) }
+    if ($steps.Count -eq 0) { return (New-Block -Html "<div class=`"gc`" id=`"$Anchor`">$($sb.ToString())<div class=`"ss`"></div></div>" -HeightMm ($h + 13.8)) }
     $whole = $h + 5.8 + $firstMm + $restMm + $lastMm + 5.0
     # One card, one sheet, whenever it fits. The first of the report starts under the
     # banner of its section, and may run on. The space under a card (5 mm) can be lost
@@ -224,7 +224,7 @@ function New-CardBlock {
         if ($last.Count -gt 0) { $cls = 'gc b a'; $foot = 4.2 }
         $parts += New-Block -Html "<div class=`"$cls`"><div class=`"ss`">$($rest -join '')</div></div>" -HeightMm ($restMm + $foot) -Again $again
     }
-    if ($last.Count -gt 0) { $parts += New-Block -Html "<div class=`"gc b`"><div class=`"ss`">$($last -join '')</div></div>" -HeightMm ($lastMm + 9.6) -Again $again }
+    if ($last.Count -gt 0) { $parts += New-Block -Html "<div class=`"gc b`"><div class=`"ss`">$($last -join '')</div></div>" -HeightMm ($lastMm + 11.0) -Again $again }
     return $parts
 }
 

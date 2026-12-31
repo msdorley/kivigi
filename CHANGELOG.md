@@ -33,6 +33,10 @@ only lists additions is a marketing document.
 
 ### Changed
 
+- The findings fingerprint has a panel of its own on the attestation page: a seal
+  with one segment for each of the 42 rules in the colour of its state, the eight
+  characters to copy in large type, and the full value below, still copied in one
+  piece.
 - The findings of the report use the same cards as the guide. A defect has a
   sheet of its own, so a report with many defects has more pages.
 - The text file of commands uses straight quotes and ordinary spaces, which code
@@ -43,6 +47,8 @@ only lists additions is a marketing document.
 
 ### Fixed
 
+- A finding with neither a command nor a check was measured too short, and its page
+  could run onto an extra sheet of the PDF.
 - After an update, a PowerShell window left open kept the texts it had loaded
   and showed new lines in English on a French workstation. The texts are read
   again when their file changes.
