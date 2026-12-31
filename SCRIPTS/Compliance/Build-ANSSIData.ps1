@@ -480,6 +480,11 @@ function Hide-NetworkAddress {
     $t = [regex]::Replace($t, "(?<![\d.])(?:$o\.){3}$o(?!\d|\.\d)", '[IP]')
     return [regex]::Replace($t, '(?i)\[?(?<![\w:])(?=[0-9a-f:]*::|(?:[0-9a-f]{1,4}:){7})[0-9a-f:]{3,39}(?:%\w+)?(?![\w:])\]?', '[IP]')
 }
+# Everything up to the last @ of a proxy setting is an account and a password.
+function Hide-ProxyCredential {
+    param([string]$Text)
+    return ("$Text" -replace '(^|[\s;|])((?:\w+=)?(?:[a-z][a-z0-9+.-]*://)?)[^\s;|]*@', '$1$2')
+}
 # The proxy server or script as the report prints it: no address, and no
 # account or password when the setting carries them (http://user:pass@proxy).
 function Get-ProxyName {
@@ -488,7 +493,7 @@ function Get-ProxyName {
     $n = $Matches[1]
     if ($n -eq 'Direct') { $n = $Matches[2] }
     if ($n -eq 'None') { return '' }
-    return (Hide-NetworkAddress ($n -replace '(^|//|=)[^/@\s;=]+@', '$1'))
+    return (Hide-NetworkAddress (Hide-ProxyCredential $n))
 }
 function ConvertTo-ReportValue {
     param([string]$Kind, [string]$Value)
@@ -936,8 +941,13 @@ function Get-R32 {
     # The connection is named; its server and its address are not printed.
     $nameOf = { param($c) (Hide-NetworkAddress ("$(Get-CheckName $c)" -replace '^VPN\s*-\s*', '')).Trim() }
     foreach ($vpn in $present) {
+        # The state comes first, then the server: only the state is read. The
+        # GlobalProtect adapter says "Up" where Windows says "Connected", and a
+        # tunnel without an address of its own carries nothing yet.
         $val = "$(Get-CheckValue $vpn)"
-        if ($val -match '\b(?<!dis)(?<!not\s)(connected|connecte|actif)\b') {
+        $state = @($val -split '\|')[0].Trim()
+        $isUp = ($state -eq 'Up' -and $val -match '\|\s*IP:\s*[0-9a-f]' -and $val -notmatch '\|\s*IP:\s*169\.254\.')
+        if ($isUp -or $state -match '\b(?<!dis)(?<!not\s)(connected|connecte|actif)\b') {
             $name = & $nameOf $vpn
             return @{ Status='cv'; Detail=(T 'report.anssi.rules.R32.detail.cv_connected' @{ vpnInfo=$name } "Tunnel VPN actif ($name). Connexion nomade chiffree."); Evidence='NetRepair - VPN Status'
                       Private=@(@{ Kind='vpn'; Value=$name }) }

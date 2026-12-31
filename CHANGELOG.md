@@ -16,31 +16,27 @@ only lists additions is a marketing document.
 
 ## [Unreleased]
 
-### Added
+## [0.15.0] - 2027-01-01
 
-- An anonymised version of the ANSSI report, to share (`-Anonymize`, or the
-  question asked by key `H`). The names of the workstation, domain, organisation,
-  people, shared folders, VPN connections, servers and devices are replaced by
-  labels or removed; the findings and their fingerprint do not change. The
-  finished document is searched for every original name, and nothing is written
-  if one remains. It says itself what can still be recognised.
-- The cover of the full version shows the domain and the Microsoft Entra ID
-  organisation of a joined workstation.
+MINOR release: a command guide with every report, an anonymised version to
+share, and proxy passwords kept out of what the tool writes. The number 0.14.0
+was used during development and never released: its changes are listed here.
 
-### Changed
+### Security
 
-- Report data built by an earlier version has to be built again before an
-  anonymised version can be made from it.
+- **Earlier versions could print a proxy password.** When the proxy setting of
+  Windows contained an account and a password (`http://user:password@proxy`),
+  rule R22 of the ANSSI report printed them, and the Network Repair log and
+  report stored them. They are now removed when the setting is read. Files
+  written by an earlier version keep what they contain: see the release notes.
+- The ANSSI report no longer prints IP or MAC addresses, nor the server and
+  tunnel address of a VPN.
 
-### Fixed
+### Behaviour changes
 
-- The report could print a proxy address, with its user name and password when
-  they were part of it, and the server and tunnel address of a VPN. IP and MAC
-  addresses and credentials no longer reach the report.
-- With a relative `-DataFile`, the renderer left out the evolution since the
-  previous report.
-
-## [0.14.0] - 2026-12-31
+- R32 can go from "to complete" to verified on an unchanged machine. A connected
+  GlobalProtect tunnel was reported as installed but inactive, because its
+  network adapter says "Up" where Windows VPN connections say "Connected".
 
 ### Added
 
@@ -52,6 +48,14 @@ only lists additions is a marketing document.
 - How to go back. Every correction says whether it can be undone, and gives the
   command where one exists. The undo commands are in the report, in the guide and
   in the text file.
+- An anonymised version of the ANSSI report, to share (`-Anonymize`, or the
+  question asked by key `H`). The names of the workstation, domain, organisation,
+  people, shared folders, VPN connections, servers and devices are replaced by
+  labels or removed; the findings and their fingerprint do not change. The
+  finished document is searched for every original name, and nothing is written
+  if one remains. It says itself what can still be recognised.
+- The cover of the full version shows the domain and the Microsoft Entra ID
+  organisation of a joined workstation.
 - "The path of correction" in the summary: the first corrections, in order, with
   the time they take.
 
@@ -68,6 +72,8 @@ only lists additions is a marketing document.
   guide is the file to work from.
 - The console of the ANSSI report shows the same four figures as the report
   (defects, to complete, verified, out of scope), and the path of the guide.
+- Report data built by an earlier version has to be built again before an
+  anonymised version can be made from it.
 
 ### Fixed
 
@@ -76,6 +82,8 @@ only lists additions is a marketing document.
 - After an update, a PowerShell window left open kept the texts it had loaded
   and showed new lines in English on a French workstation. The texts are read
   again when their file changes.
+- With a relative `-DataFile`, the renderer left out the evolution since the
+  previous report.
 
 ## [0.13.0] - 2026-12-30
 
@@ -1051,7 +1059,8 @@ Initial release.
 
 ---
 
-[Unreleased]: https://github.com/msdorley/kivigi/compare/v0.13.0...HEAD
+[Unreleased]: https://github.com/msdorley/kivigi/compare/v0.15.0...HEAD
+[0.15.0]: https://github.com/msdorley/kivigi/compare/v0.13.0...v0.15.0
 [0.13.0]: https://github.com/msdorley/kivigi/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/msdorley/kivigi/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/msdorley/kivigi/compare/v0.10.1...v0.11.0
