@@ -224,9 +224,19 @@ Every report carries a SHA-256 of its own findings, in full, with the first
 eight characters in the seal colour. Those eight are what both signatories copy
 by hand: that is the use of the fingerprint.
 
-It is never drawn. A pattern derived from the hash used to sit beside it, and
+The hash is never drawn. A pattern derived from it used to sit beside it, and
 readers took it for a second logo. A report has one mark, and it is Kivigi's or
-the customer's. The other drawings are the ring of the 42 rules, which is a
+the customer's.
+
+What is drawn on the attestation page is what the fingerprint stands for: a seal
+with one segment for each of the 42 rules, in the order of the guide and the
+colour of its state, a wider gap between two modules, and the mark in the middle.
+The fine lines are the same on every report. The seal claims nothing: no word such
+as "certified", nothing that looks like a code to scan. The panel uses flat colours
+and opaque strokes only, because Acrobat has left out pictures laid on a gradient
+or on a transparent frame.
+
+The other drawings are the ring of the 42 rules, which is a
 chart, the open angle of the mark on the cover, and the icons described below.
 
 ### Cards and icons
