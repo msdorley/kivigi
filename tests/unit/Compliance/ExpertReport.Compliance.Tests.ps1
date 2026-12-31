@@ -23,7 +23,7 @@ BeforeAll {
         $defs = $ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] }, $true)
         return (@($defs | Where-Object { $Name -contains $_.Name } | ForEach-Object { $_.Extent.Text }) -join "`n")
     }
-    . ([scriptblock]::Create((Import-ScriptFunction $script:Poc @('Format-Typography', 'Get-Lines', 'Format-Invariant', 'Format-EffortTotal', 'Get-MeasureNode', 'Get-MeasureText'))))
+    . ([scriptblock]::Create((Import-ScriptFunction $script:Poc @('Format-Typography', 'Get-Lines', 'Format-Invariant', 'Format-EffortTotal', 'Get-MeasureNode', 'Get-MeasureText', 'Set-CommandTargets'))))
     . ([scriptblock]::Create((Import-ScriptFunction (Join-Path $script:RepoRoot 'SCRIPTS\Core\Kivigi-Locale.psm1') @('Resolve-PluralForms'))))
 
     function New-Sec {
@@ -76,6 +76,16 @@ Describe 'Durations read as people write them' -Tag 'Fast' {
 }
 
 Describe 'Every measure can be carried out' -Tag 'Fast' {
+    BeforeAll {
+        # Every token of a script, or an error if it does not parse.
+        function Get-TokenText {
+            param([string]$Code)
+            $tok = $null; $err = $null
+            [void][System.Management.Automation.Language.Parser]::ParseInput($Code, [ref]$tok, [ref]$err)
+            if (@($err).Count -gt 0) { throw "$($err[0].Message) in: $Code" }
+            return (@($tok | Where-Object { "$($_.Kind)" -notin @('NewLine', 'EndOfInput') } | ForEach-Object { "$($_.Kind):$($_.Text)" }) -join ' ')
+        }
+    }
     It 'keys a measure by what was found, not only by its class' {
         $ms = (Read-Anssi 'fr').measures
         (Get-MeasureNode -Measures $ms -RuleId 'R42' -Class 'partial' -Key 'noInventory').act | Should -Be $ms.R42.noInventory.act
@@ -96,20 +106,76 @@ Describe 'Every measure can be carried out' -Tag 'Fast' {
         foreach ($p in $fr.PSObject.Properties) {
             if ($p.Name -eq 'generic' -or @($p.Value.PSObject.Properties.Name) -notcontains 'defect') { continue }
             "$($p.Value.defect.chk)" | Should -Not -BeNullOrEmpty -Because "$($p.Name) needs a check"
-            "$($en.($p.Name).defect.cmd)" -replace '<[^>]*>', '' | Should -Be ("$($p.Value.defect.cmd)" -replace '<[^>]*>', '')
         }
-    }
-    It 'every PowerShell command parses' {
-        foreach ($lang in @('fr', 'en')) {
-            foreach ($rule in (Read-Anssi $lang).measures.PSObject.Properties) {
-                foreach ($v in $rule.Value.PSObject.Properties) {
-                    if ($v.Value -isnot [PSCustomObject] -or -not $v.Value.cmd) { continue }
-                    $err = $null
-                    [void][System.Management.Automation.Language.Parser]::ParseInput("$($v.Value.cmd)", [ref]$null, [ref]$err)
-                    @($err).Count | Should -Be 0 -Because "$lang $($rule.Name).$($v.Name)"
+        # Only the question put to the technician is translated.
+        $ask = 'Read-Host (?:''[^'']*''|"[^"]*")'
+        foreach ($p in $fr.PSObject.Properties) {
+            foreach ($v in $p.Value.PSObject.Properties) {
+                if ($v.Value -isnot [PSCustomObject]) { continue }
+                foreach ($k in @('see', 'cmd')) {
+                    "$($en.($p.Name).($v.Name).$k)" -replace $ask, 'Read-Host' | Should -Be ("$($v.Value.$k)" -replace $ask, 'Read-Host') -Because "$($p.Name).$($v.Name).$k"
                 }
             }
         }
+    }
+    It 'every command survives a paste that loses its line breaks' {
+        # A PDF reader can copy five lines as one. The commands then have to mean
+        # the same thing: same tokens, no parse error, and no line so long that
+        # the page itself breaks it.
+        $n = 0
+        foreach ($lang in @('fr', 'en')) {
+            foreach ($rule in (Read-Anssi $lang).measures.PSObject.Properties) {
+                foreach ($v in $rule.Value.PSObject.Properties) {
+                    if ($v.Value -isnot [PSCustomObject]) { continue }
+                    foreach ($k in @('see', 'cmd')) {
+                        if (-not $v.Value.$k) { continue }
+                        $n++
+                        $why  = "$lang $($rule.Name).$($v.Name).$k"
+                        $code = "$($v.Value.$k)".Replace('{targets}', "'A', 'B'")
+                        $code | Should -Not -Match '<[^>]+>' -Because "$why must not carry a placeholder to replace by hand"
+                        foreach ($l in ($code -split "`n")) { $l.Length | Should -BeLessOrEqual 84 -Because $why }
+                        Get-TokenText $code | Should -Be (Get-TokenText (($code -split "`n" | ForEach-Object { $_.Trim() }) -join '')) -Because $why
+                    }
+                }
+            }
+        }
+        $n | Should -BeGreaterThan 60
+    }
+    It 'Inspect only reads' {
+        foreach ($rule in (Read-Anssi 'fr').measures.PSObject.Properties) {
+            foreach ($v in $rule.Value.PSObject.Properties) {
+                if ($v.Value -isnot [PSCustomObject]) { continue }
+                "$($v.Value.see)" | Should -Not -Match '\b(Set|Remove|Disable|Enable|Add|New|Grant|Revoke|Clear|Stop)-|reg add|/set\b|/delete|/minpwlen' -Because "$($rule.Name).$($v.Name)"
+            }
+        }
+    }
+    It 'names the shares in the command, as text that cannot run' {
+        $m = [PSCustomObject]@{ act = 'a'; cmd = 'foreach ($s in {targets}) { $s }' }
+        $odd = "L'atelier" + [char]0x2019 + '$(throw)'
+        $c = (Set-CommandTargets $m @('Compta', $odd)).cmd
+        @(& ([scriptblock]::Create($c))) | Should -Be @('Compta', $odd)
+        $m.cmd | Should -Match 'targets'
+        (Set-CommandTargets $m @()).cmd | Should -Match 'Read-Host'
+        $many = (Set-CommandTargets $m @(1..20 | ForEach-Object { "Partage numero $_" })).cmd
+        foreach ($l in ($many -split "`n")) { $l.Length | Should -BeLessOrEqual 84 }
+        @(& ([scriptblock]::Create(($many -replace "`n\s*", '')))).Count | Should -Be 20
+    }
+    It 'R9: never removes Everyone from a share unless the group got its access' {
+        $code = "$((Read-Anssi 'fr').measures.R9.defect.cmd)".Replace('{targets}', "'A', 'B'")
+        # The account name comes from Windows; everything else is the real command.
+        $code = '$t = "Everyone";' + $code.Substring($code.IndexOf('foreach'))
+        $script:Revoked = @()
+        function Read-Host { param($Prompt) if ($Prompt -match 'A$') { 'GG_Compta' } else { '' } }
+        function Get-SmbShareAccess { param($Name) [PSCustomObject]@{ AccountName = 'Everyone'; AccessRight = 'Full' } }
+        function Grant-SmbShareAccess {
+            param($Name, $AccountName, $AccessRight, [switch]$Force)
+            if (-not $AccountName) { Write-Error 'no such account' -ErrorAction SilentlyContinue; return }
+            $AccessRight | Should -Be 'Change'
+            [PSCustomObject]@{ Name = $Name }
+        }
+        function Revoke-SmbShareAccess { param($Name, $AccountName, [switch]$Force) $script:Revoked += "$Name/$AccountName" }
+        . ([scriptblock]::Create($code))
+        $script:Revoked | Should -Be @('A/Everyone')
     }
 }
 
@@ -210,6 +276,16 @@ Describe 'The rendered report' -Tag 'Slow' {
     It 'embeds the fonts it names and no other family' {
         $fam = @([regex]::Matches($script:F.Html, "font-family:'([^']+)'") | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
         ($fam -join ',') | Should -Be 'Inter,JetBrains Mono'
+    }
+    It 'prints commands that still parse once their line breaks are gone' {
+        $pre = @([regex]::Matches($script:F.Html, '(?s)<pre class="cm">(.*?)</pre>') | ForEach-Object { [System.Net.WebUtility]::HtmlDecode($_.Groups[1].Value) })
+        $pre.Count | Should -BeGreaterThan 10
+        foreach ($p in $pre) {
+            $err = $null
+            [void][System.Management.Automation.Language.Parser]::ParseInput(($p -replace "\r?\n\s*", ''), [ref]$null, [ref]$err)
+            @($err).Count | Should -Be 0 -Because $p
+            $p | Should -Not -Match '\{targets\}|<[a-z]+>'
+        }
     }
     It 'leaves no unresolved token on the page' {
         $script:F.Html | Should -Not -Match '\{\{[A-Za-z_:.]+\}\}'
