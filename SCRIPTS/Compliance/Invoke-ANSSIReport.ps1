@@ -290,6 +290,8 @@ if ($pdf) {
     Write-Host ('  [!] ' + (L 'anssiReport.noPdf' 'No PDF: neither Edge nor Chrome could print it. Open the HTML and print it to PDF. Details: {path}' @{ path = $traceFile })) -ForegroundColor Yellow
 }
 Write-Host ('  [OK] HTML : ' + $html.FullName) -ForegroundColor Green
+$commands = @($made | Where-Object { $_.Extension -eq '.txt' }) | Select-Object -First 1
+if ($commands) { Write-Host ('  [OK] ' + (L 'anssiReport.commands' 'Commands: {path}' @{ path = $commands.FullName })) -ForegroundColor Green }
 
 # The three findings a manager reads first.
 $top = @(@($data.TopFindings) | Where-Object { $_.RuleId })

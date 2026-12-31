@@ -40,9 +40,16 @@ changes" below.
   task to its finding.
 - The report names what it found: the shares open to everyone and their rights,
   the drivers that are out of date.
-- Commands on dark blocks, in the colours PowerShell gives them: "Inspect" only
-  reads, "Apply" changes the workstation. The HTML version has a copy button on
-  each one, and the PDF keeps their line breaks.
+- Commands on dark blocks: "Inspect" only reads, "Apply" changes the workstation.
+  The HTML version shows them in PowerShell's colours with a copy button on each
+  one. The PDF stores each line as a single piece of text, so that a copy keeps
+  the lines as printed. A text file next to the report holds them all.
+- The findings fingerprint stands on the signature page in bold beside the mark,
+  and is copied in one piece.
+- The pages were read one by one in both languages: no table leaves a single row
+  overleaf, a group cut by a page says that it goes on, nothing crosses the text
+  of the cover, and the HTML version fits a phone. English names the month and
+  curves its quotes.
 - A report design with a full-page cover, a banner for each section, a ring
   chart of the 42 rules and findings framed in the colour of their state. Every
   tone is computed from the one colour of `CONFIG/brand.json`.

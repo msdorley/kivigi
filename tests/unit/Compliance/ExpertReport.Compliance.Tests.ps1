@@ -47,7 +47,7 @@ BeforeAll {
     function Get-PrintedCommand {
         param([string]$Html)
         foreach ($m in [regex]::Matches($Html, '(?s)<div class="tc">(.*?)</div>')) {
-            $l = @([regex]::Matches($m.Groups[1].Value, '<p>(.*?)</p>') | ForEach-Object { [System.Net.WebUtility]::HtmlDecode(($_.Groups[1].Value -replace '<[^>]+>', '')) })
+            $l = @([regex]::Matches($m.Groups[1].Value, '<p data-c="[^"]*">(.*?)</p>') | ForEach-Object { [System.Net.WebUtility]::HtmlDecode($_.Groups[1].Value) })
             $l -join "`n"
         }
     }
@@ -314,6 +314,33 @@ Describe 'The rendered report' -Tag 'Slow' {
         [regex]::Matches($script:F.Html, '<button type="button" data-ok="[^"]+">').Count | Should -Be $box
         @(Get-PrintedCommand $script:F.Html | Where-Object { $_.Contains("`n") }).Count | Should -BeGreaterThan 3
     }
+    It 'puts nothing but text inside a line of a command' {
+        # A coloured word is a piece of its own in the PDF, and a reader breaks the
+        # line at every piece: "reg add ... /f" was pasted as nine lines.
+        foreach ($m in [regex]::Matches($script:F.Html, '(?s)<div class="tc">(.*?)</div>')) {
+            $m.Groups[1].Value | Should -Match '^(<p data-c="[a-z0-9: ]*">[^<]+</p>)+$'
+        }
+        $style = [regex]::Match($script:F.Html, '(?s)<style>.*?</style>').Value
+        ($style -replace '@media screen\{(::highlight\([a-z-]+\)\{[^}]*\})+\}', '') | Should -Not -Match '::highlight'
+    }
+    It 'prints the findings fingerprint as one text, beside the mark' {
+        $fp = @([regex]::Matches($script:F.Html, '<p class="dg">([0-9a-f]{64})</p>') | ForEach-Object { $_.Groups[1].Value })
+        $fp.Count | Should -Be 2
+        $fp[0] | Should -Be $fp[1]
+        $script:F.Html | Should -Match '<div class="fpp"><svg [^>]*>.*?</svg><div><p class="dg">'
+    }
+    It 'writes the same commands to a text file that a paste can run whole' {
+        $file = @(Get-ChildItem -LiteralPath $script:F.Dir -Filter 'KVG-*-commandes.txt')
+        $file.Count | Should -Be 1
+        $script:F.Html | Should -Match ([regex]::Escape($file[0].Name))
+        $text = [System.IO.File]::ReadAllText($file[0].FullName)
+        $text | Should -Not -Match '(?<!\r)\n'
+        $all = $text -replace "`r", ''
+        foreach ($c in (Get-PrintedCommand $script:F.Html)) { $all.Contains("`n$c`n") | Should -BeTrue -Because $c }
+        $err = $null
+        [void][System.Management.Automation.Language.Parser]::ParseInput($text, [ref]$null, [ref]$err)
+        @($err).Count | Should -Be 0
+    }
     It 'leaves no unresolved token on the page' {
         $script:F.Html | Should -Not -Match '\{\{[A-Za-z_:.]+\}\}'
     }
@@ -321,7 +348,7 @@ Describe 'The rendered report' -Tag 'Slow' {
 
 Describe 'States and colours of the report' -Tag 'Unit', 'Fast' {
     BeforeAll {
-        . ([scriptblock]::Create((Import-ScriptFunction $script:Poc @('Get-StatusClass', 'Get-RuleState', 'Get-Luminance', 'Get-Contrast', 'Get-OnColor', 'Get-Tone', 'Get-BrandTones', 'ConvertTo-HtmlSafe', 'Get-CommandHtml', 'New-Block', 'Split-IntoPages'))))
+        . ([scriptblock]::Create((Import-ScriptFunction $script:Poc @('Get-StatusClass', 'Get-RuleState', 'Get-Luminance', 'Get-Contrast', 'Get-OnColor', 'Get-Tone', 'Get-BrandTones', 'ConvertTo-HtmlSafe', 'Get-CommandHtml', 'New-Block', 'Split-IntoPages', 'Format-Typography', 'Format-ReportDate'))))
     }
     It 'separates an observed defect from what remains to be completed' {
         Get-RuleState ([PSCustomObject]@{ Status = 'pv'; FindingClass = 'defect' }) | Should -Be 'df'
@@ -349,10 +376,10 @@ Describe 'States and colours of the report' -Tag 'Unit', 'Fast' {
         $cmd = "`$k = 'HKLM:\A & B';`nreg add `$k /v X /d 1 /f;`nif (`$k -like '<*>') {`n  Get-Item `$k -Force }"
         $h = Get-CommandHtml $cmd
         $h.Count | Should -Be 4
-        [System.Net.WebUtility]::HtmlDecode((($h -join "`n") -replace '</?i[^>]*>', '')) | Should -BeExactly $cmd
-        $h[0] | Should -Match '<i class="v">\$k</i>'
-        $h[1] | Should -Match '^<i class="c">reg</i> add .*<i class="p">/v</i>'
-        $h[3] | Should -Match '<i class="c">Get-Item</i>'
+        [System.Net.WebUtility]::HtmlDecode((($h -join "`n") -replace '</?p[^>]*>', '')) | Should -BeExactly $cmd
+        $h[0] | Should -Match '^<p data-c="v:0:2 o:3:4 s:5:18 '
+        $h[1] | Should -Match '^<p data-c="c:0:3 v:8:10 p:11:13 '
+        $h[3] | Should -Match 'c:2:10 '
     }
     It 'says again whose lines these are when a group crosses a page' {
         $script:WrapHead = @{}
@@ -365,5 +392,27 @@ Describe 'States and colours of the report' -Tag 'Unit', 'Fast' {
         (@($p[1]) | ForEach-Object { $_.Html }) -join ',' | Should -Be 'again,end'
         $p = Split-IntoPages -Items $two -Budget 130
         (@($p[0]) | ForEach-Object { $_.Html }) -join ',' | Should -Be 'top,end'
+    }
+    It 'says that a group goes on when its rows run to the next page' {
+        $script:WrapHead = @{}
+        $items = @((New-Block -Html 'HEAD' -HeightMm 10 -Wrap 'w' -IsHead $true -NextHtml 'HEAD, suite')) + @(1..5 | ForEach-Object { New-Block -Html "r$_" -HeightMm 30 -Wrap 'w' })
+        @((Split-IntoPages -Items $items -Budget 100)[1])[0].Html | Should -Be 'HEAD, suite'
+    }
+    It 'never leaves one row of a table alone on the next page' {
+        $script:WrapHead = @{ w = 5.0 }
+        $items = @(1..5 | ForEach-Object { New-Block -Html "r$_" -HeightMm 20 -Wrap 'w' })
+        $p = Split-IntoPages -Items $items -Budget 90
+        @($p).Count | Should -Be 2
+        (@($p[1]) | ForEach-Object { $_.Html }) -join ',' | Should -Be 'r4,r5'
+        (@($p[0]) | ForEach-Object { $_.Html }) -join ',' | Should -Be 'r1,r2,r3'
+    }
+    It 'names the month and curves the quotes in English, and leaves French figures alone' {
+        $Language = 'en'
+        Format-ReportDate '03/02/2026 10:00 (local time)' | Should -Be '3 February 2026 10:00 (local time)'
+        Format-ReportDate '03/02/2026 10:00' 'MMM' | Should -Be '3 Feb 2026 10:00'
+        Format-ReportDate '13 mai 2026' | Should -Be '13 mai 2026'
+        Format-Typography 'the "Copy" button' | Should -Be ('the ' + [char]0x201C + 'Copy' + [char]0x201D + ' button')
+        $Language = 'fr'
+        Format-ReportDate '03/02/2026 10:00' | Should -Be '03/02/2026 10:00'
     }
 }

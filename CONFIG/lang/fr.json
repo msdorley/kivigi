@@ -3635,7 +3635,8 @@
         "title": "Constats et mesures",
         "lead": "{findingCount} {findingCount|constat appelle|constats appellent} une suite, sur {evaluable} règles évaluables. Les écarts avérés viennent d'abord. « Consulter » ne change aucun réglage ; « Appliquer » modifie le poste. La version HTML porte un bouton « Copier » sur chaque commande.",
         "number": "n° {n}",
-        "continued": "Constat n° {n}, suite"
+        "continued": "Constat n° {n}, suite",
+        "commandFile": "Toutes les commandes sont aussi en texte brut dans le fichier {file}, à côté du rapport."
       },
       "outOfScope": {
         "title": "Les {hpCount} règles à traiter hors du poste",
@@ -3828,7 +3829,12 @@
         "verify": "Vérifier",
         "copy": "Copier",
         "copied": "Copié"
-      }
+      },
+      "commandFile": {
+        "lead": "Une section par constat. Copiez une commande à la fois : « Appliquer » modifie le poste.",
+        "suffix": "commandes"
+      },
+      "continued": "{name}, suite"
     }
   },
   "portableTools": {
@@ -4374,6 +4380,7 @@
     "renderFailed": "Le rapport n'a pas pu être écrit. Détails : {path}",
     "noPdf": "Pas de PDF : ni Edge ni Chrome n'a pu l'imprimer. Ouvrez le HTML et imprimez-le en PDF. Détails : {path}",
     "top": "À traiter en premier",
-    "history": "Historique des relevés : {path}"
+    "history": "Historique des relevés : {path}",
+    "commands": "Commandes : {path}"
   }
 }
