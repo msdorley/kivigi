@@ -261,7 +261,13 @@ if (-not $data) {
     Write-Host ('  [X] ' + (L 'anssiReport.evalFailed' 'The evaluation failed. Details: {path}' @{ path = $traceFile })) -ForegroundColor Red
     exit 1
 }
-Write-Host ('  [OK] ' + (L 'anssiReport.counts' 'Verified: {cv} | Partial: {pv} | Out of scope: {hp}' @{ cv = $data.Summary.CountCV; pv = $data.Summary.CountPV; hp = $data.Summary.CountHP })) -ForegroundColor Green
+# The four figures of the report, in its order. The data keeps three: a defect is
+# one of its partial rules.
+$defects = 0
+foreach ($m in @($data.ModuleDetails)) {
+    foreach ($rule in @($m.Rules)) { if ("$($rule.Status)" -eq 'pv' -and "$($rule.FindingClass)" -eq 'defect') { $defects++ } }
+}
+Write-Host ('  [OK] ' + (L 'anssiReport.counts' 'Defects: {df} | To complete: {pv} | Verified: {cv} | Out of scope: {hp}' @{ df = $defects; pv = ([int]$data.Summary.CountPV - $defects); cv = $data.Summary.CountCV; hp = $data.Summary.CountHP })) -ForegroundColor Green
 
 # ==============================================================
 # 3. REPORT
@@ -278,6 +284,9 @@ Add-Trace -Title 'Invoke-ANSSIDiagnostic-POC' -Text $r.Text
 # The PDF takes a suffix when the previous one is open in a reader.
 $made = @(Get-ChildItem -LiteralPath $OutputDir -Filter "$($data.Report.Id)*" -File -ErrorAction SilentlyContinue |
     Where-Object { $_.LastWriteTime -ge $stamp } | Sort-Object LastWriteTime -Descending)
+# The command guide has the name of the report and a suffix of its own.
+$guides = @($made | Where-Object { $_.BaseName -match "^$([regex]::Escape("$($data.Report.Id)"))-guide" })
+$made = @($made | Where-Object { $guides -notcontains $_ })
 $html = @($made | Where-Object { $_.Extension -eq '.html' }) | Select-Object -First 1
 $pdf  = @($made | Where-Object { $_.Extension -eq '.pdf' }) | Select-Object -First 1
 if (-not $html) {
@@ -290,8 +299,12 @@ if ($pdf) {
     Write-Host ('  [!] ' + (L 'anssiReport.noPdf' 'No PDF: neither Edge nor Chrome could print it. Open the HTML and print it to PDF. Details: {path}' @{ path = $traceFile })) -ForegroundColor Yellow
 }
 Write-Host ('  [OK] HTML : ' + $html.FullName) -ForegroundColor Green
+foreach ($ext in @('.pdf', '.html')) {
+    $g = @($guides | Where-Object { $_.Extension -eq $ext }) | Select-Object -First 1
+    if ($g) { Write-Host ('  [OK] ' + (L 'anssiReport.guide' 'Command guide: {path}' @{ path = $g.FullName })) -ForegroundColor Green }
+}
 $commands = @($made | Where-Object { $_.Extension -eq '.txt' }) | Select-Object -First 1
-if ($commands) { Write-Host ('  [OK] ' + (L 'anssiReport.commands' 'Commands: {path}' @{ path = $commands.FullName })) -ForegroundColor Green }
+if ($commands) { Write-Host ('  [OK] ' + (L 'anssiReport.commands' 'Commands as text: {path}' @{ path = $commands.FullName })) -ForegroundColor Green }
 
 # The three findings a manager reads first.
 $top = @(@($data.TopFindings) | Where-Object { $_.RuleId })

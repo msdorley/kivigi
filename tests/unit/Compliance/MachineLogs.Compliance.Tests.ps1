@@ -92,7 +92,7 @@ Describe 'The collector reads only the audited machine''s logs (v0.9.1)' -Tag 'S
         $out = Join-Path $TestDrive ('render-' + $lang)
         New-Item -ItemType Directory -Path $out -Force | Out-Null
         & $script:Poc -DataFile $script:A.Path -OutputDir $out -Language $lang -NoPdf -NoOpen *>&1 | Out-Null
-        $html = Get-ChildItem -LiteralPath $out -Filter 'KVG-*.html' | Select-Object -First 1
+        $html = Get-ChildItem -LiteralPath $out -Filter 'KVG-*.html' | Where-Object { $_.BaseName -notlike '*-guide' } | Select-Object -First 1
         $html | Should -Not -BeNullOrEmpty
         $text = [System.IO.File]::ReadAllText($html.FullName).Replace([string][char]0x2019, "'").Replace([string][char]0x00A0, ' ')
         $b = (Get-Content -LiteralPath (Join-Path $script:RepoRoot ("CONFIG\lang\{0}.json" -f $lang)) -Raw -Encoding UTF8 | ConvertFrom-Json).report.anssi.provenance.missingSources.Replace([string][char]0x2019, "'").Replace([string][char]0x00A0, ' ')

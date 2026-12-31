@@ -57,7 +57,7 @@ Windows PowerShell as administrator. Replace `E:\` with your USB drive.
 
 ```powershell
 # 1. Extract the release to the root of the USB stick
-Expand-Archive .\kivigi-v0.13.0.zip -DestinationPath E:\ -Force
+Expand-Archive .\kivigi-v0.14.0.zip -DestinationPath E:\ -Force
 
 # 2. Check the stick before you rely on it
 powershell.exe -ExecutionPolicy Bypass -File E:\SCRIPTS\Core\Test-Installation.ps1
@@ -233,7 +233,7 @@ Details: [DOCS/TESTING.md](DOCS/TESTING.md)
 
 ## Project status
 
-Kivigi is at **v0.13.0** and has not reached 1.0. Report formats, verdicts,
+Kivigi is at **v0.14.0** and has not reached 1.0. Report formats, verdicts,
 script parameters and the folder layout are treated as a public contract, and
 breaking changes are called out in the [changelog](CHANGELOG.md). See
 [VERSIONING.md](VERSIONING.md).

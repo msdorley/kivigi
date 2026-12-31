@@ -57,7 +57,7 @@ BeforeAll {
         $outDir = Join-Path $env:TEMP ("fo-render-{0}-{1}" -f $Language, [guid]::NewGuid().ToString('N').Substring(0,8))
         New-Item -ItemType Directory -Path $outDir -Force | Out-Null
         & $script:Poc -DataFile $script:DataFile -OutputDir $outDir -Language $Language -NoPdf -NoOpen *>&1 | Out-Null
-        $html = Get-ChildItem -LiteralPath $outDir -Filter 'KVG-*.html' -ErrorAction SilentlyContinue |
+        $html = Get-ChildItem -LiteralPath $outDir -Filter 'KVG-*.html' -ErrorAction SilentlyContinue | Where-Object { $_.BaseName -notlike '*-guide' } |
                 Select-Object -First 1
         $content = if ($html) { [System.IO.File]::ReadAllText($html.FullName) } else { $null }
         return [PSCustomObject]@{

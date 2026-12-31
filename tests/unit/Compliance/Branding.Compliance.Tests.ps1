@@ -51,7 +51,7 @@ BeforeAll {
         $out  = Join-Path $Root ("REPORTS-{0}" -f $Language)
         New-Item -ItemType Directory -Path $out -Force | Out-Null
         & $poc -DataFile $data -OutputDir $out -Language $Language -NoPdf -NoOpen *>&1 | Out-Null
-        $html = Get-ChildItem -LiteralPath $out -Filter 'KVG-*.html' -ErrorAction SilentlyContinue | Select-Object -First 1
+        $html = Get-ChildItem -LiteralPath $out -Filter 'KVG-*.html' -ErrorAction SilentlyContinue | Where-Object { $_.BaseName -notlike '*-guide' } | Select-Object -First 1
         if (-not $html) { return '' }
         # The page sets curved apostrophes and no-break spaces; the bundle does not.
         return [System.IO.File]::ReadAllText($html.FullName).Replace([string][char]0x2019, "'").Replace([string][char]0x00A0, ' ')

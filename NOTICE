@@ -43,6 +43,17 @@ capability is enabled; operators are responsible for determining whether that
 is appropriate for their data.
 
 
+BUNDLED ICONS
+------------------------------------------------------------------------------
+
+The report and the command guide draw icons from Lucide 1.98.0, stored as paths
+in CONFIG/command-cards.json. Lucide is published under the ISC License; the
+icons derived from Feather are under the MIT License.
+
+  Lucide           Copyright Lucide Icons and Contributors
+                   ASSETS/icons/LICENSE-lucide.txt
+
+
 BUNDLED FONTS
 ------------------------------------------------------------------------------
 

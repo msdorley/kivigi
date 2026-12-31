@@ -310,3 +310,36 @@ Describe 'Flatten-Object - rich-text leaf guard (6.1-R1)' -Tag 'Fast' {
         }
     }
 }
+
+Describe 'A program update while the window stays open' -Tag 'Fast' {
+    BeforeAll {
+        Import-Module $script:LocalePath -Force -DisableNameChecking
+        $script:UpdCfg = Join-Path ([System.IO.Path]::GetTempPath()) ('kv-upd-' + [guid]::NewGuid().ToString('N'))
+        New-Item -ItemType Directory -Path (Join-Path $script:UpdCfg 'lang') -Force | Out-Null
+        function Set-Bundle {
+            param([string]$Lang, [string]$Json, [int]$Minutes)
+            $f = Join-Path (Join-Path $script:UpdCfg 'lang') "$Lang.json"
+            [System.IO.File]::WriteAllText($f, $Json, (New-Object System.Text.UTF8Encoding($true)))
+            [System.IO.File]::SetLastWriteTimeUtc($f, ([datetime]'2026-01-01').AddMinutes($Minutes))
+        }
+    }
+    AfterAll {
+        Remove-Module 'Kivigi-Locale' -Force -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath $script:UpdCfg -Recurse -Force -ErrorAction SilentlyContinue
+    }
+
+    It 'takes the new texts, and keeps the old ones when the file is unreadable or gone' {
+        Set-Bundle 'en' '{ "a": "one" }' 0
+        Set-Bundle 'fr' '{ "a": "un" }' 0
+        $null = Initialize-Locale -Language 'fr' -ConfigDir $script:UpdCfg
+        Get-LocaleString 'b' -Default 'fallback' | Should -Be 'fallback'
+        Set-Bundle 'fr' '{ "a": "un", "b": "deux" }' 1
+        Get-LocaleString 'b' -Default 'fallback' | Should -Be 'deux'
+        Set-Bundle 'en' '{ "a": "one", "c": "three" }' 1
+        Get-LocaleString 'c' -Default 'fallback' | Should -Be 'three'
+        Set-Bundle 'fr' '{ "a": ' 2
+        Get-LocaleString 'b' -Default 'fallback' | Should -Be 'deux'
+        Remove-Item -LiteralPath (Join-Path (Join-Path $script:UpdCfg 'lang') 'fr.json') -Force
+        Get-LocaleString 'b' -Default 'fallback' | Should -Be 'deux'
+    }
+}
