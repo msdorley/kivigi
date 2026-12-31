@@ -34,7 +34,7 @@ BeforeAll {
         $a = @{ DataFile = $script:Data; OutputDir = $out; Language = $Language; NoPdf = $true; NoOpen = $true }
         if ($Frameworks) { $a.Frameworks = $Frameworks }
         & $Poc @a *>&1 | Out-Null
-        $html = Get-ChildItem -LiteralPath $out -Filter 'KVG-*.html' -ErrorAction SilentlyContinue | Select-Object -First 1
+        $html = Get-ChildItem -LiteralPath $out -Filter 'KVG-*.html' -ErrorAction SilentlyContinue | Where-Object { $_.BaseName -notlike '*-guide' } | Select-Object -First 1
         $text = ''
         if ($html) { $text = [System.IO.File]::ReadAllText($html.FullName).Replace([string][char]0x2019, "'").Replace([string][char]0x00A0, ' ') }
         Remove-Item -LiteralPath $out -Recurse -Force -ErrorAction SilentlyContinue

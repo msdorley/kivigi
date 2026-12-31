@@ -54,7 +54,7 @@ BeforeAll {
         $a = @{ DataFile = $DataFile; OutputDir = $out; Language = $Language; NoPdf = $true; NoOpen = $true }
         if ($Store) { $a['FleetStore'] = $Store }
         & $script:Poc @a *>&1 | Out-Null
-        $h = Get-ChildItem -LiteralPath $out -Filter 'KVG-*.html' | Select-Object -First 1
+        $h = Get-ChildItem -LiteralPath $out -Filter 'KVG-*.html' | Where-Object { $_.BaseName -notlike '*-guide' } | Select-Object -First 1
         return [PSCustomObject]@{ Dir = $out; Html = [System.IO.File]::ReadAllText($h.FullName) }
     }
 }

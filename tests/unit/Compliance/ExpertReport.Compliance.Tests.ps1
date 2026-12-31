@@ -40,7 +40,7 @@ BeforeAll {
         $out = Join-Path ([System.IO.Path]::GetTempPath()) ('kv-expert-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
         New-Item -ItemType Directory -Path $out -Force | Out-Null
         & $script:Poc -DataFile $script:Sample -OutputDir $out -Language $Language -NoPdf -NoOpen *>&1 | Out-Null
-        $h = Get-ChildItem -LiteralPath $out -Filter 'KVG-*.html' | Select-Object -First 1
+        $h = Get-ChildItem -LiteralPath $out -Filter 'KVG-*.html' | Where-Object { $_.Name -notlike '*-guide.html' } | Select-Object -First 1
         return [PSCustomObject]@{ Dir = $out; File = $h; Html = [System.IO.File]::ReadAllText($h.FullName) }
     }
     # The commands of a page, one string each, a line per paragraph.
@@ -120,7 +120,7 @@ Describe 'Every measure can be carried out' -Tag 'Fast' {
         foreach ($p in $fr.PSObject.Properties) {
             foreach ($v in $p.Value.PSObject.Properties) {
                 if ($v.Value -isnot [PSCustomObject]) { continue }
-                foreach ($k in @('see', 'cmd')) {
+                foreach ($k in @('see', 'cmd', 'undo')) {
                     "$($en.($p.Name).($v.Name).$k)" -replace $ask, 'TEXT' | Should -Be ("$($v.Value.$k)" -replace $ask, 'TEXT') -Because "$($p.Name).$($v.Name).$k"
                 }
             }
@@ -135,7 +135,7 @@ Describe 'Every measure can be carried out' -Tag 'Fast' {
             foreach ($rule in (Read-Anssi $lang).measures.PSObject.Properties) {
                 foreach ($v in $rule.Value.PSObject.Properties) {
                     if ($v.Value -isnot [PSCustomObject]) { continue }
-                    foreach ($k in @('see', 'cmd')) {
+                    foreach ($k in @('see', 'cmd', 'undo')) {
                         if (-not $v.Value.$k) { continue }
                         $n++
                         $why  = "$lang $($rule.Name).$($v.Name).$k"
@@ -156,6 +156,27 @@ Describe 'Every measure can be carried out' -Tag 'Fast' {
                 "$($v.Value.see)" | Should -Not -Match '\b(Set|Remove|Disable|Enable|Add|New|Grant|Revoke|Clear|Stop)-|reg add|/set\b|/delete|/minpwlen' -Because "$($rule.Name).$($v.Name)"
             }
         }
+    }
+    It 'every measure with a command has a card: its texts in both languages, its picture, and a way back' {
+        $data = Get-Content -LiteralPath (Join-Path $script:RepoRoot 'CONFIG\command-cards.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+        $icons = @($data.icons.PSObject.Properties.Name)
+        $n = 0
+        foreach ($lang in @('fr', 'en')) {
+            foreach ($rule in (Read-Anssi $lang).measures.PSObject.Properties) {
+                foreach ($v in $rule.Value.PSObject.Properties) {
+                    if ($v.Value -isnot [PSCustomObject] -or -not $v.Value.cmd) { continue }
+                    $n++
+                    $id = "$($rule.Name).$($v.Name)"
+                    foreach ($k in @('t', 's2', 'b', 'g', 'rev')) { "$($v.Value.card.$k)" | Should -Not -BeNullOrEmpty -Because "$lang $id card.$k" }
+                    "$($v.Value.undo)$($v.Value.card.un)" | Should -Not -BeNullOrEmpty -Because "$lang $id says how to go back, or that it cannot"
+                    $c = $data.cards.$id
+                    $c | Should -Not -BeNullOrEmpty -Because "$id needs its picture"
+                    foreach ($i in @($c.icon) + @($c.before) + @($c.after)) { if ($i) { $icons | Should -Contain $i -Because $id } }
+                }
+            }
+        }
+        $n | Should -BeGreaterThan 30
+        foreach ($p in $data.rules.PSObject.Properties) { $icons | Should -Contain $p.Value }
     }
     It 'names the shares in the command, as text that cannot run' {
         $m = [PSCustomObject]@{ act = 'a'; cmd = 'foreach ($s in {targets}) { $s }' }
@@ -293,6 +314,61 @@ Describe 'Line estimate breaks at words' -Tag 'Fast' {
     }
 }
 
+Describe 'Plain marks for the text file' -Tag 'Fast' {
+    BeforeAll { . ([scriptblock]::Create((Import-ScriptFunction $script:Poc @('ConvertTo-PlainMarks')))) }
+    It 'replaces the characters an editor frames, and keeps the accents' {
+        $nb = [string][char]0x00A0
+        $in = [string][char]0x00AB + $nb + 'l' + [char]0x2019 + [char]0x00E9 + 'tat' + $nb + [char]0x00BB + $nb + ': ok' + [char]0x2026
+        ConvertTo-PlainMarks $in | Should -BeExactly ('"l' + "'" + [char]0x00E9 + 'tat" : ok...')
+    }
+}
+
+Describe 'The command guide' -Tag 'Slow' {
+    BeforeAll {
+        $script:G = Invoke-Render 'en'
+        $script:GuideFile = @(Get-ChildItem -LiteralPath $script:G.Dir -Filter 'KVG-*-guide.html')
+        $script:Guide = [System.IO.File]::ReadAllText($script:GuideFile[0].FullName)
+        $script:GuideBody = $script:Guide -replace '(?s)<style>.*?</style>|<script>.*?</script>', ''
+    }
+    AfterAll { Remove-Item -LiteralPath $script:G.Dir -Recurse -Force -ErrorAction SilentlyContinue }
+
+    It 'is written next to the report, which names it' {
+        $script:GuideFile.Count | Should -Be 1
+        $script:G.Html | Should -Match ([regex]::Escape(($script:GuideFile[0].BaseName + '.pdf')))
+    }
+    It 'leaves no token, plural form or empty title' {
+        $script:Guide | Should -Not -Match '\{\{|\{\w+\|'
+        ($script:GuideBody -replace '(?s)<div class="tc">.*?</div>', '') | Should -Not -Match '\{[a-z]\w*\}'
+        $script:GuideBody | Should -Not -Match '<h[1-4][^>]*>\s*</h'
+    }
+    It 'carries the commands of the report that change something, word for word' {
+        $inReport = @(Get-PrintedCommand $script:G.Html)
+        $cmds = @(Get-PrintedCommand $script:Guide)
+        $cmds.Count | Should -BeGreaterThan 10
+        foreach ($c in $cmds) { $inReport | Should -Contain $c }
+        foreach ($m in [regex]::Matches($script:Guide, '(?s)<div class="tc">(.*?)</div>')) {
+            $m.Groups[1].Value | Should -Match '^(<p data-c="[a-z0-9: ]*">[^<]+</p>)+$'
+        }
+    }
+    It 'gives one box to tick to each card, and links that lead somewhere' {
+        $cards = @([regex]::Matches($script:GuideBody, 'id="(c\d\d)"') | ForEach-Object { $_.Groups[1].Value })
+        $cards.Count | Should -BeGreaterThan 3
+        [regex]::Matches($script:GuideBody, '<input type="checkbox"').Count | Should -Be $cards.Count
+        foreach ($r in [regex]::Matches($script:GuideBody, 'href="#([^"]+)"')) { $script:GuideBody | Should -Match ('id="' + $r.Groups[1].Value + '"') }
+    }
+    It 'loads nothing from outside, and allows only its own script' {
+        $script:Guide | Should -Not -Match '(?i)(src|href)="(https?:)?//'
+        $js = [regex]::Match($script:Guide, '(?s)<script>(.*?)</script>').Groups[1].Value
+        $sha = [System.Security.Cryptography.SHA256]::Create()
+        $h = [Convert]::ToBase64String($sha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($js)))
+        $script:Guide.Contains("'sha256-$h'") | Should -BeTrue
+    }
+    It 'says on a sample that nothing is to be run' {
+        $script:Guide | Should -Match ([regex]::Escape((Read-Anssi 'en').terminal.shellSample))
+        $script:Guide | Should -Match ([regex]::Escape((Read-Anssi 'en').classification.sample))
+    }
+}
+
 Describe 'The rendered report' -Tag 'Slow' {
     BeforeAll { $script:F = Invoke-Render 'fr' }
     AfterAll  { Remove-Item -LiteralPath $script:F.Dir -Recurse -Force -ErrorAction SilentlyContinue }
@@ -337,13 +413,13 @@ Describe 'The rendered report' -Tag 'Slow' {
         $script:F.Html | Should -Match '<rect width="32" height="32" rx="7" fill="#17365D"/>'
         $script:F.Html | Should -Not -Match '\{(on|seal|size)\}'
     }
-    It 'draws the mark, the ring of the 42 rules and the cover, and nothing else' {
+    It 'draws the mark, the ring of the 42 rules the cover and the icons, and nothing else' {
         # A pattern drawn from the fingerprint was taken for a second logo.
         $svg = @([regex]::Matches($script:F.Html, '(?s)<svg ([^>]*)>(.*?)</svg>'))
         $svg.Count | Should -BeGreaterThan 2
         @($svg | Where-Object { $_.Groups[1].Value -match 'class="ring"' }).Count | Should -Be 2
         @($svg | Where-Object { $_.Groups[1].Value -match 'class="cvg"' }).Count | Should -Be 1
-        @($svg | Where-Object { $_.Groups[1].Value -notmatch 'class="(ring|cvg)"' -and $_.Groups[2].Value -notmatch '^\s*<rect width="32" height="32" rx="7"' }).Count | Should -Be 0
+        @($svg | Where-Object { $_.Groups[1].Value -notmatch 'class="(ring|cvg|ic)"' -and $_.Groups[2].Value -notmatch '^\s*<rect width="32" height="32" rx="7"' }).Count | Should -Be 0
     }
     It 'closes the ring: its arcs add up to the whole' {
         $r = [regex]::Match($script:F.Html, '(?s)<svg class="ring".*?</svg>').Value
@@ -355,7 +431,7 @@ Describe 'The rendered report' -Tag 'Slow' {
         [math]::Abs($ink - 2 * [math]::PI * 42) | Should -BeLessThan 0.1
     }
     It 'shows four figures that add up to 42, the same everywhere' {
-        $sets = @([regex]::Matches($script:F.Html, '<div class="fig"><div class="df"><b>(\d+)</b>.*?<div class="pv"><b>(\d+)</b>.*?<div class="cv"><b>(\d+)</b>.*?<div class="hp"><b>(\d+)</b>'))
+        $sets = @([regex]::Matches($script:F.Html, '<div class="fig"><div class="df">.*?<b>(\d+).*?<div class="pv">.*?<b>(\d+).*?<div class="cv">.*?<b>(\d+).*?<div class="hp">.*?<b>(\d+)'))
         $sets.Count | Should -Be 3
         $vals = @($sets | ForEach-Object { "$($_.Groups[1].Value),$($_.Groups[2].Value),$($_.Groups[3].Value),$($_.Groups[4].Value)" } | Sort-Object -Unique)
         $vals.Count | Should -Be 1

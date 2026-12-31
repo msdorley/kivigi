@@ -2598,9 +2598,6 @@
         "keyFigureLead": "Key figure.",
         "keyFigureBody": "A workstation diagnostic can evaluate {evaluable} of the 42 rules. {blindCount} could not be read: an unread rule is not a compliant one.",
         "effortLine": "Total estimated time for the measures: {effortTotal}.",
-        "urgentTitle": "To correct first",
-        "thRule": "Rule",
-        "thObject": "Subject",
         "thModule": "Mod.",
         "thTitle": "Title",
         "total": "Total",
@@ -2631,7 +2628,18 @@
           "gainedVisibility": "now readable"
         },
         "keyFigureBodyFull": "A workstation diagnostic can evaluate {evaluable} of the 42 rules; all of them could be read.",
-        "urgentMore": "Also to correct: {rules}. Detail in the action plan, page {page}."
+        "path": {
+          "title": "The path to a fix",
+          "lead": "What to deal with first, sorted by duration. The first group fits in a single visit.",
+          "now": "Right away",
+          "nowSpan": "15 min or less",
+          "week": "This week",
+          "weekSpan": "under 1 h",
+          "plan": "To schedule",
+          "planSpan": "1 h or more",
+          "more": "and {count} {count|other|others}, see the action plan",
+          "none": "No measure"
+        }
       },
       "modules": {
         "I": {
@@ -2748,7 +2756,18 @@
             "eff": "5 min",
             "chk": "The Inspect command shows Enabled: False.",
             "see": "Get-LocalUser | Where-Object { $_.SID -like '*-501' }",
-            "cmd": "Get-LocalUser | Where-Object { $_.SID -like '*-501' } | Disable-LocalUser"
+            "cmd": "Get-LocalUser | Where-Object { $_.SID -like '*-501' } | Disable-LocalUser",
+            "undo": "Get-LocalUser | Where-Object { $_.SID -like '*-501' } | Enable-LocalUser",
+            "card": {
+              "t": "Close the Guest account",
+              "s1": "See the state of the account",
+              "s2": "Disable the account",
+              "b": "Guest account open",
+              "bt": "Anyone signs in without being identified",
+              "g": "Guest account closed",
+              "gt": "Every session carries a name",
+              "rev": "Reversible"
+            }
           }
         },
         "R9": {
@@ -2766,7 +2785,18 @@
             "chk": "The Inspect command no longer lists \"Everyone\".",
             "pre": "Access stops at once for accounts outside the group. The command asks for a group for each share; without a valid group, the share is left unchanged.",
             "see": "Get-SmbShare -Special $false | Get-SmbShareAccess",
-            "cmd": "$e = [Security.Principal.SecurityIdentifier]'S-1-1-0';\n$t = $e.Translate([Security.Principal.NTAccount]).Value;\n$o = @{ Force = $true; ErrorAction = 'Stop' };\nforeach ($s in {targets}) {\n  try {\n    if (-not (Get-SmbShare $s -ErrorAction 0)) {\n      throw 'no such share on this workstation' };\n    $a = Get-SmbShareAccess $s -ErrorAction Stop | Where-Object AccountName -eq $t;\n    if (-not $a) { throw \"$t has no access, nothing to change\" };\n    $g = Read-Host \"Group for $s (Enter: change nothing)\";\n    if (-not $g) { throw 'no group given, nothing changes' };\n    $d = \"$($a.AccessRight)\" -replace 'Full', 'Change';\n    if (Grant-SmbShareAccess $s -AccountName $g -AccessRight $d @o) {\n      Revoke-SmbShareAccess $s -AccountName $t @o }\n  } catch { Write-Warning \"$s : $_\" } }"
+            "cmd": "$e = [Security.Principal.SecurityIdentifier]'S-1-1-0';\n$t = $e.Translate([Security.Principal.NTAccount]).Value;\n$o = @{ Force = $true; ErrorAction = 'Stop' };\nforeach ($s in {targets}) {\n  try {\n    if (-not (Get-SmbShare $s -ErrorAction 0)) {\n      throw 'no such share on this workstation' };\n    $a = Get-SmbShareAccess $s -ErrorAction Stop | Where-Object AccountName -eq $t;\n    if (-not $a) { throw \"$t has no access, nothing to change\" };\n    $g = Read-Host \"Group for $s (Enter: change nothing)\";\n    if (-not $g) { throw 'no group given, nothing changes' };\n    $d = \"$($a.AccessRight)\" -replace 'Full', 'Change';\n    if (Grant-SmbShareAccess $s -AccountName $g -AccessRight $d @o) {\n      Revoke-SmbShareAccess $s -AccountName $t @o }\n  } catch { Write-Warning \"$s : $_\" } }",
+            "card": {
+              "t": "Close the shares open to everyone",
+              "s1": "See who has access to what",
+              "s2": "Give the group access, then remove \"Everyone\"",
+              "b": "\"Everyone\" has access to the share",
+              "bt": "Any person on the network, without distinction",
+              "g": "A named group has access to the share",
+              "gt": "Other accounts no longer get in",
+              "rev": "Note the rights first",
+              "un": "Take the rights noted in step 1 and give them back in the folder's properties, Sharing tab."
+            }
           },
           "blind": {
             "act": "Re-run the full diagnostic as administrator (key H of the launcher, right-click \"Run as administrator\").",
@@ -2792,7 +2822,18 @@
             "chk": "The Inspect command shows a minimum length of 12 and a lockout threshold of 10.",
             "pre": "On a domain member, set the domain GPO: it overrides the local policy. The rule applies at the next password change.",
             "see": "net accounts",
-            "cmd": "net accounts /minpwlen:12 /uniquepw:24;\nnet accounts /lockoutthreshold:10 /lockoutwindow:15 /lockoutduration:15"
+            "cmd": "net accounts /minpwlen:12 /uniquepw:24;\nnet accounts /lockoutthreshold:10 /lockoutwindow:15 /lockoutduration:15",
+            "card": {
+              "t": "Require real passwords",
+              "s1": "See the current rule",
+              "s2": "Set the length and the lockout",
+              "b": "Passwords too easy to guess",
+              "bt": "Nothing stops someone trying them one by one",
+              "g": "12 characters, locked after 10 failures",
+              "gt": "Serial guessing fails",
+              "rev": "Note the values first",
+              "un": "Run the same commands again with the values noted in step 1."
+            }
           }
         },
         "R11": {
@@ -2803,7 +2844,18 @@
             "chk": "Every remaining entry matches a current use.",
             "pre": "These commands act on the credentials of the open session: run them in the user's own.",
             "see": "cmdkey /list",
-            "cmd": "& { $c = Read-Host 'Target to delete, as shown in the list';\n  if ($c) { cmdkey \"/delete:$c\" }\n  else { Write-Warning 'no target given, nothing changes' } }"
+            "cmd": "& { $c = Read-Host 'Target to delete, as shown in the list';\n  if ($c) { cmdkey \"/delete:$c\" }\n  else { Write-Warning 'no target given, nothing changes' } }",
+            "card": {
+              "t": "Sort out saved passwords",
+              "s1": "See the saved credentials",
+              "s2": "Delete an entry no longer needed",
+              "b": "Passwords kept in Windows",
+              "bt": "A program in the session can use them",
+              "g": "Passwords in a password manager",
+              "gt": "Windows keeps only the access still in use",
+              "rev": "Cannot be undone",
+              "un": "A deleted entry cannot be recovered. Windows asks for the password again at the next connection."
+            }
           },
           "defect": {
             "act": "Turn on LSA protection, then restart.",
@@ -2811,7 +2863,18 @@
             "eff": "30 min",
             "chk": "After the restart, the System log holds event 12 from Wininit: LSASS started as a protected process.",
             "pre": "Check smart card reader and VPN client compatibility first. The value 1 can set a UEFI lock, slow to remove.",
-            "cmd": "reg add HKLM\\SYSTEM\\CurrentControlSet\\Control\\Lsa /v RunAsPPL /t REG_DWORD /d 1 /f"
+            "cmd": "reg add HKLM\\SYSTEM\\CurrentControlSet\\Control\\Lsa /v RunAsPPL /t REG_DWORD /d 1 /f",
+            "undo": "reg add HKLM\\SYSTEM\\CurrentControlSet\\Control\\Lsa /v RunAsPPL /t REG_DWORD /d 0 /f",
+            "card": {
+              "t": "Protect passwords in memory",
+              "s2": "Turn the protection on",
+              "b": "Passwords readable in memory",
+              "bt": "A program running as administrator can extract them",
+              "g": "Memory locked",
+              "gt": "Windows refuses access to LSASS",
+              "rev": "Reversible",
+              "un": "Then restart. If a UEFI lock was set, this value is not enough: Microsoft's tool is needed (LSA Protected Process Opt-out)."
+            }
           },
           "gap": {
             "act": "Re-run the full diagnostic as administrator (key H of the launcher, right-click \"Run as administrator\").",
@@ -2833,7 +2896,18 @@
             "eff": "15 min",
             "chk": "At restart, Windows asks the user to sign in.",
             "see": "$k = 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon';\nGet-ItemProperty $k | Format-List AutoAdminLogon, DefaultUserName",
-            "cmd": "$k = 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon';\nSet-ItemProperty $k AutoAdminLogon 0;\nRemove-ItemProperty $k DefaultPassword -ErrorAction SilentlyContinue"
+            "cmd": "$k = 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon';\nSet-ItemProperty $k AutoAdminLogon 0;\nRemove-ItemProperty $k DefaultPassword -ErrorAction SilentlyContinue",
+            "card": {
+              "t": "Turn off automatic sign-in",
+              "s1": "See the setting",
+              "s2": "Turn automatic sign-in off and erase the password",
+              "b": "The computer opens by itself",
+              "bt": "Switching it on is enough to get in",
+              "g": "The computer asks for a password",
+              "gt": "And no longer keeps it in the registry",
+              "rev": "Cannot be undone",
+              "un": "The erased password cannot be recovered. For a display screen or a kiosk, use Windows assigned access."
+            }
           }
         },
         "R13": {
@@ -2865,7 +2939,18 @@
             "chk": "All three show as active in the next diagnostic.",
             "pre": "With a third-party antivirus, do not force Defender: repair the one in place.",
             "see": "Get-NetFirewallProfile | Format-Table Name, Enabled;\nGet-MpComputerStatus | Format-List RealTimeProtectionEnabled;\nGet-BitLockerVolume",
-            "cmd": "Set-NetFirewallProfile -All -Enabled True;\nSet-MpPreference -DisableRealtimeMonitoring $false"
+            "cmd": "Set-NetFirewallProfile -All -Enabled True;\nSet-MpPreference -DisableRealtimeMonitoring $false",
+            "card": {
+              "t": "Restore the baseline protection",
+              "s1": "See the three protections",
+              "s2": "Turn the firewall and antivirus back on",
+              "b": "A baseline protection is missing",
+              "bt": "Firewall, antivirus or encryption is absent",
+              "g": "The baseline is restored",
+              "gt": "The three protections back each other up",
+              "rev": "Nothing to undo",
+              "un": "If an application can no longer communicate, open one precise rule for it. Do not turn the firewall or the antivirus off."
+            }
           },
           "gap": {
             "act": "Re-run the full diagnostic as administrator (key H of the launcher, right-click \"Run as administrator\").",
@@ -2884,7 +2969,18 @@
             "who": "Administrator",
             "eff": "30 min",
             "chk": "An inserted USB stick opens no window and starts nothing.",
-            "cmd": "$k = 'HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer';\nreg add $k /v NoDriveTypeAutoRun /t REG_DWORD /d 255 /f"
+            "cmd": "$k = 'HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer';\nreg add $k /v NoDriveTypeAutoRun /t REG_DWORD /d 255 /f",
+            "undo": "$k = 'HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer';\nreg delete $k /v NoDriveTypeAutoRun /f",
+            "card": {
+              "t": "Stop programs starting from a USB stick",
+              "s2": "Turn AutoRun off",
+              "b": "A USB stick can start a program",
+              "bt": "Plugging it in is enough",
+              "g": "A USB stick no longer starts anything",
+              "gt": "The user opens the files",
+              "rev": "Reversible",
+              "un": "The computer goes back to the original Windows setting."
+            }
           },
           "gap": {
             "act": "Choose a policy: denied, read-only, or BitLocker To Go required. Apply it through Intune or GPO: Administrative Templates › System › Removable Storage Access.",
@@ -2916,7 +3012,19 @@
             "chk": "Every remaining rule is justified and names a precise source address.",
             "pre": "Keep local access to the workstation before restricting RDP or WinRM.",
             "see": "$p = '^(135|445|3389|5985|5986)$';\nGet-NetFirewallRule -Direction Inbound -Action Allow -Enabled True |\n  Where-Object { ($_ | Get-NetFirewallPortFilter).LocalPort -match $p } |\n  Format-Table DisplayName, Profile",
-            "cmd": "& { $r = Read-Host 'Rule';\n  $a = Read-Host 'Allowed address or subnet';\n  try {\n    if (-not ($r -and $a)) { throw 'incomplete answer, nothing changes' };\n    Set-NetFirewallRule -DisplayName $r -RemoteAddress $a -ErrorAction Stop\n  } catch { Write-Warning \"$_\" } }"
+            "cmd": "& { $r = Read-Host 'Rule';\n  $a = Read-Host 'Allowed address or subnet';\n  try {\n    if (-not ($r -and $a)) { throw 'incomplete answer, nothing changes' };\n    Set-NetFirewallRule -DisplayName $r -RemoteAddress $a -ErrorAction Stop\n  } catch { Write-Warning \"$_\" } }",
+            "undo": "& { $r = Read-Host 'Rule';\n  try {\n    if (-not $r) { throw 'no rule given, nothing changes' };\n    Set-NetFirewallRule -DisplayName $r -RemoteAddress Any -ErrorAction Stop\n  } catch { Write-Warning \"$_\" } }",
+            "card": {
+              "t": "Limit administration access",
+              "s1": "See the rules that open these ports",
+              "s2": "Limit a rule to one address",
+              "b": "Administration ports are open",
+              "bt": "The firewall lets any address in",
+              "g": "Each port has its allowed addresses",
+              "gt": "Other computers no longer reach the service",
+              "rev": "Reversible",
+              "un": "The rule accepts every address again."
+            }
           },
           "defect": {
             "act": "Turn the firewall back on for every profile and find what had switched it off (GPO, third-party software, manual change).",
@@ -2924,7 +3032,18 @@
             "eff": "15 min",
             "chk": "All three profiles show True.",
             "see": "Get-NetFirewallProfile | Format-Table Name, Enabled",
-            "cmd": "Set-NetFirewallProfile -All -Enabled True"
+            "cmd": "Set-NetFirewallProfile -All -Enabled True",
+            "card": {
+              "t": "Turn the firewall back on",
+              "s1": "See the state of the three profiles",
+              "s2": "Turn the three profiles on",
+              "b": "Firewall off",
+              "bt": "The network reaches the computer directly",
+              "g": "Firewall on everywhere",
+              "gt": "Only allowed connections get in",
+              "rev": "Nothing to undo",
+              "un": "If an application can no longer communicate, open one precise rule for it. Do not turn the firewall off."
+            }
           },
           "blind": {
             "act": "Re-run the full diagnostic as administrator (key H of the launcher, right-click \"Run as administrator\").",
@@ -2968,7 +3087,19 @@
             "chk": "The rule moves to Verified in the next diagnostic.",
             "pre": "Try it on a pilot workstation first: older printers, NAS units and applications may still rely on NetBIOS or TLS 1.0. Restart afterwards.",
             "see": "Get-WindowsOptionalFeature -Online -FeatureName SMB1Protocol | Format-List State",
-            "cmd": "Disable-WindowsOptionalFeature -Online -FeatureName SMB1Protocol -NoRestart;\n$k = 'HKLM\\SYSTEM\\CurrentControlSet\\Control\\Lsa';\nreg add $k /v LmCompatibilityLevel /t REG_DWORD /d 5 /f;\n$k = 'HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\DNSClient';\nreg add $k /v EnableMulticast /t REG_DWORD /d 0 /f;\n$a = @{ TcpipNetbiosOptions = [uint32]2 };\nGet-CimInstance Win32_NetworkAdapterConfiguration -Filter 'IPEnabled = TRUE' |\n  Invoke-CimMethod -MethodName SetTcpipNetbios -Arguments $a"
+            "cmd": "Disable-WindowsOptionalFeature -Online -FeatureName SMB1Protocol -NoRestart;\n$k = 'HKLM\\SYSTEM\\CurrentControlSet\\Control\\Lsa';\nreg add $k /v LmCompatibilityLevel /t REG_DWORD /d 5 /f;\n$k = 'HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\DNSClient';\nreg add $k /v EnableMulticast /t REG_DWORD /d 0 /f;\n$a = @{ TcpipNetbiosOptions = [uint32]2 };\nGet-CimInstance Win32_NetworkAdapterConfiguration -Filter 'IPEnabled = TRUE' |\n  Invoke-CimMethod -MethodName SetTcpipNetbios -Arguments $a",
+            "undo": "$k = 'HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\DNSClient';\nreg delete $k /v EnableMulticast /f;\n$a = @{ TcpipNetbiosOptions = [uint32]0 };\nGet-CimInstance Win32_NetworkAdapterConfiguration -Filter 'IPEnabled = TRUE' |\n  Invoke-CimMethod -MethodName SetTcpipNetbios -Arguments $a",
+            "card": {
+              "t": "Turn off obsolete protocols",
+              "s1": "See whether SMBv1 is still present",
+              "s2": "Turn the protocols off, then restart",
+              "b": "Old protocols still answer",
+              "bt": "Someone on the network can use them to capture passwords",
+              "g": "Only current protocols answer",
+              "gt": "Someone on the network gets no reply",
+              "rev": "Reversible",
+              "un": "This command restores name lookup on the local network (LLMNR and NetBIOS), the most common reason for a printer or NAS that can no longer be found. Do not reinstall SMBv1: replace the device that needs it."
+            }
           },
           "gap": {
             "act": "Turn off LLMNR and NetBIOS name resolution, which attackers abuse to capture passwords, along with TLS 1.0 and 1.1.",
@@ -2976,7 +3107,18 @@
             "eff": "2 h",
             "chk": "The rule moves to Verified in the next diagnostic.",
             "pre": "Try it on a pilot workstation first: older printers, NAS units and applications may still rely on NetBIOS or TLS 1.0. Restart afterwards.",
-            "cmd": "$k = 'HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\DNSClient';\nreg add $k /v EnableMulticast /t REG_DWORD /d 0 /f;\n$a = @{ TcpipNetbiosOptions = [uint32]2 };\nGet-CimInstance Win32_NetworkAdapterConfiguration -Filter 'IPEnabled = TRUE' |\n  Invoke-CimMethod -MethodName SetTcpipNetbios -Arguments $a;\n$p = 'HKLM\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\SCHANNEL\\Protocols';\nforeach ($v in '1.0', '1.1') {\n  foreach ($c in 'Client', 'Server') {\n    reg add \"$p\\TLS $v\\$c\" /v Enabled /t REG_DWORD /d 0 /f } }"
+            "cmd": "$k = 'HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\DNSClient';\nreg add $k /v EnableMulticast /t REG_DWORD /d 0 /f;\n$a = @{ TcpipNetbiosOptions = [uint32]2 };\nGet-CimInstance Win32_NetworkAdapterConfiguration -Filter 'IPEnabled = TRUE' |\n  Invoke-CimMethod -MethodName SetTcpipNetbios -Arguments $a;\n$p = 'HKLM\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\SCHANNEL\\Protocols';\nforeach ($v in '1.0', '1.1') {\n  foreach ($c in 'Client', 'Server') {\n    reg add \"$p\\TLS $v\\$c\" /v Enabled /t REG_DWORD /d 0 /f } }",
+            "undo": "$k = 'HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\DNSClient';\nreg delete $k /v EnableMulticast /f;\n$a = @{ TcpipNetbiosOptions = [uint32]0 };\nGet-CimInstance Win32_NetworkAdapterConfiguration -Filter 'IPEnabled = TRUE' |\n  Invoke-CimMethod -MethodName SetTcpipNetbios -Arguments $a",
+            "card": {
+              "t": "Turn off obsolete protocols",
+              "s2": "Turn the protocols off, then restart",
+              "b": "Old protocols still answer",
+              "bt": "Someone on the network can use them to capture passwords",
+              "g": "Only current protocols answer",
+              "gt": "Someone on the network gets no reply",
+              "rev": "Reversible",
+              "un": "This command restores name lookup on the local network (LLMNR and NetBIOS), the most common reason for a printer or NAS that can no longer be found. Do not reinstall SMBv1: replace the device that needs it."
+            }
           },
           "blind": {
             "act": "Re-run the full diagnostic as administrator (key H of the launcher, right-click \"Run as administrator\").",
@@ -2990,7 +3132,19 @@
             "chk": "The Inspect command shows State: Disabled.",
             "pre": "Try it on a pilot workstation first: older printers, NAS units and applications may still rely on NetBIOS or TLS 1.0. Restart afterwards.",
             "see": "Get-WindowsOptionalFeature -Online -FeatureName SMB1Protocol | Format-List State",
-            "cmd": "Disable-WindowsOptionalFeature -Online -FeatureName SMB1Protocol -NoRestart;\n$k = 'HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\DNSClient';\nreg add $k /v EnableMulticast /t REG_DWORD /d 0 /f;\n$a = @{ TcpipNetbiosOptions = [uint32]2 };\nGet-CimInstance Win32_NetworkAdapterConfiguration -Filter 'IPEnabled = TRUE' |\n  Invoke-CimMethod -MethodName SetTcpipNetbios -Arguments $a;\n$p = 'HKLM\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\SCHANNEL\\Protocols';\nforeach ($v in '1.0', '1.1') {\n  foreach ($c in 'Client', 'Server') {\n    reg add \"$p\\TLS $v\\$c\" /v Enabled /t REG_DWORD /d 0 /f } }"
+            "cmd": "Disable-WindowsOptionalFeature -Online -FeatureName SMB1Protocol -NoRestart;\n$k = 'HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\DNSClient';\nreg add $k /v EnableMulticast /t REG_DWORD /d 0 /f;\n$a = @{ TcpipNetbiosOptions = [uint32]2 };\nGet-CimInstance Win32_NetworkAdapterConfiguration -Filter 'IPEnabled = TRUE' |\n  Invoke-CimMethod -MethodName SetTcpipNetbios -Arguments $a;\n$p = 'HKLM\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\SCHANNEL\\Protocols';\nforeach ($v in '1.0', '1.1') {\n  foreach ($c in 'Client', 'Server') {\n    reg add \"$p\\TLS $v\\$c\" /v Enabled /t REG_DWORD /d 0 /f } }",
+            "undo": "$k = 'HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\DNSClient';\nreg delete $k /v EnableMulticast /f;\n$a = @{ TcpipNetbiosOptions = [uint32]0 };\nGet-CimInstance Win32_NetworkAdapterConfiguration -Filter 'IPEnabled = TRUE' |\n  Invoke-CimMethod -MethodName SetTcpipNetbios -Arguments $a",
+            "card": {
+              "t": "Turn off obsolete protocols",
+              "s1": "See whether SMBv1 is still present",
+              "s2": "Turn the protocols off, then restart",
+              "b": "Old protocols still answer",
+              "bt": "Someone on the network can use them to capture passwords",
+              "g": "Only current protocols answer",
+              "gt": "Someone on the network gets no reply",
+              "rev": "Reversible",
+              "un": "This command restores name lookup on the local network (LLMNR and NetBIOS), the most common reason for a printer or NAS that can no longer be found. Do not reinstall SMBv1: replace the device that needs it."
+            }
           }
         },
         "R22": {
@@ -3014,7 +3168,19 @@
             "eff": "15 min",
             "chk": "Starting an administration tool dims the screen and asks for confirmation.",
             "see": "$k = 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System';\nGet-ItemProperty $k |\n  Format-List EnableLUA, ConsentPromptBehaviorAdmin, PromptOnSecureDesktop",
-            "cmd": "$k = 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System';\nSet-ItemProperty $k EnableLUA 1;\nSet-ItemProperty $k ConsentPromptBehaviorAdmin 2;\nSet-ItemProperty $k PromptOnSecureDesktop 1"
+            "cmd": "$k = 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System';\nSet-ItemProperty $k EnableLUA 1;\nSet-ItemProperty $k ConsentPromptBehaviorAdmin 2;\nSet-ItemProperty $k PromptOnSecureDesktop 1",
+            "undo": "$k = 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System';\nSet-ItemProperty $k ConsentPromptBehaviorAdmin 5",
+            "card": {
+              "t": "Restore elevation prompts (UAC)",
+              "s1": "See the three settings",
+              "s2": "Restore the prompt, then restart",
+              "b": "Windows asks nothing",
+              "bt": "A program silently gets every right",
+              "g": "Windows asks for confirmation",
+              "gt": "The user sees the prompt and can refuse",
+              "rev": "Reversible",
+              "un": "If the prompts are too frequent, this command goes back to the original Windows level. UAC stays on."
+            }
           },
           "gap": {
             "act": "Remove accounts with no demonstrated need from the Administrators group, and give a separate administration account to those who have one.",
@@ -3023,7 +3189,18 @@
             "chk": "Only named administration accounts remain.",
             "pre": "Keep at least one administrator account whose password is known.",
             "see": "Get-LocalGroupMember -SID S-1-5-32-544",
-            "cmd": "& { $m = Read-Host 'Account to remove';\n  try {\n    if (-not $m) { throw 'no account given, nothing changes' };\n    Remove-LocalGroupMember -SID S-1-5-32-544 -Member $m -ErrorAction Stop\n  } catch { Write-Warning \"$_\" } }"
+            "cmd": "& { $m = Read-Host 'Account to remove';\n  try {\n    if (-not $m) { throw 'no account given, nothing changes' };\n    Remove-LocalGroupMember -SID S-1-5-32-544 -Member $m -ErrorAction Stop\n  } catch { Write-Warning \"$_\" } }",
+            "undo": "& { $m = Read-Host 'Account to put back';\n  try {\n    if (-not $m) { throw 'no account given, nothing changes' };\n    Add-LocalGroupMember -SID S-1-5-32-544 -Member $m -ErrorAction Stop\n  } catch { Write-Warning \"$_\" } }",
+            "card": {
+              "t": "Reduce the number of administrators",
+              "s1": "See who is an administrator",
+              "s2": "Remove an account from the group",
+              "b": "Everyday accounts are administrators",
+              "bt": "A booby-trapped email inherits all their rights",
+              "g": "Only the named accounts remain",
+              "gt": "Daily work is done without the rights",
+              "rev": "Reversible"
+            }
           }
         },
         "R30": {
@@ -3055,7 +3232,19 @@
             "chk": "ProtectionStatus shows On for every volume.",
             "pre": "Write down the key shown before restarting. These commands encrypt the system volume; for a data volume, use Enable-BitLocker with -RecoveryPasswordProtector. On Windows Home: Settings › Device encryption.",
             "see": "Get-BitLockerVolume",
-            "cmd": "if (Add-BitLockerKeyProtector -MountPoint 'C:' -RecoveryPasswordProtector) {\n  Enable-BitLocker -MountPoint 'C:' -TpmProtector }"
+            "cmd": "if (Add-BitLockerKeyProtector -MountPoint 'C:' -RecoveryPasswordProtector) {\n  Enable-BitLocker -MountPoint 'C:' -TpmProtector }",
+            "undo": "Disable-BitLocker -MountPoint 'C:'",
+            "card": {
+              "t": "Encrypt the disk with BitLocker",
+              "s1": "See the state of the volumes",
+              "s2": "Encrypt the system volume",
+              "b": "Disk readable by anyone",
+              "bt": "Computer lost, data readable",
+              "g": "Disk encrypted",
+              "gt": "Computer lost, data unreadable",
+              "rev": "Reversible",
+              "un": "Decryption takes time: leave the computer on until it ends."
+            }
           }
         },
         "R32": {
@@ -3091,7 +3280,18 @@
             "eff": "45 min",
             "chk": "Settings › Windows Update shows \"You're up to date\" and a fix from this month is listed.",
             "see": "Get-HotFix | Sort-Object InstalledOn -Descending | Select-Object -First 5",
-            "cmd": "DISM /Online /Cleanup-Image /RestoreHealth;\nsfc /scannow"
+            "cmd": "DISM /Online /Cleanup-Image /RestoreHealth;\nsfc /scannow",
+            "card": {
+              "t": "Repair Windows Update",
+              "s1": "See the latest updates",
+              "s2": "Repair the Windows image",
+              "b": "Updates are missing",
+              "bt": "Known flaws stay open",
+              "g": "The computer gets its updates",
+              "gt": "Known flaws are closed",
+              "rev": "Nothing to undo",
+              "un": "These commands only replace damaged Windows files."
+            }
           },
           "gap": {
             "act": "Check for updates, install the latest monthly fix, then restart.",
@@ -3136,7 +3336,19 @@
             "chk": "The Inspect command shows \"Success and Failure\".",
             "pre": "Script logging can record secrets written in clear text: restrict who can read that log.",
             "see": "$c = '/subcategory:{0CCE9215-69AE-11D9-BED3-505054503030}';\nauditpol /get $c",
-            "cmd": "$c = '/subcategory:{0CCE9215-69AE-11D9-BED3-505054503030}';\nauditpol /set $c /success:enable /failure:enable;\n$k = 'HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\PowerShell\\ScriptBlockLogging';\nreg add $k /v EnableScriptBlockLogging /t REG_DWORD /d 1 /f;\nwevtutil sl Security /ms:1073741824"
+            "cmd": "$c = '/subcategory:{0CCE9215-69AE-11D9-BED3-505054503030}';\nauditpol /set $c /success:enable /failure:enable;\n$k = 'HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\PowerShell\\ScriptBlockLogging';\nreg add $k /v EnableScriptBlockLogging /t REG_DWORD /d 1 /f;\nwevtutil sl Security /ms:1073741824",
+            "undo": "$c = '/subcategory:{0CCE9215-69AE-11D9-BED3-505054503030}';\nauditpol /set $c /success:enable /failure:disable;\n$k = 'HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\PowerShell\\ScriptBlockLogging';\nreg delete $k /v EnableScriptBlockLogging /f;\nwevtutil sl Security /ms:20971520",
+            "card": {
+              "t": "Keep a record of sign-ins",
+              "s1": "See what is recorded",
+              "s2": "Record sign-ins and scripts",
+              "b": "Some sign-ins leave no trace",
+              "bt": "After an incident, nothing to read back",
+              "g": "Every sign-in is recorded",
+              "gt": "You can tell who, when and from where",
+              "rev": "Reversible",
+              "un": "The computer goes back to the original Windows settings."
+            }
           },
           "gap": {
             "act": "Turn on PowerShell script block logging, which keeps a trace of the commands run, even obfuscated ones.",
@@ -3144,7 +3356,18 @@
             "eff": "30 min",
             "chk": "Commands appear as event 4104 in Microsoft-Windows-PowerShell/Operational.",
             "pre": "These logs can hold secrets typed on the command line: restrict who reads them.",
-            "cmd": "$k = 'HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\PowerShell\\ScriptBlockLogging';\nreg add $k /v EnableScriptBlockLogging /t REG_DWORD /d 1 /f"
+            "cmd": "$k = 'HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\PowerShell\\ScriptBlockLogging';\nreg add $k /v EnableScriptBlockLogging /t REG_DWORD /d 1 /f",
+            "undo": "$k = 'HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\PowerShell\\ScriptBlockLogging';\nreg delete $k /v EnableScriptBlockLogging /f",
+            "card": {
+              "t": "Keep a record of PowerShell scripts",
+              "s2": "Record PowerShell scripts",
+              "b": "Scripts leave no trace",
+              "bt": "After an incident, nothing to read back",
+              "g": "Every script is recorded",
+              "gt": "Even when its content was hidden",
+              "rev": "Reversible",
+              "un": "The computer goes back to the original Windows setting."
+            }
           },
           "blind": {
             "act": "Re-run the full diagnostic as administrator (key H of the launcher, right-click \"Run as administrator\").",
@@ -3621,7 +3844,10 @@
         "conclusion": "Conclusion",
         "attestation": "Attestation",
         "provenance": "Provenance",
-        "frameworks": "Frameworks"
+        "frameworks": "Frameworks",
+        "how": "How to use",
+        "cards": "Cards",
+        "more": "Checks"
       },
       "spectrum": {
         "title": "The 42 rules at a glance",
@@ -3636,7 +3862,8 @@
         "lead": "{findingCount} {findingCount|finding calls|findings call} for action, out of {evaluable} rules that can be evaluated. Confirmed defects come first. \"Inspect\" changes no setting; \"Apply\" modifies the workstation. The HTML version has a \"Copy\" button on every command.",
         "number": "no. {n}",
         "continued": "Finding no. {n}, continued",
-        "commandFile": "All the commands are also in plain text in the file {file}, next to the report."
+        "commandFile": "The commands are also in the illustrated guide {guide} and, as plain text, in {file}, next to the report.",
+        "commandFileOnly": "The commands are also, as plain text, in {file}, next to the report."
       },
       "outOfScope": {
         "title": "The {hpCount} rules beyond the workstation",
@@ -3838,7 +4065,46 @@
         "suffix": "commands",
         "sample": "SAMPLE: fictional workstation. Do not run these commands, they name invented shares and accounts."
       },
-      "continued": "{name}, continued"
+      "continued": "{name}, continued",
+      "guide": {
+        "docLine": "Command guide",
+        "suffix": "guide",
+        "title": "Fix it, command by command",
+        "subtitle": "See the state of the computer, apply the fix, check the result.",
+        "figCards": "guided {count|fix|fixes}",
+        "figTime": "estimated work",
+        "figRestart": "{count|needs|need} a restart",
+        "before": "Before you start",
+        "beforeBody": "Open PowerShell as administrator and copy one command at a time.",
+        "machineLine": "{os}. Report {id}.",
+        "howEyebrow": "How to use this guide",
+        "howTitle": "{n} fixes, in order",
+        "howLead": "Every card follows the same steps. The colour says what the command does.",
+        "see": "Inspect",
+        "seeBody": "Blue. Reads a setting, changes nothing.",
+        "cmd": "Apply",
+        "cmdBody": "Orange. Changes the computer. Read the caution first.",
+        "chk": "Check",
+        "chkBody": "Green. The expected result, to compare with the screen.",
+        "cards": "{count|card|cards}",
+        "finding": "finding {n}",
+        "done": "Done",
+        "restart": "Restart",
+        "noRestart": "No restart",
+        "today": "Today",
+        "after": "After the command",
+        "control": "Check",
+        "restartControl": "Restart, then check",
+        "undoTitle": "Go back",
+        "undo": "Undo",
+        "moreEyebrow": "To finish",
+        "moreTitle": "Read-only checks",
+        "moreLead": "These commands change nothing. They give the state of the computer for the findings handled without a command, then verify the report itself.",
+        "verifyTitle": "Verify that the report has not been altered",
+        "verifyBody": "Run it in the folder of the report. The expected result is True.",
+        "howTitleOne": "One fix, step by step",
+        "seeTitle": "See the current state"
+      }
     }
   },
   "portableTools": {
@@ -4380,11 +4646,12 @@
     "failed": "{name}: no result. Its rules will be reported as not verified.",
     "nothing": "No engine produced a result, so no report was written. Details: {path}",
     "evalFailed": "The evaluation failed. Details: {path}",
-    "counts": "Verified: {cv} | Partial: {pv} | Out of scope: {hp}",
+    "counts": "Defects: {df} | To complete: {pv} | Verified: {cv} | Out of scope: {hp}",
     "renderFailed": "The report could not be written. Details: {path}",
     "noPdf": "No PDF: neither Edge nor Chrome could print it. Open the HTML and print it to PDF. Details: {path}",
     "top": "To deal with first",
     "history": "Scan history: {path}",
-    "commands": "Commands: {path}"
+    "commands": "Commands as text: {path}",
+    "guide": "Command guide: {path}"
   }
 }

@@ -113,7 +113,7 @@ Describe 'One-command report and demo fleet' -Tag 'Slow' {
     It 'builds the report from recent results without scanning again' {
         $script:Code | Should -Be 0 -Because $script:Out
         @(Get-ChildItem -LiteralPath (Join-Path $script:Root 'LOGS') -Filter 'SecurityScan_*.json').Count | Should -Be 1
-        $html = @(Get-ChildItem -LiteralPath (Join-Path $script:Root 'REPORTS') -Filter 'KVG-*.html')
+        $html = @(Get-ChildItem -LiteralPath (Join-Path $script:Root 'REPORTS') -Filter 'KVG-*.html' | Where-Object { $_.BaseName -notlike '*-guide' })
         $html.Count | Should -Be 1
         Get-Content -LiteralPath $html[0].FullName -Raw -Encoding UTF8 | Should -Match 'Client A'
     }
@@ -162,11 +162,13 @@ Describe 'The whole chain on a real Windows' -Tag 'Slow' {
     AfterAll { if ($script:Root) { Remove-Item -LiteralPath $script:Root -Recurse -Force -ErrorAction SilentlyContinue } }
     It 'scans, evaluates and writes the HTML report' -Skip:$script:OffWindows {
         $script:Code | Should -Be 0 -Because $script:Out
-        @(Get-ChildItem -LiteralPath (Join-Path $script:Root 'REPORTS') -Filter 'KVG-*.html').Count | Should -Be 1 -Because $script:Out
+        @(Get-ChildItem -LiteralPath (Join-Path $script:Root 'REPORTS') -Filter 'KVG-*.html' | Where-Object { $_.BaseName -notlike '*-guide' }).Count | Should -Be 1 -Because $script:Out
+        # The scan of a real Windows finds something to correct: the guide comes with the report.
+        @(Get-ChildItem -LiteralPath (Join-Path $script:Root 'REPORTS') -Filter 'KVG-*-guide.html').Count | Should -Be 1 -Because $script:Out
     }
     It 'prints the PDF when Edge or Chrome is installed' -Skip:$script:OffWindows {
         if (-not (Get-BrowserPath -Name Edge) -and -not (Get-BrowserPath -Name Chrome)) { Set-ItResult -Skipped -Because 'no browser on this machine'; return }
-        $pdf = @(Get-ChildItem -LiteralPath (Join-Path $script:Root 'REPORTS') -Filter 'KVG-*.pdf')
+        $pdf = @(Get-ChildItem -LiteralPath (Join-Path $script:Root 'REPORTS') -Filter 'KVG-*.pdf' | Where-Object { $_.BaseName -notlike '*-guide' })
         $pdf.Count | Should -Be 1 -Because $script:Out
         $pdf[0].Length | Should -BeGreaterThan 100000
     }

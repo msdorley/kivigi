@@ -16,6 +16,37 @@ only lists additions is a marketing document.
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-31
+
+### Added
+
+- A command guide next to every report, as PDF and HTML
+  (`<report>-guide.pdf`, `<report>-guide.html`). One card for each correction:
+  who, how long, whether to restart, a picture of the workstation before and
+  after, then the steps in order: inspect, apply, check, go back. The HTML has a
+  copy button on every command and a box to tick, which the browser remembers.
+- How to go back. Every correction says whether it can be undone, and gives the
+  command where one exists. The undo commands are in the report, in the guide and
+  in the text file.
+- "The path of correction" in the summary: the first corrections, in order, with
+  the time they take.
+
+### Changed
+
+- The findings of the report use the same cards as the guide. A defect has a
+  sheet of its own, so a report with many defects has more pages.
+- The text file of commands uses straight quotes and ordinary spaces, which code
+  editors no longer frame as suspicious characters. It is a fallback now: the
+  guide is the file to work from.
+- The console of the ANSSI report shows the same four figures as the report
+  (defects, to complete, verified, out of scope), and the path of the guide.
+
+### Fixed
+
+- After an update, a PowerShell window left open kept the texts it had loaded
+  and showed new lines in English on a French workstation. The texts are read
+  again when their file changes.
+
 ## [0.13.0] - 2026-12-30
 
 MINOR release: the engines read any Windows language, and the ANSSI report is

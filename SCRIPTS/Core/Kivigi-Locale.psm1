@@ -41,6 +41,26 @@ $script:CurrentLocale = 'en'
 $script:Strings = @{}
 $script:FallbackStrings = @{}
 $script:LocaleInitialized = $false
+# The bundle files in memory and the time each was written. A PowerShell window
+# outlives an update of the program: without this, it kept the texts of the old
+# version and showed the new messages in English.
+$script:BundleStamps = @{}
+
+function Sync-LocaleBundle {
+    # Reads a bundle again when its file has changed. A file that is gone (the
+    # stick was removed) or unreadable (half written) leaves the texts in place.
+    foreach ($path in @($script:BundleStamps.Keys)) {
+        if (-not [System.IO.File]::Exists($path)) { continue }
+        $stamp = [System.IO.File]::GetLastWriteTimeUtc($path)
+        if ($stamp -eq $script:BundleStamps[$path]) { continue }
+        $script:BundleStamps[$path] = $stamp
+        try { $fresh = Load-StringFile $path } catch { continue }
+        if ([System.IO.Path]::GetFileNameWithoutExtension($path) -eq 'en') {
+            $script:FallbackStrings = $fresh
+            if ($script:CurrentLocale -eq 'en') { $script:Strings = $fresh }
+        } else { $script:Strings = $fresh }
+    }
+}
 
 function Initialize-Locale {
     <#
@@ -117,8 +137,11 @@ function Initialize-Locale {
     # === LOAD STRINGS ===
 
     # Always load English as fallback
+    $script:BundleStamps = @{}
     $enFile = Join-Path $langDir 'en.json'
     if (Test-Path $enFile) {
+        $enFile = (Get-Item -LiteralPath $enFile).FullName
+        $script:BundleStamps[$enFile] = [System.IO.File]::GetLastWriteTimeUtc($enFile)
         try {
             $script:FallbackStrings = Load-StringFile $enFile
         } catch {
@@ -131,6 +154,8 @@ function Initialize-Locale {
     if ($detected -ne 'en') {
         $langFile = Join-Path $langDir "$detected.json"
         if (Test-Path $langFile) {
+            $langFile = (Get-Item -LiteralPath $langFile).FullName
+            $script:BundleStamps[$langFile] = [System.IO.File]::GetLastWriteTimeUtc($langFile)
             try {
                 $script:Strings = Load-StringFile $langFile
             } catch {
@@ -286,6 +311,7 @@ function Get-LocaleString {
     if (-not $script:LocaleInitialized) {
         Initialize-Locale | Out-Null
     }
+    Sync-LocaleBundle
 
     # Try current locale first, then English fallback
     $str = ''

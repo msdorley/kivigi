@@ -226,8 +226,22 @@ by hand: that is the use of the fingerprint.
 
 It is never drawn. A pattern derived from the hash used to sit beside it, and
 readers took it for a second logo. A report has one mark, and it is Kivigi's or
-the customer's. The only other drawings are the ring of the 42 rules, which is
-a chart, and the open angle of the mark on the cover.
+the customer's. The other drawings are the ring of the 42 rules, which is a
+chart, the open angle of the mark on the cover, and the icons described below.
+
+### Cards and icons
+
+A finding is a card, in the report and in the command guide: a navy head with
+the icon of the rule, who and how long, the workstation before and after, then
+numbered steps. The number of a step has the colour of its command: blue to
+inspect, orange to apply, green to check, grey to go back.
+
+An icon names one concrete thing on that card: an account, a shared folder, a
+disk. It never stands for the product and never carries a verdict alone; the
+word is always beside it. All icons come from Lucide, one line width per size,
+and live in `CONFIG/command-cards.json`. The cover of the guide carries the one
+large drawing: a screen, the three kinds of command, and a tick on a shield. It is
+the only shield that is not the icon of a rule.
 
 ### Commands
 
@@ -237,14 +251,16 @@ lines are copied as one; a coloured word is a piece of its own, and one line is
 copied as nine. So a printed command has one colour, light blue to inspect
 (`#CFE6FF`) and light amber to apply (`#FFE3BD`), and the colours of PowerShell
 exist on screen only. The findings fingerprint follows the same rule: one text,
-with a line drawn under the eight characters the signatories copy. Every command is also in a text file next to the report. Each line
+with a line drawn under the eight characters the signatories copy. Undo commands are light grey. Every command is
+also in a text file next to the report, with plain quotes and ordinary spaces. Each line
 but the last also ends with `;`, `|`, `{` or a comma, so that a paste that loses
 its line breaks still means the same thing. The HTML version has a copy button
 on every command.
 
 ### What we never do
 
-- No shields, padlocks, keyholes or circuit-board motifs
+- No shield, padlock or circuit board as the mark of the product. On a card,
+  a padlock means that something is locked, and nothing more
 - No traffic-light palette on status
 - No stock photography
 - No gradient on a verdict

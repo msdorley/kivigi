@@ -169,7 +169,9 @@ function Get-FiguresHtml {
     param([hashtable]$Counts, [bool]$WithNotes = $false)
     $h = '<div class="fig">'
     foreach ($k in @('df', 'pv', 'cv', 'hp')) {
-        $h += "<div class=`"$k`"><b>$($Counts[$k])</b><span>$(ConvertTo-HtmlSafe (TX ('figures.' + $k) @{ count = $Counts[$k] }))</span>"
+        $icon = ''
+        if ($WithNotes) { $icon = Get-IconHtml @{ df = 'triangle-alert'; pv = 'search'; cv = 'shield-check'; hp = 'building-2' }[$k] 24 '1.7' }
+        $h += "<div class=`"$k`"><b>$($Counts[$k])$icon</b><span>$(ConvertTo-HtmlSafe (TX ('figures.' + $k) @{ count = $Counts[$k] }))</span>"
         if ($WithNotes) { $h += "<em>$(ConvertTo-HtmlSafe (TX ('figures.' + $k + 'Note')))</em>" }
         $h += '</div>'
     }
@@ -342,7 +344,7 @@ function TX {
     return $s
 }
 
-# One field of a measure. 'see' and 'cmd' are commands to copy: they are returned
+# One field of a measure. 'see', 'cmd' and 'undo' are commands to copy: they are returned
 # as they are. A PDF reader can drop the line breaks when text is copied, so every
 # line but the last ends with ; | { or a comma, and none is long enough to wrap.
 function Get-MeasureText {
@@ -350,7 +352,7 @@ function Get-MeasureText {
     if (-not $Measure) { return '' }
     if (@($Measure.PSObject.Properties.Name) -notcontains $Field) { return '' }
     $v = "$($Measure.$Field)"
-    if ($Field -in @('see', 'cmd')) { return $v }
+    if ($Field -in @('see', 'cmd', 'undo')) { return $v }
     return (Format-Typography $v)
 }
 
@@ -545,10 +547,12 @@ function New-RunningHead {
     param([string]$RhKey, [string]$Suffix = '', [bool]$OnBand = $false)
     $mark = $script:Mark
     if ($OnBand) { $mark = $script:MarkInverse }
+    $line = $script:DocLine
+    if (-not $line) { $line = TX 'brand.docLine' }
     $right = ConvertTo-HtmlSafe (TX "rh.$RhKey")
     if ($Suffix) { $right = $right + ' &middot; ' + $Suffix }
     return ('<div class="rh"><span class="rhl">' + $mark +
-            '<b>' + $script:BrandNameHtml + '</b><i>' + (ConvertTo-HtmlSafe (TX 'brand.docLine')) + '</i></span>' +
+            '<b>' + $script:BrandNameHtml + '</b><i>' + (ConvertTo-HtmlSafe $line) + '</i></span>' +
             "<span class=`"rhr`">$right</span></div>")
 }
 
@@ -567,7 +571,7 @@ function New-Folio {
 # re-enveloppes a chaque page, de sorte qu'une table qui traverse une feuille
 # emporte son en-tete de colonnes avec elle.
 function Out-Section {
-    param([string]$RhKey, [string]$Anchor, $Pages, [int]$PageStart, [int]$Total, [bool]$UseTags = $false)
+    param([string]$RhKey, [string]$Anchor, $Pages, [int]$PageStart, [int]$Total, [bool]$UseTags = $false, [bool]$Plain = $false)
     $sb = New-Object System.Text.StringBuilder
     $pn = $PageStart
     $i  = 1
@@ -585,8 +589,9 @@ function Out-Section {
         }
         # A section opens on a banner, and the page header sits on it.
         $cls = 'pg'
-        if ($i -eq 1) { $cls = 'pg op' }
-        [void]$sb.AppendLine("<section class=`"$cls`"$id>$(New-RunningHead -RhKey $RhKey -Suffix $suffix -OnBand ($i -eq 1))<div class=`"bd`">")
+        $onBand = ($i -eq 1 -and -not $Plain)
+        if ($onBand) { $cls = 'pg op' }
+        [void]$sb.AppendLine("<section class=`"$cls`"$id>$(New-RunningHead -RhKey $RhKey -Suffix $suffix -OnBand $onBand)<div class=`"bd`">")
         $openWrap = ''
         foreach ($b in $page) {
             if ($b.Wrap -ne $openWrap) {
@@ -620,7 +625,7 @@ function New-IntroBlock {
     $html = "<div class=`"$cls`">$num<div><p class=`"eb`">$(ConvertTo-HtmlSafe $Eyebrow)</p><h2>$(ConvertTo-HtmlSafe $Title)</h2>"
     if ($Lead) {
         $h += 2.2 + (Get-TextMm -Text $Lead -Pt 9.6 -Lh 1.5 -Cpl (Get-Cpl $wide 9.6))
-        $html += '<p class="lead">' + ((ConvertTo-HtmlSafe $Lead) -replace '(\S+\.txt)', '<span class="nw">$1</span>') + '</p>'
+        $html += '<p class="lead">' + ((ConvertTo-HtmlSafe $Lead) -replace '(\S+\.(?:txt|pdf))', '<span class="nw">$1</span>') + '</p>'
     }
     if ($h -lt 14.2) { $h = 14.2 }
     return (New-Block -Html ($html + '</div></div>') -HeightMm ($h + 14.0))
@@ -687,6 +692,19 @@ function New-CommandHtml {
            "<button type=`"button`" data-ok=`"$(ConvertTo-HtmlSafe (TX 'terminal.copied'))`">$(ConvertTo-HtmlSafe (TX 'terminal.copy'))</button></div><div class=`"tc`">$((Get-CommandHtml $Cmd) -join '')</div></div>"
 }
 
+function ConvertTo-PlainMarks {
+    # An editor frames the characters it finds unusual: curved apostrophes, no-break
+    # spaces, guillemets. In a file to copy from, the plain ones do. Comments only: a
+    # share can carry a curved apostrophe in its name.
+    param([string]$Text)
+    $t = $Text
+    foreach ($p in @(@(0x2019, "'"), @(0x2018, "'"), @(0x201C, '"'), @(0x201D, '"'), @(0x203A, '>'), @(0x2013, '-'), @(0x2014, '-'), @(0x2026, '...'), @(0x00B7, '-'))) {
+        $t = $t.Replace([string][char]$p[0], $p[1])
+    }
+    $t = [regex]::Replace($t, '\u00AB[\u00A0\u202F ]*', '"')
+    $t = [regex]::Replace($t, '[\u00A0\u202F ]*\u00BB', '"')
+    return [regex]::Replace($t, '[\u00A0\u202F\u2009]', ' ')
+}
 # The same commands as plain text, for whoever copies from neither the PDF nor the
 # HTML. Every line that is not a command is a comment: a selection that takes a
 # title along still runs.
@@ -714,43 +732,18 @@ function Get-CommandFileText {
             if ($pre) { $o += "# $(TX 'actionPlan.cautionLabel')$sep$($pre -replace '\s*\r?\n\s*', ' ')" }
             $o += @("# $(TX 'actionPlan.commandLabel') ($(TX 'terminal.changes'))") + @($cmd -split "\r?\n")
         }
+        $undo = Get-MeasureText $f.Measure 'undo'
         $chk = Get-MeasureText $f.Measure 'chk'
         if ($chk) { $o += "# $(TX 'actionPlan.checkLabel')$sep$($chk -replace '\s*\r?\n\s*', ' ')" }
+        if ($undo) { $o += @('', "# $(TX 'guide.undo') ($(TX 'terminal.changes'))") + @($undo -split "\r?\n") }
     }
     if (-not $any) { return '' }
     $o += @('', $rule, "# $(TX 'terminal.verify') $ReportId.html ($(TX 'terminal.readOnly'))", $rule, '') + @($Verify -split "`n")
-    return (($o -join "`r`n") + "`r`n")
+    return ((@($o | ForEach-Object { if ("$_".StartsWith('#')) { ConvertTo-PlainMarks $_ } else { $_ } }) -join "`r`n") + "`r`n")
 }
 function Get-CommandMm {
     param([string]$Cmd)
     return (7.6 + 4.4 + ((Get-CommandLines $Cmd) * 8.2 * 1.6 * $script:PtMm))
-}
-
-# The two parts of a finding: what is read, and what is applied.
-function Get-FindingHeightMm {
-    param([string]$Title, [string]$Source, [string]$Job, [string]$Body, $Measure)
-    # Head: the title column, the rule number and the job column; the tallest wins.
-    $t = 6.2 + (Get-TextMm -Text $Title -Pt 10.8 -Lh 1.35 -Cpl (Get-Cpl 95 10.8 $true)) + (Get-TextMm -Text $Source -Pt 8.2 -Lh 1.4 -Cpl (Get-Cpl 95 8.2))
-    $j = 12.3 + (Get-TextMm -Text $Job -Pt 8.6 -Lh 1.4 -Cpl (Get-Cpl 41 8.6 $true))
-    $top = 0.3 + 3.4 + [math]::Max(14.0, [math]::Max($t, $j))
-    # Finding and measure, side by side.
-    $left = Get-TextMm -Text $Body -Pt 9.2 -Lh 1.5 -Cpl (Get-Cpl 74 9.2)
-    $right = 0.0
-    if ($Measure) { $right = Get-TextMm -Text (Get-MeasureText $Measure 'act') -Pt 9.2 -Lh 1.5 -Cpl (Get-Cpl 83 9.2 $true) }
-    $top += 4.7 + [math]::Max($left, $right)
-    $end = 0.0
-    if ($Measure) {
-        $note = Get-Cpl 136 9
-        $pre = Get-MeasureText $Measure 'pre'
-        $see = Get-MeasureText $Measure 'see'
-        $cmd = Get-MeasureText $Measure 'cmd'
-        $chk = Get-MeasureText $Measure 'chk'
-        if ($see) { $top += 2.6 + (Get-CommandMm $see) }
-        if ($pre) { $end += 2.6 + 3.7 + (Get-TextMm -Text $pre -Pt 9 -Lh 1.5 -Cpl $note) }
-        if ($cmd) { $end += 2.6 + (Get-CommandMm $cmd) }
-        if ($chk) { $end += 2.6 + 2.4 + (Get-TextMm -Text $chk -Pt 9 -Lh 1.5 -Cpl $note) }
-    }
-    return @{ Top = $top; End = $end; Foot = 8.1 }
 }
 
 # Hauteur d'une ligne de table : la cellule la plus haute commande.
@@ -1054,7 +1047,7 @@ function Get-FindingItems {
                 Order = [int]($r.Id -replace '\D','')
                 Name = (Get-LocalizedValue $r.Name $Language)
                 Body = $body
-                Act  = $act
+                Act  = $act; MeasureKey = $mkey
             }
         }
     }
@@ -1177,6 +1170,19 @@ function Get-Evolution {
     return [PSCustomObject]$out
 }
 
+function Set-ContentPolicy {
+    param([string]$Html)
+    $cspScripts = @()
+    foreach ($mm in [regex]::Matches($Html, '<script>([\s\S]*?)</script>')) {
+        $sh = [System.Security.Cryptography.SHA256]::Create()
+        $cspScripts += ("'sha256-" + [Convert]::ToBase64String($sh.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($mm.Groups[1].Value))) + "'")
+    }
+    $scriptSrc = "'none'"
+    if ($cspScripts.Count -gt 0) { $scriptSrc = ($cspScripts -join ' ') }
+    $csp = "default-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src data:; script-src $scriptSrc; base-uri 'none'; form-action 'none'; connect-src 'none'"
+    return $Html.Replace('{{CSP}}', $csp)
+}
+
 function Protect-ReportFile {
     param([string]$Path)
     $state = 'skipped'
@@ -1236,52 +1242,6 @@ function Get-FollowUps {
     $f = @($Items | Where-Object { [int]$_.Severity -eq 0 -and "$($_.Rule.Status)" -eq 'cv' -and $_.Measure -and "$($_.Measure.who)" -notin @('', '-') })
     foreach ($x in $f) { $x | Add-Member -NotePropertyName SameAs -NotePropertyValue '' -Force }
     return ,@($f)
-}
-
-function New-FindingBlock {
-    param($F, [int]$Index, [string]$Language)
-    $r    = $F.Rule
-    $src  = Get-SourceText $r
-    $num  = '{0:D2}' -f $Index
-    $line = (TX 'modulePage.label') + ' ' + $F.ModuleNumber
-    if ($src) { $line += ' ' + [char]0x00B7 + ' ' + $src }
-    $st   = Get-RuleState $r
-    $lab  = { param($k) '<h5>' + (ConvertTo-HtmlSafe (TX $k)) + '</h5>' }
-    $note = { param($c, $k, $t) "<div class=`"$c`"><b>$(ConvertTo-HtmlSafe (TX $k))</b><p>$(ConvertTo-HtmlSafe $t)</p></div>" }
-    $job = ''; $jobText = ''; $end = ''
-    if ($F.Measure) {
-        $jobText = "$($F.Measure.who) - $(Get-EffortText $F)"
-        $job = "<p><b>$(ConvertTo-HtmlSafe $F.Measure.who)</b> &middot; $(ConvertTo-HtmlSafe (Get-EffortText $F))</p>"
-    }
-    $sb = New-Object System.Text.StringBuilder
-    [void]$sb.Append("<div class=`"fd $st`" id=`"f$num`"><div class=`"fdh`"><div class=`"fdn`"><b>$(ConvertTo-HtmlSafe $r.Id)</b><span>$(ConvertTo-HtmlSafe (TX 'findings.number' @{ n = $num }))</span></div>")
-    [void]$sb.Append("<div class=`"fdt`"><h4>$((ConvertTo-HtmlSafe $F.Name) -replace '(\w+(?:-\w+)+)', '<span class=`"nw`">$1</span>')</h4><p>$(ConvertTo-HtmlSafe $line)</p></div><div class=`"fds`">$(Get-StatePill $st 'Long')$job</div></div><div class=`"fdb`"><div class=`"two`"><div>")
-    if ($F.Body) { [void]$sb.Append((& $lab 'actionPlan.findingLabel') + "<p class=`"obs`">$(ConvertTo-HtmlSafe $F.Body)</p>") }
-    [void]$sb.Append('</div><div>')
-    if ($F.Measure) { [void]$sb.Append((& $lab 'actionPlan.measureLabel') + "<p class=`"act`">$(ConvertTo-HtmlSafe $F.Act)</p>") }
-    [void]$sb.Append('</div></div>')
-    if ($F.Measure) {
-        $pre = Get-MeasureText $F.Measure 'pre'
-        $see = Get-MeasureText $F.Measure 'see'
-        $cmd = Get-MeasureText $F.Measure 'cmd'
-        $chk = Get-MeasureText $F.Measure 'chk'
-        $shell = TX 'terminal.shellAdmin'
-        if ($script:IsSample) { $shell = TX 'terminal.shellSample' }
-        if ($see) { [void]$sb.Append((New-CommandHtml -Cmd $see -Label (TX 'actionPlan.inspectLabel') -Note (TX 'terminal.readOnly') -Shell $shell)) }
-        # The caution stands right before the command it is about.
-        if ($pre) { $end += (& $note 'wr' 'actionPlan.cautionLabel' $pre) }
-        if ($cmd) { $end += (New-CommandHtml -Cmd $cmd -Label (TX 'actionPlan.commandLabel') -Note (TX 'terminal.changes') -Shell $shell -Kind 'cmd') }
-        if ($chk) { $end += (& $note 'ck' 'actionPlan.checkLabel' $chk) }
-    }
-    $h = Get-FindingHeightMm -Title "$($F.Name)" -Source $line -Job $jobText -Body $F.Body -Measure $F.Measure
-    if (-not ($F.Measure -and (Get-MeasureText $F.Measure 'cmd'))) {
-        return (New-Block -Html ($sb.ToString() + $end + '</div></div>') -HeightMm ($h.Top + $h.End + $h.Foot))
-    }
-    $again = "<div class=`"fdc $st`">$(Get-RuleBadge "$($r.Id)" $st)<span><b>$(ConvertTo-HtmlSafe (TX 'findings.continued' @{ n = $num }))</b></span></div>"
-    return @(
-        (New-Block -Html ($sb.ToString().Replace("<div class=`"fd $st`"", "<div class=`"fd $st a`"") + '</div></div>') -HeightMm $h.Top)
-        (New-Block -Html "<div class=`"fd $st b`"><div class=`"fdb`">$end</div></div>" -HeightMm ($h.End + $h.Foot) -Again (New-Block -Html $again -HeightMm 9.0))
-    )
 }
 
 # --------------------------------------------------------------------------
@@ -1348,42 +1308,18 @@ function Get-SummaryBlocks {
 
     $b += Get-EvolutionBlocks -Evolution $Evolution
 
-    $b += New-Block -Html ('<h3 class="sec">' + (ConvertTo-HtmlSafe (TX 'summary.urgentTitle')) + '</h3>') -HeightMm 12.6 -IsHead $true
-    $urgent = @($Ranked | Where-Object { [int]$_.Severity -ge 3 })
-    if (@($urgent).Count -eq 0) {
+    # What comes first: every defect, and what was judged urgent for another reason.
+    # One line each, here to say what fits in one visit. The measure is in the plan.
+    $first = @($Ranked | Where-Object { [int]$_.Severity -ge 3 -or (Get-RuleState $_.Rule) -eq 'df' })
+    $lead = TX 'summary.path.lead'
+    $b += New-Block -Html ('<h3 class="sec">' + (ConvertTo-HtmlSafe (TX 'summary.path.title')) + '</h3><p class="sm pth">' + (ConvertTo-HtmlSafe $lead) + '</p>') -HeightMm (15.6 + (Get-TextMm -Text $lead -Pt 9 -Lh 1.5 -Cpl (Get-Cpl 174 9))) -IsHead $true
+    if ($first.Count -eq 0) {
         $b += New-Block -Html ('<p class="none">' + (ConvertTo-HtmlSafe (TX 'summary.noUrgent')) + '</p>') -HeightMm 8.0
         return ,@($b)
     }
-    # One line per rule: this page says what comes first and who does it. The
-    # measure itself is in the action plan. A summary is one page: what does not
-    # fit is named on the last line, never dropped in silence.
-    Register-TableWrap -Name 'urgent' -Class 'tbl urg' -Headers @(
-        (TX 'summary.thRule'), (TX 'summary.thObject'),
-        (TX 'actionPlan.byLabel'), (TX 'actionPlan.effortLabel'))
-    $used = $script:TableHeadMm
+    $used = 0.0
     foreach ($x in $b) { $used += $x.HeightMm }
-    $rows = @()
-    foreach ($f in $urgent) {
-        $who = '-' ; $eff = '-'
-        if ($f.Measure) { $who = "$($f.Measure.who)"; $eff = Get-EffortText $f }
-        $row = "<tr><td>$(Get-RuleBadge "$($f.Rule.Id)" (Get-RuleState $f.Rule))</td><td>$(ConvertTo-HtmlSafe $f.Name)</td><td>$(ConvertTo-HtmlSafe $who)</td><td class=`"n`">$(ConvertTo-HtmlSafe $eff)</td></tr>"
-        $rows += New-Block -Html $row -HeightMm (Get-RowHeightMm -Cells @($f.Rule.Id, $f.Name, $who, $eff) -WidthsMm @(15, 105, 34, 20)) -Wrap 'urgent'
-    }
-    $all = 0.0
-    foreach ($x in $rows) { $all += $x.HeightMm }
-    $keep = $rows.Count
-    if (($used + $all) -gt $script:UsablePageMm) {
-        $room = $script:UsablePageMm - $used - 12.5
-        $keep = 0
-        while ($keep -lt $rows.Count -and ($room - $rows[$keep].HeightMm) -ge 0) { $room -= $rows[$keep].HeightMm; $keep++ }
-        if ($keep -lt 1) { $keep = 1 }
-    }
-    for ($i = 0; $i -lt $keep; $i++) { $b += $rows[$i] }
-    if ($keep -lt $rows.Count) {
-        $rest = @($urgent[$keep..($rows.Count - 1)] | ForEach-Object { "$($_.Rule.Id)" })
-        $txt = TX 'summary.urgentMore' @{ count = $rest.Count; rules = ($rest -join ', '); page = '{{PLAN_PAGE}}' }
-        $b += New-Block -Html ('<p class="sm" style="margin-top:3mm">' + (ConvertTo-HtmlSafe $txt) + '</p>') -HeightMm 12.0
-    }
+    $b += Get-PathBlock -Items $first -RoomMm ($script:UsablePageMm - $used - 2.0)
     return ,@($b)
 }
 
@@ -2270,6 +2206,29 @@ function ConvertTo-PdfWithBrowser {
     return $ok
 }
 
+function ConvertTo-ReportPdf {
+    # The first engine that writes a complete PDF. The path can change: a PDF that is
+    # open in a reader is left alone, and the new one takes a suffix.
+    param([string]$HtmlPath, [string]$PdfPath, [string]$Engine)
+    foreach ($b in @('Portable', 'Edge', 'Chrome')) {
+        if ($Engine -ne 'Auto' -and $Engine -ne $b) { continue }
+        $browser = Get-BrowserPath -Name $b
+        if (-not $browser) { continue }
+        $PdfPath = Clear-PdfTarget -Path $PdfPath
+        if (ConvertTo-PdfWithBrowser -Browser $browser -HtmlPath $HtmlPath -PdfPath $PdfPath) {
+            return [PSCustomObject]@{ Ok = $true; Engine = "$b headless"; Path = $PdfPath }
+        }
+    }
+    if ($Engine -eq 'Wkhtmltopdf' -or $Engine -eq 'Auto') {
+        Write-Warn 'No browser produced the PDF, trying wkhtmltopdf...'
+        $PdfPath = Clear-PdfTarget -Path $PdfPath
+        if (ConvertTo-PdfWithWkhtmltopdf -HtmlPath $HtmlPath -PdfPath $PdfPath) {
+            return [PSCustomObject]@{ Ok = $true; Engine = 'wkhtmltopdf'; Path = $PdfPath }
+        }
+    }
+    return [PSCustomObject]@{ Ok = $false; Engine = ''; Path = $PdfPath }
+}
+
 function ConvertTo-PdfWithWkhtmltopdf {
     param([string]$HtmlPath, [string]$PdfPath)
     $wk = Get-WkhtmltopdfPath
@@ -2316,6 +2275,11 @@ Write-OK "Loaded report '$($data.Report.Id)' for host '$($data.Machine.Hostname)
 Write-Step 'Loading HTML template...'
 $template = Get-Content -LiteralPath $TemplateFile -Raw -Encoding UTF8
 Write-OK "Template loaded ($($template.Length) chars)"
+
+$guideTemplate = Get-Content -LiteralPath (Join-Path (Split-Path -Parent $TemplateFile) 'anssi-commands.html') -Raw -Encoding UTF8
+. (Join-Path $PSScriptRoot 'Kivigi-CommandCards.ps1')
+$script:CardData = Get-Content -LiteralPath (Join-Path $ProjectRoot 'CONFIG\command-cards.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+$script:DocLine = ''
 
 . (Join-Path $PSScriptRoot 'Resolve-LocaleTokens.ps1')
 # Borrow one function from the locale module and unload the module again: two
@@ -2475,13 +2439,19 @@ $specBlocks    = Get-SpectrumBlocks  -ModuleDetails $data.ModuleDetails -Counts 
 $commandText = (Get-CommandFileText -Ranked $ranked -ReportId $data.Report.Id -Verify (Get-VerifyCommand) -Language $Language).Replace('{{REPORT_ID}}', $data.Report.Id)
 $commandFile = "$($data.Report.Id)-$(TX 'commandFile.suffix').txt"
 $findLead = TX 'findings.lead' @{ findingCount = @($ranked).Count; evaluable = $evaluable }
-if ($commandText) { $findLead += ' ' + (TX 'findings.commandFile' @{ file = $commandFile }) }
+$guideName = "$($data.Report.Id)-$(TX 'guide.suffix')"
+if ($commandText) {
+    # Without a command that changes something there is no guide to name.
+    $hasGuide = @($ranked | Where-Object { $_.Measure -and (Get-CardScene $_) -and (Get-MeasureText $_.Measure 'cmd') }).Count -gt 0
+    if ($hasGuide) { $findLead += ' ' + (TX 'findings.commandFile' @{ file = $commandFile; guide = "$guideName.pdf" }) }
+    else { $findLead += ' ' + (TX 'findings.commandFileOnly' @{ file = $commandFile }) }
+}
 
 $findBlocks = @()
 $findBlocks += New-IntroBlock -Section 'findings' -Eyebrow (TX 'rh.findings') -Title (TX 'findings.title') `
                               -Lead $findLead
 $i = 1
-foreach ($f in $ranked) { $findBlocks += New-FindingBlock -F $f -Index $i -Language $Language; $i++ }
+foreach ($f in $ranked) { $findBlocks += New-CardBlock -F $f -Index $i; $i++ }
 
 $modBlocks  = Get-ModuleBlocks     -Items $allItems -Language $Language
 $oosBlocks  = Get-OutOfScopeBlocks -ModuleDetails $data.ModuleDetails -HpCount ([int]$data.Summary.CountHP) -Language $Language
@@ -2751,15 +2721,7 @@ $html = $html.Replace('(heure locale)', (ConvertTo-HtmlSafe (TX 'machineFields.d
 # script or a remote resource slipped into probe text cannot run or call out,
 # even if escaping were ever missed. Computed here, after every replacement,
 # because the script carries the report id.
-$cspScripts = @()
-foreach ($mm in [regex]::Matches($html, '<script>([\s\S]*?)</script>')) {
-    $sh = [System.Security.Cryptography.SHA256]::Create()
-    $cspScripts += ("'sha256-" + [Convert]::ToBase64String($sh.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($mm.Groups[1].Value))) + "'")
-}
-$scriptSrc = "'none'"
-if ($cspScripts.Count -gt 0) { $scriptSrc = ($cspScripts -join ' ') }
-$csp = "default-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src data:; script-src $scriptSrc; base-uri 'none'; form-action 'none'; connect-src 'none'"
-$html = $html.Replace('{{CSP}}', $csp)
+$html = Set-ContentPolicy $html
 
 # real SHA-256 over the fully-rendered content
 $sha   = [System.Security.Cryptography.SHA256]::Create()
@@ -2787,6 +2749,22 @@ $htmlOutFull = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFrom
 Write-OK "HTML written ($((Get-Item $htmlOutPath).Length) bytes)"
 if (-not $NoFileProtection) { Protect-ReportFile -Path $htmlOutFull }
 
+# The command guide: the same commands, one card each, as a document of its own.
+$guide = $null
+if ($commandText) {
+    try {
+        $guide = Get-GuideHtml -Ranked $ranked -Template $guideTemplate -ReportTemplate $template -Tokens $replacements `
+                               -ReportId $data.Report.Id -Hostname "$($data.Machine.Hostname)" -Os (Get-MachineFieldText $data.Machine.Os) `
+                               -Verify (Get-VerifyCommand) -Language $Language
+    } catch { Write-Warn "The command guide could not be written ($($_.Exception.Message)). The report and the text file carry the same commands." }
+}
+$guideHtmlPath = Join-Path (Split-Path -Parent $htmlOutFull) "$guideName.html"
+if ($guide) {
+    [System.IO.File]::WriteAllText($guideHtmlPath, (Set-ContentPolicy $guide.Html), $utf8BomEnc)
+    Write-OK "Command guide written: $guideName.html ($($guide.Pages) pages)"
+    if (-not $NoFileProtection) { Protect-ReportFile -Path $guideHtmlPath }
+}
+
 if ($commandText) {
     $commandOutFull = Join-Path (Split-Path -Parent $htmlOutFull) $commandFile
     [System.IO.File]::WriteAllText($commandOutFull, $commandText, $utf8BomEnc)
@@ -2807,23 +2785,10 @@ if ($NoPdf) {
 
 Write-Host ''
 Write-Step "Converting HTML to PDF (engine: $PdfEngine)..."
-$pdfSuccess = $false
-$engineUsed = ''
-foreach ($b in @('Portable', 'Edge', 'Chrome')) {
-    if ($pdfSuccess) { break }
-    if ($PdfEngine -ne 'Auto' -and $PdfEngine -ne $b) { continue }
-    $browser = Get-BrowserPath -Name $b
-    if (-not $browser) { continue }
-    $pdfOutPath = Clear-PdfTarget -Path $pdfOutPath
-    $pdfSuccess = ConvertTo-PdfWithBrowser -Browser $browser -HtmlPath $htmlOutPath -PdfPath $pdfOutPath
-    if ($pdfSuccess) { $engineUsed = "$b headless" }
-}
-if (-not $pdfSuccess -and ($PdfEngine -eq 'Wkhtmltopdf' -or $PdfEngine -eq 'Auto')) {
-    Write-Warn 'No browser produced the PDF, trying wkhtmltopdf...'
-    $pdfOutPath = Clear-PdfTarget -Path $pdfOutPath
-    $pdfSuccess = ConvertTo-PdfWithWkhtmltopdf -HtmlPath $htmlOutPath -PdfPath $pdfOutPath
-    if ($pdfSuccess) { $engineUsed = 'wkhtmltopdf' }
-}
+$made = ConvertTo-ReportPdf -HtmlPath $htmlOutPath -PdfPath $pdfOutPath -Engine $PdfEngine
+$pdfSuccess = $made.Ok
+$engineUsed = $made.Engine
+$pdfOutPath = $made.Path
 
 if (-not $pdfSuccess) {
     Write-Warn 'PDF generation failed with all available engines.'
@@ -2837,6 +2802,18 @@ if (-not $pdfSuccess) {
 [void](Add-PdfMetadataAndOutline -PdfPath $pdfOutPath -Info $pdfInfo -Bookmarks $pdfBookmarks)
 
 if (-not $NoFileProtection) { Protect-ReportFile -Path $pdfOutPath }
+
+if ($guide) {
+    $guidePdf = ConvertTo-ReportPdf -HtmlPath $guideHtmlPath -PdfPath (Join-Path (Split-Path -Parent $htmlOutFull) "$guideName.pdf") -Engine $PdfEngine
+    if ($guidePdf.Ok) {
+        $guideInfo = $pdfInfo.Clone()
+        $guideInfo.Title = "$($data.Report.Id) - " + (TX 'guide.docLine')
+        $guideInfo.Subject = TX 'guide.subtitle'
+        [void](Add-PdfMetadataAndOutline -PdfPath $guidePdf.Path -Info $guideInfo -Bookmarks $guide.Bookmarks)
+        if (-not $NoFileProtection) { Protect-ReportFile -Path $guidePdf.Path }
+        Write-OK "Command guide PDF: $(Split-Path -Leaf $guidePdf.Path)"
+    } else { Write-Warn 'The command guide has no PDF; its HTML is complete.' }
+}
 $pdfSize = [math]::Round((Get-Item $pdfOutPath).Length / 1KB, 1)
 Write-OK "PDF generated via $engineUsed ($pdfSize KB)"
 Write-Host ''
