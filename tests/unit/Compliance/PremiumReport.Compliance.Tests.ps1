@@ -83,6 +83,20 @@ Describe 'Evaluators state their finding class where the prose would mislead' -T
         $e = & $script:NewEng @((& $script:NewChk 'VPN' 'GlobalProtect' 'Not installed' 'Info'), (& $script:NewChk 'VPN' 'VPN - Bureau' 'Connected' 'Pass'))
         (Get-R32 -Net $e).Status | Should -Be 'cv'
     }
+    It 'R32: a GlobalProtect adapter that is up with an address is an active tunnel' {
+        $e = & $script:NewEng @((& $script:NewChk 'VPN' 'GlobalProtect (Ethernet 4)' 'Up | IP: 10.20.0.7 | Portal: vpn.example' 'Pass'))
+        $r = Get-R32 -Net $e
+        $r.Status | Should -Be 'cv'
+        $r.Detail | Should -Not -Match '10\.20|vpn\.example'
+    }
+    It 'R32: <Value> is not an active tunnel' -TestCases @(
+        @{ Value = 'Up | IP: None' }, @{ Value = 'Up | IP: 169.254.3.4 | Portal: vpn.example' },
+        @{ Value = 'Disabled | IP: None' }, @{ Value = 'Disconnected | connected.example' }, @{ Value = 'Not Connected' }) {
+        param($Value)
+        $r = Get-R32 -Net (& $script:NewEng @((& $script:NewChk 'VPN' 'GlobalProtect (Ethernet 4)' $Value 'Info')))
+        $r.Status | Should -Be 'pv'
+        $r.FindingClass | Should -Be 'partial'
+    }
     It 'R32: a failed probe is a blind spot' {
         $e = & $script:NewEng @((& $script:NewChk 'VPN' 'VPN' 'Error' 'Info'))
         (Get-R32 -Net $e).FindingClass | Should -Be 'blind'

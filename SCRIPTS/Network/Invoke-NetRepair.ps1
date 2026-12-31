@@ -87,6 +87,13 @@ function L {
     return $text
 }
 
+# A proxy setting can carry an account and a password (http://user:pass@proxy).
+# Neither belongs in a log or a report: everything up to the last @ goes.
+function Hide-ProxyCredential {
+    param([string]$Text)
+    return ("$Text" -replace '(^|[\s;|])((?:\w+=)?(?:[a-z][a-z0-9+.-]*://)?)[^\s;|]*@', '$1$2')
+}
+
 function Get-SeverityLabel {
     # 'Critical', 'Warning' and 'Info' are identifiers in findings, the report
     # and the remediation script. This is only how the menu displays them.
@@ -674,11 +681,12 @@ try {
         $pac=if($pr.PSObject.Properties.Name -contains 'AutoConfigURL' -and $pr.AutoConfigURL){$pr.AutoConfigURL}else{'None'}
     }
 } catch {}
+$proxySrv = Hide-ProxyCredential $proxySrv; $pac = Hide-ProxyCredential $pac
 $pd2="Proxy: $(if($proxyEnabled){$proxySrv}else{'Direct'}) | PAC: $pac"
 Add-Check -Category 'Proxy' -Check 'WinINET Proxy' -Status $(if(-not $proxyEnabled -and $pac -eq 'None'){'Pass'}else{'Info'}) -Value $pd2 -Detail "Enabled: $proxyEnabled"
 
 try {
-    $wh=netsh winhttp show proxy 2>$null; $whS=($wh|Out-String).Trim(); $whD=($whS -match '(?:Direct access|Acc.s direct)')
+    $wh=netsh winhttp show proxy 2>$null; $whS=Hide-ProxyCredential ($wh|Out-String).Trim(); $whD=($whS -match '(?:Direct access|Acc.s direct)')
     Add-Check -Category 'Proxy' -Check 'WinHTTP' -Status $(if($whD){'Pass'}else{'Info'}) -Value $(if($whD){'Direct'}else{'Proxy set'}) -Detail ($whS -replace '[\r\n]+',' | ')
 } catch { Add-Check -Category 'Proxy' -Check 'WinHTTP' -Status 'Info' -Value 'Error' -Detail $_.Exception.Message }
 

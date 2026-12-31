@@ -74,6 +74,27 @@ Describe 'What the collector keeps from the machine' -Tag 'Fast' {
         $r.Private[0].Value | Should -Be 'http://prox.example:80'
         @((Get-R22 -Net (New-Net 'Proxy' 'WinINET Proxy' 'Proxy: Direct | PAC: None') -Sec $null).Private).Count | Should -Be 0
     }
+    It '<File> drops the account and password of a proxy, however it is written' -TestCases @(
+        @{ File = 'SCRIPTS\Compliance\Build-ANSSIData.ps1' }, @{ File = 'SCRIPTS\Network\Invoke-NetRepair.ps1' }) {
+        param($File)
+        $path = Join-Path (Split-Path (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent) -Parent) $File
+        $ast = [System.Management.Automation.Language.Parser]::ParseFile($path, [ref]$null, [ref]$null)
+        $def = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Hide-ProxyCredential' }, $true)
+        . ([scriptblock]::Create($def.Extent.Text))
+        Hide-ProxyCredential 'http://bob:pw9@prox.example:80' | Should -Be 'http://prox.example:80'
+        Hide-ProxyCredential 'bob:p@w/9@prox.example:80' | Should -Be 'prox.example:80'
+        Hide-ProxyCredential 'http=a:b@p1.example:80;https=http://c:d@p2.example:81' | Should -Be 'http=p1.example:80;https=http://p2.example:81'
+        Hide-ProxyCredential 'Proxy Server(s) :  http://bob:pw9@prox.example:80 | Bypass List : *.example' | Should -Be 'Proxy Server(s) :  http://prox.example:80 | Bypass List : *.example'
+        foreach ($t in @('None', 'prox.example:8080', 'http://prox.example/proxy.pac')) { Hide-ProxyCredential $t | Should -Be $t }
+    }
+    It 'Network Repair cleans every proxy setting before it writes one' {
+        $path = Join-Path (Split-Path (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent) -Parent) 'SCRIPTS\Network\Invoke-NetRepair.ps1'
+        $src = [System.IO.File]::ReadAllText($path)
+        foreach ($s in @('$proxySrv = Hide-ProxyCredential $proxySrv', '$pac = Hide-ProxyCredential $pac', '$whS=Hide-ProxyCredential ')) {
+            $src.Contains($s) | Should -BeTrue
+        }
+        $src.IndexOf('$proxySrv = Hide-ProxyCredential') | Should -BeLessThan $src.IndexOf('$pd2="Proxy:')
+    }
     It 'R32 names the connection and not its server or address' {
         $r = Get-R32 -Net (New-Net 'VPN' 'VPN - Bureau' 'Connected | vpn.example | 10.9.8.7')
         $r.Status | Should -Be 'cv'
