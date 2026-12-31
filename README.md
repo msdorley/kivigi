@@ -122,6 +122,9 @@ Set-Location E:\
 .\SCRIPTS\Compliance\Invoke-ANSSIReport.ps1 -Client "Customer name" -Language en
 ```
 
+Add `-Anonymize` to also get a version to share, with the names replaced by
+labels. See [DOCS/USING.md](DOCS/USING.md#the-anonymised-version).
+
 ---
 
 ## Requirements

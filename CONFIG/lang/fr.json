@@ -2440,6 +2440,25 @@
   },
   "report": {
     "anssi": {
+      "anonymised": {
+        "machine": "Poste {letter}",
+        "share": "Partage {n}",
+        "vpn": "VPN {n}",
+        "server": "Serveur {n}",
+        "device": "Périphérique {n}",
+        "hidden": "[masqué]",
+        "classification": "Version anonymisée",
+        "coverNote": "Les noms du poste, du domaine, de l'organisation, des personnes et des partages sont remplacés ou retirés. Les constats sont ceux du rapport d'origine.",
+        "section": "Lien avec l'original",
+        "title": "Intégrité et lien avec l'original",
+        "body": "Cette version reprend tous les constats du rapport d'origine. Le numéro de série et les noms du poste, du domaine, de l'organisation, des personnes, des dossiers partagés, des connexions VPN, des serveurs et des périphériques y sont remplacés ou retirés.",
+        "extent": "Ce document compte {pages} pages.",
+        "digest": "Les mêmes que sur l'original",
+        "keptTitle": "Ce qui reste reconnaissable",
+        "keptBody": "Le modèle du poste, la version de Windows, la date du relevé et les constats sont conservés. Dans un petit parc, ils peuvent suffire à reconnaître le poste : ne remettre cette version qu'aux personnes qui en ont besoin.",
+        "originalTitle": "Rapport d'origine",
+        "originalBody": "L'original porte les noms et les signatures, et reste chez le commanditaire. Les deux versions ont la même empreinte des constats : la comparer montre que les verdicts n'ont pas changé. Les corrections se font avec l'original et son guide des commandes, car les noms d'ici n'existent pas sur le poste."
+      },
       "_meta": {
         "framework": "ANSSI - Guide d'hygiène informatique",
         "frameworkEdition": "2017",
@@ -2472,6 +2491,8 @@
         "docLine": "Diagnostic d'hygiène informatique"
       },
       "cover": {
+        "domainLabel": "Domaine",
+        "tenantLabel": "Organisation Entra ID",
         "documentType": "Rapport de diagnostic technique",
         "documentTitle": "Diagnostic d'hygiène informatique ANSSI",
         "title": {
@@ -4628,6 +4649,10 @@
     }
   },
   "anssiReport": {
+    "askAnonymise": "Écrire aussi une version anonymisée à partager ? [o/N]",
+    "anonymised": "Version anonymisée, à partager : {path}",
+    "labels": "Ne pas envoyer {path} : ce fichier dit quel poste est A, B ou C.",
+    "anonymiseFailed": "La version anonymisée n'a pas été écrite. Le rapport complet est prêt. Détails : {path}",
     "banner": "KIVIGI -- RAPPORT ANSSI",
     "intro": "Lecture seule : rien n'est modifié sur {machine}.",
     "notAdmin": "Session non administrateur : le chiffrement, les comptes et la politique d'audit ne peuvent pas être lus, et leurs règles seront indiquées comme non vérifiées.",

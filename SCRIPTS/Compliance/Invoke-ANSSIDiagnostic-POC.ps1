@@ -32,6 +32,13 @@
                          KIVIGI_PDF_BROWSER names a portable Chromium browser
                          to use before any installed one.
 .PARAMETER NoPdf         Generate only the rendered HTML.
+.PARAMETER Anonymize     Write the version that can be shared: no name of the
+                         machine, its domain, its owner, people, shares or
+                         connections, no serial number, no command guide.
+                         Default folder: REPORTS\Anonymised\.
+.PARAMETER LabelFile     Which machine is "Workstation A". Default:
+                         report-labels.json next to the data file. It names the
+                         machines: never send it.
 .NOTES
     Author : Kivigi
     Version: 0.4
@@ -60,7 +67,10 @@ param(
     # v0.11: the report lists a named machine's weaknesses, so its files are
     # readable only by the current user, SYSTEM and local administrators.
     # This switch leaves the folder's inherited permissions in place.
-    [switch]$NoFileProtection
+    [switch]$NoFileProtection,
+    # v0.15: the same report without its names, to share outside the customer.
+    [switch]$Anonymize,
+    [string]$LabelFile = ''
 )
 
 Set-StrictMode -Version 1.0
@@ -84,9 +94,14 @@ if (-not $DataFile) {
     }
 }
 if (-not $TemplateFile) { $TemplateFile = Join-Path $ProjectRoot 'SCRIPTS\Templates\anssi-diagnostic.html' }
-if (-not $OutputDir)    { $OutputDir    = Join-Path $ProjectRoot 'REPORTS' }
+if (-not $OutputDir) {
+    $OutputDir = Join-Path $ProjectRoot 'REPORTS'
+    if ($Anonymize) { $OutputDir = Join-Path $OutputDir 'Anonymised' }
+}
 
 if (-not (Test-Path $DataFile))     { throw "Data file not found: $DataFile" }
+# The scan history and the labels sit next to it: a bare file name has no folder.
+$DataFile = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($DataFile)
 if (-not (Test-Path $TemplateFile)) { throw "Template not found: $TemplateFile" }
 if (-not (Test-Path $OutputDir))    { New-Item -Path $OutputDir -ItemType Directory -Force | Out-Null }
 # Browsers and .NET ignore PowerShell's current folder: a relative -OutputDir
@@ -1713,6 +1728,7 @@ function Get-ProvenanceBlocks {
            '<div class="hash-block">{{REPORT_HASH}}</div>'
     $b += New-Block -Html $doc -HeightMm (32.6 + (Get-CommandMm $verify) + (Get-TextMm -Text (TX 'provenance.documentBody') -Pt 9 -Lh 1.5 -Cpl (Get-Cpl 174 9)))
 
+    if ($Anonymize) { return ,@($b) }
     # Un rapport qu'on peut signer et une empreinte qui tient : les deux ne se
     # contredisent que si l'on ne dit pas sur quoi chaque empreinte porte.
     $sc = TX 'provenance.signedCopyBody'
@@ -1843,6 +1859,17 @@ function Get-AttestationBlocks {
             '<div class="fpv"><div class="fpl"><b>' + (ConvertTo-HtmlSafe (TX 'attestation.digestFull')) + '</b><span>' +
             (ConvertTo-HtmlSafe (TX 'attestation.verdictHint' @{ page = $ProvenancePage })) + '</span></div>' + (Format-Digest $VerdictDigest) + '</div></div>'
     $b += New-Block -Html $html -HeightMm 72.4
+
+    # The version to share is not signed: a signature is a name. It says what was
+    # taken out, what can still be recognised, and how it ties to the original.
+    if ($Anonymize) {
+        foreach ($k in @('kept', 'original')) {
+            $t = TX "anonymised.${k}Body"
+            $b += New-Block -Html ('<h3 class="sec">' + (ConvertTo-HtmlSafe (TX "anonymised.${k}Title")) + '</h3><p>' + (ConvertTo-HtmlSafe $t) + '</p>') `
+                            -HeightMm (12.6 + (Get-TextMm -Text $t -Pt 9.6 -Lh 1.5 -Cpl (Get-Cpl 172 9.6)))
+        }
+        return ,@($b)
+    }
 
     # Ce que le lecteur doit pouvoir constater sans nous croire sur parole :
     # ou s'arrete l'inscriptible et ou commence le fige.
@@ -2381,6 +2408,40 @@ try {
 }
 $script:ProductVersion = $productVersion
 
+# --- Version a partager ---------------------------------------------------
+# From here on $data holds no name. $sourceData keeps the original for the two
+# questions that need it: is it a sample, and what did the last scan say.
+$sourceData = $data
+$privateNames = @()
+if ($Anonymize) {
+    Import-Module (Join-Path $PSScriptRoot 'Kivigi-Anonymise.psm1') -Force -DisableNameChecking -ErrorAction Stop
+    if (-not $LabelFile) { $LabelFile = Join-Path (Split-Path -Parent $DataFile) 'report-labels.json' }
+    $LabelFile = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($LabelFile)
+    $letter = Get-ReportLetter -Path $LabelFile -Hostname "$($data.Machine.Hostname)" -Serial "$($data.Machine.Serial)"
+    if (-not $NoFileProtection) { Protect-ReportFile -Path $LabelFile }
+    $extra = @()
+    if ("$($data.Machine.Hostname)" -ieq "$env:COMPUTERNAME") { $extra = @("$env:USERNAME", "$env:USERDOMAIN") }
+    $productText = @((Get-Content -LiteralPath $bundleFile -Raw -Encoding UTF8), $template,
+        (Get-ChildItem -LiteralPath (Join-Path $ProjectRoot 'CONFIG\frameworks') -Filter '*.json' | ForEach-Object { Get-Content -LiteralPath $_.FullName -Raw -Encoding UTF8 })) -join "`n"
+    $anon = ConvertTo-AnonymisedReport -Data $data -Letter $letter -Texts $script:Bundle.anonymised -ProductText $productText -ExtraNames $extra
+    $data = $anon.Data
+    $privateNames = @($anon.Names)
+    # The few sentences that speak of a named machine or of signatures.
+    foreach ($o in @(
+        @('toc.sections', 'attestation', 'section'), @('rh', 'attestation', 'section'), @('attestation', 'title', 'title'),
+        @('attestation', 'declarationBody', 'body'), @('attestation', 'extent', 'extent'), @('attestation', 'digestCopy', 'digest'),
+        @('classification', 'default', 'classification'), @('classification', 'coverNote', 'coverNote'))) {
+        $node = $script:Bundle
+        foreach ($seg in $o[0].Split('.')) { $node = $node.$seg }
+        $node.($o[1]) = $script:Bundle.anonymised.($o[2])
+    }
+    $template = $template -replace '<button class="g" id="sv">.*?</button>', ''
+    Write-OK "Anonymised as '$($anon.Label)'. Which machine it is: $LabelFile (do not send this file)"
+    if (@($anon.Unchecked).Count -gt 0) {
+        Write-Warn "Too short or too common to be searched for on the pages: $(@($anon.Unchecked) -join ', '). They were removed from the fields that hold them."
+    }
+}
+
 $brand = Get-BrandProfile -ConfigDir (Join-Path $ProjectRoot 'CONFIG')
 $script:SealColor     = $brand.SealColor
 $script:Mark          = Get-BrandMark -Brand $brand -Size 16
@@ -2398,12 +2459,13 @@ if (@($data.Report.PSObject.Properties.Name) -contains 'Classification') {
 # A sample names shares and accounts that exist nowhere: it says so on the cover,
 # in the footer and above every command. The demo fleet and the bundled sample
 # carry serial numbers that no real machine has.
-$script:IsSample = $script:UsingSample -or ("$($data.Machine.Serial)" -match '^(DEMOSN\d+|SAMPLE0+)$')
+$script:IsSample = $script:UsingSample -or ("$($sourceData.Machine.Serial)" -match '^(DEMOSN\d+|SAMPLE0+)$')
 $classNote = TX 'classification.coverNote'
 if ($script:IsSample) { $classNote = TX 'classification.sampleNote' }
+if ($script:IsSample -and $Anonymize) { $classNote = (TX 'classification.coverNote') + ' ' + (TX 'classification.sample') + '.' }
 if (-not $script:Classification) {
     $script:Classification = TX 'classification.default'
-    if ($script:IsSample) { $script:Classification = TX 'classification.sample' }
+    if ($script:IsSample -and -not $Anonymize) { $script:Classification = TX 'classification.sample' }
 }
 
 # Commanditaire : affiche s'il est connu, omis sinon. Jamais un texte de
@@ -2412,9 +2474,14 @@ if (-not $script:Classification) {
 # like a mistake.
 $clientName = ''
 if (@($data.Report.PSObject.Properties.Name) -contains 'Client') { $clientName = "$($data.Report.Client)" }
-if (-not $clientName) {
+if (-not $clientName -and -not $Anonymize) {
     Write-Warn 'No commissioning organisation was given (-ClientOrganisation): the cover will not name one.'
 }
+$serialText = Get-MachineFieldText $data.Machine.Serial
+if ($Anonymize) { $serialText = '' }
+$domainName = ''; $tenantName = ''
+if (@($data.Machine.PSObject.Properties.Name) -contains 'Domain') { $domainName = "$($data.Machine.Domain)" }
+if (@($data.Machine.PSObject.Properties.Name) -contains 'Tenant') { $tenantName = "$($data.Machine.Tenant)" }
 $coverMeta = ''
 foreach ($p in @(
     @('cover.clientLabel',        $clientName),
@@ -2422,15 +2489,23 @@ foreach ($p in @(
     @('cover.osLabel',            (Get-MachineFieldText $data.Machine.Os)),
     @('cover.issuedLabel',        (Format-ReportDate "$($data.Report.GeneratedAtHuman)" 'MMM')),
     @('cover.modelLabel',         (Get-MachineFieldText $data.Machine.MakeModel)),
-    @('cover.serialLabel',        (Get-MachineFieldText $data.Machine.Serial)),
+    @('cover.serialLabel',        $serialText),
     @('machineFields.directory',  (Get-DirectoryText "$($data.Machine.Directory)")),
     @('cover.referenceLabel',     "$($data.Report.Id)"),
+    @('cover.domainLabel',        $domainName),
+    @('cover.tenantLabel',        $tenantName),
     @('machineFields.technician', "$($data.Report.Technician)".Trim()))) {
     if (-not $p[1]) { continue }
     # The reference is the longest value: it always takes the wide column.
     $cell = '<div>'
     if ($p[0] -eq 'cover.referenceLabel') { $cell = '<div class="rf">' }
-    $coverMeta += $cell + '<dt>' + (ConvertTo-HtmlSafe (TX $p[0])) + '</dt><dd>' + ((ConvertTo-HtmlSafe $p[1]) -replace '(?<=^| )([^ ]*-[^ ]*)(?= |$)', '<span class="nw">$1</span>') + '</dd></div>'
+    # Without an organisation the columns shift: the template widens the second.
+    elseif ($p[0] -eq 'cover.clientLabel') { $cell = '<div class="cl">' }
+    $val = ConvertTo-HtmlSafe $p[1]
+    # A long domain name breaks at a dot or a hyphen; the others stay in one piece.
+    if ($p[0] -eq 'cover.domainLabel') { $val = $val -replace '([.-])', '$1<wbr>' }
+    elseif ($p[0] -ne 'cover.tenantLabel') { $val = $val -replace '(?<=^| )([^ ]*-[^ ]*)(?= |$)', '<span class="nw">$1</span>' }
+    $coverMeta += $cell + '<dt>' + (ConvertTo-HtmlSafe (TX $p[0])) + '</dt><dd>' + $val + '</dd></div>'
 }
 if ($productVersion) { Write-OK "Engine version: $productVersion" }
 else { Write-Warn 'The report will not name the build that produced it.' }
@@ -2459,7 +2534,7 @@ Write-OK "Verdict: $($verdict.Level)"
 $evolution = $null
 try {
     if (-not $FleetStore) { $FleetStore = Join-Path (Split-Path -Parent $DataFile) 'Fleet' }
-    $evolution = Get-Evolution -Data $data -Store $FleetStore -ConfigDir (Join-Path $ProjectRoot 'CONFIG')
+    $evolution = Get-Evolution -Data $sourceData -Store $FleetStore -ConfigDir (Join-Path $ProjectRoot 'CONFIG')
     if ($null -eq $evolution) { Write-Step "No scan history at $FleetStore : no comparison with a previous diagnostic." }
     elseif (-not $evolution.HasPrior) { Write-OK 'Evolution: first diagnostic of this machine in the history.' }
     else { Write-OK "Evolution: compared with the diagnostic of $($evolution.PreviousHuman)" }
@@ -2489,8 +2564,10 @@ $summaryBlocks = Get-SummaryBlocks   -Counts $counts -Ranked $ranked `
 $planBlocks    = Get-ActionPlanBlocks -Ranked $ranked -FollowUps $followUps -Language $Language
 $specBlocks    = Get-SpectrumBlocks  -ModuleDetails $data.ModuleDetails -Counts $counts -Language $Language
 
-# The commands also travel as plain text, next to the report.
+# The commands also travel as plain text, next to the report. The version to
+# share has neither file: corrections are made with the one that has the names.
 $commandText = (Get-CommandFileText -Ranked $ranked -ReportId $data.Report.Id -Verify (Get-VerifyCommand) -Language $Language).Replace('{{REPORT_ID}}', $data.Report.Id)
+if ($Anonymize) { $commandText = '' }
 $commandFile = "$($data.Report.Id)-$(TX 'commandFile.suffix').txt"
 $findLead = TX 'findings.lead' @{ findingCount = @($ranked).Count; evaluable = $evaluable }
 $guideName = "$($data.Report.Id)-$(TX 'guide.suffix')"
@@ -2787,6 +2864,14 @@ $bytes = $utf8BomEnc.GetPreamble() + [System.Text.Encoding]::UTF8.GetBytes($html
 $hash  = ([BitConverter]::ToString($sha.ComputeHash($bytes)) -replace '-','').ToLower()
 $html  = $html.Replace($hashPlaceholder, $hash)
 Write-OK "Token replacement complete - hash $($hash.Substring(0,16))..."
+
+# Nothing is written while an original name is on a page, in the PDF properties
+# or in a file name.
+if ($Anonymize) {
+    $left = @(Find-IdentifierLeak -Text ($html + "`n" + (@($pdfInfo.Values) -join "`n") + "`n" + $data.Report.Id) -Names $privateNames)
+    if ($left.Count -gt 0) { throw "The anonymised report was not written: $($left.Count) original name(s) still on its pages ($($left -join ', '))." }
+    Write-OK "No original name on the pages ($($privateNames.Count) searched)"
+}
 
 $reportId    = $data.Report.Id
 $htmlOutPath = Join-Path $OutputDir "$reportId.html"

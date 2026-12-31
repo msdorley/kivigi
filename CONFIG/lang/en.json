@@ -2440,6 +2440,25 @@
   },
   "report": {
     "anssi": {
+      "anonymised": {
+        "machine": "Workstation {letter}",
+        "share": "Share {n}",
+        "vpn": "VPN {n}",
+        "server": "Server {n}",
+        "device": "Device {n}",
+        "hidden": "[hidden]",
+        "classification": "Anonymised version",
+        "coverNote": "The names of the workstation, domain, organisation, people and shares are replaced or removed. The findings are those of the original report.",
+        "section": "Link to the original",
+        "title": "Integrity and link to the original",
+        "body": "This version carries every finding of the original report. The serial number and the names of the workstation, domain, organisation, people, shared folders, VPN connections, servers and devices are replaced or removed.",
+        "extent": "This document has {pages} pages.",
+        "digest": "The same as on the original",
+        "keptTitle": "What can still be recognised",
+        "keptBody": "The model of the workstation, the Windows version, the date of the reading and the findings are kept. In a small fleet they can be enough to recognise the workstation: give this version only to those who need it.",
+        "originalTitle": "Original report",
+        "originalBody": "The original carries the names and the signatures, and stays with the client. Both versions have the same findings fingerprint: comparing it shows that the verdicts have not changed. Corrections are made with the original and its command guide, because the names used here do not exist on the workstation."
+      },
       "_meta": {
         "framework": "ANSSI - IT Hygiene Guide",
         "frameworkEdition": "2017",
@@ -2472,6 +2491,8 @@
         "docLine": "IT hygiene diagnostic"
       },
       "cover": {
+        "domainLabel": "Domain",
+        "tenantLabel": "Entra ID organisation",
         "documentType": "Technical diagnostic report",
         "documentTitle": "ANSSI IT Hygiene Diagnostic",
         "title": {
@@ -4628,6 +4649,10 @@
     }
   },
   "anssiReport": {
+    "askAnonymise": "Also write an anonymised version to share? [y/N]",
+    "anonymised": "Anonymised version, to share: {path}",
+    "labels": "Do not send {path}: it says which workstation is A, B or C.",
+    "anonymiseFailed": "The anonymised version was not written. The full report is complete. Details: {path}",
     "banner": "KIVIGI -- ANSSI REPORT",
     "intro": "Read-only: nothing is changed on {machine}.",
     "notAdmin": "Not running as administrator: encryption, accounts and audit policy cannot be read, and their rules will be reported as not verified.",
