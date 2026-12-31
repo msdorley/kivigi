@@ -208,7 +208,7 @@ the cover, in the summary and in the overview.
 | Face | Licence | Use |
 |------|---------|-----|
 | Inter 400, 500, 600 | SIL OFL | Everything a reader reads |
-| JetBrains Mono 400 | SIL OFL | What a machine reads: commands, file names, hashes |
+| JetBrains Mono 400, 700 | SIL OFL | What a machine reads: commands, file names; 700 for the findings fingerprint |
 
 One family, three weights, sentence case. No tracked capitals, and no italic:
 a weight that is not embedded is drawn by the browser, and it shows.
@@ -231,8 +231,13 @@ a chart, and the open angle of the mark on the cover.
 
 ### Commands
 
-One paragraph per line, never a block of preformatted text: a PDF stores such a
-block as a single run, and a reader then copies five lines as one. Each line
+One paragraph per line, and nothing inside it but text. A reader breaks the line
+between two pieces of a PDF: a block of preformatted text is one piece, and five
+lines are copied as one; a coloured word is a piece of its own, and one line is
+copied as nine. So a printed command has one colour, light blue to inspect
+(`#CFE6FF`) and light amber to apply (`#FFE3BD`), and the colours of PowerShell
+exist on screen only. The findings fingerprint follows the same rule: one text,
+with a line drawn under the eight characters the signatories copy. Every command is also in a text file next to the report. Each line
 but the last also ends with `;`, `|`, `{` or a comma, so that a paste that loses
 its line breaks still means the same thing. The HTML version has a copy button
 on every command.

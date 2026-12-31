@@ -2469,7 +2469,7 @@
       "brand": {
         "mark": "{product} - Service Diagnostic",
         "tagline": "Security diagnostics for Windows workstations",
-        "docLine": "IT Hygiene Diagnostic"
+        "docLine": "IT hygiene diagnostic"
       },
       "cover": {
         "documentType": "Technical diagnostic report",
@@ -2486,7 +2486,7 @@
         "disclaimerBody": "This document is neither an ANSSI certification nor legal advice. It describes the technical state of a single workstation, on the date of the reading.",
         "spectrumLabel": "Compliance spectrum — 42 rules",
         "spectrumCaption": "Imprint {reportId} - {dateHuman}",
-        "machineLabel": "Audited workstation",
+        "machineLabel": "Workstation",
         "findingsLabel": "Priority points of attention",
         "imprintLabel": "Compliance imprint",
         "imprintCaption": "42 rules · 10 modules",
@@ -2594,7 +2594,7 @@
         "rulesUnit": "rules",
         "modulesUnit": "modules",
         "eyebrow": "Summary for management",
-        "title": "What is established, what remains to be done",
+        "title": "What is established, what remains",
         "keyFigureLead": "Key figure.",
         "keyFigureBody": "A workstation diagnostic can evaluate {evaluable} of the 42 rules. {blindCount} could not be read: an unread rule is not a compliant one.",
         "effortLine": "Total estimated time for the measures: {effortTotal}.",
@@ -2685,7 +2685,7 @@
           },
           "partial": {
             "act": "Record in the machine's file the element the probe cannot establish.",
-            "who": "IT Manager",
+            "who": "IT manager",
             "eff": "30 min"
           },
           "ok": {
@@ -2702,7 +2702,7 @@
         "R4": {
           "partial": {
             "act": "Add this workstation to the network diagram (address, VLAN, gateway), list the servers and sensitive data it reaches, then date the document and have it approved.",
-            "who": "IT Manager",
+            "who": "IT manager",
             "eff": "4 h",
             "chk": "The diagram, less than a year old, shows this workstation and the sensitive servers it uses.",
             "see": "Get-NetIPConfiguration"
@@ -2754,7 +2754,7 @@
         "R9": {
           "gap": {
             "act": "Have the data owner approve the list of shares and the groups that reach them; remove any right without a reason.",
-            "who": "IT Manager",
+            "who": "IT manager",
             "eff": "2 h",
             "chk": "The approved list is dated and signed by the data owner.",
             "see": "Get-SmbShare -Special $false | Get-SmbShareAccess"
@@ -2775,7 +2775,7 @@
           },
           "partial": {
             "act": "Schedule the yearly review of rights on the file servers and online storage (SharePoint, OneDrive, NAS) where shared data lives.",
-            "who": "IT Manager",
+            "who": "IT manager",
             "eff": "2 h"
           }
         },
@@ -2888,7 +2888,7 @@
           },
           "gap": {
             "act": "Choose a policy: denied, read-only, or BitLocker To Go required. Apply it through Intune or GPO: Administrative Templates › System › Removable Storage Access.",
-            "who": "IT Manager",
+            "who": "IT manager",
             "eff": "1 h",
             "chk": "An unauthorised USB stick is refused, or opens read-only.",
             "pre": "List legitimate uses first: backup, instruments, exchanges with third parties."
@@ -3029,7 +3029,7 @@
         "R30": {
           "gap": {
             "act": "Provide a cable lock and a privacy filter, write the instructions for transport and for reporting a loss, and have the user sign them.",
-            "who": "IT Manager",
+            "who": "IT manager",
             "eff": "2 h",
             "chk": "The user knows whom to tell, and how fast, after a loss or theft."
           },
@@ -3155,7 +3155,7 @@
         "R38": {
           "ok": {
             "act": "Set the date of the next diagnostic (every three months, and after any major change) and name who receives the report and follows up the measures.",
-            "who": "IT Manager",
+            "who": "IT manager",
             "eff": "30 min",
             "chk": "The next report shows the change since this one."
           }
@@ -3163,13 +3163,13 @@
         "R42": {
           "partial": {
             "act": "Compare the security products found (antivirus, VPN, encryption, password manager) with the catalogue of qualified products published on cyber.gouv.fr.",
-            "who": "IT Manager",
+            "who": "IT manager",
             "eff": "2 h",
             "chk": "Every security product is marked qualified, certified, or to be replaced at the next renewal."
           },
           "noInventory": {
             "act": "Export the list of installed software, then compare the security products (antivirus, VPN, encryption) with the catalogue of qualified products published on cyber.gouv.fr.",
-            "who": "IT Manager",
+            "who": "IT manager",
             "eff": "2 h",
             "chk": "Every security product is marked qualified, certified, or to be replaced at the next renewal.",
             "see": "$u = 'Microsoft\\Windows\\CurrentVersion\\Uninstall\\*';\nGet-ItemProperty \"HKLM:\\SOFTWARE\\$u\", \"HKLM:\\SOFTWARE\\WOW6432Node\\$u\" |\n  Where-Object DisplayName |\n  Select-Object DisplayName, DisplayVersion, Publisher |\n  Export-Csv \"$env:USERPROFILE\\logiciels.csv\" -NoTypeInformation -Encoding UTF8"
@@ -3635,10 +3635,11 @@
         "title": "Findings and measures",
         "lead": "{findingCount} {findingCount|finding calls|findings call} for action, out of {evaluable} rules that can be evaluated. Confirmed defects come first. \"Inspect\" changes no setting; \"Apply\" modifies the workstation. The HTML version has a \"Copy\" button on every command.",
         "number": "no. {n}",
-        "continued": "Finding no. {n}, continued"
+        "continued": "Finding no. {n}, continued",
+        "commandFile": "All the commands are also in plain text in the file {file}, next to the report."
       },
       "outOfScope": {
-        "title": "The {hpCount} rules to handle away from the workstation",
+        "title": "The {hpCount} rules beyond the workstation",
         "lead": "Training, contracts, procedures, architecture: these rules belong to an audit of the organisation. Their absence is not a defect of the workstation.",
         "thRule": "Rule",
         "thTitle": "Title",
@@ -3828,7 +3829,12 @@
         "verify": "Verify",
         "copy": "Copy",
         "copied": "Copied"
-      }
+      },
+      "commandFile": {
+        "lead": "One section per finding. Copy one command at a time: \"Apply\" modifies the workstation.",
+        "suffix": "commands"
+      },
+      "continued": "{name}, continued"
     }
   },
   "portableTools": {
@@ -4374,6 +4380,7 @@
     "renderFailed": "The report could not be written. Details: {path}",
     "noPdf": "No PDF: neither Edge nor Chrome could print it. Open the HTML and print it to PDF. Details: {path}",
     "top": "To deal with first",
-    "history": "Scan history: {path}"
+    "history": "Scan history: {path}",
+    "commands": "Commands: {path}"
   }
 }

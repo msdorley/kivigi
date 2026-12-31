@@ -202,10 +202,23 @@ function Format-Typography {
     param([string]$Text)
     if (-not $Text) { return $Text }
     $s = $Text.Replace("'", [string][char]0x2019)
-    if ($Language -ne 'fr') { return $s }
+    if ($Language -ne 'fr') { return [regex]::Replace($s, '"([^"]*)"', ([string][char]0x201C + '$1' + [string][char]0x201D)) }
     $nb = [string][char]0x00A0
     $s = [regex]::Replace($s, ' ([:;?!\u00BB])', ($nb + '$1'))
     return $s.Replace(([string][char]0x00AB + ' '), ([string][char]0x00AB + $nb))
+}
+
+# 03/02/2026 is not the same day for every English reader: English names the
+# month. French keeps the figures.
+function Format-ReportDate {
+    param([string]$Text, [string]$Month = 'MMMM')
+    if ($Language -eq 'fr') { return $Text }
+    $m = [regex]::Match("$Text", '^(\d\d/\d\d/\d{4})')
+    if (-not $m.Success) { return $Text }
+    $inv = [System.Globalization.CultureInfo]::InvariantCulture
+    $d = [datetime]::MinValue
+    if (-not [datetime]::TryParseExact($m.Value, 'dd/MM/yyyy', $inv, [System.Globalization.DateTimeStyles]::None, [ref]$d)) { return $Text }
+    return ($d.ToString("d $Month yyyy", $inv) + $Text.Substring(10))
 }
 
 function Get-LocalizedValue {
@@ -464,9 +477,10 @@ function Get-TextMm {
 # Un bloc : le HTML et la place qu'il prend. Rien d'autre ne circule entre les
 # generateurs et l'empaqueteur.
 function New-Block {
-    param([string]$Html, [double]$HeightMm, [string]$Wrap = '', [string]$Tag = '', [bool]$IsHead = $false, $Again = $null)
+    param([string]$Html, [double]$HeightMm, [string]$Wrap = '', [string]$Tag = '', [bool]$IsHead = $false, $Again = $null, [string]$NextHtml = '')
     # Again: what a block prints first when it opens a page, cut from the one before.
-    return [PSCustomObject]@{ Html = $Html; HeightMm = $HeightMm; Wrap = $Wrap; Tag = $Tag; IsHead = $IsHead; Again = $Again }
+    # NextHtml: what the head of a group prints on the pages the group runs on to.
+    return [PSCustomObject]@{ Html = $Html; HeightMm = $HeightMm; Wrap = $Wrap; Tag = $Tag; IsHead = $IsHead; Again = $Again; NextHtml = $NextHtml }
 }
 
 # Regroupe en pages sans depasser le budget. Un bloc plus grand qu'une feuille
@@ -497,13 +511,32 @@ function Split-IntoPages {
             $h0 = $h + $head
             # A group cut by the end of a page says its name again on the next.
             if ($null -ne $item.Again) { $current += $item.Again; $used += [double]$item.Again.HeightMm }
-            if ($null -ne $group) { $current += $group; $used += [double]$group.HeightMm }
+            if ($null -ne $group) {
+                $more = $group
+                if ($group.NextHtml) { $more = New-Block -Html $group.NextHtml -HeightMm $group.HeightMm -Wrap $group.Wrap -Tag $group.Tag -IsHead $true }
+                $current += $more
+                $used += [double]$group.HeightMm
+            }
         }
         if ($item.IsHead -and $item.Wrap) { $group = $item }
         $current += $item
         $used += $h0
     }
     if (@($current).Count -gt 0) { $pages += ,@($current) }
+    # A single row overleaf, under column heads of its own, reads as a mistake:
+    # the row before goes with it.
+    for ($p = 1; $p -lt @($pages).Count; $p++) {
+        $prev = @($pages[$p - 1]); $next = @($pages[$p])
+        $w = $next[0].Wrap
+        if (-not $w -or $next[0].IsHead -or ($next.Count -gt 1 -and $next[1].Wrap -eq $w)) { continue }
+        if ($prev.Count -lt 4 -or @($prev[-3..-1] | Where-Object { $_.Wrap -ne $w -or $_.IsHead }).Count -gt 0) { continue }
+        $room = [double]$prev[-1].HeightMm
+        if ($script:WrapHead -and $script:WrapHead.ContainsKey($w)) { $room += [double]$script:WrapHead[$w] }
+        foreach ($x in $next) { $room += [double]$x.HeightMm }
+        if ($room -gt $Budget) { continue }
+        $pages[$p]     = @($prev[-1]) + $next
+        $pages[$p - 1] = @($prev[0..($prev.Count - 2)])
+    }
     return ,@($pages)
 }
 
@@ -587,7 +620,7 @@ function New-IntroBlock {
     $html = "<div class=`"$cls`">$num<div><p class=`"eb`">$(ConvertTo-HtmlSafe $Eyebrow)</p><h2>$(ConvertTo-HtmlSafe $Title)</h2>"
     if ($Lead) {
         $h += 2.2 + (Get-TextMm -Text $Lead -Pt 9.6 -Lh 1.5 -Cpl (Get-Cpl $wide 9.6))
-        $html += '<p class="lead">' + (ConvertTo-HtmlSafe $Lead) + '</p>'
+        $html += '<p class="lead">' + ((ConvertTo-HtmlSafe $Lead) -replace '(\S+\.txt)', '<span class="nw">$1</span>') + '</p>'
     }
     if ($h -lt 14.2) { $h = 14.2 }
     return (New-Block -Html ($html + '</div></div>') -HeightMm ($h + 14.0))
@@ -610,21 +643,20 @@ function Get-CommandLines {
     }
     return $n
 }
-# The colours of a command are those PowerShell itself reads: its own parser says
-# what is a command, a parameter, a text. One string per line comes back.
+# One paragraph per line, and nothing inside it but the text. A reader puts a line
+# break between two pieces of a PDF: preformatted text is one piece, and five lines
+# are copied as one; a coloured word is a piece of its own, and one line is copied
+# as nine. The colours PowerShell's own parser gives the words travel beside the
+# text, as class:start:end, and only a screen applies them.
 function Get-CommandHtml {
     param([string]$Cmd)
     $code = $Cmd -replace "`r", ''
     $tok = $null; $err = $null
     [void][System.Management.Automation.Language.Parser]::ParseInput($code, [ref]$tok, [ref]$err)
-    $sb = New-Object System.Text.StringBuilder
-    $at = 0
+    $marks = @()
     foreach ($t in @($tok)) {
-        $from = $t.Extent.StartOffset
-        $to   = $t.Extent.EndOffset
-        if ($from -lt $at -or $to -le $from) { continue }
-        $text = $code.Substring($from, $to - $from)
-        if ($text.Contains("`n")) { continue }
+        $text  = "$($t.Text)"
+        if (-not $text -or $text.Contains("`n")) { continue }
         $kind  = "$($t.Kind)"
         $flags = "$($t.TokenFlags)"
         $cls = ''
@@ -635,23 +667,58 @@ function Get-CommandHtml {
         elseif ($flags -match '\bKeyword')                     { $cls = 'k' }
         elseif ($kind -eq 'Parameter' -or $text -match '^[-/][A-Za-z]') { $cls = 'p' }
         elseif ($text -match '^[|{}()\[\];,=.]+$')             { $cls = 'o' }
-        [void]$sb.Append((ConvertTo-HtmlSafe $code.Substring($at, $from - $at)))
-        if ($cls) { [void]$sb.Append("<i class=`"$cls`">$(ConvertTo-HtmlSafe $text)</i>") } else { [void]$sb.Append((ConvertTo-HtmlSafe $text)) }
-        $at = $to
+        if ($cls) { $marks += [PSCustomObject]@{ C = $cls; From = $t.Extent.StartOffset; To = $t.Extent.EndOffset } }
     }
-    [void]$sb.Append((ConvertTo-HtmlSafe $code.Substring($at)))
-    return ,@($sb.ToString() -split "`n")
+    $out = @()
+    $at = 0
+    foreach ($l in ($code -split "`n")) {
+        $m = @($marks | Where-Object { $_.From -ge $at -and $_.To -le ($at + $l.Length) } |
+            ForEach-Object { '{0}:{1}:{2}' -f $_.C, ($_.From - $at), ($_.To - $at) })
+        $out += "<p data-c=`"$($m -join ' ')`">$(ConvertTo-HtmlSafe $l)</p>"
+        $at += $l.Length + 1
+    }
+    return ,$out
 }
 
-# One command, ready to copy. Each line is a paragraph of its own: a block of
-# preformatted text becomes a single run in the PDF, and a reader then copies
-# five lines as one.
+# One command, ready to copy.
 function New-CommandHtml {
     param([string]$Cmd, [string]$Label, [string]$Note, [string]$Shell, [string]$Kind = 'see')
-    $lines = ''
-    foreach ($l in (Get-CommandHtml $Cmd)) { $lines += "<p>$l</p>" }
     return "<div class=`"tm $Kind`"><div class=`"th`"><b>$(ConvertTo-HtmlSafe $Label)</b><span>$(ConvertTo-HtmlSafe $Note)</span><em>$(ConvertTo-HtmlSafe $Shell)</em>" +
-           "<button type=`"button`" data-ok=`"$(ConvertTo-HtmlSafe (TX 'terminal.copied'))`">$(ConvertTo-HtmlSafe (TX 'terminal.copy'))</button></div><div class=`"tc`">$lines</div></div>"
+           "<button type=`"button`" data-ok=`"$(ConvertTo-HtmlSafe (TX 'terminal.copied'))`">$(ConvertTo-HtmlSafe (TX 'terminal.copy'))</button></div><div class=`"tc`">$((Get-CommandHtml $Cmd) -join '')</div></div>"
+}
+
+# The same commands as plain text, for whoever copies from neither the PDF nor the
+# HTML. Every line that is not a command is a comment: a selection that takes a
+# title along still runs.
+function Get-CommandFileText {
+    param($Ranked, [string]$ReportId, [string]$Verify, [string]$Language)
+    $sep = ': '
+    if ($Language -eq 'fr') { $sep = ' : ' }
+    $rule = '# ' + ('-' * 76)
+    $o = @("# $ReportId", "# $(TX 'commandFile.lead')")
+    $n = 0
+    $any = $false
+    foreach ($f in @($Ranked)) {
+        $n++
+        if (-not $f.Measure) { continue }
+        $see = Get-MeasureText $f.Measure 'see'
+        $cmd = Get-MeasureText $f.Measure 'cmd'
+        if (-not $see -and -not $cmd) { continue }
+        $any = $true
+        $o += @('', $rule, "# $($f.Rule.Id)  $($f.Name) ($(TX 'findings.number' @{ n = ('{0:D2}' -f $n) }))", $rule)
+        if ($see) { $o += @('', "# $(TX 'actionPlan.inspectLabel') ($(TX 'terminal.readOnly'))") + @($see -split "\r?\n") }
+        if ($cmd) {
+            $o += ''
+            $pre = Get-MeasureText $f.Measure 'pre'
+            if ($pre) { $o += "# $(TX 'actionPlan.cautionLabel')$sep$($pre -replace '\s*\r?\n\s*', ' ')" }
+            $o += @("# $(TX 'actionPlan.commandLabel') ($(TX 'terminal.changes'))") + @($cmd -split "\r?\n")
+        }
+        $chk = Get-MeasureText $f.Measure 'chk'
+        if ($chk) { $o += "# $(TX 'actionPlan.checkLabel')$sep$($chk -replace '\s*\r?\n\s*', ' ')" }
+    }
+    if (-not $any) { return '' }
+    $o += @('', $rule, "# $(TX 'terminal.verify') $ReportId.html ($(TX 'terminal.readOnly'))", $rule, '') + @($Verify -split "`n")
+    return (($o -join "`r`n") + "`r`n")
 }
 function Get-CommandMm {
     param([string]$Cmd)
@@ -680,20 +747,20 @@ function Get-FindingHeightMm {
         if ($see) { $top += 2.6 + (Get-CommandMm $see) }
         if ($pre) { $end += 2.6 + 3.7 + (Get-TextMm -Text $pre -Pt 9 -Lh 1.5 -Cpl $note) }
         if ($cmd) { $end += 2.6 + (Get-CommandMm $cmd) }
-        if ($chk) { $end += 2.6 + (Get-TextMm -Text $chk -Pt 9 -Lh 1.5 -Cpl $note) }
+        if ($chk) { $end += 2.6 + 2.4 + (Get-TextMm -Text $chk -Pt 9 -Lh 1.5 -Cpl $note) }
     }
-    return @{ Top = $top; End = $end; Foot = 9.1 }
+    return @{ Top = $top; End = $end; Foot = 8.1 }
 }
 
 # Hauteur d'une ligne de table : la cellule la plus haute commande.
 function Get-RowHeightMm {
-    param([string[]]$Cells, [double[]]$WidthsMm, [double]$Pad = 3.5)
+    param([string[]]$Cells, [double[]]$WidthsMm, [double]$Pad = 3.5, [double]$Gutter = 5.0, [double]$Pt = 9.0, [double]$Lh = 1.45)
     $max = 1
     for ($i = 0; $i -lt $Cells.Length; $i++) {
-        $l = Get-Lines -Text $Cells[$i] -Cpl (Get-Cpl ($WidthsMm[$i] - 5.0) 9)
+        $l = Get-Lines -Text $Cells[$i] -Cpl (Get-Cpl ($WidthsMm[$i] - $Gutter) $Pt)
         if ($l -gt $max) { $max = $l }
     }
-    return (($max * 9 * 1.45 * $script:PtMm) + $Pad)
+    return (($max * $Pt * $Lh * $script:PtMm) + $Pad)
 }
 $script:TableHeadMm = 7.7
 
@@ -842,7 +909,7 @@ function Get-BrandNameHtml {
 # subie : une degradation silencieuse est ce qui a permis au defaut de durer.
 $script:ExpectedFaces = @(
     'inter-400-normal','inter-500-normal','inter-600-normal',
-    'jetbrains-mono-400-normal','jetbrains-mono-500-normal'
+    'jetbrains-mono-400-normal','jetbrains-mono-700-normal'
 )
 $script:FontFamilyNames = @{
     'inter'          = 'Inter'
@@ -897,12 +964,13 @@ function Get-FontFaceCss {
 # --------------------------------------------------------------------------
 # Empreinte des constats
 # --------------------------------------------------------------------------
-# Les huit premiers caracteres sont en gras : ce sont ceux que les signataires
-# recopient. Aucun dessin : un motif tire de l'empreinte passait pour un logo.
+# Un seul texte, sans element dedans : un debut colore a part se copie a part.
+# Un trait sous les huit premiers caracteres, ceux que les signataires recopient,
+# est dessine par la feuille de style. Aucun motif tire de l'empreinte : il
+# passait pour un logo.
 function Format-Digest {
     param([string]$Hash)
-    if ($Hash.Length -lt 8) { return (ConvertTo-HtmlSafe $Hash) }
-    return '<b>' + (ConvertTo-HtmlSafe $Hash.Substring(0, 8)) + '</b>' + (ConvertTo-HtmlSafe $Hash.Substring(8))
+    return '<p class="dg">' + (ConvertTo-HtmlSafe $Hash) + '</p>'
 }
 
 # --------------------------------------------------------------------------
@@ -1103,7 +1171,7 @@ function Get-Evolution {
     if (@($prev.Data.Report.PSObject.Properties.Name) -contains 'GeneratedAtHuman') { $human = "$($prev.Data.Report.GeneratedAtHuman)" }
     if (-not $human) { $human = $prev.ScanUtc.ToString('dd/MM/yyyy HH:mm', [System.Globalization.CultureInfo]::InvariantCulture) + ' UTC' }
     $sortIds = { param($a) @($a | Sort-Object { [int]("$_" -replace '\D', '') }) }
-    $out = [ordered]@{ HasPrior = $true; PreviousHuman = $human; PreviousCount = $prior.Count }
+    $out = [ordered]@{ HasPrior = $true; PreviousHuman = (Format-ReportDate $human); PreviousCount = $prior.Count }
     foreach ($k in $by.Keys) { $out[$k] = (& $sortIds $by[$k]) }
     return [PSCustomObject]$out
 }
@@ -1186,7 +1254,7 @@ function New-FindingBlock {
     }
     $sb = New-Object System.Text.StringBuilder
     [void]$sb.Append("<div class=`"fd $st`" id=`"f$num`"><div class=`"fdh`"><div class=`"fdn`"><b>$(ConvertTo-HtmlSafe $r.Id)</b><span>$(ConvertTo-HtmlSafe (TX 'findings.number' @{ n = $num }))</span></div>")
-    [void]$sb.Append("<div class=`"fdt`"><h4>$(ConvertTo-HtmlSafe $F.Name)</h4><p>$(ConvertTo-HtmlSafe $line)</p></div><div class=`"fds`">$(Get-StatePill $st 'Long')$job</div></div><div class=`"fdb`"><div class=`"two`"><div>")
+    [void]$sb.Append("<div class=`"fdt`"><h4>$((ConvertTo-HtmlSafe $F.Name) -replace '(\w+(?:-\w+)+)', '<span class=`"nw`">$1</span>')</h4><p>$(ConvertTo-HtmlSafe $line)</p></div><div class=`"fds`">$(Get-StatePill $st 'Long')$job</div></div><div class=`"fdb`"><div class=`"two`"><div>")
     if ($F.Body) { [void]$sb.Append((& $lab 'actionPlan.findingLabel') + "<p class=`"obs`">$(ConvertTo-HtmlSafe $F.Body)</p>") }
     [void]$sb.Append('</div><div>')
     if ($F.Measure) { [void]$sb.Append((& $lab 'actionPlan.measureLabel') + "<p class=`"act`">$(ConvertTo-HtmlSafe $F.Act)</p>") }
@@ -1266,7 +1334,7 @@ function Get-SummaryBlocks {
         $oldest = @($Sources | Sort-Object { [datetime]$_.ObservedAt })[0]
         $age = [int]$oldest.AgeDays
         if ($age -ge 30) {
-            $staleTxt  = TX 'summary.freshnessBody' @{ oldestDate = "$($oldest.ObservedAtHuman)"; oldestAge = $age; page = '{{PROV_PAGE}}' }
+            $staleTxt  = TX 'summary.freshnessBody' @{ oldestDate = (Format-ReportDate "$($oldest.ObservedAtHuman)"); oldestAge = $age; page = '{{PROV_PAGE}}' }
             $staleHtml = '<p class="kf stale"><b>' + (ConvertTo-HtmlSafe (TX 'summary.freshnessLead')) + '</b> ' + (ConvertTo-HtmlSafe $staleTxt) + '</p>'
         } else {
             $fresh = ' ' + (TX 'summary.freshnessFresh' @{ page = '{{PROV_PAGE}}' })
@@ -1345,8 +1413,9 @@ function Get-ActionPlanBlocks {
         if (-not $unknown) { $tot = Format-EffortTotal -Minutes $mins -Language $Language }
         $count = @($groups[$who]).Count
         $head = "<tr class=`"mrow`"><td colspan=`"5`"><span>$count $(ConvertTo-HtmlSafe (TX 'actionPlan.unit' @{ count = $count })) &middot; $tot</span>$(ConvertTo-HtmlSafe $who)</td></tr>"
+        $next = "<tr class=`"mrow`"><td colspan=`"5`">$(ConvertTo-HtmlSafe (TX 'continued' @{ name = $who }))</td></tr>"
         if ($b.Count -gt 1) { $b += New-Block -Html '<tr class="gap"><td colspan="5"></td></tr>' -HeightMm 4.0 -Wrap 'plan' }
-        $b += New-Block -Html $head -HeightMm 8.9 -Wrap 'plan' -IsHead $true
+        $b += New-Block -Html $head -HeightMm 8.9 -Wrap 'plan' -IsHead $true -NextHtml $next
         foreach ($f in $groups[$who]) {
             $eff  = Get-EffortText $f
             $num  = $refs["$($f.Rule.Id)"]
@@ -1416,8 +1485,9 @@ function Get-ModuleBlocks {
             $hpTxt = '<span>' + (ConvertTo-HtmlSafe (TX 'moduleRecord.hpOnly' @{ rules = ($hpIds -join ', '); page = '{{OOS_PAGE}}' })) + '</span>'
         }
         $mh = "<tr class=`"mrow`"><td colspan=`"3`">$hpTxt$(ConvertTo-HtmlSafe (TX 'modulePage.label')) $mnum &middot; $(ConvertTo-HtmlSafe $mtit)</td></tr>"
+        $next = "<tr class=`"mrow`"><td colspan=`"3`">$(ConvertTo-HtmlSafe (TX 'continued' @{ name = ((TX 'modulePage.label') + ' ' + $mod + ' ' + [char]0x00B7 + ' ' + $mtit) }))</td></tr>"
         $hasRows = ($hpIds.Count -lt @($own).Count)
-        $b += New-Block -Html $mh -HeightMm 8.0 -Wrap 'rec' -Tag $mnum -IsHead $hasRows
+        $b += New-Block -Html $mh -HeightMm 8.0 -Wrap 'rec' -Tag $mnum -IsHead $hasRows -NextHtml $next
         foreach ($f in $own) {
             $r    = $f.Rule
             $st   = Get-StatusClass $r.Status
@@ -1425,12 +1495,10 @@ function Get-ModuleBlocks {
             if ($st -eq 'hp') { continue }
             $src  = Get-SourceText $r
             $cell = "<b>$(ConvertTo-HtmlSafe $f.Name)</b>"
-            if ($f.Body) { $cell += "<span class=`"ro`">$(ConvertTo-HtmlSafe $f.Body)</span>" }
-            if ($src)    { $cell += "<span class=`"rs`">$(ConvertTo-HtmlSafe $src)</span>" }
+            if ($f.Body -or $src) { $cell += "<span class=`"ro`">$(ConvertTo-HtmlSafe $f.Body) <span class=`"rs`">$((ConvertTo-HtmlSafe $src) -replace '^(\S+\s?:\s\S+)', '<span class="nw">$1</span>')</span></span>" }
             $html = "<tr id=`"$rid`"><td>$(Get-RuleBadge "$($r.Id)" (Get-RuleState $r))</td><td>$cell</td><td>$(Get-StatePill (Get-RuleState $r))</td></tr>"
-            $h = 3.1 + (Get-TextMm -Text $f.Name -Pt 9 -Lh 1.45 -Cpl (Get-Cpl 123.5 9 $true))
-            if ($f.Body) { $h += 0.4 + (Get-TextMm -Text $f.Body -Pt 9 -Lh 1.45 -Cpl (Get-Cpl 123.5 9)) }
-            if ($src)    { $h += 0.4 + (Get-TextMm -Text $src -Pt 8.2 -Lh 1.3 -Cpl (Get-Cpl 123.5 8.2)) }
+            $h = 2.5 + (Get-TextMm -Text $f.Name -Pt 9 -Lh 1.45 -Cpl (Get-Cpl 123.5 9 $true))
+            if ($f.Body -or $src) { $h += 0.4 + (Get-TextMm -Text "$($f.Body) $src" -Pt 9 -Lh 1.45 -Cpl (Get-Cpl 123.5 9)) }
             $b += New-Block -Html $html -HeightMm $h -Wrap 'rec' -Tag $mnum
         }
     }
@@ -1529,7 +1597,7 @@ function Get-FrameworkBlocks {
             $rulesTxt = (@($c.Rules) -join ', ')
             $row = "<tr><td class=`"n`">$(ConvertTo-HtmlSafe $point)</td><td>$(ConvertTo-HtmlSafe $title)</td>" +
                    "<td>$(Get-FwPill $c.State)</td><td>$(Get-FwRulesHtml $c)</td><td>$(ConvertTo-HtmlSafe $ir)</td><td>$(ConvertTo-HtmlSafe $conf)</td></tr>"
-            $b += New-Block -Html $row -HeightMm ([math]::Max(7.4, (Get-RowHeightMm -Cells @($title, $rulesTxt, $ir) -WidthsMm @(53, 34, 26) -Pad 2.2))) -Wrap 'fwn'
+            $b += New-Block -Html $row -HeightMm ([math]::Max(6.9, (Get-RowHeightMm -Cells @($title, $rulesTxt, $ir) -WidthsMm @(50, 36, 26) -Pad 1.8 -Gutter 4.0 -Pt 8.6 -Lh 1.4))) -Wrap 'fwn'
         }
     }
 
@@ -1553,7 +1621,7 @@ function Get-FrameworkBlocks {
             $rulesTxt = (@($c.Rules) -join ', ')
             $row = "<tr><td class=`"n`">$(ConvertTo-HtmlSafe $c.Id)</td><td>$(ConvertTo-HtmlSafe $title)</td>" +
                    "<td>$(Get-FwPill $c.State)</td><td>$(Get-FwRulesHtml $c)</td><td>$(ConvertTo-HtmlSafe $conf)</td></tr>"
-            $b += New-Block -Html $row -HeightMm ([math]::Max(7.4, (Get-RowHeightMm -Cells @($title, $rulesTxt) -WidthsMm @(72, 37) -Pad 2.2))) -Wrap 'fwi'
+            $b += New-Block -Html $row -HeightMm ([math]::Max(7.4, (Get-RowHeightMm -Cells @($title, $rulesTxt) -WidthsMm @(69, 36) -Pad 2.2))) -Wrap 'fwi'
         }
 
         # Ce que le scan ne couvre pas : nomme, pas seulement compte.
@@ -1589,6 +1657,23 @@ function Get-FrameworkBlocks {
 # aujourd'hui a partir d'un scan de mai decrit l'etat du poste en mai. Le
 # taire serait une faute : la fraicheur de chaque source est imprimee, et
 # l'ecart en jours avec l'emission avec elle.
+function Get-VerifyCommand {
+    # The printed check has to succeed on the delivered file. It used to be a
+    # bare certutil, which can never match: the hash is computed with its own
+    # 64 characters set to zero, and the file then carries it.
+    # It runs in its own scope and checks that a hash was found: a missing file
+    # must print False, never the True of a previous run.
+    return (@(
+        '& { $e = [Text.Encoding]::GetEncoding(28591);'
+        '$f = Join-Path $PWD ''{{REPORT_ID}}.html'';'
+        '$t = $e.GetString([IO.File]::ReadAllBytes($f));'
+        '$h = [regex]::Match($t, ''hash-block">([0-9a-f]{64})<'').Groups[1].Value;'
+        '$s = [Security.Cryptography.SHA256]::Create();'
+        '$s = $s.ComputeHash($e.GetBytes($t.Replace($h, "0" * 64)));'
+        '$h.Length -eq 64 -and (-join ($s | ForEach-Object { $_.ToString("x2") })) -eq $h }'
+    ) -join "`n")
+}
+
 function Get-ProvenanceBlocks {
     param($Sources, [string]$VerdictDigest, [string]$Language, $Missing = @())
     $b = @()
@@ -1603,7 +1688,7 @@ function Get-ProvenanceBlocks {
         foreach ($s in $Sources) {
             $eng  = ConvertTo-HtmlSafe "$($s.Engine)"
             $file = ConvertTo-HtmlSafe "$($s.File)"
-            $obs  = ConvertTo-HtmlSafe "$($s.ObservedAtHuman)"
+            $obs  = ConvertTo-HtmlSafe (Format-ReportDate "$($s.ObservedAtHuman)" 'MMM')
             $age  = [int]$s.AgeDays
             $ageTxt = TX 'provenance.ageDays' @{ days = $age }
             $cls = 'n'
@@ -1640,26 +1725,13 @@ function Get-ProvenanceBlocks {
                            '<p class="sm">' + (ConvertTo-HtmlSafe $eng) + '</p>') `
                     -HeightMm (12.0 + (Get-TextMm -Text $eng -Pt 9 -Lh 1.5 -Cpl (Get-Cpl 174 9)) + 0.6)
 
-    # The printed check has to succeed on the delivered file. It used to be a
-    # bare certutil, which can never match: the hash is computed with its own
-    # 64 characters set to zero, and the file then carries it.
-    # It runs in its own scope and checks that a hash was found: a missing file
-    # must print False, never the True of a previous run.
-    $verify = @(
-        '& { $e = [Text.Encoding]::GetEncoding(28591);'
-        '$f = Join-Path $PWD ''{{REPORT_ID}}.html'';'
-        '$t = $e.GetString([IO.File]::ReadAllBytes($f));'
-        '$h = [regex]::Match($t, ''hash-block">([0-9a-f]{64})<'').Groups[1].Value;'
-        '$s = [Security.Cryptography.SHA256]::Create();'
-        '$s = $s.ComputeHash($e.GetBytes($t.Replace($h, "0" * 64)));'
-        '$h.Length -eq 64 -and (-join ($s | ForEach-Object { $_.ToString("x2") })) -eq $h }'
-    ) -join "`n"
+    $verify = Get-VerifyCommand
     $doc = '<h3 class="sec">' + (ConvertTo-HtmlSafe (TX 'provenance.documentTitle')) + '</h3>' +
            '<p class="sm" style="margin-bottom:2mm">' + (ConvertTo-HtmlSafe (TX 'provenance.documentBody')) + '</p>' +
            (New-CommandHtml -Cmd $verify -Label (TX 'terminal.verify') -Note (TX 'terminal.readOnly') -Shell 'PowerShell') +
-           '<p class="sm" style="margin:1.6mm 0">' + (ConvertTo-HtmlSafe (TX 'provenance.verifyLead')) + '</p>' +
+           '<p class="sm" style="margin:2.4mm 0 1.6mm">' + (ConvertTo-HtmlSafe (TX 'provenance.verifyLead')) + '</p>' +
            '<div class="hash-block">{{REPORT_HASH}}</div>'
-    $b += New-Block -Html $doc -HeightMm (31.8 + (Get-CommandMm $verify) + (Get-TextMm -Text (TX 'provenance.documentBody') -Pt 9 -Lh 1.5 -Cpl (Get-Cpl 174 9)))
+    $b += New-Block -Html $doc -HeightMm (32.6 + (Get-CommandMm $verify) + (Get-TextMm -Text (TX 'provenance.documentBody') -Pt 9 -Lh 1.5 -Cpl (Get-Cpl 174 9)))
 
     # Un rapport qu'on peut signer et une empreinte qui tient : les deux ne se
     # contredisent que si l'on ne dit pas sur quoi chaque empreinte porte.
@@ -1776,9 +1848,9 @@ function Get-AttestationBlocks {
     # pas rendre une signature caduque.
     $hint = TX 'attestation.verdictHint' @{ page = $ProvenancePage }
     $html = '<h3 class="sec">' + (ConvertTo-HtmlSafe (TX 'attestation.verdictLabel')) + '</h3>' +
-            '<div class="digest-block">' + (Format-Digest $VerdictDigest) + '</div>' +
-            '<p class="fph">' + (ConvertTo-HtmlSafe $hint) + '</p>'
-    $b += New-Block -Html $html -HeightMm 27.4
+            '<div class="fpp">' + $script:MarkPanel + '<div>' + (Format-Digest $VerdictDigest) +
+            '<p class="fph">' + (ConvertTo-HtmlSafe $hint) + '</p></div></div>'
+    $b += New-Block -Html $html -HeightMm 34.0
 
     # Ce que le lecteur doit pouvoir constater sans nous croire sur parole :
     # ou s'arrete l'inscriptible et ou commence le fige.
@@ -1849,7 +1921,7 @@ function Get-AttestationBlocks {
       "<label class=`"fk`" for=`"d3`">$fSg</label><input class=`"fi sg`" id=`"d3`" name=`"recip.sign`" $atr></div></div>"
     $b += New-Block -Html $sig -HeightMm 101.0
 
-    $colo = '<div class="colo">' + $script:MarkSeal +
+    $colo = '<div class="colo">' +
       '<div><b>' + (ConvertTo-HtmlSafe (TX 'attestation.coloFramework')) + '</b>' + (ConvertTo-HtmlSafe (TX 'attestation.frameworkName')) + '<br>' + (ConvertTo-HtmlSafe (TX 'attestation.frameworkEdition')) + '</div>' +
       '<div><b>' + (ConvertTo-HtmlSafe (TX 'attestation.coloTool')) + '</b>' + (ConvertTo-HtmlSafe (TX 'attestation.toolName' @{ version = $script:ProductVersion })) + '<br>' + (ConvertTo-HtmlSafe (TX 'attestation.toolMode')) + '</div>' +
       '<div><b>' + (ConvertTo-HtmlSafe (TX 'attestation.coloDoc')) + '</b>{{REPORT_ID}}<br>' + (ConvertTo-HtmlSafe $DateHuman) + '<br>' + (ConvertTo-HtmlSafe (TX 'attestation.pagesLine' @{ pages = $PageTotal })) + '</div></div>'
@@ -2293,7 +2365,8 @@ $brand = Get-BrandProfile -ConfigDir (Join-Path $ProjectRoot 'CONFIG')
 $script:SealColor     = $brand.SealColor
 $script:Mark          = Get-BrandMark -Brand $brand -Size 16
 $script:MarkInverse   = Get-BrandMark -Brand $brand -Size 16 -Inverse $true
-$script:MarkSeal      = Get-BrandMark -Brand $brand -Size 40
+# Beside the fingerprint that the signatures commit to, on the last page.
+$script:MarkPanel     = Get-BrandMark -Brand $brand -Size 46 -Inverse $true
 $script:BrandNameHtml = Get-BrandNameHtml -Brand $brand
 $script:IsRebranded   = ($brand.ProductName -ne 'Kivigi')
 
@@ -2318,7 +2391,7 @@ foreach ($p in @(
     @('cover.clientLabel',        $clientName),
     @('cover.machineLabel',       "$($data.Machine.Hostname)"),
     @('cover.osLabel',            (Get-MachineFieldText $data.Machine.Os)),
-    @('cover.issuedLabel',        "$($data.Report.GeneratedAtHuman)"),
+    @('cover.issuedLabel',        (Format-ReportDate "$($data.Report.GeneratedAtHuman)" 'MMM')),
     @('cover.modelLabel',         (Get-MachineFieldText $data.Machine.MakeModel)),
     @('cover.serialLabel',        (Get-MachineFieldText $data.Machine.Serial)),
     @('machineFields.directory',  (Get-DirectoryText "$($data.Machine.Directory)")),
@@ -2328,7 +2401,7 @@ foreach ($p in @(
     # The reference is the longest value: it always takes the wide column.
     $cell = '<div>'
     if ($p[0] -eq 'cover.referenceLabel') { $cell = '<div class="rf">' }
-    $coverMeta += $cell + '<dt>' + (ConvertTo-HtmlSafe (TX $p[0])) + '</dt><dd>' + (ConvertTo-HtmlSafe $p[1]) + '</dd></div>'
+    $coverMeta += $cell + '<dt>' + (ConvertTo-HtmlSafe (TX $p[0])) + '</dt><dd>' + ((ConvertTo-HtmlSafe $p[1]) -replace '(?<=^| )([^ ]*-[^ ]*)(?= |$)', '<span class="nw">$1</span>') + '</dd></div>'
 }
 if ($productVersion) { Write-OK "Engine version: $productVersion" }
 else { Write-Warn 'The report will not name the build that produced it.' }
@@ -2387,9 +2460,15 @@ $summaryBlocks = Get-SummaryBlocks   -Counts $counts -Ranked $ranked `
 $planBlocks    = Get-ActionPlanBlocks -Ranked $ranked -FollowUps $followUps -Language $Language
 $specBlocks    = Get-SpectrumBlocks  -ModuleDetails $data.ModuleDetails -Counts $counts -Language $Language
 
+# The commands also travel as plain text, next to the report.
+$commandText = (Get-CommandFileText -Ranked $ranked -ReportId $data.Report.Id -Verify (Get-VerifyCommand) -Language $Language).Replace('{{REPORT_ID}}', $data.Report.Id)
+$commandFile = "$($data.Report.Id)-$(TX 'commandFile.suffix').txt"
+$findLead = TX 'findings.lead' @{ findingCount = @($ranked).Count; evaluable = $evaluable }
+if ($commandText) { $findLead += ' ' + (TX 'findings.commandFile' @{ file = $commandFile }) }
+
 $findBlocks = @()
 $findBlocks += New-IntroBlock -Section 'findings' -Eyebrow (TX 'rh.findings') -Title (TX 'findings.title') `
-                              -Lead (TX 'findings.lead' @{ findingCount = @($ranked).Count; evaluable = $evaluable })
+                              -Lead $findLead
 $i = 1
 foreach ($f in $ranked) { $findBlocks += New-FindingBlock -F $f -Index $i -Language $Language; $i++ }
 
@@ -2470,13 +2549,13 @@ $conclusionPage = $provenancePage + $nProv
 # reconstruite avec lui. Une seule iteration suffit : seuls des chiffres
 # changent, jamais la structure -- et le controle plus bas le verifie.
 $attProbe  = Get-AttestationBlocks -VerdictDigest $verdictDigest -PageTotal 0 -ProvenancePage $provenancePage `
-                                   -Hostname "$($data.Machine.Hostname)" -DateHuman "$($data.Report.GeneratedAtHuman)" `
+                                   -Hostname "$($data.Machine.Hostname)" -DateHuman "$(Format-ReportDate $data.Report.GeneratedAtHuman)" `
                                    -Technician "$($data.Report.Technician)" -Contact "$($data.Report.CustomerContact)" -Language $Language
 $nAtt      = @(Split-IntoPages -Items $attProbe -Budget $script:UsablePageMm).Count
 $attestationPage = $conclusionPage + $nConc
 $pageTotal       = $attestationPage + $nAtt - 1
 $attBlocks = Get-AttestationBlocks -VerdictDigest $verdictDigest -PageTotal $pageTotal -ProvenancePage $provenancePage `
-                                   -Hostname "$($data.Machine.Hostname)" -DateHuman "$($data.Report.GeneratedAtHuman)" `
+                                   -Hostname "$($data.Machine.Hostname)" -DateHuman "$(Format-ReportDate $data.Report.GeneratedAtHuman)" `
                                    -Technician "$($data.Report.Technician)" -Contact "$($data.Report.CustomerContact)" -Language $Language
 # Comme le spectre, l'attestation a une taille qui ne depend pas du poste :
 # prose fixe, nombre de champs fixe. Elle recoit la hauteur utile pleine pour
@@ -2596,7 +2675,7 @@ $replacements = @{
     '{product}'             = (ConvertTo-HtmlSafe $brand.ProductName)
     '{{CLASSIFICATION}}'    = (ConvertTo-HtmlSafe $script:Classification)
     '{{REPORT_ID}}'         = (ConvertTo-HtmlSafe $data.Report.Id)
-    '{{REPORT_DATE_HUMAN}}' = (ConvertTo-HtmlSafe $data.Report.GeneratedAtHuman)
+    '{{REPORT_DATE_HUMAN}}' = (ConvertTo-HtmlSafe (Format-ReportDate $data.Report.GeneratedAtHuman))
     '{{TECHNICIAN}}'        = (ConvertTo-HtmlSafe $data.Report.Technician)
     '{{CUSTOMER_CONTACT}}'  = (ConvertTo-HtmlSafe $data.Report.CustomerContact)
     '{{HOSTNAME}}'          = (ConvertTo-HtmlSafe $data.Machine.Hostname)
@@ -2637,7 +2716,7 @@ $replacements = @{
     '{effortTotal}'         = (ConvertTo-HtmlSafe $effortTotal)
     '{findingCount}'        = [string](@($ranked).Count)
     '{reportId}'            = (ConvertTo-HtmlSafe $data.Report.Id)
-    '{dateHuman}'           = (ConvertTo-HtmlSafe $data.Report.GeneratedAtHuman)
+    '{dateHuman}'           = (ConvertTo-HtmlSafe (Format-ReportDate $data.Report.GeneratedAtHuman))
     '{pages}'               = [string]$pageTotal
     '{page}'                = [string]$provenancePage
     '{hostname}'            = (ConvertTo-HtmlSafe $data.Machine.Hostname)
@@ -2695,6 +2774,13 @@ $htmlOutFull = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFrom
 [System.IO.File]::WriteAllText($htmlOutFull, $html, $utf8BomEnc)
 Write-OK "HTML written ($((Get-Item $htmlOutPath).Length) bytes)"
 if (-not $NoFileProtection) { Protect-ReportFile -Path $htmlOutFull }
+
+if ($commandText) {
+    $commandOutFull = Join-Path (Split-Path -Parent $htmlOutFull) $commandFile
+    [System.IO.File]::WriteAllText($commandOutFull, $commandText, $utf8BomEnc)
+    Write-OK "Commands written: $commandFile"
+    if (-not $NoFileProtection) { Protect-ReportFile -Path $commandOutFull }
+}
 
     # Locale token resolution moved into the in-memory pipeline above
     # (Phase 6.1-R4b) so the integrity hash covers the delivered content.
