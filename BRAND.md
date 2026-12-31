@@ -176,19 +176,26 @@ cover panel the two are swapped, so the mark stays visible on its own colour.
 
 | Token | Value | Use |
 |-------|-------|-----|
-| Ink | `#141C28` | Headings and body |
-| Paper | `#FFFFFF`, `#F4F6F9` | Page, and the light band of tables and notes |
-| Seal | `#17365D` | The single brand colour: mark, cover, section numbers, links |
-| Ecart | `#A3262A` | State only. A defect that was observed |
-| A completer | `#83560A` | State only. Something missing, or to check elsewhere |
-| Verifiee | `#1D6540` | State only. Read directly on the workstation |
-| Hors perimetre | `#55606E` | State only. The absence of a judgement |
+| Ink | `#111B2B` | Headings and body |
+| Paper | `#FFFFFF`, `#F3F6FB` | Page, and the light band of tables and notes |
+| Seal | `#17365D` | The single brand colour: mark, cover, banners, table heads |
+| Ecart | `#C0272D` | State only. A defect that was observed |
+| A completer | `#8F5600`, `#A86400` as a fill | State only. Something missing, or to check elsewhere |
+| Verifiee | `#137547` | State only. Read directly on the workstation |
+| Hors perimetre | `#56647A` | State only. The absence of a judgement |
+| Terminal | `#0D1C33` | A command to copy, and nothing else |
+
+The tones of the banners, the light blue on them and the blue of links and
+labels are computed from the seal (`Get-BrandTones`). A customer changes one
+value in `CONFIG/brand.json`; a test checks that text keeps a contrast of 4.5
+on every tone. A brand colour too light for white text stays flat, with ink.
 
 **The rule that structures everything: the brand colour never touches a
 verdict, and a state colour is never decoration.** The seal used to be a dark
 red, next to a red that meant "defect": a reader could not tell identity from
-alarm. It is navy for that reason. A caution, a command or a check carries no
-colour at all.
+alarm. It is navy for that reason. Two things carry a colour of their own: a
+caution sits on a cream strip, and a command sits on a dark block, blue label
+when it only reads, orange when it changes the workstation.
 
 **Four states, not a traffic light.** `pv` in the data covers two opposite
 situations: a guest account left enabled, and a network diagram nobody can read
@@ -219,7 +226,16 @@ by hand: that is the use of the fingerprint.
 
 It is never drawn. A pattern derived from the hash used to sit beside it, and
 readers took it for a second logo. A report has one mark, and it is Kivigi's or
-the customer's.
+the customer's. The only other drawings are the ring of the 42 rules, which is
+a chart, and the open angle of the mark on the cover.
+
+### Commands
+
+One paragraph per line, never a block of preformatted text: a PDF stores such a
+block as a single run, and a reader then copies five lines as one. Each line
+but the last also ends with `;`, `|`, `{` or a comma, so that a paste that loses
+its line breaks still means the same thing. The HTML version has a copy button
+on every command.
 
 ### What we never do
 

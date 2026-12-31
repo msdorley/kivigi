@@ -2457,14 +2457,13 @@
         "effortLabel": "Durée",
         "unit": "{count|mesure|mesures}",
         "hoursUnit": "h",
-        "doneLabel": "Fait le",
         "sameAs": "voir {rule}",
         "followUp": "Suivi",
         "inspectLabel": "Consulter",
         "commandLabel": "Appliquer",
         "checkLabel": "Contrôle",
         "cautionLabel": "Précaution",
-        "findingRef": "constat {n}",
+        "findingRef": "Constat {n}",
         "findingLabel": "Constat"
       },
       "brand": {
@@ -2501,8 +2500,7 @@
         "modelLabel": "Modèle",
         "osLabel": "Système",
         "serialLabel": "N° de série",
-        "figuresLabel": "Résultat",
-        "figuresCaption": "42 règles du guide de l'ANSSI"
+        "figuresLabel": "Résultat"
       },
       "machineFields": {
         "hostname": "Nom de poste",
@@ -3635,7 +3633,9 @@
       },
       "findings": {
         "title": "Constats et mesures",
-        "lead": "{findingCount} {findingCount|constat appelle|constats appellent} une suite, sur {evaluable} règles évaluables. Les écarts avérés viennent d'abord. « Consulter » ne change aucun réglage ; « Appliquer » modifie le poste."
+        "lead": "{findingCount} {findingCount|constat appelle|constats appellent} une suite, sur {evaluable} règles évaluables. Les écarts avérés viennent d'abord. « Consulter » ne change aucun réglage ; « Appliquer » modifie le poste. La version HTML porte un bouton « Copier » sur chaque commande.",
+        "number": "n° {n}",
+        "continued": "Constat n° {n}, suite"
       },
       "outOfScope": {
         "title": "Les {hpCount} règles à traiter hors du poste",
@@ -3691,7 +3691,7 @@
         "thAge": "Âge",
         "thHash": "Empreinte SHA-256",
         "ageDays": "{days} j",
-        "staleNote": "Au-delà de 30 jours, l'âge du relevé est signalé : la configuration a pu changer. Relancer la sonde avant de conclure.",
+        "staleNote": "Au-delà de 30 jours, l'âge est signalé : la configuration a pu changer. Relancer la sonde avant de conclure.",
         "missingSources": "Non collecté pour ce poste : {engines}. Les règles qui en dépendent ne sont pas vérifiées par ce rapport ; rien n'a été repris des journaux d'un autre poste. Lancer la sonde manquante sur ce poste, puis régénérer le rapport.",
         "verdictTitle": "Empreinte des constats",
         "verdictBody": "SHA-256 des seuls verdicts (règle, état, classe, sévérité, source). Deux rapports du même poste dans le même état portent la même empreinte, en français comme en anglais ; un seul verdict différent la change entièrement.",
@@ -3820,6 +3820,14 @@
         "pvNote": "Élément absent ou à vérifier hors du poste.",
         "cvNote": "Conformité lue directement sur le poste.",
         "hpNote": "Organisation, réseau ou contrats."
+      },
+      "terminal": {
+        "readOnly": "lecture seule",
+        "changes": "modifie le poste",
+        "shellAdmin": "PowerShell administrateur",
+        "verify": "Vérifier",
+        "copy": "Copier",
+        "copied": "Copié"
       }
     }
   },

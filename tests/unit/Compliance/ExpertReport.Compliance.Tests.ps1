@@ -43,6 +43,14 @@ BeforeAll {
         $h = Get-ChildItem -LiteralPath $out -Filter 'KVG-*.html' | Select-Object -First 1
         return [PSCustomObject]@{ Dir = $out; File = $h; Html = [System.IO.File]::ReadAllText($h.FullName) }
     }
+    # The commands of a page, one string each, a line per paragraph.
+    function Get-PrintedCommand {
+        param([string]$Html)
+        foreach ($m in [regex]::Matches($Html, '(?s)<div class="tc">(.*?)</div>')) {
+            $l = @([regex]::Matches($m.Groups[1].Value, '<p>(.*?)</p>') | ForEach-Object { [System.Net.WebUtility]::HtmlDecode(($_.Groups[1].Value -replace '<[^>]+>', '')) })
+            $l -join "`n"
+        }
+    }
 }
 
 Describe 'Sentences agree with their numbers' -Tag 'Fast' {
@@ -231,12 +239,12 @@ Describe 'The rendered report' -Tag 'Slow' {
     It 'leaves no plural form or token unresolved' {
         $script:F.Html | Should -Not -Match '\{\w+\|'
         $script:F.Html | Should -Not -Match '\{\{'
-        ($script:F.Html -replace '(?s)<style>.*?</style>|<script>.*?</script>|<pre.*?</pre>', '') | Should -Not -Match '\{[a-z]\w+\}'
+        ($script:F.Html -replace '(?s)<style>.*?</style>|<script>.*?</script>|<div class="tc">.*?</div>', '') | Should -Not -Match '\{[a-z]\w+\}'
     }
     It 'prints a verification command that answers True, and False once the file changed' {
-        $m = [regex]::Match($script:F.Html, '(?s)<pre class="cm">(&amp; .*?)</pre>')
-        $m.Success | Should -BeTrue
-        $code = [scriptblock]::Create([System.Net.WebUtility]::HtmlDecode($m.Groups[1].Value))
+        $v = @(Get-PrintedCommand $script:F.Html | Where-Object { $_.StartsWith('& {') })
+        $v.Count | Should -Be 1
+        $code = [scriptblock]::Create($v[0])
         Push-Location -LiteralPath $script:F.Dir
         try {
             & $code | Should -BeTrue
@@ -258,11 +266,22 @@ Describe 'The rendered report' -Tag 'Slow' {
         $script:F.Html | Should -Match '<rect width="32" height="32" rx="7" fill="#17365D"/>'
         $script:F.Html | Should -Not -Match '\{(on|seal|size)\}'
     }
-    It 'carries one mark and no other drawing' {
+    It 'draws the mark, the ring of the 42 rules and the cover, and nothing else' {
         # A pattern drawn from the fingerprint was taken for a second logo.
-        $svg = @([regex]::Matches($script:F.Html, '(?s)<svg [^>]*>(.*?)</svg>') | ForEach-Object { $_.Groups[1].Value })
+        $svg = @([regex]::Matches($script:F.Html, '(?s)<svg ([^>]*)>(.*?)</svg>'))
         $svg.Count | Should -BeGreaterThan 2
-        @($svg | Where-Object { $_ -notmatch '^\s*<rect width="32" height="32" rx="7"' }).Count | Should -Be 0
+        @($svg | Where-Object { $_.Groups[1].Value -match 'class="ring"' }).Count | Should -Be 2
+        @($svg | Where-Object { $_.Groups[1].Value -match 'class="cvg"' }).Count | Should -Be 1
+        @($svg | Where-Object { $_.Groups[1].Value -notmatch 'class="(ring|cvg)"' -and $_.Groups[2].Value -notmatch '^\s*<rect width="32" height="32" rx="7"' }).Count | Should -Be 0
+    }
+    It 'closes the ring: its arcs add up to the whole' {
+        $r = [regex]::Match($script:F.Html, '(?s)<svg class="ring".*?</svg>').Value
+        $arc = @([regex]::Matches($r, 'stroke-dasharray="([\d.]+) ([\d.]+)" stroke-dashoffset="(-?[\d.]+)"'))
+        $arc.Count | Should -BeGreaterThan 1
+        $inv = [System.Globalization.CultureInfo]::InvariantCulture
+        $ink = 0.0
+        foreach ($a in $arc) { $ink += [double]::Parse($a.Groups[1].Value, $inv) + 1.6 }
+        [math]::Abs($ink - 2 * [math]::PI * 42) | Should -BeLessThan 0.1
     }
     It 'shows four figures that add up to 42, the same everywhere' {
         $sets = @([regex]::Matches($script:F.Html, '<div class="fig"><div class="df"><b>(\d+)</b>.*?<div class="pv"><b>(\d+)</b>.*?<div class="cv"><b>(\d+)</b>.*?<div class="hp"><b>(\d+)</b>'))
@@ -278,7 +297,7 @@ Describe 'The rendered report' -Tag 'Slow' {
         ($fam -join ',') | Should -Be 'Inter,JetBrains Mono'
     }
     It 'prints commands that still parse once their line breaks are gone' {
-        $pre = @([regex]::Matches($script:F.Html, '(?s)<pre class="cm">(.*?)</pre>') | ForEach-Object { [System.Net.WebUtility]::HtmlDecode($_.Groups[1].Value) })
+        $pre = @(Get-PrintedCommand $script:F.Html)
         $pre.Count | Should -BeGreaterThan 10
         foreach ($p in $pre) {
             $err = $null
@@ -287,6 +306,14 @@ Describe 'The rendered report' -Tag 'Slow' {
             $p | Should -Not -Match '\{targets\}|<[a-z]+>'
         }
     }
+    It 'gives each line of a command a paragraph of its own, and a button to copy them all' {
+        # Preformatted text becomes one run in the PDF: a reader then copies five
+        # lines as one.
+        $script:F.Html | Should -Not -Match '<pre'
+        $box = [regex]::Matches($script:F.Html, '<div class="tc">').Count
+        [regex]::Matches($script:F.Html, '<button type="button" data-ok="[^"]+">').Count | Should -Be $box
+        @(Get-PrintedCommand $script:F.Html | Where-Object { $_.Contains("`n") }).Count | Should -BeGreaterThan 3
+    }
     It 'leaves no unresolved token on the page' {
         $script:F.Html | Should -Not -Match '\{\{[A-Za-z_:.]+\}\}'
     }
@@ -294,7 +321,7 @@ Describe 'The rendered report' -Tag 'Slow' {
 
 Describe 'States and colours of the report' -Tag 'Unit', 'Fast' {
     BeforeAll {
-        . ([scriptblock]::Create((Import-ScriptFunction $script:Poc @('Get-StatusClass', 'Get-RuleState', 'Get-OnColor'))))
+        . ([scriptblock]::Create((Import-ScriptFunction $script:Poc @('Get-StatusClass', 'Get-RuleState', 'Get-Luminance', 'Get-Contrast', 'Get-OnColor', 'Get-Tone', 'Get-BrandTones', 'ConvertTo-HtmlSafe', 'Get-CommandHtml', 'New-Block', 'Split-IntoPages'))))
     }
     It 'separates an observed defect from what remains to be completed' {
         Get-RuleState ([PSCustomObject]@{ Status = 'pv'; FindingClass = 'defect' }) | Should -Be 'df'
@@ -306,5 +333,37 @@ Describe 'States and colours of the report' -Tag 'Unit', 'Fast' {
     It 'writes in ink on a customer colour too light for white' {
         Get-OnColor '#17365D' | Should -Be '#FFFFFF'
         Get-OnColor '#F2C230' | Should -Be '#141C28'
+    }
+    It 'keeps text readable on every tone of <Seal>' -ForEach @(
+        @{ Seal = '#17365D' }, @{ Seal = '#0078D4' }, @{ Seal = '#7A1F3D' }, @{ Seal = '#1F6F43' }, @{ Seal = '#000000' }, @{ Seal = '#555555' }, @{ Seal = '#F2C230' }
+    ) {
+        $t = Get-BrandTones $Seal
+        foreach ($k in @('Hi', 'Mid', 'Deep')) {
+            $t.$k | Should -Match '^#[0-9A-F]{6}$'
+            Get-Contrast $t.On $t.$k | Should -BeGreaterOrEqual 4.5 -Because "text on $k"
+            Get-Contrast $t.Accent $t.$k | Should -BeGreaterOrEqual 4.5 -Because "accent on $k"
+        }
+        Get-Contrast $t.Link '#FFFFFF' | Should -BeGreaterOrEqual 4.5
+    }
+    It 'colours a command without changing a character of it' {
+        $cmd = "`$k = 'HKLM:\A & B';`nreg add `$k /v X /d 1 /f;`nif (`$k -like '<*>') {`n  Get-Item `$k -Force }"
+        $h = Get-CommandHtml $cmd
+        $h.Count | Should -Be 4
+        [System.Net.WebUtility]::HtmlDecode((($h -join "`n") -replace '</?i[^>]*>', '')) | Should -BeExactly $cmd
+        $h[0] | Should -Match '<i class="v">\$k</i>'
+        $h[1] | Should -Match '^<i class="c">reg</i> add .*<i class="p">/v</i>'
+        $h[3] | Should -Match '<i class="c">Get-Item</i>'
+    }
+    It 'says again whose lines these are when a group crosses a page' {
+        $script:WrapHead = @{}
+        $items = @((New-Block -Html 'HEAD' -HeightMm 10 -Wrap 'w' -IsHead $true)) + @(1..5 | ForEach-Object { New-Block -Html "r$_" -HeightMm 30 -Wrap 'w' })
+        $p = Split-IntoPages -Items $items -Budget 100
+        @($p).Count | Should -Be 2
+        @($p[1])[0].Html | Should -Be 'HEAD'
+        $two = @((New-Block -Html 'top' -HeightMm 60), (New-Block -Html 'end' -HeightMm 60 -Again (New-Block -Html 'again' -HeightMm 9)))
+        $p = Split-IntoPages -Items $two -Budget 100
+        (@($p[1]) | ForEach-Object { $_.Html }) -join ',' | Should -Be 'again,end'
+        $p = Split-IntoPages -Items $two -Budget 130
+        (@($p[0]) | ForEach-Object { $_.Html }) -join ',' | Should -Be 'top,end'
     }
 }

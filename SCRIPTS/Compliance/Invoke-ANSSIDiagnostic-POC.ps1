@@ -124,8 +124,36 @@ function Get-RuleState {
 }
 
 function Get-StatePill {
-    param([string]$State)
-    return "<span class=`"pl $State`"><u></u>$(ConvertTo-HtmlSafe (TX ('status.' + $State + 'Abbrev')))</span>"
+    param([string]$State, [string]$Form = 'Abbrev')
+    return "<span class=`"pl $State`"><u></u>$(ConvertTo-HtmlSafe (TX ('status.' + $State + $Form)))</span>"
+}
+
+# The number of a rule, in the colour of its state.
+function Get-RuleBadge {
+    param([string]$Id, [string]$State)
+    return "<span class=`"rb $State`">$(ConvertTo-HtmlSafe $Id)</span>"
+}
+
+# The 42 rules as a ring, one arc a state, in the order of the figures. Colours
+# are in the template, so that the cover can carry lighter ones.
+function Get-RingHtml {
+    param([hashtable]$Counts)
+    $round = 2 * [math]::PI * 42
+    $sum = 0
+    foreach ($k in @('df', 'pv', 'cv', 'hp')) { $sum += [int]$Counts[$k] }
+    if ($sum -le 0) { return '' }
+    $arcs = ''
+    $done = 0.0
+    foreach ($k in @('df', 'pv', 'cv', 'hp')) {
+        $n = [int]$Counts[$k]
+        if ($n -le 0) { continue }
+        $len = $round * $n / $sum
+        $ink = $len
+        if ($n -lt $sum) { $ink = $len - 1.6 }
+        $arcs += "<circle class=`"$k`" cx=`"50`" cy=`"50`" r=`"42`" transform=`"rotate(-90 50 50)`" stroke-dasharray=`"$(Format-Invariant $ink) $(Format-Invariant ($round - $ink))`" stroke-dashoffset=`"$(Format-Invariant (-1 * $done))`"/>"
+        $done += $len
+    }
+    return "<div class=`"rg`"><svg class=`"ring`" viewBox=`"0 0 100 100`" aria-hidden=`"true`">$arcs</svg><div class=`"rgc`"><b>$sum</b><span>$(ConvertTo-HtmlSafe (TX 'summary.rulesUnit'))</span></div></div>"
 }
 
 # The four figures, in the order they call for attention. They add up to 42 and
@@ -146,6 +174,16 @@ function Get-FiguresHtml {
         $h += '</div>'
     }
     return ($h + '</div>')
+}
+
+function Get-FiguresMm {
+    # With its notes: the tallest of the four cards.
+    $max = 0.0
+    foreach ($k in @('df', 'pv', 'cv', 'hp')) {
+        $n = Get-TextMm -Text (TX ('figures.' + $k + 'Note')) -Pt 8.4 -Lh 1.45 -Cpl (Get-Cpl 32.0 8.4)
+        if ($n -gt $max) { $max = $n }
+    }
+    return (22.6 + $max)
 }
 
 # report-data.json now carries the localised fields as { fr = ..., en = ... },
@@ -240,7 +278,7 @@ function Get-WkhtmltopdfPath {
 # de quelques pour cent fait deborder la feuille et casse le contrat des folios,
 # alors qu'une surestimation ne coute qu'un peu de blanc en pied de page. Les
 # deux erreurs ne sont pas symetriques, le budget penche donc du bon cote.
-$script:UsablePageMm = 250.0
+$script:UsablePageMm = 253.0
 $script:PtMm         = 0.3528  # 1 pt = 0.3528 mm
 
 
@@ -426,8 +464,9 @@ function Get-TextMm {
 # Un bloc : le HTML et la place qu'il prend. Rien d'autre ne circule entre les
 # generateurs et l'empaqueteur.
 function New-Block {
-    param([string]$Html, [double]$HeightMm, [string]$Wrap = '', [string]$Tag = '', [bool]$IsHead = $false)
-    return [PSCustomObject]@{ Html = $Html; HeightMm = $HeightMm; Wrap = $Wrap; Tag = $Tag; IsHead = $IsHead }
+    param([string]$Html, [double]$HeightMm, [string]$Wrap = '', [string]$Tag = '', [bool]$IsHead = $false, $Again = $null)
+    # Again: what a block prints first when it opens a page, cut from the one before.
+    return [PSCustomObject]@{ Html = $Html; HeightMm = $HeightMm; Wrap = $Wrap; Tag = $Tag; IsHead = $IsHead; Again = $Again }
 }
 
 # Regroupe en pages sans depasser le budget. Un bloc plus grand qu'une feuille
@@ -437,6 +476,7 @@ function Split-IntoPages {
     $pages   = @()
     $current = @()
     $used    = 0.0
+    $group   = $null
     $list = @($Items)
     for ($ix = 0; $ix -lt $list.Count; $ix++) {
         $item = $list[$ix]
@@ -449,12 +489,17 @@ function Split-IntoPages {
         # at the foot of a page, its first rule overleaf, reads as an error.
         $need = $h0
         if ($item.IsHead -and ($ix + 1) -lt $list.Count) { $need = $h0 + [double]$list[$ix + 1].HeightMm }
+        if ($item.IsHead -or -not $item.Wrap) { $group = $null }
         if ((($used + $need) -gt $Budget) -and (@($current).Count -gt 0)) {
             $pages += ,@($current)
             $current = @()
             $used = 0.0
             $h0 = $h + $head
+            # A group cut by the end of a page says its name again on the next.
+            if ($null -ne $item.Again) { $current += $item.Again; $used += [double]$item.Again.HeightMm }
+            if ($null -ne $group) { $current += $group; $used += [double]$group.HeightMm }
         }
+        if ($item.IsHead -and $item.Wrap) { $group = $item }
         $current += $item
         $used += $h0
     }
@@ -464,10 +509,12 @@ function Split-IntoPages {
 
 # En-tete courant et folio, identiques sur chaque feuille.
 function New-RunningHead {
-    param([string]$RhKey, [string]$Suffix = '')
+    param([string]$RhKey, [string]$Suffix = '', [bool]$OnBand = $false)
+    $mark = $script:Mark
+    if ($OnBand) { $mark = $script:MarkInverse }
     $right = ConvertTo-HtmlSafe (TX "rh.$RhKey")
     if ($Suffix) { $right = $right + ' &middot; ' + $Suffix }
-    return ('<div class="rh"><span class="rhl">' + $script:Mark +
+    return ('<div class="rh"><span class="rhl">' + $mark +
             '<b>' + $script:BrandNameHtml + '</b><i>' + (ConvertTo-HtmlSafe (TX 'brand.docLine')) + '</i></span>' +
             "<span class=`"rhr`">$right</span></div>")
 }
@@ -503,7 +550,10 @@ function Out-Section {
             if (@($tags).Count -eq 1)      { $suffix = $tags[0] }
             elseif (@($tags).Count -gt 1)  { $suffix = $tags[0] + [char]0x2013 + $tags[-1] }
         }
-        [void]$sb.AppendLine("<section class=`"pg`"$id>$(New-RunningHead -RhKey $RhKey -Suffix $suffix)<div class=`"bd`">")
+        # A section opens on a banner, and the page header sits on it.
+        $cls = 'pg'
+        if ($i -eq 1) { $cls = 'pg op' }
+        [void]$sb.AppendLine("<section class=`"$cls`"$id>$(New-RunningHead -RhKey $RhKey -Suffix $suffix -OnBand ($i -eq 1))<div class=`"bd`">")
         $openWrap = ''
         foreach ($b in $page) {
             if ($b.Wrap -ne $openWrap) {
@@ -527,23 +577,26 @@ function Out-Section {
 function New-IntroBlock {
     param([string]$Eyebrow, [string]$Title, [string]$Lead = '', [string]$Section = '')
     # The section carries the number the contents page gives it. The number is
-    # filled in once the list of sections is final.
-    $h = (8.6 * $script:PtMm) + 2.2
-    $h += (Get-TextMm -Text $Title -Pt 19 -Lh 1.2 -Cpl (Get-Cpl 174 19 $true)) + 2.4
-    $eb = ConvertTo-HtmlSafe $Eyebrow
-    if ($Section) { $eb = "{{SEC_$Section}} &middot; $eb" }
-    $html = '<p class="eb">' + $eb + '</p><h2>' + (ConvertTo-HtmlSafe $Title) + '</h2>'
+    # filled in once the list of sections is final. The banner starts at the top
+    # edge of the sheet: 26 mm of it are the page's own top margin.
+    $wide = 152.0
+    $num = ''
+    $cls = 'band'
+    if ($Section) { $num = "<div class=`"bn`">{{SEC_$Section}}</div>" } else { $cls = 'band nn'; $wide = 174.0 }
+    $h = 3.4 + (8.8 * $script:PtMm) + (Get-TextMm -Text $Title -Pt 21 -Lh 1.15 -Cpl (Get-Cpl $wide 21 $true))
+    $html = "<div class=`"$cls`">$num<div><p class=`"eb`">$(ConvertTo-HtmlSafe $Eyebrow)</p><h2>$(ConvertTo-HtmlSafe $Title)</h2>"
     if ($Lead) {
-        $h += (Get-TextMm -Text $Lead -Pt 10.6 -Lh 1.5 -Cpl (Get-Cpl 174 10.6)) + 5.0
+        $h += 2.2 + (Get-TextMm -Text $Lead -Pt 9.6 -Lh 1.5 -Cpl (Get-Cpl $wide 9.6))
         $html += '<p class="lead">' + (ConvertTo-HtmlSafe $Lead) + '</p>'
-    } else { $h += 2.6; $html = $html.Replace('<h2>', '<h2 style="margin-bottom:5mm">') }
-    return (New-Block -Html $html -HeightMm $h)
+    }
+    if ($h -lt 14.2) { $h = 14.2 }
+    return (New-Block -Html ($html + '</div></div>') -HeightMm ($h + 14.0))
 }
 
 # Hauteur d'un constat, derivee des boites CSS reelles et validee contre le PDF.
 function Get-CommandLines {
     # One advance for every character: here counting them is exact.
-    param([string]$Cmd, [int]$Cpl = 84)
+    param([string]$Cmd, [int]$Cpl = 90)
     $n = 0
     foreach ($l in ($Cmd -split "`n")) {
         $n++
@@ -557,38 +610,92 @@ function Get-CommandLines {
     }
     return $n
 }
+# The colours of a command are those PowerShell itself reads: its own parser says
+# what is a command, a parameter, a text. One string per line comes back.
+function Get-CommandHtml {
+    param([string]$Cmd)
+    $code = $Cmd -replace "`r", ''
+    $tok = $null; $err = $null
+    [void][System.Management.Automation.Language.Parser]::ParseInput($code, [ref]$tok, [ref]$err)
+    $sb = New-Object System.Text.StringBuilder
+    $at = 0
+    foreach ($t in @($tok)) {
+        $from = $t.Extent.StartOffset
+        $to   = $t.Extent.EndOffset
+        if ($from -lt $at -or $to -le $from) { continue }
+        $text = $code.Substring($from, $to - $from)
+        if ($text.Contains("`n")) { continue }
+        $kind  = "$($t.Kind)"
+        $flags = "$($t.TokenFlags)"
+        $cls = ''
+        if     ($flags -match 'CommandName')                   { $cls = 'c' }
+        elseif ($kind -match '^(String|HereString)')           { $cls = 's' }
+        elseif ($kind -match 'Variable$')                      { $cls = 'v' }
+        elseif ($kind -eq 'Number')                            { $cls = 'm' }
+        elseif ($flags -match '\bKeyword')                     { $cls = 'k' }
+        elseif ($kind -eq 'Parameter' -or $text -match '^[-/][A-Za-z]') { $cls = 'p' }
+        elseif ($text -match '^[|{}()\[\];,=.]+$')             { $cls = 'o' }
+        [void]$sb.Append((ConvertTo-HtmlSafe $code.Substring($at, $from - $at)))
+        if ($cls) { [void]$sb.Append("<i class=`"$cls`">$(ConvertTo-HtmlSafe $text)</i>") } else { [void]$sb.Append((ConvertTo-HtmlSafe $text)) }
+        $at = $to
+    }
+    [void]$sb.Append((ConvertTo-HtmlSafe $code.Substring($at)))
+    return ,@($sb.ToString() -split "`n")
+}
+
+# One command, ready to copy. Each line is a paragraph of its own: a block of
+# preformatted text becomes a single run in the PDF, and a reader then copies
+# five lines as one.
+function New-CommandHtml {
+    param([string]$Cmd, [string]$Label, [string]$Note, [string]$Shell, [string]$Kind = 'see')
+    $lines = ''
+    foreach ($l in (Get-CommandHtml $Cmd)) { $lines += "<p>$l</p>" }
+    return "<div class=`"tm $Kind`"><div class=`"th`"><b>$(ConvertTo-HtmlSafe $Label)</b><span>$(ConvertTo-HtmlSafe $Note)</span><em>$(ConvertTo-HtmlSafe $Shell)</em>" +
+           "<button type=`"button`" data-ok=`"$(ConvertTo-HtmlSafe (TX 'terminal.copied'))`">$(ConvertTo-HtmlSafe (TX 'terminal.copy'))</button></div><div class=`"tc`">$lines</div></div>"
+}
+function Get-CommandMm {
+    param([string]$Cmd)
+    return (7.6 + 4.4 + ((Get-CommandLines $Cmd) * 8.2 * 1.6 * $script:PtMm))
+}
+
+# The two parts of a finding: what is read, and what is applied.
 function Get-FindingHeightMm {
-    param([string]$Title, [string]$Body, $Measure)
-    $row = Get-Cpl 143 9.2
-    $h = 4.0 + 1.4 + 4.6                                        # gap, border, head padding
-    $h += Get-TextMm -Text $Title -Pt 10.2 -Lh 1.35 -Cpl (Get-Cpl 132 10.2 $true)
-    $h += 0.6 + (8.4 * 1.4 * $script:PtMm)                      # source line
-    $h += 5.4 + (Get-TextMm -Text $Body -Pt 9.2 -Lh 1.5 -Cpl $row)
+    param([string]$Title, [string]$Source, [string]$Job, [string]$Body, $Measure)
+    # Head: the title column, the rule number and the job column; the tallest wins.
+    $t = 6.2 + (Get-TextMm -Text $Title -Pt 10.8 -Lh 1.35 -Cpl (Get-Cpl 95 10.8 $true)) + (Get-TextMm -Text $Source -Pt 8.2 -Lh 1.4 -Cpl (Get-Cpl 95 8.2))
+    $j = 12.3 + (Get-TextMm -Text $Job -Pt 8.6 -Lh 1.4 -Cpl (Get-Cpl 41 8.6 $true))
+    $top = 0.3 + 3.4 + [math]::Max(14.0, [math]::Max($t, $j))
+    # Finding and measure, side by side.
+    $left = Get-TextMm -Text $Body -Pt 9.2 -Lh 1.5 -Cpl (Get-Cpl 74 9.2)
+    $right = 0.0
+    if ($Measure) { $right = Get-TextMm -Text (Get-MeasureText $Measure 'act') -Pt 9.2 -Lh 1.5 -Cpl (Get-Cpl 83 9.2 $true) }
+    $top += 4.7 + [math]::Max($left, $right)
+    $end = 0.0
     if ($Measure) {
+        $note = Get-Cpl 136 9
         $pre = Get-MeasureText $Measure 'pre'
+        $see = Get-MeasureText $Measure 'see'
         $cmd = Get-MeasureText $Measure 'cmd'
         $chk = Get-MeasureText $Measure 'chk'
-        $h += 1.5 + (Get-TextMm -Text (Get-MeasureText $Measure 'act') -Pt 9.2 -Lh 1.5 -Cpl (Get-Cpl 143 9.2 $true))
-        if ($pre) { $h += 1.5 + (Get-TextMm -Text $pre -Pt 9.2 -Lh 1.5 -Cpl $row) }
-        $see = Get-MeasureText $Measure 'see'
-        if ($see) { $h += 1.5 + 2.9 + ((Get-CommandLines $see) * 7.8 * 1.5 * $script:PtMm) }
-        if ($cmd) { $h += 1.5 + 2.9 + ((Get-CommandLines $cmd) * 7.8 * 1.5 * $script:PtMm) }
-        if ($chk) { $h += 1.5 + (Get-TextMm -Text $chk -Pt 9.2 -Lh 1.5 -Cpl $row) }
+        if ($see) { $top += 2.6 + (Get-CommandMm $see) }
+        if ($pre) { $end += 2.6 + 3.7 + (Get-TextMm -Text $pre -Pt 9 -Lh 1.5 -Cpl $note) }
+        if ($cmd) { $end += 2.6 + (Get-CommandMm $cmd) }
+        if ($chk) { $end += 2.6 + (Get-TextMm -Text $chk -Pt 9 -Lh 1.5 -Cpl $note) }
     }
-    return $h
+    return @{ Top = $top; End = $end; Foot = 9.1 }
 }
 
 # Hauteur d'une ligne de table : la cellule la plus haute commande.
 function Get-RowHeightMm {
-    param([string[]]$Cells, [double[]]$WidthsMm, [double]$Pad = 2.9)
+    param([string[]]$Cells, [double[]]$WidthsMm, [double]$Pad = 3.5)
     $max = 1
     for ($i = 0; $i -lt $Cells.Length; $i++) {
-        $l = Get-Lines -Text $Cells[$i] -Cpl (Get-Cpl ($WidthsMm[$i] - 3.0) 9)
+        $l = Get-Lines -Text $Cells[$i] -Cpl (Get-Cpl ($WidthsMm[$i] - 5.0) 9)
         if ($l -gt $max) { $max = $l }
     }
     return (($max * 9 * 1.45 * $script:PtMm) + $Pad)
 }
-$script:TableHeadMm = 5.7
+$script:TableHeadMm = 7.7
 
 
 # --------------------------------------------------------------------------
@@ -645,7 +752,7 @@ function Get-BrandMark {
 }
 # What reads on the seal colour: white, or ink when a customer's colour is too
 # light for white text (WCAG contrast below 4.5).
-function Get-OnColor {
+function Get-Luminance {
     param([string]$Hex)
     $lum = 0.0
     $w = @(0.2126, 0.7152, 0.0722)
@@ -654,8 +761,61 @@ function Get-OnColor {
         if ($c -le 0.03928) { $c = $c / 12.92 } else { $c = [math]::Pow(($c + 0.055) / 1.055, 2.4) }
         $lum += $w[$i] * $c
     }
-    if ((1.05 / ($lum + 0.05)) -ge 4.5) { return '#FFFFFF' }
+    return $lum
+}
+function Get-Contrast {
+    param([string]$A, [string]$B)
+    $x = Get-Luminance $A
+    $y = Get-Luminance $B
+    return (([math]::Max($x, $y) + 0.05) / ([math]::Min($x, $y) + 0.05))
+}
+function Get-OnColor {
+    param([string]$Hex)
+    if ((Get-Contrast $Hex '#FFFFFF') -ge 4.5) { return '#FFFFFF' }
     return '#141C28'
+}
+# The same hue at another lightness (0 to 1), a little more saturated.
+function Get-Tone {
+    param([string]$Hex, [double]$Light, [double]$Boost = 1.15)
+    $c = @(1, 3, 5 | ForEach-Object { [Convert]::ToInt32($Hex.Substring($_, 2), 16) / 255.0 })
+    $max = [math]::Max($c[0], [math]::Max($c[1], $c[2]))
+    $min = [math]::Min($c[0], [math]::Min($c[1], $c[2]))
+    $d = $max - $min
+    $hue = 0.0; $sat = 0.0
+    if ($d -gt 0) {
+        $sat = $d / (1 - [math]::Abs($max + $min - 1))
+        if     ($max -eq $c[0]) { $hue = (($c[1] - $c[2]) / $d) }
+        elseif ($max -eq $c[1]) { $hue = (($c[2] - $c[0]) / $d) + 2 }
+        else                    { $hue = (($c[0] - $c[1]) / $d) + 4 }
+        if ($hue -lt 0) { $hue += 6 }
+    }
+    $sat = [math]::Min(1.0, $sat * $Boost)
+    $out = '#'
+    foreach ($n in @(0, 8, 4)) {
+        $k = ($n + $hue * 2) % 12
+        $v = $Light - ($sat * [math]::Min($Light, 1 - $Light)) * [math]::Max(-1, [math]::Min($k - 3, [math]::Min(9 - $k, 1)))
+        $out += ([int][math]::Round(255 * $v)).ToString('X2')
+    }
+    return $out
+}
+# The tones of a report, all taken from the one brand colour. A tone on which
+# the text would no longer read is dropped for the colour itself.
+function Get-BrandTones {
+    param([string]$Seal)
+    $on = Get-OnColor $Seal
+    if ($on -ne '#FFFFFF') {
+        # A light colour stays flat, and what is written on white is written in ink.
+        return @{ On = $on; Hi = $Seal; Mid = $Seal; Deep = $Seal; Accent = $on; Link = $on; Dark = $false }
+    }
+    $c = @(1, 3, 5 | ForEach-Object { [Convert]::ToInt32($Seal.Substring($_, 2), 16) / 255.0 })
+    $l = ([math]::Max($c[0], [math]::Max($c[1], $c[2])) + [math]::Min($c[0], [math]::Min($c[1], $c[2]))) / 2
+    $t = @{ On = $on; Hi = (Get-Tone $Seal ($l * 1.22)); Mid = (Get-Tone $Seal ($l * 0.76)); Deep = (Get-Tone $Seal ($l * 0.53)); Dark = $true }
+    if ((Get-Contrast $t.Hi '#FFFFFF') -lt 7) { $t.Hi = Get-Tone $Seal ($l * 0.9) }
+    $t.Accent = Get-Tone $Seal 0.73 1.7
+    if ((Get-Contrast $t.Accent $t.Hi) -lt 4.5) { $t.Accent = $on }
+    $t.Link = Get-Tone $Seal 0.42 1.25
+    if ((Get-Contrast $t.Link '#FFFFFF') -lt 5) { $t.Link = $Seal }
+    return $t
 }
 function Get-BrandNameHtml {
     param($Brand)
@@ -962,7 +1122,7 @@ function Get-EvolutionBlocks {
     param($Evolution)
     $b = @()
     if ($null -eq $Evolution) { return ,@($b) }
-    $b += New-Block -Html ('<h3 class="sec">' + (ConvertTo-HtmlSafe (TX 'summary.evolution.title')) + '</h3>') -HeightMm 11.5 -IsHead $true
+    $b += New-Block -Html ('<h3 class="sec">' + (ConvertTo-HtmlSafe (TX 'summary.evolution.title')) + '</h3>') -HeightMm 12.6 -IsHead $true
     if (-not $Evolution.HasPrior) {
         $t = TX 'summary.evolution.first'
         $b += New-Block -Html ('<p class="sm">' + (ConvertTo-HtmlSafe $t) + '</p>') -HeightMm (Get-TextMm -Text $t -Pt 9 -Lh 1.5 -Cpl (Get-Cpl 174 9))
@@ -1016,26 +1176,42 @@ function New-FindingBlock {
     $num  = '{0:D2}' -f $Index
     $line = (TX 'modulePage.label') + ' ' + $F.ModuleNumber
     if ($src) { $line += ' ' + [char]0x00B7 + ' ' + $src }
-    $lab = { param($k) '<b>' + (ConvertTo-HtmlSafe (TX $k)) + '</b>' }
-    $sb = New-Object System.Text.StringBuilder
-    [void]$sb.Append("<div class=`"fd`" id=`"f$num`"><div class=`"fdh`"><span class=`"fdn`">$num</span><div><h4>$(ConvertTo-HtmlSafe $r.Id) &middot; $(ConvertTo-HtmlSafe $F.Name)</h4>")
-    $job = ''
-    if ($F.Measure) { $job = "$(ConvertTo-HtmlSafe $F.Measure.who) &middot; $(ConvertTo-HtmlSafe (Get-EffortText $F))" }
-    [void]$sb.Append("</div>$(Get-StatePill (Get-RuleState $r))<p class=`"fds`"><span>$(ConvertTo-HtmlSafe $line)</span><b>$job</b></p></div><div class=`"fdb`">")
-    if ($F.Body) { [void]$sb.Append((& $lab 'actionPlan.findingLabel') + "<p class=`"obs`">$(ConvertTo-HtmlSafe $F.Body)</p>") }
+    $st   = Get-RuleState $r
+    $lab  = { param($k) '<h5>' + (ConvertTo-HtmlSafe (TX $k)) + '</h5>' }
+    $note = { param($c, $k, $t) "<div class=`"$c`"><b>$(ConvertTo-HtmlSafe (TX $k))</b><p>$(ConvertTo-HtmlSafe $t)</p></div>" }
+    $job = ''; $jobText = ''; $end = ''
     if ($F.Measure) {
-        [void]$sb.Append((& $lab 'actionPlan.measureLabel') + "<p class=`"act`">$(ConvertTo-HtmlSafe $F.Act)</p>")
+        $jobText = "$($F.Measure.who) - $(Get-EffortText $F)"
+        $job = "<p><b>$(ConvertTo-HtmlSafe $F.Measure.who)</b> &middot; $(ConvertTo-HtmlSafe (Get-EffortText $F))</p>"
+    }
+    $sb = New-Object System.Text.StringBuilder
+    [void]$sb.Append("<div class=`"fd $st`" id=`"f$num`"><div class=`"fdh`"><div class=`"fdn`"><b>$(ConvertTo-HtmlSafe $r.Id)</b><span>$(ConvertTo-HtmlSafe (TX 'findings.number' @{ n = $num }))</span></div>")
+    [void]$sb.Append("<div class=`"fdt`"><h4>$(ConvertTo-HtmlSafe $F.Name)</h4><p>$(ConvertTo-HtmlSafe $line)</p></div><div class=`"fds`">$(Get-StatePill $st 'Long')$job</div></div><div class=`"fdb`"><div class=`"two`"><div>")
+    if ($F.Body) { [void]$sb.Append((& $lab 'actionPlan.findingLabel') + "<p class=`"obs`">$(ConvertTo-HtmlSafe $F.Body)</p>") }
+    [void]$sb.Append('</div><div>')
+    if ($F.Measure) { [void]$sb.Append((& $lab 'actionPlan.measureLabel') + "<p class=`"act`">$(ConvertTo-HtmlSafe $F.Act)</p>") }
+    [void]$sb.Append('</div></div>')
+    if ($F.Measure) {
         $pre = Get-MeasureText $F.Measure 'pre'
+        $see = Get-MeasureText $F.Measure 'see'
         $cmd = Get-MeasureText $F.Measure 'cmd'
         $chk = Get-MeasureText $F.Measure 'chk'
-        if ($pre) { [void]$sb.Append((& $lab 'actionPlan.cautionLabel') + "<p>$(ConvertTo-HtmlSafe $pre)</p>") }
-        $see = Get-MeasureText $F.Measure 'see'
-        if ($see) { [void]$sb.Append((& $lab 'actionPlan.inspectLabel') + "<pre class=`"cm`">$(ConvertTo-HtmlSafe $see)</pre>") }
-        if ($cmd) { [void]$sb.Append((& $lab 'actionPlan.commandLabel') + "<pre class=`"cm`">$(ConvertTo-HtmlSafe $cmd)</pre>") }
-        if ($chk) { [void]$sb.Append((& $lab 'actionPlan.checkLabel') + "<p>$(ConvertTo-HtmlSafe $chk)</p>") }
+        $shell = TX 'terminal.shellAdmin'
+        if ($see) { [void]$sb.Append((New-CommandHtml -Cmd $see -Label (TX 'actionPlan.inspectLabel') -Note (TX 'terminal.readOnly') -Shell $shell)) }
+        # The caution stands right before the command it is about.
+        if ($pre) { $end += (& $note 'wr' 'actionPlan.cautionLabel' $pre) }
+        if ($cmd) { $end += (New-CommandHtml -Cmd $cmd -Label (TX 'actionPlan.commandLabel') -Note (TX 'terminal.changes') -Shell $shell -Kind 'cmd') }
+        if ($chk) { $end += (& $note 'ck' 'actionPlan.checkLabel' $chk) }
     }
-    [void]$sb.Append('</div></div>')
-    return (New-Block -Html $sb.ToString() -HeightMm (Get-FindingHeightMm -Title "$($r.Id) - $($F.Name)" -Body $F.Body -Measure $F.Measure))
+    $h = Get-FindingHeightMm -Title "$($F.Name)" -Source $line -Job $jobText -Body $F.Body -Measure $F.Measure
+    if (-not ($F.Measure -and (Get-MeasureText $F.Measure 'cmd'))) {
+        return (New-Block -Html ($sb.ToString() + $end + '</div></div>') -HeightMm ($h.Top + $h.End + $h.Foot))
+    }
+    $again = "<div class=`"fdc $st`">$(Get-RuleBadge "$($r.Id)" $st)<span><b>$(ConvertTo-HtmlSafe (TX 'findings.continued' @{ n = $num }))</b></span></div>"
+    return @(
+        (New-Block -Html ($sb.ToString().Replace("<div class=`"fd $st`"", "<div class=`"fd $st a`"") + '</div></div>') -HeightMm $h.Top)
+        (New-Block -Html "<div class=`"fd $st b`"><div class=`"fdb`">$end</div></div>" -HeightMm ($h.End + $h.Foot) -Again (New-Block -Html $again -HeightMm 9.0))
+    )
 }
 
 # --------------------------------------------------------------------------
@@ -1047,6 +1223,13 @@ $script:WrapHead = @{}
 
 function Register-TableWrap {
     param([string]$Name, [string]$Class, [string[]]$Headers)
+    if (-not $Headers) {
+        # No column heads: the group lines say enough.
+        $script:WrapOpen[$Name]  = "<table class=`"$Class`"><colgroup>$('<col>' * 5)</colgroup><tbody>"
+        $script:WrapClose[$Name] = '</tbody></table>'
+        $script:WrapHead[$Name]  = 0.0
+        return
+    }
     $th = ''
     foreach ($h in $Headers) { $th += '<th>' + (ConvertTo-HtmlSafe $h) + '</th>' }
     $script:WrapOpen[$Name]  = "<table class=`"$Class`"><thead><tr>$th</tr></thead><tbody>"
@@ -1061,11 +1244,11 @@ function Get-SummaryBlocks {
     $b += New-IntroBlock -Section 'summary' -Eyebrow (TX 'summary.eyebrow') -Title (TX 'summary.title')
 
     if ($Verdict) {
-        $vh = '<div class="vd ' + $Verdict.Level + '"><span class="lb">' + (ConvertTo-HtmlSafe (TX 'summary.verdict.label')) +
-              '</span><h3>' + (ConvertTo-HtmlSafe $Verdict.Title) + '</h3><p>' + (ConvertTo-HtmlSafe $Verdict.Body) + '</p></div>'
-        $b += New-Block -Html $vh -HeightMm ((Get-TextMm -Text $Verdict.Body -Pt 9.6 -Lh 1.5 -Cpl (Get-Cpl 163 9.6)) + 26.0)
+        $vh = '<div class="vd ' + $Verdict.Level + '">' + (Get-RingHtml -Counts $Counts) + '<div><span class="lb">' + (ConvertTo-HtmlSafe (TX 'summary.verdict.label')) +
+              '</span><h3>' + (ConvertTo-HtmlSafe $Verdict.Title) + '</h3><p>' + (ConvertTo-HtmlSafe $Verdict.Body) + '</p></div></div>'
+        $b += New-Block -Html $vh -HeightMm (6.0 + [math]::Max(38.0, 14.5 + (Get-TextMm -Text $Verdict.Body -Pt 10 -Lh 1.5 -Cpl (Get-Cpl 126 10))))
     }
-    $b += New-Block -Html (Get-FiguresHtml -Counts $Counts -WithNotes $true) -HeightMm 31.4
+    $b += New-Block -Html (Get-FiguresHtml -Counts $Counts -WithNotes $true) -HeightMm (Get-FiguresMm)
 
     $kfKey = 'summary.keyFigureBody'
     if ($BlindCount -eq 0) { $kfKey = 'summary.keyFigureBodyFull' }
@@ -1090,12 +1273,12 @@ function Get-SummaryBlocks {
         }
     }
     $kf = '<p class="kf"><b>' + (ConvertTo-HtmlSafe $kfEff) + '</b> ' + (ConvertTo-HtmlSafe ($kfBody + $fresh)) + '</p>'
-    $b += New-Block -Html $kf -HeightMm ((Get-TextMm -Text ($kfEff + ' ' + $kfBody + $fresh) -Pt 9.6 -Lh 1.5 -Cpl (Get-Cpl 174 9.6)) + 5.0)
-    if ($staleHtml) { $b += New-Block -Html $staleHtml -HeightMm ((Get-TextMm -Text $staleHtml -Pt 9.6 -Lh 1.5 -Cpl (Get-Cpl 174 9.6)) + 5.0) }
+    $b += New-Block -Html $kf -HeightMm ((Get-TextMm -Text ($kfEff + ' ' + $kfBody + $fresh) -Pt 9.4 -Lh 1.5 -Cpl (Get-Cpl 174 9.4)) + 4.0)
+    if ($staleHtml) { $b += New-Block -Html $staleHtml -HeightMm ((Get-TextMm -Text $staleHtml -Pt 9.4 -Lh 1.5 -Cpl (Get-Cpl 174 9.4)) + 4.0) }
 
     $b += Get-EvolutionBlocks -Evolution $Evolution
 
-    $b += New-Block -Html ('<h3 class="sec">' + (ConvertTo-HtmlSafe (TX 'summary.urgentTitle')) + '</h3>') -HeightMm 11.5 -IsHead $true
+    $b += New-Block -Html ('<h3 class="sec">' + (ConvertTo-HtmlSafe (TX 'summary.urgentTitle')) + '</h3>') -HeightMm 12.6 -IsHead $true
     $urgent = @($Ranked | Where-Object { [int]$_.Severity -ge 3 })
     if (@($urgent).Count -eq 0) {
         $b += New-Block -Html ('<p class="none">' + (ConvertTo-HtmlSafe (TX 'summary.noUrgent')) + '</p>') -HeightMm 8.0
@@ -1113,8 +1296,8 @@ function Get-SummaryBlocks {
     foreach ($f in $urgent) {
         $who = '-' ; $eff = '-'
         if ($f.Measure) { $who = "$($f.Measure.who)"; $eff = Get-EffortText $f }
-        $row = "<tr><td class=`"n`">$(ConvertTo-HtmlSafe $f.Rule.Id)</td><td>$(ConvertTo-HtmlSafe $f.Name)</td><td>$(ConvertTo-HtmlSafe $who)</td><td class=`"n`">$(ConvertTo-HtmlSafe $eff)</td></tr>"
-        $rows += New-Block -Html $row -HeightMm (Get-RowHeightMm -Cells @($f.Rule.Id, $f.Name, $who, $eff) -WidthsMm @(13, 108, 33, 20)) -Wrap 'urgent'
+        $row = "<tr><td>$(Get-RuleBadge "$($f.Rule.Id)" (Get-RuleState $f.Rule))</td><td>$(ConvertTo-HtmlSafe $f.Name)</td><td>$(ConvertTo-HtmlSafe $who)</td><td class=`"n`">$(ConvertTo-HtmlSafe $eff)</td></tr>"
+        $rows += New-Block -Html $row -HeightMm (Get-RowHeightMm -Cells @($f.Rule.Id, $f.Name, $who, $eff) -WidthsMm @(15, 105, 34, 20)) -Wrap 'urgent'
     }
     $all = 0.0
     foreach ($x in $rows) { $all += $x.HeightMm }
@@ -1150,9 +1333,7 @@ function Get-ActionPlanBlocks {
     }
     $b = @()
     $b += New-IntroBlock -Section 'actionPlan' -Eyebrow (TX 'rh.plan') -Title (TX 'actionPlan.title') -Lead (TX 'actionPlan.lead')
-    Register-TableWrap -Name 'plan' -Class 'tbl pla' -Headers @('',
-        (TX 'summary.thRule'), (TX 'actionPlan.measureLabel'), (TX 'actionPlan.effortLabel'),
-        (TX 'actionPlan.findingLabel'), (TX 'actionPlan.doneLabel'))
+    Register-TableWrap -Name 'plan' -Class 'tbl pla' -Headers @()
     foreach ($who in $order) {
         $mins = 0
         $unknown = $false
@@ -1163,15 +1344,16 @@ function Get-ActionPlanBlocks {
         $tot = '-'
         if (-not $unknown) { $tot = Format-EffortTotal -Minutes $mins -Language $Language }
         $count = @($groups[$who]).Count
-        $head = "<tr class=`"mrow`"><td colspan=`"6`"><span>$count $(ConvertTo-HtmlSafe (TX 'actionPlan.unit' @{ count = $count })) &middot; $tot</span>$(ConvertTo-HtmlSafe $who)</td></tr>"
-        $b += New-Block -Html $head -HeightMm 7.6 -Wrap 'plan' -IsHead $true
+        $head = "<tr class=`"mrow`"><td colspan=`"5`"><span>$count $(ConvertTo-HtmlSafe (TX 'actionPlan.unit' @{ count = $count })) &middot; $tot</span>$(ConvertTo-HtmlSafe $who)</td></tr>"
+        if ($b.Count -gt 1) { $b += New-Block -Html '<tr class="gap"><td colspan="5"></td></tr>' -HeightMm 4.0 -Wrap 'plan' }
+        $b += New-Block -Html $head -HeightMm 8.9 -Wrap 'plan' -IsHead $true
         foreach ($f in $groups[$who]) {
             $eff  = Get-EffortText $f
             $num  = $refs["$($f.Rule.Id)"]
             $ref  = ConvertTo-HtmlSafe (TX 'actionPlan.followUp')
-            if ($num) { $ref = "<a href=`"#f$num`">$num</a>" }
-            $row = "<tr><td><i></i></td><td class=`"n`">$(ConvertTo-HtmlSafe $f.Rule.Id)</td><td>$(ConvertTo-HtmlSafe $f.Act)</td><td>$(ConvertTo-HtmlSafe $eff)</td><td>$ref</td><td></td></tr>"
-            $b += New-Block -Html $row -HeightMm (Get-RowHeightMm -Cells @($f.Act, $eff) -WidthsMm @(105, 18)) -Wrap 'plan'
+            if ($num) { $ref = "<a href=`"#f$num`">$(ConvertTo-HtmlSafe (TX 'actionPlan.findingRef' @{ n = $num }))</a>" }
+            $row = "<tr><td><i></i></td><td>$(Get-RuleBadge "$($f.Rule.Id)" (Get-RuleState $f.Rule))</td><td>$(ConvertTo-HtmlSafe $f.Act)</td><td>$(ConvertTo-HtmlSafe $eff)</td><td>$ref</td></tr>"
+            $b += New-Block -Html $row -HeightMm (Get-RowHeightMm -Cells @($f.Act, $eff) -WidthsMm @(108, 20)) -Wrap 'plan'
         }
     }
     return ,@($b)
@@ -1204,7 +1386,7 @@ function Get-SpectrumBlocks {
         }
         $b += New-Block -Html ($row + '</span></div>') -HeightMm 10.6
     }
-    $b += New-Block -Html ('<div style="margin-top:8mm">' + (Get-FiguresHtml -Counts $Counts -WithNotes $true) + '</div>') -HeightMm 38.0
+    $b += New-Block -Html ('<div style="margin-top:8mm">' + (Get-FiguresHtml -Counts $Counts -WithNotes $true) + '</div>') -HeightMm (8.0 + (Get-FiguresMm))
     $why = (TX 'spectrum.whyLead') + ' ' + (TX 'spectrum.whyBody')
     $b += New-Block -Html ('<div class="nb" style="margin-top:7mm"><b>' + (ConvertTo-HtmlSafe (TX 'spectrum.whyLead')) + '</b> ' + (ConvertTo-HtmlSafe (TX 'spectrum.whyBody')) + '</div>') `
                     -HeightMm (14.0 + (Get-TextMm -Text $why -Pt 9 -Lh 1.5 -Cpl (Get-Cpl 165 9)))
@@ -1235,7 +1417,7 @@ function Get-ModuleBlocks {
         }
         $mh = "<tr class=`"mrow`"><td colspan=`"3`">$hpTxt$(ConvertTo-HtmlSafe (TX 'modulePage.label')) $mnum &middot; $(ConvertTo-HtmlSafe $mtit)</td></tr>"
         $hasRows = ($hpIds.Count -lt @($own).Count)
-        $b += New-Block -Html $mh -HeightMm 7.6 -Wrap 'rec' -Tag $mnum -IsHead $hasRows
+        $b += New-Block -Html $mh -HeightMm 8.0 -Wrap 'rec' -Tag $mnum -IsHead $hasRows
         foreach ($f in $own) {
             $r    = $f.Rule
             $st   = Get-StatusClass $r.Status
@@ -1245,10 +1427,10 @@ function Get-ModuleBlocks {
             $cell = "<b>$(ConvertTo-HtmlSafe $f.Name)</b>"
             if ($f.Body) { $cell += "<span class=`"ro`">$(ConvertTo-HtmlSafe $f.Body)</span>" }
             if ($src)    { $cell += "<span class=`"rs`">$(ConvertTo-HtmlSafe $src)</span>" }
-            $html = "<tr id=`"$rid`"><td class=`"n`">$rid</td><td>$cell</td><td>$(Get-StatePill (Get-RuleState $r))</td></tr>"
-            $h = 3.0 + (Get-TextMm -Text $f.Name -Pt 9 -Lh 1.45 -Cpl (Get-Cpl 130 9 $true))
-            if ($f.Body) { $h += 0.4 + (Get-TextMm -Text $f.Body -Pt 9 -Lh 1.45 -Cpl (Get-Cpl 130 9)) }
-            if ($src)    { $h += 0.4 + (Get-TextMm -Text $src -Pt 8.2 -Lh 1.3 -Cpl (Get-Cpl 130 8.2)) }
+            $html = "<tr id=`"$rid`"><td>$(Get-RuleBadge "$($r.Id)" (Get-RuleState $r))</td><td>$cell</td><td>$(Get-StatePill (Get-RuleState $r))</td></tr>"
+            $h = 3.1 + (Get-TextMm -Text $f.Name -Pt 9 -Lh 1.45 -Cpl (Get-Cpl 123.5 9 $true))
+            if ($f.Body) { $h += 0.4 + (Get-TextMm -Text $f.Body -Pt 9 -Lh 1.45 -Cpl (Get-Cpl 123.5 9)) }
+            if ($src)    { $h += 0.4 + (Get-TextMm -Text $src -Pt 8.2 -Lh 1.3 -Cpl (Get-Cpl 123.5 8.2)) }
             $b += New-Block -Html $html -HeightMm $h -Wrap 'rec' -Tag $mnum
         }
     }
@@ -1269,8 +1451,8 @@ function Get-OutOfScopeBlocks {
             $name = Get-LocalizedValue $r.Name $Language
             $mnum = ConvertTo-HtmlSafe $m.Number
             $why  = Get-LocalizedValue $r.Meta $Language
-            $row = "<tr><td class=`"n`">$rid</td><td>$(ConvertTo-HtmlSafe $name)</td><td class=`"n`">$mnum</td><td>$(ConvertTo-HtmlSafe $why)</td></tr>"
-            $b += New-Block -Html $row -HeightMm (Get-RowHeightMm -Cells @($name, $why) -WidthsMm @(78, 69)) -Wrap 'oos'
+            $row = "<tr><td>$(Get-RuleBadge "$($r.Id)" 'hp')</td><td>$(ConvertTo-HtmlSafe $name)</td><td class=`"n`">$mnum</td><td>$(ConvertTo-HtmlSafe $why)</td></tr>"
+            $b += New-Block -Html $row -HeightMm (Get-RowHeightMm -Cells @($name, $why) -WidthsMm @(80, 62) -Pad 2.8) -Wrap 'oos'
         }
     }
     return ,@($b)
@@ -1347,7 +1529,7 @@ function Get-FrameworkBlocks {
             $rulesTxt = (@($c.Rules) -join ', ')
             $row = "<tr><td class=`"n`">$(ConvertTo-HtmlSafe $point)</td><td>$(ConvertTo-HtmlSafe $title)</td>" +
                    "<td>$(Get-FwPill $c.State)</td><td>$(Get-FwRulesHtml $c)</td><td>$(ConvertTo-HtmlSafe $ir)</td><td>$(ConvertTo-HtmlSafe $conf)</td></tr>"
-            $b += New-Block -Html $row -HeightMm ([math]::Max(7.9, (Get-RowHeightMm -Cells @($title, $rulesTxt, $ir) -WidthsMm @(55, 34, 26) -Pad 2.5))) -Wrap 'fwn'
+            $b += New-Block -Html $row -HeightMm ([math]::Max(7.4, (Get-RowHeightMm -Cells @($title, $rulesTxt, $ir) -WidthsMm @(53, 34, 26) -Pad 2.2))) -Wrap 'fwn'
         }
     }
 
@@ -1371,7 +1553,7 @@ function Get-FrameworkBlocks {
             $rulesTxt = (@($c.Rules) -join ', ')
             $row = "<tr><td class=`"n`">$(ConvertTo-HtmlSafe $c.Id)</td><td>$(ConvertTo-HtmlSafe $title)</td>" +
                    "<td>$(Get-FwPill $c.State)</td><td>$(Get-FwRulesHtml $c)</td><td>$(ConvertTo-HtmlSafe $conf)</td></tr>"
-            $b += New-Block -Html $row -HeightMm ([math]::Max(7.9, (Get-RowHeightMm -Cells @($title, $rulesTxt) -WidthsMm @(76, 35) -Pad 2.5))) -Wrap 'fwi'
+            $b += New-Block -Html $row -HeightMm ([math]::Max(7.4, (Get-RowHeightMm -Cells @($title, $rulesTxt) -WidthsMm @(72, 37) -Pad 2.2))) -Wrap 'fwi'
         }
 
         # Ce que le scan ne couvre pas : nomme, pas seulement compte.
@@ -1379,7 +1561,7 @@ function Get-FrameworkBlocks {
         if ($unmapped.Count -gt 0) {
             $gl = TX 'frameworksPage.gapsLead' @{ count = $unmapped.Count }
             $b += New-Block -Html ('<h3 class="sec">' + (ConvertTo-HtmlSafe (TX 'frameworksPage.gapsTitle')) + '</h3><p class="sm">' + (ConvertTo-HtmlSafe $gl) + '</p>') `
-                            -HeightMm (11.5 + (Get-TextMm -Text $gl -Pt 9 -Lh 1.5 -Cpl (Get-Cpl 174 9))) -IsHead $true
+                            -HeightMm (12.6 + (Get-TextMm -Text $gl -Pt 9 -Lh 1.5 -Cpl (Get-Cpl 174 9))) -IsHead $true
             foreach ($g in @('org', 'phys', 'dev', 'obs')) {
                 $ids = @($unmapped | Where-Object { $_.GapCategory -eq $g } | ForEach-Object { $_.Id })
                 if ($ids.Count -eq 0) { continue }
@@ -1428,11 +1610,11 @@ function Get-ProvenanceBlocks {
             if ($age -ge 30) { $cls = 'n stale' }
             $hash = ConvertTo-HtmlSafe "$($s.Sha256)"
             $short = $hash
-            if ($short.Length -gt 22) { $short = $short.Substring(0, 22) + [char]0x2026 }
+            if ($short.Length -gt 20) { $short = $short.Substring(0, 20) + [char]0x2026 }
             $row = "<tr><td><b>$eng</b><span class=`"fnm`">$file</span></td><td class=`"n`">$obs</td><td class=`"$cls`">$(ConvertTo-HtmlSafe $ageTxt)</td><td class=`"hsh`">$short</td></tr>"
-            $b += New-Block -Html $row -HeightMm 11.4 -Wrap 'prov'
+            $b += New-Block -Html $row -HeightMm (8.2 + (Get-CommandLines "$($s.File)" 46) * 4.0) -Wrap 'prov'
         }
-        $b += New-Block -Html ('<p class="sm" style="margin-top:2.4mm">' + (ConvertTo-HtmlSafe (TX 'provenance.staleNote')) + '</p>') -HeightMm (7.0 + (Get-TextMm -Text (TX 'provenance.staleNote') -Pt 9 -Lh 1.5 -Cpl (Get-Cpl 174 9)))
+        $b += New-Block -Html ('<p class="sm" style="margin-top:2.4mm">' + (ConvertTo-HtmlSafe (TX 'provenance.staleNote')) + '</p>') -HeightMm (2.6 + (Get-TextMm -Text (TX 'provenance.staleNote') -Pt 9 -Lh 1.5 -Cpl (Get-Cpl 174 9)))
     }
 
     # v0.9.1 : une sonde absente pour CE poste est dite, pas comblee.
@@ -1447,7 +1629,7 @@ function Get-ProvenanceBlocks {
     $vd = '<h3 class="sec">' + (ConvertTo-HtmlSafe (TX 'provenance.verdictTitle')) + '</h3>' +
           '<p class="sm">' + (ConvertTo-HtmlSafe (TX 'provenance.verdictBody')) + '</p>' +
           '<div class="digest-block">' + (Format-Digest $VerdictDigest) + '</div>'
-    $b += New-Block -Html $vd -HeightMm (21.0 + (Get-TextMm -Text (TX 'provenance.verdictBody') -Pt 9 -Lh 1.5 -Cpl (Get-Cpl 174 9)))
+    $b += New-Block -Html $vd -HeightMm (23.5 + (Get-TextMm -Text (TX 'provenance.verdictBody') -Pt 9 -Lh 1.5 -Cpl (Get-Cpl 174 9)))
 
     $eng = TX 'provenance.engineBody' @{ version = $script:ProductVersion }
     # 7.3-D3 : une marque blanche change le nom, jamais l'origine. Sous un autre
@@ -1456,7 +1638,7 @@ function Get-ProvenanceBlocks {
     if ($script:IsRebranded) { $eng = $eng + ' ' + (TX 'provenance.attribution') }
     $b += New-Block -Html ('<h3 class="sec">' + (ConvertTo-HtmlSafe (TX 'provenance.engineTitle')) + '</h3>' +
                            '<p class="sm">' + (ConvertTo-HtmlSafe $eng) + '</p>') `
-                    -HeightMm (12.0 + (Get-TextMm -Text $eng -Pt 9 -Lh 1.5 -Cpl (Get-Cpl 174 9)) + 4.5)
+                    -HeightMm (12.0 + (Get-TextMm -Text $eng -Pt 9 -Lh 1.5 -Cpl (Get-Cpl 174 9)) + 0.6)
 
     # The printed check has to succeed on the delivered file. It used to be a
     # bare certutil, which can never match: the hash is computed with its own
@@ -1465,24 +1647,25 @@ function Get-ProvenanceBlocks {
     # must print False, never the True of a previous run.
     $verify = @(
         '& { $e = [Text.Encoding]::GetEncoding(28591);'
-        '$t = $e.GetString([IO.File]::ReadAllBytes((Join-Path $PWD ''{{REPORT_ID}}.html'')));'
+        '$f = Join-Path $PWD ''{{REPORT_ID}}.html'';'
+        '$t = $e.GetString([IO.File]::ReadAllBytes($f));'
         '$h = [regex]::Match($t, ''hash-block">([0-9a-f]{64})<'').Groups[1].Value;'
-        '$s = [Security.Cryptography.SHA256]::Create().ComputeHash($e.GetBytes($t.Replace($h, "0" * 64)));'
+        '$s = [Security.Cryptography.SHA256]::Create();'
+        '$s = $s.ComputeHash($e.GetBytes($t.Replace($h, "0" * 64)));'
         '$h.Length -eq 64 -and (-join ($s | ForEach-Object { $_.ToString("x2") })) -eq $h }'
     ) -join "`n"
     $doc = '<h3 class="sec">' + (ConvertTo-HtmlSafe (TX 'provenance.documentTitle')) + '</h3>' +
            '<p class="sm" style="margin-bottom:2mm">' + (ConvertTo-HtmlSafe (TX 'provenance.documentBody')) + '</p>' +
-           '<pre class="cm">' + (ConvertTo-HtmlSafe $verify) + '</pre>' +
+           (New-CommandHtml -Cmd $verify -Label (TX 'terminal.verify') -Note (TX 'terminal.readOnly') -Shell 'PowerShell') +
            '<p class="sm" style="margin:1.6mm 0">' + (ConvertTo-HtmlSafe (TX 'provenance.verifyLead')) + '</p>' +
            '<div class="hash-block">{{REPORT_HASH}}</div>'
-    $b += New-Block -Html $doc -HeightMm (51.0 + (Get-TextMm -Text (TX 'provenance.documentBody') -Pt 9 -Lh 1.5 -Cpl (Get-Cpl 174 9)))
+    $b += New-Block -Html $doc -HeightMm (31.8 + (Get-CommandMm $verify) + (Get-TextMm -Text (TX 'provenance.documentBody') -Pt 9 -Lh 1.5 -Cpl (Get-Cpl 174 9)))
 
     # Un rapport qu'on peut signer et une empreinte qui tient : les deux ne se
     # contredisent que si l'on ne dit pas sur quoi chaque empreinte porte.
     $sc = TX 'provenance.signedCopyBody'
-    $b += New-Block -Html ('<h3 class="sec">' + (ConvertTo-HtmlSafe (TX 'provenance.signedCopyTitle')) + '</h3>' +
-                           '<p class="sm">' + (ConvertTo-HtmlSafe $sc) + '</p>') `
-                    -HeightMm (12.0 + (Get-TextMm -Text $sc -Pt 9 -Lh 1.5 -Cpl (Get-Cpl 174 9)) + 4.5)
+    $b += New-Block -Html ('<p class="sm" style="margin-top:4mm"><b>' + (ConvertTo-HtmlSafe (TX 'provenance.signedCopyTitle')) + '.</b> ' + (ConvertTo-HtmlSafe $sc) + '</p>') `
+                    -HeightMm (4.0 + (Get-TextMm -Text ((TX 'provenance.signedCopyTitle') + '. ' + $sc) -Pt 9 -Lh 1.5 -Cpl (Get-Cpl 174 9)))
     return ,@($b)
 }
 
@@ -1502,27 +1685,27 @@ function Get-TocBlocks {
         $label  = ConvertTo-HtmlSafe (TX ('toc.sections.' + $s.Key))
         $pg[$s.Key] = [int]$s.Page
         $b += New-Block -Html "<a href=`"#$anchor`"><span class=`"tn`">$n</span><span>$label</span><span>$([int]$s.Page)</span></a>" `
-                        -HeightMm 8.6 -Wrap 'toc'
+                        -HeightMm 9.2 -Wrap 'toc'
         $n++
     }
     # Where each reader starts, and what each state means: a report of this
     # length is not read from the first page to the last.
     $rows = ''
-    $h = 13.5
+    $h = 15.5
     foreach ($k in @('management', 'operator', 'auditor')) {
         $txt = TX ('toc.guide.' + $k) @{ summaryPage = $pg['summary']; planPage = $pg['actionPlan']; findingsPage = $pg['findings']; recordPage = $pg['moduleDetail']; provenancePage = $pg['provenance'] }
         $rows += '<b>' + (ConvertTo-HtmlSafe (TX ('toc.guide.' + $k + 'Label'))) + '</b><span>' + (ConvertTo-HtmlSafe $txt) + '</span>'
-        $h += 4.2 + (Get-TextMm -Text $txt -Pt 9 -Lh 1.5 -Cpl (Get-Cpl 140 9))
+        $h += 4.2 + (Get-TextMm -Text $txt -Pt 9 -Lh 1.5 -Cpl (Get-Cpl 137 9))
     }
-    $b += New-Block -Html ('<h3 style="margin-top:9mm">' + (ConvertTo-HtmlSafe (TX 'toc.guide.title')) + '</h3><div class="gd">' + $rows + '</div>') -HeightMm $h
+    $b += New-Block -Html ('<h3 style="margin-top:8mm">' + (ConvertTo-HtmlSafe (TX 'toc.guide.title')) + '</h3><div class="gd">' + $rows + '</div>') -HeightMm $h
     $rows = ''
-    $h = 13.5
+    $h = 15.5
     foreach ($k in @('df', 'pv', 'cv', 'hp')) {
         $txt = TX ('toc.states.' + $k)
-        $rows += '<b>' + (Get-StatePill $k) + '</b><span>' + (ConvertTo-HtmlSafe $txt) + '</span>'
-        $h += 5.4 + (Get-TextMm -Text $txt -Pt 9 -Lh 1.5 -Cpl (Get-Cpl 140 9))
+        $rows += '<b>' + (Get-StatePill $k 'Long') + '</b><span>' + (ConvertTo-HtmlSafe $txt) + '</span>'
+        $h += 5.4 + (Get-TextMm -Text $txt -Pt 9 -Lh 1.5 -Cpl (Get-Cpl 137 9))
     }
-    $b += New-Block -Html ('<h3 style="margin-top:9mm">' + (ConvertTo-HtmlSafe (TX 'toc.states.title')) + '</h3><div class="gd">' + $rows + '</div>') -HeightMm $h
+    $b += New-Block -Html ('<h3 style="margin-top:8mm">' + (ConvertTo-HtmlSafe (TX 'toc.states.title')) + '</h3><div class="gd">' + $rows + '</div>') -HeightMm $h
     return ,@($b)
 }
 
@@ -1541,7 +1724,7 @@ function Get-ConclusionBlocks {
     $v = @{ cvCount = $Counts.cv; pvCount = $Counts.pv; dfCount = $Counts.df; hpCount = $Counts.hp; blindCount = $BlindCount; planPage = '{{PLAN_PAGE}}'; findingsPage = '{{FIND_PAGE}}' }
     $b = @()
     $b += New-IntroBlock -Section 'conclusion' -Eyebrow (TX 'rh.conclusion') -Title (TX 'conclusion.title') -Lead (TX 'conclusion.lead' $v)
-    $w = Get-Cpl 174 9.6
+    $w = Get-Cpl 115 9.2
     $notSays = 'conclusion.notSaysBody'
     if ($BlindCount -eq 0) { $notSays = 'conclusion.notSaysBodyFull' }
     foreach ($pair in @(
@@ -1549,8 +1732,9 @@ function Get-ConclusionBlocks {
         @('conclusion.notSaysTitle', $notSays),
         @('conclusion.otherTitle',   'conclusion.otherBody'))) {
         $body = TX $pair[1] $v
-        $b += New-Block -Html ('<h3 class="sec">' + (ConvertTo-HtmlSafe (TX $pair[0])) + '</h3><p>' + (ConvertTo-HtmlSafe $body) + '</p>') `
-                        -HeightMm (11.5 + (Get-TextMm -Text $body -Pt 9.6 -Lh 1.5 -Cpl $w))
+        $side = Get-TextMm -Text (TX $pair[0]) -Pt 10.4 -Lh 1.3 -Cpl (Get-Cpl 43 10.4 $true)
+        $b += New-Block -Html ('<div class="cx"><h3>' + (ConvertTo-HtmlSafe (TX $pair[0])) + '</h3><p>' + (ConvertTo-HtmlSafe $body) + '</p></div>') `
+                        -HeightMm (10.2 + [math]::Max($side, (Get-TextMm -Text $body -Pt 9.2 -Lh 1.5 -Cpl $w)))
     }
     # What to do with the report once it is read. A defect to correct comes
     # first only when there is one.
@@ -1566,7 +1750,7 @@ function Get-ConclusionBlocks {
         foreach ($k in $list[2]) {
             $txt = TX $k $v
             $li += '<li>' + (ConvertTo-HtmlSafe $txt) + '</li>'
-            $h += (Get-TextMm -Text $txt -Pt 9.2 -Lh 1.5 -Cpl (Get-Cpl 167 9.2)) + 3.6
+            $h += (Get-TextMm -Text $txt -Pt 9.2 -Lh 1.5 -Cpl (Get-Cpl 164 9.2)) + 3.9
         }
         $b += New-Block -Html ('<h3 style="margin-top:7mm">' + (ConvertTo-HtmlSafe (TX $list[0])) + '</h3><' + $list[1] + ' class="li">' + $li + '</' + $list[1] + '>') -HeightMm $h
     }
@@ -1594,14 +1778,14 @@ function Get-AttestationBlocks {
     $html = '<h3 class="sec">' + (ConvertTo-HtmlSafe (TX 'attestation.verdictLabel')) + '</h3>' +
             '<div class="digest-block">' + (Format-Digest $VerdictDigest) + '</div>' +
             '<p class="fph">' + (ConvertTo-HtmlSafe $hint) + '</p>'
-    $b += New-Block -Html $html -HeightMm 26.0
+    $b += New-Block -Html $html -HeightMm 27.4
 
     # Ce que le lecteur doit pouvoir constater sans nous croire sur parole :
     # ou s'arrete l'inscriptible et ou commence le fige.
     $wn = TX 'attestation.writableNote' @{ count = 12 }
     $b += New-Block -Html ('<h3 class="sec">' + (ConvertTo-HtmlSafe (TX 'attestation.signaturesTitle')) + '</h3>' +
                            '<p class="sm">' + (ConvertTo-HtmlSafe $wn) + '</p>') `
-                    -HeightMm (12.0 + (Get-TextMm -Text $wn -Pt 9 -Lh 1.5 -Cpl (Get-Cpl 174 9)) + 4.5)
+                    -HeightMm (12.0 + (Get-TextMm -Text $wn -Pt 9 -Lh 1.5 -Cpl (Get-Cpl 174 9)) + 0.6)
 
     # SMART, MAIS SANS TOUCHER A L'AUTHENTIFICATION
     # Trois regles tenues ici :
@@ -1663,7 +1847,7 @@ function Get-AttestationBlocks {
         "<div><label class=`"fk`" for=`"d5`">$fPl</label><input class=`"fi`" id=`"d5`" name=`"recip.place`" $atr placeholder=`"$fPlP`"></div>" +
         "<div><label class=`"fk`" for=`"d6`">$fDt</label><input class=`"fi`" id=`"d6`" name=`"recip.date`" $atr placeholder=`"$fDtP`"></div></div>" +
       "<label class=`"fk`" for=`"d3`">$fSg</label><input class=`"fi sg`" id=`"d3`" name=`"recip.sign`" $atr></div></div>"
-    $b += New-Block -Html $sig -HeightMm 106.0
+    $b += New-Block -Html $sig -HeightMm 101.0
 
     $colo = '<div class="colo">' + $script:MarkSeal +
       '<div><b>' + (ConvertTo-HtmlSafe (TX 'attestation.coloFramework')) + '</b>' + (ConvertTo-HtmlSafe (TX 'attestation.frameworkName')) + '<br>' + (ConvertTo-HtmlSafe (TX 'attestation.frameworkEdition')) + '</div>' +
@@ -2108,6 +2292,7 @@ $script:ProductVersion = $productVersion
 $brand = Get-BrandProfile -ConfigDir (Join-Path $ProjectRoot 'CONFIG')
 $script:SealColor     = $brand.SealColor
 $script:Mark          = Get-BrandMark -Brand $brand -Size 16
+$script:MarkInverse   = Get-BrandMark -Brand $brand -Size 16 -Inverse $true
 $script:MarkSeal      = Get-BrandMark -Brand $brand -Size 40
 $script:BrandNameHtml = Get-BrandNameHtml -Brand $brand
 $script:IsRebranded   = ($brand.ProductName -ne 'Kivigi')
@@ -2129,23 +2314,22 @@ if (-not $clientName) {
     Write-Warn 'No commissioning organisation was given (-ClientOrganisation): the cover will not name one.'
 }
 $coverMeta = ''
-$coverN = 0
 foreach ($p in @(
     @('cover.clientLabel',        $clientName),
     @('cover.machineLabel',       "$($data.Machine.Hostname)"),
+    @('cover.osLabel',            (Get-MachineFieldText $data.Machine.Os)),
+    @('cover.issuedLabel',        "$($data.Report.GeneratedAtHuman)"),
     @('cover.modelLabel',         (Get-MachineFieldText $data.Machine.MakeModel)),
     @('cover.serialLabel',        (Get-MachineFieldText $data.Machine.Serial)),
-    @('cover.osLabel',            (Get-MachineFieldText $data.Machine.Os)),
     @('machineFields.directory',  (Get-DirectoryText "$($data.Machine.Directory)")),
-    @('cover.issuedLabel',        "$($data.Report.GeneratedAtHuman)"),
     @('cover.referenceLabel',     "$($data.Report.Id)"),
     @('machineFields.technician', "$($data.Report.Technician)".Trim()))) {
     if (-not $p[1]) { continue }
-    $coverMeta += '<dt>' + (ConvertTo-HtmlSafe (TX $p[0])) + '</dt><dd>' + (ConvertTo-HtmlSafe $p[1]) + '</dd>'
-    $coverN++
+    # The reference is the longest value: it always takes the wide column.
+    $cell = '<div>'
+    if ($p[0] -eq 'cover.referenceLabel') { $cell = '<div class="rf">' }
+    $coverMeta += $cell + '<dt>' + (ConvertTo-HtmlSafe (TX $p[0])) + '</dt><dd>' + (ConvertTo-HtmlSafe $p[1]) + '</dd></div>'
 }
-# Two pairs a line: an odd count leaves the last line complete, with an empty pair.
-if ($coverN % 2) { $coverMeta += '<dt></dt><dd></dd>' }
 if ($productVersion) { Write-OK "Engine version: $productVersion" }
 else { Write-Warn 'The report will not name the build that produced it.' }
 
@@ -2241,7 +2425,7 @@ $findPages    = Split-IntoPages -Items $findBlocks    -Budget $script:UsablePage
 # One finding alone on the last page reads as a leftover: the page before gives
 # it company when it can spare one.
 $fl = @($findPages).Count
-if ($fl -ge 2 -and @($findPages[$fl - 1]).Count -eq 1 -and @($findPages[$fl - 2]).Count -ge 3) {
+if ($fl -ge 2 -and @($findPages[$fl - 1]).Count -eq 1 -and @($findPages[$fl - 2]).Count -ge 3 -and $null -eq @($findPages[$fl - 2])[-1].Again) {
     $keep = @($findPages[$fl - 2])
     $findPages[$fl - 1] = @($keep[-1]) + @($findPages[$fl - 1])
     $findPages[$fl - 2] = @($keep[0..($keep.Count - 2)])
@@ -2391,13 +2575,23 @@ try {
     Write-Warn "Locale token resolution failed: $($_.Exception.Message)"
 }
 $hashPlaceholder = '0' * 64
+$tones = Get-BrandTones $brand.SealColor
+$coverTone = 'lt'
+if ($tones.Dark) { $coverTone = 'dk' }
 $replacements = @{
     '{{LANG}}'              = $Language
     '{{FONT_FACES}}'        = $fontFaces
     '{{BRAND_NAME}}'        = $script:BrandNameHtml
-    '{{BRAND_MARK_LARGE}}'  = (Get-BrandMark -Brand $brand -Size 54 -Inverse $true)
+    '{{BRAND_MARK_LARGE}}'  = (Get-BrandMark -Brand $brand -Size 57 -Inverse $true)
     '{{BRAND_SEAL}}'        = $brand.SealColor
-    '{{BRAND_ON}}'          = (Get-OnColor $brand.SealColor)
+    '{{BRAND_ON}}'          = $tones.On
+    '{{BRAND_HI}}'          = $tones.Hi
+    '{{BRAND_MID}}'         = $tones.Mid
+    '{{BRAND_DEEP}}'        = $tones.Deep
+    '{{BRAND_ACCENT}}'      = $tones.Accent
+    '{{BRAND_LINK}}'        = $tones.Link
+    '{{COVER_TONE}}'        = $coverTone
+    '{{COVER_RING}}'        = (Get-RingHtml -Counts $counts)
     '{{COVER_META}}'        = $coverMeta
     '{product}'             = (ConvertTo-HtmlSafe $brand.ProductName)
     '{{CLASSIFICATION}}'    = (ConvertTo-HtmlSafe $script:Classification)
@@ -2411,7 +2605,6 @@ $replacements = @{
     '{{OS}}'                = (ConvertTo-HtmlSafe (Get-MachineFieldText $data.Machine.Os))
     '{{DIRECTORY}}'         = (ConvertTo-HtmlSafe (Get-DirectoryText "$($data.Machine.Directory)"))
     '{{VERDICT_TITLE}}'     = (ConvertTo-HtmlSafe $verdict.Title)
-    '{{VERDICT_LEVEL}}'     = $verdict.Level
     '{{COVER_FIGURES}}'     = (Get-FiguresHtml -Counts $counts)
     '{{FAVICON}}'           = ('data:image/svg+xml,' + [uri]::EscapeDataString((Get-BrandMark -Brand $brand -Size 32).Replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')))
     '{{COUNT_CV}}'          = [string]$data.Summary.CountCV
