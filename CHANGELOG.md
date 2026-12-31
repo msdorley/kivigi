@@ -98,6 +98,11 @@ changes" below.
 - The commands for R9 name the shares found by the scan and ask for the group.
   They used to carry placeholders, and removed access for everyone even when the
   new group had not been granted it.
+- Commands that ask for a share, a target, a rule or an account stop with one
+  sentence when it does not exist or the answer is empty, before any change. They
+  used to print PowerShell errors.
+- A report on a fictional machine says so on the cover, in the footer and above
+  every command.
 - The measure for R36 asked for a larger Security log and left out PowerShell
   script logging, which the finding named. It now gives the commands for both.
 - When Windows did not return the SMBv1 state, the check vanished and R21 could

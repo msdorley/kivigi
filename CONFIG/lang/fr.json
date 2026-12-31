@@ -2766,7 +2766,7 @@
             "chk": "La commande de consultation ne cite plus « Tout le monde ».",
             "pre": "L'accès cesse aussitôt pour les comptes hors du groupe. La commande demande un groupe par partage ; sans groupe valide, le partage reste inchangé.",
             "see": "Get-SmbShare -Special $false | Get-SmbShareAccess",
-            "cmd": "$e = [Security.Principal.SecurityIdentifier]'S-1-1-0';\n$t = $e.Translate([Security.Principal.NTAccount]).Value;\nforeach ($s in {targets}) {\n  $g = Read-Host \"Groupe pour $s\";\n  $a = Get-SmbShareAccess $s | Where-Object AccountName -eq $t;\n  $d = \"$($a.AccessRight)\" -replace 'Full', 'Change';\n  if (Grant-SmbShareAccess $s -AccountName $g -AccessRight $d -Force) {\n    Revoke-SmbShareAccess $s -AccountName $t -Force } }"
+            "cmd": "$e = [Security.Principal.SecurityIdentifier]'S-1-1-0';\n$t = $e.Translate([Security.Principal.NTAccount]).Value;\n$o = @{ Force = $true; ErrorAction = 'Stop' };\nforeach ($s in {targets}) {\n  try {\n    if (-not (Get-SmbShare $s -ErrorAction 0)) {\n      throw 'partage introuvable sur ce poste' };\n    $a = Get-SmbShareAccess $s -ErrorAction Stop | Where-Object AccountName -eq $t;\n    if (-not $a) { throw \"$t n'a aucun accès, rien à changer\" };\n    $g = Read-Host \"Groupe pour $s (Entrée : ne rien changer)\";\n    if (-not $g) { throw 'aucun groupe donné, rien ne change' };\n    $d = \"$($a.AccessRight)\" -replace 'Full', 'Change';\n    if (Grant-SmbShareAccess $s -AccountName $g -AccessRight $d @o) {\n      Revoke-SmbShareAccess $s -AccountName $t @o }\n  } catch { Write-Warning \"$s : $_\" } }"
           },
           "blind": {
             "act": "Relancer le diagnostic complet depuis une session administrateur (touche H du lanceur, clic droit « Exécuter en tant qu'administrateur »).",
@@ -2803,7 +2803,7 @@
             "chk": "Chaque entrée restante correspond à un usage actuel.",
             "pre": "Ces commandes portent sur les identifiants de la session ouverte : les lancer dans celle de l'utilisateur.",
             "see": "cmdkey /list",
-            "cmd": "cmdkey \"/delete:$(Read-Host 'Cible')\""
+            "cmd": "& { $c = Read-Host 'Cible à supprimer, lue dans la liste';\n  if ($c) { cmdkey \"/delete:$c\" }\n  else { Write-Warning 'aucune cible donnée, rien ne change' } }"
           },
           "defect": {
             "act": "Activer la protection LSA, puis redémarrer.",
@@ -2916,7 +2916,7 @@
             "chk": "Chaque règle restante est justifiée et porte une adresse source précise.",
             "pre": "Garder un accès local au poste avant de restreindre RDP ou WinRM.",
             "see": "$p = '^(135|445|3389|5985|5986)$';\nGet-NetFirewallRule -Direction Inbound -Action Allow -Enabled True |\n  Where-Object { ($_ | Get-NetFirewallPortFilter).LocalPort -match $p } |\n  Format-Table DisplayName, Profile",
-            "cmd": "$r = Read-Host 'Règle';\n$a = Read-Host 'Adresse ou sous-réseau autorisé';\nif ($r -and $a) { Set-NetFirewallRule -DisplayName $r -RemoteAddress $a }"
+            "cmd": "& { $r = Read-Host 'Règle';\n  $a = Read-Host 'Adresse ou sous-réseau autorisé';\n  try {\n    if (-not ($r -and $a)) { throw 'réponse incomplète, rien ne change' };\n    Set-NetFirewallRule -DisplayName $r -RemoteAddress $a -ErrorAction Stop\n  } catch { Write-Warning \"$_\" } }"
           },
           "defect": {
             "act": "Réactiver le pare-feu sur tous les profils et identifier ce qui l'avait coupé (GPO, logiciel tiers, intervention).",
@@ -3023,7 +3023,7 @@
             "chk": "Seuls restent les comptes d'administration nommés.",
             "pre": "Garder au moins un compte administrateur dont le mot de passe est connu.",
             "see": "Get-LocalGroupMember -SID S-1-5-32-544",
-            "cmd": "Remove-LocalGroupMember -SID S-1-5-32-544 -Member (Read-Host 'Compte à retirer')"
+            "cmd": "& { $m = Read-Host 'Compte à retirer';\n  try {\n    if (-not $m) { throw 'aucun compte donné, rien ne change' };\n    Remove-LocalGroupMember -SID S-1-5-32-544 -Member $m -ErrorAction Stop\n  } catch { Write-Warning \"$_\" } }"
           }
         },
         "R30": {
@@ -3707,7 +3707,9 @@
       },
       "classification": {
         "default": "Diffusion limitée",
-        "coverNote": "Ce document décrit les faiblesses de sécurité d'un poste nommé. À réserver au commanditaire, au technicien et aux personnes chargées des mesures."
+        "coverNote": "Ce document décrit les faiblesses de sécurité d'un poste nommé. À réserver au commanditaire, au technicien et aux personnes chargées des mesures.",
+        "sample": "Exemple, poste fictif",
+        "sampleNote": "Ce document décrit un poste qui n'existe pas. Ses commandes nomment des partages et des comptes inventés : ne pas les lancer."
       },
       "frameworksPage": {
         "title": "Lecture selon NIS2 et ISO/IEC 27001",
@@ -3828,11 +3830,13 @@
         "shellAdmin": "PowerShell administrateur",
         "verify": "Vérifier",
         "copy": "Copier",
-        "copied": "Copié"
+        "copied": "Copié",
+        "shellSample": "Exemple, ne pas lancer"
       },
       "commandFile": {
         "lead": "Une section par constat. Copiez une commande à la fois : « Appliquer » modifie le poste.",
-        "suffix": "commandes"
+        "suffix": "commandes",
+        "sample": "EXEMPLE : poste fictif. Ne pas lancer ces commandes, elles nomment des partages et des comptes inventés."
       },
       "continued": "{name}, suite"
     }
