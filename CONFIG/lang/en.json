@@ -2457,14 +2457,13 @@
         "effortLabel": "Time",
         "unit": "{count|measure|measures}",
         "hoursUnit": "h",
-        "doneLabel": "Done on",
         "sameAs": "see {rule}",
         "followUp": "Follow-up",
         "inspectLabel": "Inspect",
         "commandLabel": "Apply",
         "checkLabel": "Check",
         "cautionLabel": "Caution",
-        "findingRef": "finding {n}",
+        "findingRef": "Finding {n}",
         "findingLabel": "Finding"
       },
       "brand": {
@@ -2501,8 +2500,7 @@
         "modelLabel": "Model",
         "osLabel": "System",
         "serialLabel": "Serial no.",
-        "figuresLabel": "Result",
-        "figuresCaption": "42 rules of the ANSSI guide"
+        "figuresLabel": "Result"
       },
       "machineFields": {
         "hostname": "Hostname",
@@ -3635,7 +3633,9 @@
       },
       "findings": {
         "title": "Findings and measures",
-        "lead": "{findingCount} {findingCount|finding calls|findings call} for action, out of {evaluable} rules that can be evaluated. Confirmed defects come first. \"Inspect\" changes no setting; \"Apply\" modifies the workstation."
+        "lead": "{findingCount} {findingCount|finding calls|findings call} for action, out of {evaluable} rules that can be evaluated. Confirmed defects come first. \"Inspect\" changes no setting; \"Apply\" modifies the workstation. The HTML version has a \"Copy\" button on every command.",
+        "number": "no. {n}",
+        "continued": "Finding no. {n}, continued"
       },
       "outOfScope": {
         "title": "The {hpCount} rules to handle away from the workstation",
@@ -3691,7 +3691,7 @@
         "thAge": "Age",
         "thHash": "SHA-256 fingerprint",
         "ageDays": "{days} d",
-        "staleNote": "Beyond 30 days, the age of the reading is highlighted: the configuration may have changed. Re-run the probe before concluding.",
+        "staleNote": "Beyond 30 days, the age is highlighted: the configuration may have changed. Re-run the probe before concluding.",
         "missingSources": "Not collected for this machine: {engines}. The rules that rely on them are not verified by this report; nothing was taken from another machine's logs. Run the missing probe on this machine, then rebuild the report.",
         "verdictTitle": "Findings fingerprint",
         "verdictBody": "SHA-256 of the verdicts alone (rule, state, class, severity, source). Two reports of the same workstation in the same state carry the same fingerprint, in French and in English; a single different verdict changes it entirely.",
@@ -3820,6 +3820,14 @@
         "pvNote": "Something missing, or to check off the machine.",
         "cvNote": "Compliance read directly on the workstation.",
         "hpNote": "Organisation, network or contracts."
+      },
+      "terminal": {
+        "readOnly": "read only",
+        "changes": "modifies the workstation",
+        "shellAdmin": "PowerShell as administrator",
+        "verify": "Verify",
+        "copy": "Copy",
+        "copied": "Copied"
       }
     }
   },

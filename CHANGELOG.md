@@ -40,6 +40,12 @@ changes" below.
   task to its finding.
 - The report names what it found: the shares open to everyone and their rights,
   the drivers that are out of date.
+- Commands on dark blocks, in the colours PowerShell gives them: "Inspect" only
+  reads, "Apply" changes the workstation. The HTML version has a copy button on
+  each one, and the PDF keeps their line breaks.
+- A report design with a full-page cover, a banner for each section, a ring
+  chart of the 42 rules and findings framed in the colour of their state. Every
+  tone is computed from the one colour of `CONFIG/brand.json`.
 - `{count|singular|plural}` in the language bundles, so that sentences agree
   with their number.
 - Issue forms and a pull request template, which `CONTRIBUTING.md` already
@@ -56,7 +62,7 @@ changes" below.
   with French punctuation. Default marking is "Diffusion limitée": "Diffusion
   restreinte" is a regulated State marking.
 - New report design: one typeface family, one brand colour that no longer looks
-  like the colour of a defect, a new mark, and a third fewer pages. The brand
+  like the colour of a defect, a new mark, and fewer pages. The brand
   colour, the fonts and the mark are described in `BRAND.md`.
 - The report separates an observed defect from a rule that remains to be
   completed. Both used to read "partial". The four figures (defects, to
