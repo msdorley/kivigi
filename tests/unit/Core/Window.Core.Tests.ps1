@@ -164,10 +164,10 @@ Describe 'The Kivigi window (Windows), numbers as in <Culture>' -Tag 'Slow' -Ski
         foreach ($p in $n.PSObject.Properties) { $p.Value.Wide | Should -BeFalse; Get-Words $p.Value | Should -Not -Match '\{\w+[}|]|report\.anssi|window\.\w' }
         # Encryption that cannot be known says why, in the drawing and in the advice.
         $n = Open-Window @a -DataLock 'unread-dynamic' -Steps 'view:1305x900|say:dynamic|shot:75-dynamique'
-        $n.dynamic.Drawn -join '|' | Should -Match 'PISO \(D:\).*Pas de BitLocker ici.*disque dynamique'
+        $n.dynamic.Drawn -join '|' | Should -Match 'PISO \(D:\).*Pas de BitLocker sur un disque dynamique'
         Get-Words $n.dynamic | Should -Match 'mais BitLocker ne peut pas le prot'
         $n = Open-Window @a -DataLock 'unread-unlisted' -Steps 'view:1305x900|plug:USB DISK 3.0,E:,GIGASTONE,117,80|say:unlisted|shot:76-pas-liste'
-        $n.unlisted.Drawn -join '|' | Should -Match 'PISO \(D:\).*pas dans la liste de BitLocker'
+        $n.unlisted.Drawn -join '|' | Should -Match 'PISO \(D:\).*absent de la liste de BitLocker'
         Get-Words $n.unlisted | Should -Match 'mais Kivigi ne sait pas s.il est chiffr'
         # Another drive without room in the drawing is still named there.
         $n = Open-Window @a -Steps 'view:1305x900|plug:WDC WD10,F:,ARCHIVES,931,300|plug:USB DISK 3.0,E:,GIGASTONE,117,80|plug:Kingston,G:,VENTES,57,20|say:many|shot:74-beaucoup'

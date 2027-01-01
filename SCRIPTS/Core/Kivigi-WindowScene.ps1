@@ -162,7 +162,7 @@ function New-Label {
 
 function New-DiskLabel {
     # A volume by the name Explorer gives it, then the disk it stands on.
-    param($Disk, [double]$Width, $Volume, [string]$Mark = '', [object[]]$Below = @(), [switch]$Short)
+    param($Disk, [double]$Width, $Volume, [string]$Mark = '', [object[]]$Below = @(), [int]$Short = 0)
     $v = @($Disk.volumes | Where-Object { $null -ne $_ })
     if ($null -eq $Volume) { $Volume = @($v | Sort-Object { -not $_.size })[0]; $Below = @(@($v | Where-Object { $_ -ne $Volume }) + $Below) }
     $a = @{ Title = (Get-DiskName $Disk); Mark = $Mark; Width = $Width; Tip = (Format-Size $Disk.size); Note = '' }
@@ -170,7 +170,9 @@ function New-DiskLabel {
         $a.Title = Get-VolumeName $Volume ([bool]$Disk.outside); $a.Sub = Get-DiskModel $Disk
         if ($Volume.size) { $a.Gauge = $Volume.letter; $a.Free = $Volume.free; $a.Total = $Volume.size } else { $a.Note = L 'window.disk.nosize' 'Free space: not read' }
         $a.Lock = Get-LockKey $Volume
-        if ($Short) { $a.Lock = ''; $a.Tip = "$($a.Sub)`n$($a.Tip)"; $a.Sub = '' }
+        # Shorter: without the model, then without the encryption.
+        if ($Short -gt 1) { $a.Lock = '' }
+        if ($Short) { $a.Tip = "$($a.Sub)`n$($a.Tip)"; $a.Sub = '' }
     } else { $a.Note = Format-Size $Disk.size }
     $s = New-Label @a
     $rest = @($Below | Where-Object { $_ } | ForEach-Object { if ($_.letter) { $_.letter } else { $_ } })
@@ -385,26 +387,26 @@ function Show-Scene {
         & $lead (& $at 258 50 (-262 + 28)) @(($rightX - 12), ($memY + 10)) ($rightX - 40 * $k)
         # Every volume inside, as many as there is room for; the others by letter.
         $mem.Measure((New-Object System.Windows.Size($rightW, 400)))
-        $diskY = [math]::Max($dy + 356 * $k, $memY + $mem.DesiredSize.Height + 14); $y2 = $diskY; $end = $ry - 18 * $k; $short = $false
+        $diskY = [math]::Max($dy + 356 * $k, $memY + $mem.DesiredSize.Height + 14); $y2 = $diskY; $end = $ry - 18 * $k; $short = 0
         $todo = @($inside | ForEach-Object { $d = $_; $n = @($d.volumes | Where-Object { $_ }); if ($n.Count -eq 0) { @{ Disk = $d; Volume = $null } } else { foreach ($q in $n) { @{ Disk = $d; Volume = $q } } } })
         $todo = @($todo | Sort-Object { -not ($_.Volume -and $_.Volume.system) }, { -not ($_.Volume -and $_.Volume.size) })
         for ($i = 0; $i -lt [math]::Max(1, $todo.Count); $i++) {
             $make = {
-                param([int]$From, [bool]$Short)
+                param([int]$From, [int]$Short)
                 $below = @($todo | Select-Object -Skip ($From + 1) | ForEach-Object { if ($_.Volume) { $_.Volume } else { Get-DiskName $_.Disk } })
                 Invoke-Part 'disk in the drawing' {
                     if ($todo.Count -eq 0) { New-Label -Title (L 'window.live.disks' 'Disks') -Note $none -Width $rightW }
                     elseif ($null -eq $todo[$From].Volume) { New-DiskLabel $todo[$From].Disk $rightW -Below $below }
-                    else { New-DiskLabel $todo[$From].Disk $rightW -Volume $todo[$From].Volume -Below $below -Short:$Short }
+                    else { New-DiskLabel $todo[$From].Disk $rightW -Volume $todo[$From].Volume -Below $below -Short $Short }
                 } { New-Label -Title (L 'window.live.disks' 'Disks') -Note $broken -Width $rightW }
             }
-            # In full, or the name and the space only, or a letter on the line
-            # before: what fits above the drive at the foot of the drawing.
+            # In full, or without the model, or the name and the space only, or a
+            # letter on the line before: what fits above the drive at the foot of the drawing.
             $size = { param($e) $e.Measure((New-Object System.Windows.Size($rightW, 400))); $e.DesiredSize.Height }
             $disk = & $make $i $short; $tall = & $size $disk
             if (($i + 1) -lt $todo.Count) {
                 $bare = $tall - 22; $fits = $false
-                foreach ($short in @($false, $true)) { if (($y2 + $bare + 12 + (& $size (& $make ($i + 1) $short))) -le $end) { $fits = $true; break } }
+                foreach ($short in @(0, 1, 2)) { if (($y2 + $bare + 12 + (& $size (& $make ($i + 1) $short))) -le $end) { $fits = $true; break } }
                 if ($fits) { $disk.Children.RemoveAt($disk.Children.Count - 1); $tall = $bare }
             } else { $fits = $false }
             Add-At $tag $disk $rightX $y2; $y2 += $tall + 12

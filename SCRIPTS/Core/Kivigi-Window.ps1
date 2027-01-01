@@ -768,10 +768,10 @@ function New-LockLine {
         'locked' { L 'window.live.crypt.locked' 'Encrypted and locked' }
         'paused' { L 'window.live.crypt.paused' 'Encrypted, protection suspended' }
         'busy'   { L 'window.live.crypt.busy' 'Encryption not finished' }
-        'unread-rights'   { L 'window.live.crypt.rights' 'Encryption not read: needs administrator rights' }
+        'unread-rights'   { L 'window.live.crypt.rights' 'Encryption not read: administrator rights needed' }
         'unread-refused'  { L 'window.live.crypt.refused' 'Encryption not read: Windows did not answer' }
-        'unread-dynamic'  { L 'window.live.crypt.dynamic' 'No BitLocker here: it does not work on a dynamic disk' }
-        'unread-unlisted' { L 'window.live.crypt.unlisted' 'Encryption not read: BitLocker does not list this drive' }
+        'unread-dynamic'  { L 'window.live.crypt.dynamic' 'No BitLocker on a dynamic disk' }
+        'unread-unlisted' { L 'window.live.crypt.unlisted' 'Encryption not read: not in the BitLocker list' }
         default  { L 'window.live.crypt.unread' 'Encryption not read' }
     }
     $row = New-Object System.Windows.Controls.DockPanel; $row.Margin = '0,3,0,0'
