@@ -33,6 +33,11 @@ only lists additions is a marketing document.
 - **The ANSSI report says how many rules its diagnostic could verify at most**,
   and how many NIS2 and ISO 27001 points it could show with nothing found.
 
+### Changed
+
+- AutoFix names the fixes that cannot be undone before you confirm. It no longer
+  calls all the SAFE fixes "fully reversible", which was not true of eight of them.
+
 ### Fixed
 
 - **The fleet dashboard shows days on the technician's own clock.** They were
@@ -42,14 +47,6 @@ only lists additions is a marketing document.
 - `-AsOf` with a date alone now covers that whole day, scans included.
 - The message for the customer said "estimés, une fois corrigé" under the
   expected score; it now says "score estimé après ces corrections".
-
-### Changed
-
-- AutoFix names the fixes that cannot be undone before you confirm. It no longer
-  calls all the SAFE fixes "fully reversible", which was not true of eight of them.
-
-### Fixed
-
 - **The AutoFix rollback script did not restore the PC.** It wrote the same
   standard values on every PC, whatever was there before. It is replaced by the
   record above. Do not rely on `Rollback_*.ps1` files AutoFix wrote earlier;
