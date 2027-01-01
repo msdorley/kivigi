@@ -5568,6 +5568,7 @@
     "part.fine": "Rien à traiter ici",
     "part.memory.do": "Fermez ce qui ne sert pas. Le Gestionnaire des tâches de Windows montre ce qui l’occupe.",
     "part.then": "Le {date} : {free} libres",
+    "part.open": "Qui sort ce disque du poste peut le lire.",
     "part.see": "Voir",
     "first.title": "Ce que le premier relevé apporte",
     "first.judge": "Les 42 règles de l’ANSSI, avec un verdict pour chacune",

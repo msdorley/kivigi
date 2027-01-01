@@ -718,7 +718,8 @@ function Get-DiskKey { param($Disk) return "$($Disk.model)|$(@($Disk.volumes | W
 function Get-GaugeColor {
     # The same rule as the advice. Memory has no such rule: nine tenths.
     param([string]$Key, $Free, $Total)
-    $v = $null; if ($null -ne $App.Hardware) { $v = @($App.Hardware.disks | Where-Object { $_ -and -not $_.outside } | ForEach-Object { $_.volumes } | Where-Object { $_ -and $_.letter -eq $Key })[0] }
+    # s:, p: and t: say where the gauge stands, not which volume it is.
+    $Key = $Key -replace '^[spt]:(?=.)', ''; $v = $null; if ($null -ne $App.Hardware) { $v = @($App.Hardware.disks | Where-Object { $_ -and -not $_.outside } | ForEach-Object { $_.volumes } | Where-Object { $_ -and $_.letter -eq $Key })[0] }
     if ($null -eq $v) { return $(if ([double]$Free / [double]$Total -lt 0.1) { '#E5484D' } else { '#1A6BBC' }) }
     switch (Get-SpaceLevel $Free $Total ([bool]$v.system)) { 'full' { return '#E5484D' } 'tight' { return '#D98A00' } }
     return '#1A6BBC'

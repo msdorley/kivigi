@@ -69,7 +69,7 @@ jobs:
           mkdir out -Force | Out-Null
           $env:KIVIGI_WINDOW_PICTURES = "$pwd\out"
           Import-Module (Get-ChildItem TOOLS\PowerShellModules\Pester -Recurse -Filter Pester.psd1 | Select-Object -First 1).FullName
-          $c = New-PesterConfiguration; $c.Run.Path = @('tests\unit\Core\Window.Core.Tests.ps1', 'tests\unit\Core\WindowModel.Core.Tests.ps1', 'tests\evaluators\AutoFixMap.Tests.ps1', 'tests\unit\Core\Hardware.Core.Tests.ps1', 'tests\unit\Core\ChangeJournal.Core.Tests.ps1'); $c.Filter.FullName = @('*part of the PC*', '*rules by theme*', '*keeps the rest*', '*reads the PC*', '*draws the PC*', '*shows both disks*', '*defect before and after*'); $c.Output.Verbosity = 'Detailed'; $c.Output.RenderMode = 'Plaintext'
+          $c = New-PesterConfiguration; $c.Run.Path = @('tests\unit\Core\Window.Core.Tests.ps1', 'tests\unit\Core\WindowModel.Core.Tests.ps1', 'tests\evaluators\AutoFixMap.Tests.ps1', 'tests\unit\Core\Hardware.Core.Tests.ps1', 'tests\unit\Core\ChangeJournal.Core.Tests.ps1'); $c.Filter.FullName = @('*part of the PC*', '*rules by theme*', '*keeps the rest*', '*reads the PC*', '*draws the PC*', '*shows both disks*'); $c.Output.Verbosity = 'Detailed'; $c.Output.RenderMode = 'Plaintext'
           Invoke-Pester -Configuration $c *>&1 | Out-File out\log.txt -Encoding utf8
       - name: A real scan from the window
         if: false

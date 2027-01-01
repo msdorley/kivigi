@@ -134,7 +134,7 @@ Describe 'The Kivigi window (Windows), numbers as in <Culture>' -Tag 'Slow' -Ski
         foreach ($x in @('Intel Core i5-1340P', 'Samsung PM9A1', '212 Go libres sur 476 Go', 'Disque local \(C:\)', 'Lecteur USB \(E:\)', 'Chiffrez le support de Kivigi', '2 .crans', 'HP LaserJet M404', 'En direct, lu . \d\d:\d\d:\d\d', 'WD Elements n.est plus l.', '1 disque interne, 1 support externe\.')) { $w | Should -Match $x }
         $w | Should -Not -Match 'Seagate'
         # The bars say what the words say: 9.4 of 16, 212.4 of 476.9, 41.8 of 57.3.
-        foreach ($b in @(0.41, 0.55, 0.27)) { @($n.before.Bars) | Should -Contain $b }
+        foreach ($b in @(0.41, 0.55, 0.27)) { @($n.big.Bars) | Should -Contain $b }
         foreach ($p in @('plugged', 'big')) { Get-Words $n.$p | Should -Match 'Branch. . \d\d:\d\d'; Get-Words $n.$p | Should -Match 'Seagate Portable'; Get-Words $n.$p | Should -Match 'Lecteur USB \(F:\) n.est pas chiffr'; Get-Words $n.$p | Should -Match 'Nouveau depuis le relev' }
         Get-Words $n.out | Should -Not -Match 'Seagate'
         foreach ($p in $n.PSObject.Properties) { $p.Value.Wide | Should -BeFalse -Because "$($p.Name) must fit in the window"; Get-Words $p.Value | Should -Not -Match '\{\w+[}|]' }
@@ -177,7 +177,7 @@ Describe 'The Kivigi window (Windows), numbers as in <Culture>' -Tag 'Slow' -Ski
 
     It 'opens a part of the PC from the drawing: what it is, how it is, what to do' {
         $a = @{ Language = 'fr'; Name = 'PC-NOUVEAU'; Serial = 'SN-9'; Desk = $true }
-        $n = Open-Window @a -Steps 'view:1305x900|plug:USB DISK 3.0,E:,GIGASTONE,117,80|say:home|shot:80-accueil|part:C:|wait:3|say:c|shot:81-disque-c|part:D:|wait:3|say:d|shot:82-disque-d|part:E:|wait:3|say:e|shot:83-cle|part:cpu|wait:3|say:cpu|shot:84-processeur|part:memory|wait:3|say:memory|shot:85-memoire|part:pc|wait:3|say:pc|shot:86-poste|part:|say:back|view:1920x1040|say:big|shot:87-accueil-grand|part:D:|wait:3|shot:88-disque-grand|down|wait:2|shot:89-bas-grand|view:1100x700|say:small|shot:90-petit|unplug:USB DISK 3.0|part:E:|say:gone'
+        $n = Open-Window @a -Steps 'view:1305x900|plug:USB DISK 3.0,E:,GIGASTONE,117,80|say:home|shot:80-accueil|part:C:|wait:3|say:c|shot:81-disque-c|part:D:|wait:3|say:d|shot:82-disque-d|part:E:|wait:3|say:e|shot:83-cle|part:cpu|wait:3|say:cpu|shot:84-processeur|part:memory|wait:3|say:memory|shot:85-memoire|part:pc|wait:3|say:pc|shot:86-poste|part:|say:back|view:1920x1040|say:big|shot:87-accueil-grand|part:D:|wait:3|shot:88-disque-grand|down|wait:2|shot:89-bas-grand|view:1100x700|say:small|shot:90-petit|part:E:|unplug:USB DISK 3.0|say:gone'
         # Every disk inside is a part of its own, and so is the stick.
         foreach ($p in @('home', 'big')) { foreach ($k in @('cpu', 'memory', 'C:', 'D:', 'E:', 'pc')) { @($n.$p.Parts) | Should -Contain "part:$k" } }
         # The first line of the list is about C:, and C: carries its number.

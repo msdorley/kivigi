@@ -73,6 +73,19 @@ function New-Badge {
     return $r
 }
 
+function New-BadgeRow {
+    # Up to three numbers side by side; beyond, how many more.
+    param([object[]]$Point, [double]$Size, [double]$Edge = 0)
+    $n = @($Point | Where-Object { $_ }); $s = New-Object System.Windows.Controls.StackPanel; $s.Orientation = 'Horizontal'; $s.VerticalAlignment = 'Center'
+    $add = { param($Child) $r = New-Object System.Windows.Controls.Border; $r.CornerRadius = $Size / 2 + $Edge; $r.Padding = "$([int]$Edge)"; $r.Margin = $(if ($Edge) { '-1,0' } else { '0,0,2,0' }); if ($Edge) { $r.Background = Get-Brush '#FFFFFF' }; $r.Child = $Child; [void]$s.Children.Add($r) }
+    foreach ($one in @($n | Select-Object -First $(if ($n.Count -gt 3) { 2 } else { 3 }))) { & $add (New-Badge $one $Size) }
+    if ($n.Count -gt 3) {
+        $b = New-Object System.Windows.Controls.Border; $b.Width = $Size * 1.25; $b.Height = $Size; $b.CornerRadius = $Size / 2; $b.Background = Get-Brush '#3B4A60'
+        $t = New-Text "+$($n.Count - 2)" '#FFFFFF' ($Size / 2) 'Semi' -Center; $t.VerticalAlignment = 'Center'; $b.Child = $t; & $add $b
+    }
+    return $s
+}
+
 function New-AdviceRow {
     # One line: what, why, and where it leads. Under the mouse or the keyboard,
     # its part lights up in the drawing.
@@ -165,10 +178,7 @@ function Add-Pin {
     $n = @($Point | Where-Object { $_ }); if ($n.Count -eq 0) { return }
     [void](Add-Line $Canvas (Format-Path @('M', $X, $Y, 'L', $X, ($Y - 20))) '#FFFFFF' 5)
     [void](Add-Line $Canvas (Format-Path @('M', $X, $Y, 'L', $X, ($Y - 20))) (Get-PointColor $n[0]) 2.4)
-    $s = New-Object System.Windows.Controls.StackPanel; $s.Orientation = 'Horizontal'; $s.IsHitTestVisible = $false
-    foreach ($one in @($n | Select-Object -First 3)) {
-        $r = New-Object System.Windows.Controls.Border; $r.CornerRadius = 15; $r.Background = Get-Brush '#FFFFFF'; $r.Padding = '2.5'; $r.Margin = '-2,0'; $r.Child = New-Badge $one 24; [void]$s.Children.Add($r)
-    }
+    $s = New-BadgeRow $n 24 2
     $s.Measure((New-Object System.Windows.Size(200, 60)))
     Add-At $Canvas $s ($X - $s.DesiredSize.Width / 2) ($Y - 20 - $s.DesiredSize.Height)
 }
@@ -176,7 +186,7 @@ function Add-Pin {
 function Add-BoardPart {
     # One part on the board: its drawing, its place for the mouse, its numbers.
     # -Box: from x to x, from y to y, height. Called by Show-Scene, whose $at,
-    # $x, $y and $s it uses.
+    # $x, $y, $s and $pins it uses.
     param($Canvas, [string]$Key, [string]$Shape, [double[]]$Box, [object[]]$Slot, [string]$Name, [string]$Word = '', [object[]]$WordAt)
     $up = if ($Key -eq $App.Part) { $liftBy } else { 0 }
     $x0, $x1, $y0, $y1, $z = $Box; $x0 += $Slot[0]; $x1 += $Slot[0]; $y0 += $Slot[1]; $y1 += $Slot[1]; $low = -262 + $up; $z += $low
@@ -191,7 +201,7 @@ function Add-BoardPart {
     [void](Add-Art $c $Shape ($x + $p[0] * $s) ($y + $p[1] * $s) $s)
     if ($Word) { $p = & $at ($WordAt[0] + $Slot[0]) ($WordAt[1] + $Slot[1]) ($low + $WordAt[2]); Add-TopText $c $Word $p[0] $p[1] $s $WordAt[3] $WordAt[4] }
     Add-Spot $c $Key (& $out @(@($x0, $y0, $z), @($x1, $y0, $z), @($x1, $y0, $low), @($x1, $y1, $low), @($x0, $y1, $low), @($x0, $y1, $z))) $Name 0 0 1
-    $p = & $at (($x0 * 2 + $x1) / 3) (($y0 + $y1) / 2) $z; Add-Pin $c (Get-PartPoint $Key) $p[0] $p[1]
+    $p = & $at (($x0 + $x1 * 3) / 4) (($y0 + $y1) / 2) $z; Add-Pin $pins (Get-PartPoint $Key) $p[0] $p[1]
     if ($up -and $App.Lift -eq $Key) { Start-Slide $c 0 ($up * $s) 420 }
 }
 
@@ -333,7 +343,7 @@ function New-DarkRow {
 function Show-PartPanel {
     $p = $ui.PartPanel; $held = $p.IsKeyboardFocusWithin; $p.Children.Clear(); $key = $App.Part
     foreach ($k in @($App.Gauge.Keys | Where-Object { "$_" -like 'p:*' })) { $App.Gauge.Remove($k) }
-    $back = New-Object System.Windows.Controls.Button; $back.Style = $win.FindResource('LinkOnDark'); $back.Tag = 'part:'; $back.HorizontalAlignment = 'Left'; $back.Margin = '6,0,0,20'
+    $back = New-Object System.Windows.Controls.Button; $back.Style = $win.FindResource('LinkOnDark'); $back.Tag = 'part:'; $back.HorizontalAlignment = 'Left'; $back.Margin = '0,0,0,20'
     $back.Content = L 'window.part.back' 'Back to the next step'; [void]$p.Children.Add($back)
     $r = Invoke-Part "details of $key" { Get-PartRecord $key }
     if ($null -eq $r) { [void]$p.Children.Add((New-Text (L 'window.fact.broken' 'could not be shown') '#FFFFFF' 16)); return }
@@ -346,10 +356,12 @@ function Show-PartPanel {
     # How it is, in one line: a sign and words, not a colour alone.
     $points = @(Get-PartPoint $key); $disk = $null; if ($key -notin $partName) { $disk = Get-PartDisk $key }
     $m = $App.Hardware.memory; $tight = $key -eq 'memory' -and $null -ne $m -and $null -ne $m.free -and $m.total -and [double]$m.free / [double]$m.total -lt 0.1
+    # An open disk is not in the list, which a scan decides. It is said here.
+    $open = $null -ne $disk -and @($disk.volumes | Where-Object { $_ -and $_.encryption -ne 'on' }).Count -gt 0
     $say = if ($points.Count -gt 0) { @('triangle-alert', '#FFC978', (L 'window.part.todo' '{count} {count|point|points} to handle' @{ count = $points.Count })) }
         elseif ($tight) { @('triangle-alert', '#FFC978', (L 'window.part.memory.tight' 'Almost full now')) }
         elseif ($key -eq 'pc' -and @($App.State.Scans).Count -eq 0) { @('search', '#C5D5EA', (L 'window.part.noscan' 'Its settings are not read yet: that is the scan')) }
-        elseif ($key -in @('cpu', 'screens', 'printers', 'shares') -or ($null -ne $disk -and $disk.health -ne 'good')) { $null }
+        elseif ($key -in @('cpu', 'screens', 'printers', 'shares') -or $open -or ($null -ne $disk -and $disk.health -ne 'good')) { $null }
         else { @('shield-check', '#7FE3C2', (L 'window.part.fine' 'Nothing to handle here')) }
     if ($null -ne $say -and -not $App.BusyTool) {
         $b = New-Object System.Windows.Controls.Border; $b.Background = Get-Brush '#1E4270'; $b.CornerRadius = 9; $b.Padding = '12,8'; $b.Margin = '0,14,0,0'; $b.HorizontalAlignment = 'Left'
@@ -377,6 +389,10 @@ function Show-PartPanel {
         }
     }
     if ($space.Children.Count -gt 0) { [void]$p.Children.Add($space) }
+    if ($points.Count -eq 0 -and $null -ne $disk -and @($disk.volumes | Where-Object { $_ -and $_.encryption -eq 'off' }).Count -gt 0) {
+        [void]$p.Children.Add((New-Text (L 'window.part.open' 'Whoever takes this disk out of the PC can read it.') '#C5D5EA' 13.5))
+        if (Test-CanEncrypt) { $l = New-Object System.Windows.Controls.Button; $l.Style = $win.FindResource('LinkOnDark'); $l.Tag = 'windows:bitlocker'; $l.Content = L 'window.do.bitlocker' 'Open BitLocker'; $l.HorizontalAlignment = 'Left'; $l.Margin = '0,8,0,0'; [void]$p.Children.Add($l) }
+    }
     $rows = New-Object System.Windows.Controls.StackPanel; $rows.Margin = '0,14,0,0'
     foreach ($x in @($r.Rows | Where-Object { $_ -and $shown -notcontains $_[2] })) { [void]$rows.Children.Add((New-DarkRow $x[0] $x[1])) }
     [void]$p.Children.Add($rows)
@@ -385,7 +401,7 @@ function Show-PartPanel {
         foreach ($x in $points) { [void]$p.Children.Add((New-AdviceRow $x)) }
     }
     if ($key -eq 'pc') {
-        $l = New-Object System.Windows.Controls.Button; $l.Style = $win.FindResource('LinkOnDark'); $l.Tag = 'copy'; $l.Content = L 'window.sheet' 'Copy the details'; $l.HorizontalAlignment = 'Left'; $l.Margin = '6,16,0,0'; [void]$p.Children.Add($l)
+        $l = New-Object System.Windows.Controls.Button; $l.Style = $win.FindResource('LinkOnDark'); $l.Tag = 'copy'; $l.Content = L 'window.sheet' 'Copy the details'; $l.HorizontalAlignment = 'Left'; $l.Margin = '0,16,0,0'; [void]$p.Children.Add($l)
     }
     if ($held) { [void]$back.Focus() }
 }
