@@ -382,7 +382,8 @@ function Get-WindowScanList {
     .SYNOPSIS
         The scans of this PC for one customer, oldest first.
     .OUTPUTS
-        Scans: the last ones, read. Count: how many are on the stick.
+        Scans: the last ones, read. Count: how many are on the stick. Files:
+        where each one is, and when it was made.
     #>
     param([AllowNull()][object[]]$Hits = @(), [int]$Last = $script:ShownScans)
     $files = @()
@@ -407,7 +408,7 @@ function Get-WindowScanList {
             Read    = ($v.ToCharArray() | Where-Object { 'opd'.IndexOf($_) -ge 0 } | Measure-Object).Count
         }
     }
-    return [PSCustomObject]@{ Scans = [object[]]$scans; Count = $files.Count }
+    return [PSCustomObject]@{ Scans = [object[]]$scans; Count = $files.Count; Files = [object[]]$files }
 }
 
 function Find-WindowMachine {
@@ -479,6 +480,120 @@ function Get-WindowChange {
 # ============================================================
 # NEXT STEP
 # ============================================================
+# Defects that add up on one PC: what opens the way, then what it leads to.
+# The first seven are the ones of the fleet dashboard (Kivigi-FleetInsight.psm1,
+# where each is explained). The last: a share open to "Everyone" still asks for
+# an account of this PC, and its password can be guessed.
+$script:Chains = @(
+    @(15, 29, 11), @(12, 29, 11), @(15, 29), @(12, 29), @(8, 9), @(21, 10), @(29, 11), @(10, 9)
+)
+# Defects on their own, the shortest way into the PC first. Kivigi's own order.
+$script:DefectOrder = @(8, 12, 17, 14, 29, 15, 10, 9, 34, 31, 21, 11, 36)
+
+function Get-WindowChain { return $script:Chains }
+
+function Get-WindowDifference {
+    <#
+    .SYNOPSIS
+        What the last scan says differently from the one before, rule by rule.
+    .OUTPUTS
+        Lost: rules read before and not in defect then, in defect now.
+        Fixed: rules in defect then, verified now. A rule that one of the two
+        scans did not read is in neither.
+    #>
+    param([AllowNull()][object[]]$Scans = @())
+    $s = @($Scans | Where-Object { $null -ne $_ }); $lost = @(); $fixed = @()
+    if ($s.Count -ge 2) {
+        $a = "$($s[-2].Verdicts)"; $b = "$($s[-1].Verdicts)"
+        for ($i = 0; $i -lt [math]::Min($a.Length, $b.Length); $i++) {
+            if ($b[$i] -ceq 'd' -and ($a[$i] -ceq 'o' -or $a[$i] -ceq 'p')) { $lost += $i + 1 }
+            if ($a[$i] -ceq 'd' -and $b[$i] -ceq 'o') { $fixed += $i + 1 }
+        }
+    }
+    return [PSCustomObject]@{ Lost = [object[]]$lost; Fixed = [object[]]$fixed }
+}
+
+function Get-WindowAdvice {
+    <#
+    .SYNOPSIS
+        One list of what to do on this PC, the most urgent first: the defects of
+        the last scan, what Windows says of the disks now, and what changed.
+    .DESCRIPTION
+        Written rules, in this order:
+          10 fault    Windows reports a problem on a disk: its data first
+          20 full     an internal volume is almost full
+          30 stick    rule 15 in defect, and an external drive is plugged in now
+          35 chain    defects that add up, see $script:Chains
+          40 defect   a defect the scan before did not have
+          45 tight    an internal volume has little room left
+          48 open     an external drive plugged in since the window opened, not encrypted
+          50 defect   the other defects, in the order of $script:DefectOrder
+          60 open     another external drive that is not encrypted
+          65 own      the Kivigi drive is not encrypted
+          70 pace     a volume that fills up from scan to scan (an estimate)
+          80 added, 81 removed
+        A defect stands in one line only, and so does a drive that is not
+        encrypted. Nothing to say gives an empty list.
+    .PARAMETER Plugged
+        The letters plugged in since the window opened.
+    .OUTPUTS
+        Kind, Rank, Rules, Disk, Volume, Room (another volume of this PC with
+        plenty of space), Pace, New (the defect is new since the scan before).
+    #>
+    param([AllowNull()][object[]]$Scans = @(), [AllowNull()]$Now, [AllowNull()]$Before, [AllowNull()][object[]]$Records = @(), [string[]]$Plugged = @(), [datetime]$Today = (Get-Date))
+    $item = {
+        param([string]$Kind, [double]$Rank, [object[]]$Rules, $Disk, $Volume)
+        [PSCustomObject]@{ Kind = $Kind; Rank = $Rank; Rules = [object[]]@($Rules | Where-Object { $_ }); Disk = $Disk; Volume = $Volume; Room = $null; Pace = $null; New = $false }
+    }
+    $s = @($Scans | Where-Object { $null -ne $_ }); $out = @()
+    $open = @(); if ($s.Count -gt 0) { $v = "$($s[-1].Verdicts)"; $open = @(1..42 | Where-Object { $v.Length -ge $_ -and $v[$_ - 1] -ceq 'd' }) }
+    $lost = @((Get-WindowDifference -Scans $s).Lost); $done = @()
+    $fresh = { param($d) @($d.volumes | Where-Object { $_ -and $Plugged -contains $_.letter }).Count -gt 0 }
+
+    # A stick plugged in now, on a PC that lets a stick start a program.
+    $told = $null
+    if ($open -contains 15 -and $null -ne $Now) {
+        $out15 = @($Now.disks | Where-Object { $_ -and $_.outside -and -not $_.own } |
+            Sort-Object { -not (& $fresh $_) }, { @($_.volumes | Where-Object { $_ -and $_.encryption -eq 'off' }).Count -eq 0 })
+        if ($out15.Count -gt 0) {
+            $told = $out15[0]
+            $out += & $item 'stick' 30 @(15) $told (@($told.volumes | Where-Object { $_ })[0])
+            $done += 15
+        }
+    }
+    foreach ($c in $script:Chains) {
+        if (@($c | Where-Object { $open -notcontains $_ -or $done -contains $_ }).Count -gt 0) { continue }
+        $out += & $item 'chain' (35 - $c.Count / 10) $c $null $null
+        $done += $c
+    }
+    foreach ($n in @($open | Where-Object { $done -notcontains $_ })) {
+        $at = [array]::IndexOf($script:DefectOrder, [int]$n); if ($at -lt 0) { $at = 20 + $n }
+        $out += & $item 'defect' ($(if ($lost -contains $n) { 40 } else { 50 }) + $at / 100) @($n) $null $null
+    }
+    foreach ($i in $out) { $i.New = @($i.Rules | Where-Object { $lost -contains $_ }).Count -gt 0 }
+
+    $rank = @{ fault = 10; full = 20; tight = 45; open = 60; own = 65; added = 80; removed = 81 }
+    foreach ($a in @(Get-HardwareAdvice -Now $Now -Before $Before)) {
+        if ($a.Kind -eq 'open' -and $null -ne $told -and [object]::ReferenceEquals($a.Disk, $told)) { continue }
+        $r = $rank[$a.Kind]; if ($a.Kind -eq 'open' -and (& $fresh $a.Disk)) { $r = 48 }
+        # Just plugged in: the line about it says more than "was not there".
+        if ($a.Kind -eq 'added' -and $a.Disk.outside -and @($a.Disk.volumes | Where-Object { $_ -and $_.encryption -eq 'off' }).Count -gt 0) { continue }
+        $i = & $item $a.Kind $r @() $a.Disk $a.Volume
+        if ($a.Kind -in @('full', 'tight')) {
+            # Somewhere to move files to, in the same PC.
+            $i.Room = @($Now.disks | Where-Object { $_ -and -not $_.outside -and $_.health -notin @('warning', 'bad') } | ForEach-Object { $_.volumes } |
+                Where-Object { $_ -and $_.letter -ne $a.Volume.letter -and $_.size -and [double]$_.free -ge 100 -and -not (Get-SpaceLevel $_.free $_.size ([bool]$_.system)) } | Sort-Object { -[double]$_.free })[0]
+        }
+        $out += $i
+    }
+    foreach ($p in @(Get-DiskPace -Records $Records -Now $Now -Today $Today)) {
+        $same = @($out | Where-Object { $_.Kind -in @('full', 'tight') -and $_.Volume.letter -eq $p.Volume.letter })
+        if ($same.Count -gt 0) { $same[0].Pace = $p; continue }
+        $i = & $item 'pace' 70 @() $p.Disk $p.Volume; $i.Pace = $p; $out += $i
+    }
+    return @($out | Sort-Object Rank)
+}
+
 function Get-WindowNextStep {
     <#
     .SYNOPSIS
@@ -606,13 +721,18 @@ function Get-WindowState {
         try { $Changes = @(Get-WindowChange -ReportsDir $ReportsDir) } catch { $Changes = @(); $warning = $_.Exception.Message }
     }
     $files = @(); $hardware = $null
+    # How the disks filled up: the records of the last dozen scans.
+    $records = [object[]]@(foreach ($f in @($list.Files | Where-Object { $_ } | Select-Object -Last 12)) {
+        $r = Read-HardwareRecord -ScanPath $f.Path
+        if ($null -ne $r) { [PSCustomObject]@{ At = $f.Utc.ToLocalTime(); Record = $r } }
+    })
     if ($list.Scans.Count -gt 0) { $hardware = Read-HardwareRecord -ScanPath $list.Scans[-1].Path; $files = @(Get-WindowReportFile -ReportsDir $ReportsDir -ReportId $list.Scans[-1].ReportId) }
     return [PSCustomObject]@{
         Fact = $Fact; Client = $client; HasClient = $has; Known = $known
         Clients = $clients; Suggestion = $suggestion
         Scans = $list.Scans; ScanCount = $list.Count; Trend = (Get-WindowTrend -Scans $list.Scans)
         Next = (Get-WindowNextStep -IsAdmin $Fact.IsAdmin -HasClient $has -Scans $list.Scans -Changes $Changes -Now $Now)
-        Files = [object[]]$files; Warning = $warning; Hardware = $hardware
+        Files = [object[]]$files; Warning = $warning; Hardware = $hardware; Records = $records
     }
 }
 
@@ -666,5 +786,5 @@ function Get-WindowRingArc {
 
 Export-ModuleMember -Function Get-WindowBlocker, ConvertTo-WindowSearchText, Format-WindowClientName, Test-WindowClientName,
     Get-WindowClientList, Find-WindowClient, Get-WindowChoice, Save-WindowChoice, ConvertTo-WindowClue, Get-WindowClue, Get-WindowSuggestion, Get-WindowProgress, Get-WindowFixMap, Get-WindowCorrection, Get-WindowGuideCard, Get-WindowVerdict, Get-WindowScanList,
-    Find-WindowMachine, Get-WindowTrend, Get-WindowChange, Get-WindowNextStep, Test-WindowAdmin, Get-WindowFact,
+    Find-WindowMachine, Get-WindowTrend, Get-WindowChange, Get-WindowChain, Get-WindowDifference, Get-WindowAdvice, Get-WindowNextStep, Test-WindowAdmin, Get-WindowFact,
     Get-WindowReportFile, Get-WindowState, Get-WindowToolGroup, Get-WindowChapter, Get-WindowRingArc

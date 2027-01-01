@@ -12,6 +12,8 @@ Describe 'The hardware of a PC' {
         Import-Module (Join-Path $script:RepoRoot 'SCRIPTS/Core/Kivigi-Hardware.psm1') -Force -DisableNameChecking
         Import-Module (Join-Path $script:RepoRoot 'SCRIPTS/Fleet/Kivigi-FleetStore.psm1') -DisableNameChecking
         function Get-Codes { param([string]$Text) return [uint16[]]@(@($Text.ToCharArray() | ForEach-Object { [int]$_ }) + 0 + 0) }
+        function New-Disk { param([int]$Number, $Bus, [string]$Name) return [PSCustomObject]@{ Number = $Number; BusType = $Bus; FriendlyName = $Name; Size = 1863GB; IsBoot = $false } }
+        function New-Link { param([int]$Number, [string]$Letter) return [PSCustomObject]@{ Antecedent = [PSCustomObject]@{ DeviceID = "Disk #$Number, Partition #0" }; Dependent = [PSCustomObject]@{ DeviceID = $Letter } } }
         function New-Source {
             return @{
                 Processor  = @([PSCustomObject]@{ Name = '13th Gen Intel(R) Core(TM) i5-1340P'; NumberOfCores = 12 })
@@ -87,7 +89,7 @@ Describe 'The hardware of a PC' {
 
     It 'keeps one disk, one screen and one printer as lists' {
         $s = New-Source
-        $s.Disks = @($s.Disks[1]); $s.Screens = @($s.Screens[0]); $s.Printers = @()
+        $s.Disks = @($s.Disks[1]); $s.Volumes = @($s.Volumes[0]); $s.Screens = @($s.Screens[0]); $s.Printers = @()
         $r = ConvertTo-HardwareRecord -Source $s
         @($r.disks).Count | Should -Be 1
         @($r.screens).Count | Should -Be 1
@@ -104,9 +106,79 @@ Describe 'The hardware of a PC' {
         @(Get-HardwareAdvice -Now (ConvertTo-HardwareRecord -Source $s -OwnLetter 'E:') -Before $null).Count | Should -Be 0
     }
 
+    It 'shows every drive Windows shows: <Case>' -ForEach @(
+        @{ Case = 'a second disk inside'; How = 'disk'; Model = 'ST2000DM008'; Outside = $false; Change = { param($s) $s.Disks += (New-Disk 4 11 'ST2000DM008'); $s.Partitions += [PSCustomObject]@{ DiskNumber = 4; DriveLetter = [char]'D' } } }
+        @{ Case = 'a pool of disks'; How = 'pool'; Model = 'Storage Space'; Outside = $false; Change = { param($s) $s.Disks += (New-Disk 4 16 'Storage Space'); $s.Partitions += [PSCustomObject]@{ DiskNumber = 4; DriveLetter = [char]'D' } } }
+        @{ Case = 'a disk that is a file'; How = 'file'; Model = 'Virtual Disk'; Outside = $false; Change = { param($s) $s.Disks += (New-Disk 4 15 'Virtual Disk'); $s.Partitions += [PSCustomObject]@{ DiskNumber = 4; DriveLetter = [char]'D' } } }
+        @{ Case = 'a disk without a bus type'; How = 'disk'; Model = 'RAID 1'; Outside = $false; Change = { param($s) $s.Disks += (New-Disk 4 $null 'RAID 1'); $s.Partitions += [PSCustomObject]@{ DiskNumber = 4; DriveLetter = [char]'D' } } }
+        @{ Case = 'a dynamic disk, whose letter only the older list knows'; How = 'disk'; Model = 'WDC WD20'; Outside = $false; Change = { param($s) $s.Disks += (New-Disk 4 11 'WDC WD20'); $s.Links = @(New-Link 4 'D:') } }
+        @{ Case = 'a disk only the older list knows'; How = 'drive'; Model = 'Seagate Backup'; Outside = $true; Change = { param($s) $s.Drives = @([PSCustomObject]@{ Index = 4; Model = 'Seagate Backup'; Size = 1863GB; InterfaceType = 'USB'; MediaType = 'External hard disk media' }); $s.Links = @(New-Link 4 'D:') } }
+        @{ Case = 'a letter without any disk'; How = 'volume'; Model = ''; Outside = $false; Change = { param($s) } }
+        @{ Case = 'the list of disks refused'; How = 'volume'; Model = ''; Outside = $false; Change = { param($s) $s.Disks = $null; $s.Partitions = $null } }
+    ) {
+        $s = New-Source
+        $s.Volumes += [PSCustomObject]@{ DeviceID = 'D:'; VolumeName = 'PISO'; Size = 1863GB; FreeSpace = 464GB; DriveType = 3 }
+        & $Change $s
+        $r = ConvertTo-HardwareRecord -Source $s -OwnLetter 'E:'
+        $d = @($r.disks | Where-Object { @($_.volumes).letter -contains 'D:' })
+        $d.Count | Should -Be 1 -Because 'it is there, and once'
+        $d[0].how | Should -Be $How; $d[0].model | Should -Be $Model; $d[0].outside | Should -Be $Outside
+        $d[0].volumes[0].label | Should -Be 'PISO'; $d[0].volumes[0].free | Should -Be 464
+        @($r.disks | ForEach-Object { @($_.volumes).letter } | Sort-Object) | Should -Be @('C:', 'D:', 'E:', 'F:')
+    }
+
+    It 'leaves out what has no letter to show: an empty card reader, a CD, a network drive' {
+        $s = New-Source
+        $s.Volumes += [PSCustomObject]@{ DeviceID = 'G:'; VolumeName = ''; Size = $null; FreeSpace = $null; DriveType = 2 }
+        $s.Volumes += [PSCustomObject]@{ DeviceID = 'H:'; VolumeName = 'CD'; Size = 4GB; FreeSpace = 0; DriveType = 5 }
+        $s.Volumes += [PSCustomObject]@{ DeviceID = 'S:'; VolumeName = 'commun'; Size = 900GB; FreeSpace = 100GB; DriveType = 4 }
+        @((ConvertTo-HardwareRecord -Source $s).disks).Count | Should -Be 3
+    }
+
+    It 'does not call new a drive that an older record could not hold' {
+        $s = New-Source; $before = ConvertTo-HardwareRecord -Source $s
+        $s.Volumes += [PSCustomObject]@{ DeviceID = 'D:'; VolumeName = 'PISO'; Size = 1863GB; FreeSpace = 464GB; DriveType = 3 }
+        $now = ConvertTo-HardwareRecord -Source $s
+        @((Compare-HardwareDisk -Before $before -Now $now).Added).Count | Should -Be 1
+        $before.schemaVersion = '1.0'
+        @((Compare-HardwareDisk -Before $before -Now $now).Added).Count | Should -Be 0
+    }
+
+    It 'judges free space by the gigabytes as well as the share: <Free> of <Total>, Windows <System>' -ForEach @(
+        @{ Free = 52.4; Total = 476; System = $true; Level = 'tight' }     # 11 %
+        @{ Free = 40; Total = 476; System = $true; Level = 'full' }
+        @{ Free = 8; Total = 58; System = $true; Level = 'full' }
+        @{ Free = 18; Total = 58; System = $true; Level = 'tight' }        # 31 %, and no large update fits
+        @{ Free = 150; Total = 1863; System = $true; Level = '' }          # 8 %, and plenty
+        @{ Free = 212; Total = 476; System = $true; Level = '' }
+        @{ Free = 464; Total = 1863; System = $false; Level = '' }
+        @{ Free = 90; Total = 1863; System = $false; Level = 'tight' }
+        @{ Free = 12; Total = 931; System = $false; Level = 'full' }
+        @{ Free = 0.1; Total = 0.5; System = $false; Level = '' }
+        @{ Free = $null; Total = 476; System = $true; Level = '' }
+    ) { Get-SpaceLevel $Free $Total $System | Should -Be $Level }
+
+    It 'says when a disk would be full, only from enough scans that agree' {
+        $today = [datetime]'2026-07-20'
+        $now = { param($Free) $s = New-Source; $s.Volumes[0].FreeSpace = $Free * 1GB; ConvertTo-HardwareRecord -Source $s }
+        $past = { param($Pairs) foreach ($p in $Pairs) { [PSCustomObject]@{ At = $today.AddDays(-$p[0]); Record = (& $now $p[1]) } } }
+        $p = @(Get-DiskPace -Records (& $past @(@(42, 100), @(28, 86), @(14, 72))) -Now (& $now 58) -Today $today)
+        $p.Count | Should -Be 1
+        $p[0].Volume.letter | Should -Be 'C:'; $p[0].Days | Should -Be 58; $p[0].PerWeek | Should -Be 7; $p[0].Scans | Should -Be 3
+        foreach ($none in @(
+                @(@(28, 86), @(14, 72)),                        # two scans only
+                @(@(5, 62), @(3, 60), @(1, 59)),                # within a week
+                @(@(42, 60), @(28, 140), @(14, 40)),            # no line in them
+                @(@(42, 50), @(28, 53), @(14, 56)),             # it empties
+                @(@(142, 100), @(128, 86), @(114, 72)))) {      # too old
+            @(Get-DiskPace -Records (& $past $none) -Now (& $now 58) -Today $today).Count | Should -Be 0
+        }
+        @(Get-DiskPace -Records (& $past @(@(42, 58.4), @(28, 58.3), @(14, 58.1))) -Now (& $now 58) -Today $today).Count | Should -Be 0 -Because 'years away is not news'
+    }
+
     It 'compares two records without the Kivigi drive' {
         $now = ConvertTo-HardwareRecord -Source (New-Source) -OwnLetter 'E:'
-        $s = New-Source; $s.Disks = @($s.Disks[1]); $s.Disks += [PSCustomObject]@{ Number = 5; BusType = 7; FriendlyName = 'Seagate Portable'; Size = 931GB; IsBoot = $false }
+        $s = New-Source; $s.Disks = @($s.Disks[1]); $s.Volumes = @($s.Volumes[0]); $s.Disks += [PSCustomObject]@{ Number = 5; BusType = 7; FriendlyName = 'Seagate Portable'; Size = 931GB; IsBoot = $false }
         $before = ConvertTo-HardwareRecord -Source $s
         $d = Compare-HardwareDisk -Before $before -Now $now
         $d.Added.model | Should -Be @('WD Elements')

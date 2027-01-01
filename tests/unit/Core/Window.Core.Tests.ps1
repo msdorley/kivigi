@@ -61,13 +61,14 @@ Describe 'The Kivigi window (Windows), numbers as in <Culture>' -Tag 'Slow' -Ski
         Add-TestScan 'Garage Exemple'  'PC-ATELIER-1' 'SN-4' 30 '---po-pppoppoopop-popp------opop-ppo-o---p'
 
         function Open-Window {
-            param([string]$Steps, [string]$Language = 'en', [string]$Name = 'PC-VENTES-03', [string]$Serial = 'SN-1', [switch]$NotAdmin, [string]$Domain = '', [switch]$Live, [switch]$Faulty)
+            param([string]$Steps, [string]$Language = 'en', [string]$Name = 'PC-VENTES-03', [string]$Serial = 'SN-1', [switch]$NotAdmin, [string]$Domain = '', [switch]$Live, [switch]$Desk, [switch]$Faulty)
             $out = Join-Path $script:Stick 'notes.json'
             $log = Join-Path $script:Stick 'LOGS\window.log'
             foreach ($f in @($out, $log)) { if (Test-Path -LiteralPath $f) { Remove-Item -LiteralPath $f } }
             $a = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $script:RepoRoot 'tests\Open-TestWindow.ps1'), '-Root', $script:Stick, '-Steps', $Steps, '-Out', $out, '-Language', $Language, '-Hostname', $Name, '-Serial', $Serial, '-Culture', $script:Culture)
             if ($NotAdmin) { $a += '-NotAdmin' }
             if ($Live) { $a += '-Live' }
+            if ($Desk) { $a += '-Desk' }
             if ($Domain) { $a += @('-Domain', $Domain) }
             if ($script:Pictures) { $a += @('-Pictures', $script:Pictures) }
             $ErrorActionPreference = 'Continue'
@@ -126,16 +127,44 @@ Describe 'The Kivigi window (Windows), numbers as in <Culture>' -Tag 'Slow' -Ski
         $null = New-Item -ItemType Directory -Path (Split-Path -Parent $file) -Force
         @{ disks = @(@{ model = 'Samsung PM9A1'; size = 476.9; outside = $false; own = $false }, @{ model = 'WD Elements'; size = 1863; outside = $true; own = $false }) } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $file -Encoding UTF8
         try {
-            $n = Open-Window -Language 'fr' -Steps 'say:before|shot:50-poste|plug:Seagate Portable|say:plugged|shot:51-poste-branche|view:1920x1040|say:big|shot:52-poste-grand|unplug:Seagate Portable|say:out'
+            $n = Open-Window -Language 'fr' -Steps 'advice|say:before|shot:50-poste|plug:Seagate Portable|say:plugged|shot:51-poste-branche|view:1920x1040|say:big|shot:52-poste-grand|unplug:Seagate Portable|say:out'
         } finally { Remove-Item -LiteralPath $file }
         $w = Get-Words $n.before
-        foreach ($x in @('Intel Core i5-1340P', 'Samsung PM9A1', '212 Go libres sur 477 Go', 'Le support de Kivigi', '2 .crans', 'HP LaserJet M404', 'En direct, lu . \d\d:\d\d:\d\d', 'WD Elements .tait l. au relev.', '1 disque interne, 1 support externe\.')) { $w | Should -Match $x }
+        foreach ($x in @('Intel Core i5-1340P', 'Samsung PM9A1', '212 Go libres sur 476 Go', 'Disque local \(C:\)', 'Lecteur USB \(E:\)', 'Chiffrez le support de Kivigi', '2 .crans', 'HP LaserJet M404', 'En direct, lu . \d\d:\d\d:\d\d', 'WD Elements n.est plus l.', '1 disque interne, 1 support externe\.')) { $w | Should -Match $x }
         $w | Should -Not -Match 'Seagate'
         # The bars say what the words say: 9.4 of 16, 212.4 of 476.9, 41.8 of 57.3.
         foreach ($b in @(0.41, 0.55, 0.27)) { @($n.before.Bars) | Should -Contain $b }
-        foreach ($p in @('plugged', 'big')) { Get-Words $n.$p | Should -Match 'Branch. . \d\d:\d\d'; Get-Words $n.$p | Should -Match 'Seagate Portable \(F:\) n.est pas chiffr'; Get-Words $n.$p | Should -Match 'Nouveau depuis le relev' }
+        foreach ($p in @('plugged', 'big')) { Get-Words $n.$p | Should -Match 'Branch. . \d\d:\d\d'; Get-Words $n.$p | Should -Match 'Seagate Portable'; Get-Words $n.$p | Should -Match 'Lecteur USB \(F:\) n.est pas chiffr'; Get-Words $n.$p | Should -Match 'Nouveau depuis le relev' }
         Get-Words $n.out | Should -Not -Match 'Seagate'
         foreach ($p in $n.PSObject.Properties) { $p.Value.Wide | Should -BeFalse -Because "$($p.Name) must fit in the window"; Get-Words $p.Value | Should -Not -Match '\{\w+[}|]' }
+    }
+
+    It 'shows both disks and says what to do first, as on a PC with little room' {
+        # Rules 9, 10 and 15 in defect; a guide with their cards.
+        Add-TestScan 'Cabinet Exemple' 'PC-PORTABLE-01' 'SN-6' 1 '---po-ppddpoopdp-popp------opop-ppo-o---p'
+        $guide = @(Get-ChildItem -LiteralPath $script:Reports -Filter '*PC-PORTABLE-01-001-guide.pdf')[0].FullName -replace 'pdf$', 'html'
+        Set-Content -LiteralPath $guide -Value '<div class="gc" id="c01"><p class="gr">R10 x</p></div><div class="gc" id="c02"><p class="gr">R9 x</p></div><div class="gc" id="c03"><p class="gr">R15 x</p></div>'
+        $a = @{ Language = 'fr'; Name = 'PC-PORTABLE-01'; Serial = 'SN-6'; Desk = $true }
+        $n = Open-Window @a -Steps 'view:1305x900|say:before|shot:70-deux-disques|plug:USB DISK 3.0,E:,GIGASTONE,117,80|say:plugged|shot:71-cle|view:1920x1040|say:big|shot:72-cle-grand|view:1100x700|say:small|shot:73-cle-petit|windows:storage|rule:15|say:go'
+        foreach ($p in @('before', 'plugged', 'big', 'small')) {
+            $w = Get-Words $n.$p
+            foreach ($x in @('Acer \(C:\)', 'PISO \(D:\)', 'ST2000LM015', '464 Go libres sur 1,81 To', 'Un mot de passe devin. ouvre les dossiers partag')) { $w | Should -Match $x }
+        }
+        foreach ($p in @('before', 'plugged', 'big')) { foreach ($x in @('Peu de place sur Acer \(C:\)', 'PISO \(D:\) a 464 Go libres, mais n.est pas chiffr')) { Get-Words $n.$p | Should -Match $x } }
+        # Both disks in the drawing itself, at the size of an ordinary window.
+        foreach ($p in @('before', 'plugged', 'big')) { @($n.$p.Drawn) -join '|' | Should -Match 'Acer \(C:\).*PISO \(D:\)' }
+        Get-Words $n.before | Should -Match 'Une cl. USB peut lancer un programme'
+        $n.before.Todo[0] | Should -Be 'rule:10'
+        foreach ($p in @('plugged', 'big', 'small')) { Get-Words $n.$p | Should -Match 'GIGASTONE \(E:\) est branch., et ici une cl. USB peut lancer un programme'; $n.$p.Todo[0] | Should -Be 'rule:15' }
+        $n.big.Todo | Should -Be @('rule:15', 'rule:10', 'windows:storage')
+        $n.plugged.Said | Should -Match '^GIGASTONE \(E:\) est branch.\. Sur ce poste, une cl. USB peut lancer un programme'
+        @($n.go.Started) | Should -Be @('windows storage')
+        Get-Words $n.go | Should -Match '.cart 3 sur 3'
+        foreach ($p in $n.PSObject.Properties) { $p.Value.Wide | Should -BeFalse; Get-Words $p.Value | Should -Not -Match '\{\w+[}|]|report\.anssi|window\.\w' }
+        # Another drive without room in the drawing is still named there.
+        $n = Open-Window @a -Steps 'view:1305x900|plug:WDC WD10,F:,ARCHIVES,931,300|plug:USB DISK 3.0,E:,GIGASTONE,117,80|plug:Kingston,G:,VENTES,57,20|say:many|shot:74-beaucoup'
+        foreach ($x in @('ARCHIVES \(F:\)', 'GIGASTONE \(E:\)', 'VENTES \(G:\)')) { Get-Words $n.many | Should -Match $x }
+        Get-Words $n.many | Should -Match 'Aussi, plus bas.: .:'
     }
 
     It 'shows each defect before and after its correction, and what does it' {
@@ -162,7 +191,7 @@ Describe 'The Kivigi window (Windows), numbers as in <Culture>' -Tag 'Slow' -Ski
         $n = Open-Window -Language 'fr' -Steps 'view:1920x1040|spoil:processor|say:spoiled|shot:54-panne' -Faulty
         $w = Get-Words $n.spoiled
         $w | Should -Match "Processeur\n(impossible . afficher)"
-        foreach ($x in @('212 Go libres sur 477 Go', '41,8 Go libres sur 57,3 Go', 'HP LaserJet M404', 'En direct, lu . \d\d:\d\d:\d\d')) { $w | Should -Match $x }
+        foreach ($x in @('212 Go libres sur 476 Go', '41,8 Go libres sur 57,3 Go', 'HP LaserJet M404', 'En direct, lu . \d\d:\d\d:\d\d')) { $w | Should -Match $x }
         $n.spoiled.Said | Should -Match '^Une partie de cette page n.a pas pu s.afficher\. Le reste fonctionne\. Le d.tail est dans LOGS\\window\.log\.$'
         "$w $($n.spoiled.Said)" | Should -Not -Match 'many|Int32|Exception'
         Get-Content -LiteralPath (Join-Path $script:Stick 'LOGS\window.log') -Raw -Encoding UTF8 | Should -Match '\[processor.*many'
