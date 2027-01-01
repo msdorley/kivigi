@@ -138,6 +138,9 @@ Describe 'The Kivigi window (Windows)' -Tag 'Slow' -Skip:(-not $script:OnWindows
             Get-Words $n.$p | Should -Match 'Pare-feu actif partout'
             Get-Words $n.$p | Should -Match 'Corriger avec AutoFix'
             Get-Words $n.$p | Should -Match 'Seul un nouveau relev. confirme'
+            # What AutoFix really does, not the command of the report.
+            Get-Words $n.$p | Should -Match 'Annuler AutoFix \(U\)'; Get-Words $n.$p | Should -Not -Match 'Rien . annuler|True'
+            Get-Words $n.$p | Should -Match 'domaine, priv. et public'
         }
         foreach ($p in $n.PSObject.Properties) { $p.Value.Wide | Should -BeFalse -Because "$($p.Name) must fit in the window"; Get-Words $p.Value | Should -Not -Match '\{\w+[}|]|report\.anssi' }
         # No defect: the tools, as before.

@@ -55,6 +55,17 @@ Describe 'AutoFix ends the defect it is offered for' -Tag 'Fast' {
         $listed = @(foreach ($r in $map.Keys) { foreach ($f in $map[$r]) { "$r $f" } })
         @($listed | Sort-Object) -join ';' | Should -Be (@($proved | Sort-Object) -join ';')
     }
+    It 'promises a way back only where AutoFix has one' {
+        # The window says it in Get-Return: no way back for rule 12, half of one for 14.
+        $none = @(foreach ($r in (Get-WindowFixMap).Keys) {
+            foreach ($f in (Get-WindowFixMap)[$r]) {
+                $one = [regex]::Match($script:AutoFix, "(?s)@\{Id='$f'.*?(?=@\{Id='|\z)").Value
+                $one | Should -Match "Touches=|NoUndo='"
+                if ($one -match "NoUndo='") { "$r $f" }
+            }
+        })
+        @($none | Sort-Object) -join ';' | Should -Be '12 SEC-006;14 SEC-003'
+    }
     It 'sends rules 9, 10 and 15 to the command guide' {
         $c = @(Get-WindowCorrection -Data (New-Data @{}) -Verdicts (Get-Letters 9, 10, 15))
         $c.Count | Should -Be 3
