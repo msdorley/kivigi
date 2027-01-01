@@ -23,8 +23,12 @@ BeforeAll {
     }
     function Import-PocFunction {
         param([string[]]$Name)
-        $ast = [System.Management.Automation.Language.Parser]::ParseFile($script:Poc, [ref]$null, [ref]$null)
-        $defs = $ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] }, $true)
+        # The renderer, and the kit it shares with the fleet dashboard.
+        $defs = @()
+        foreach ($file in @($script:Poc, (Join-Path (Split-Path $script:Poc -Parent) 'Kivigi-ReportKit.ps1'))) {
+            $ast = [System.Management.Automation.Language.Parser]::ParseFile($file, [ref]$null, [ref]$null)
+            $defs += @($ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] }, $true))
+        }
         return (@($defs | Where-Object { $Name -contains $_.Name } | ForEach-Object { $_.Extent.Text }) -join "`n")
     }
     . ([scriptblock]::Create((Import-PocFunction -Name 'Test-PdfComplete', 'Split-IntoPages', 'New-Block', 'Get-BrowserPath')))

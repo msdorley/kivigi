@@ -1,4 +1,4 @@
-# Fleet drift dashboard
+# Fleet dashboard
 
 Kivigi - Phase 8.2 (from design 6.3)
 
@@ -33,6 +33,10 @@ REPORTS\Fleet\
 - `-NoFleetArchive` turns filing off for a run, and `-FleetStore` puts the
   history somewhere else.
 
+**One history per customer.** When a report names a customer, its scan is filed
+in `REPORTS\Fleet-<customer>` instead of `REPORTS\Fleet`, so a dashboard never
+shows one customer the workstations of another.
+
 **Keep `fleet-secret.json` with the folder.** Without it, every machine gets a
 new id on its next scan and its history splits in two.
 
@@ -53,7 +57,8 @@ skipped and counted.
 
 ## Building the dashboard
 
-Use launcher option **R**, or run:
+Use launcher option **R**. When there are histories for several customers, it
+asks which one. Or run:
 
 ```powershell
 .\SCRIPTS\Fleet\Invoke-FleetDrift.ps1                   # last 90 days
@@ -61,10 +66,36 @@ Use launcher option **R**, or run:
 .\SCRIPTS\Fleet\Invoke-FleetDrift.ps1 -AsOf 2026-06-30  # rebuild a past view
 ```
 
-Each run writes `fleet-drift.html`, a single file with no scripts that loads
-nothing from the network and prints to PDF, and `fleet-drift.json`, the same
-figures as data. The page follows the console language, and `-Language fr|en`
-overrides it.
+`-Client "Cabinet Exemple"` reads that customer's history; `-Store` reads any
+folder. If one history holds scans of several customers, the run says so.
+
+Each run writes three files:
+
+- `fleet-drift.html`, a single file that loads nothing from the network. Its
+  one script is part of the file, and the page refuses to run any other.
+- `fleet-drift.pdf`, the same content laid out for A4, printed by Edge or
+  Chrome. `-NoPdf` skips it.
+- `fleet-drift.json`, the same figures as data.
+
+The page follows the console language, and `-Language fr|en` overrides it. Name,
+logo and colour come from `CONFIG\brand.json`, as in the ANSSI report.
+
+## What is on the page
+
+1. **The opening:** how many workstations are getting worse, the three scores,
+   the level and the reason for it.
+2. **What to correct first:** the rules in defect on the most workstations
+   today, with the workstations concerned.
+3. **Workstation by workstation:** score at the start and at the end of the
+   period. Search, filter by state, sort, export to CSV, and open a row for its
+   defects and changes.
+4. **The fleet over time.**
+5. **Rule by rule:** each rule on each workstation, with the four states of the
+   ANSSI report. A cell opens the workstation.
+6. **What got worse over the period,** and how to read the page.
+
+The ANSSI, NIS2 and ISO 27001 buttons switch the scores, the list of
+workstations and the changes. The PDF shows the three readings.
 
 ## Reading it
 
@@ -73,12 +104,12 @@ starts (or its first scan inside the window, if it is newer):
 
 | State | Meaning |
 |---|---|
-| Regressing | At least one new or worsened finding, even if others improved |
+| Getting worse | At least one new or worsened finding, even if others improved |
 | Improving | Findings resolved or eased, nothing worse |
 | Stable | Scanned again, nothing changed |
-| Baseline only | One scan so far: nothing to compare yet |
+| First scan only | One scan so far: nothing to compare yet |
 | Silent | No scan for longer than `-SilentDays` (default 30) |
-| Paused / Decommissioned | Set by you; listed, but kept out of every score and count |
+| Paused / Retired | Set by you; listed, but kept out of every score and count |
 
 **Scores.** The ANSSI score is the share of the observable measures found
 verified. The NIS2 and ISO scores are the share of observable controls with no
@@ -87,12 +118,14 @@ left out of every score. A probe that stops seeing something is a change of
 visibility, never drift. A score with nothing observable is shown as a dash,
 not 0.
 
-**What worsened.** These are the measures and controls that got worse on the
-most machines, together with which machines.
+**The change of a score.** It compares the same workstations at both ends of the
+period, those with a score on each date. The average of the fleet also moves when
+a workstation joins or goes silent, which is not progress. The page says how many
+workstations were compared.
 
 **Level.** The overall level is set by thresholds: Critical when 20% or more
 of the machines in scope worsened on a severity-3 measure, Action required at
-10%, Advisory when any machine is regressing, and Informational otherwise.
+10%, Advisory when any machine is getting worse, and Informational otherwise.
 
 **It is not compliance.** Like the framework section of the ANSSI report, this
 page shows technical posture observed on workstations. It says so at the

@@ -269,7 +269,9 @@ $core = @(
     'SCRIPTS\Core\Logger.psm1',
     'SCRIPTS\Core\Kivigi-Locale.psm1',
     'SCRIPTS\Core\Kivigi-Manifest.psm1',
-    'SCRIPTS\Templates\anssi-diagnostic.html'
+    'SCRIPTS\Templates\anssi-diagnostic.html',
+    'SCRIPTS\Templates\fleet-dashboard.html',
+    'SCRIPTS\Compliance\Kivigi-ReportKit.ps1'
 )
 
 $missingCore = @()

@@ -2310,7 +2310,7 @@
       "quit": "Quitter / Redémarrer / Arrêter",
       "invalid": "Option invalide.",
       "autofixplan": "AutoFix avec Plan (analyse IA par correction, journal complet)",
-      "fleetdrift": "Tableau de bord de dérive du parc (machines et référentiels dans le temps)",
+      "fleetdrift": "Tableau de bord du parc (tous les postes, dans le temps)",
       "anssi": "Rapport ANSSI (42 règles d'hygiène, HTML et PDF)"
     },
     "prompt": {
@@ -4517,136 +4517,209 @@
     }
   },
   "fleetDrift": {
-    "banner": "KIVIGI -- TABLEAU DE BORD DE DÉRIVE DU PARC",
-    "html": {
-      "anonymized": "Export anonymisé : les machines sont nommées Machine-A, Machine-B, et ainsi de suite.",
-      "cell": {
-        "blind": "Non observable",
-        "defect": "Défaut constaté",
-        "gap": "Évaluation incomplète",
-        "hp": "Hors périmètre",
-        "none": "Pas de donnée",
-        "ok": "Vérifié",
-        "partial": "Partiel"
-      },
-      "changes": "{new} nouveau(x), {regressed} aggravé(s), {resolved} résolu(s), {improved} amélioré(s)",
-      "chart": {
-        "barTitle": "Machines par état",
-        "heatCapped": "Les {shown} premières machines sur {total} sont affichées ; la liste complète figure dans fleet-drift.json.",
-        "heatEmpty": "Chaque mesure évaluée est vérifiée sur chaque machine du périmètre",
-        "heatTitle": "Dernier état de chaque mesure ANSSI sur chaque machine",
-        "lineTitle": "Posture du parc dans le temps, par référentiel",
-        "noData": "Aucun relevé sur cette période",
-        "noMachines": "Aucune machine dans le parc pour l'instant",
-        "pointTip": "{framework} : {score} le {date}, {machines} machine(s)"
-      },
-      "col": {
-        "bettered": "Mieux",
-        "changes": "Évolutions ANSSI",
-        "item": "Élément",
-        "lastScan": "Dernier relevé",
-        "machine": "Machine",
-        "machines": "Machines",
-        "new": "Nouveaux constats",
-        "regressed": "Aggravés",
-        "scans": "Relevés sur la période",
-        "state": "État",
-        "title": "Intitulé"
-      },
-      "footer": "Kivigi {version} - tableau de bord de dérive du parc",
-      "fw": {
-        "anssi": "Hygiène ANSSI",
-        "iso27001": "ISO/IEC 27001 annexe A",
-        "nis2": "NIS2 art. 21"
-      },
-      "h": {
-        "aiSummary": "Synthèse rédigée",
-        "heatmap": "Les mesures ANSSI sur l'ensemble du parc",
-        "machines": "Machines",
-        "method": "Comment lire cette page",
-        "posture": "Posture dans le temps",
-        "states": "Machines par état",
-        "summary": "Synthèse",
-        "worsened": "Ce qui s'est dégradé, et sur combien de machines"
-      },
-      "kpi": {
-        "inScope": "dans le périmètre (actives)",
-        "machines": "machines dans l'historique",
-        "regressing": "en régression",
-        "silent": "silencieuses"
-      },
-      "level": {
-        "actionRequired": "Action requise",
-        "advisory": "À surveiller",
-        "critical": "Critique",
-        "informational": "Pour information"
-      },
-      "method": {
-        "baseline": "La dérive compare le dernier relevé de chaque machine à son dernier relevé avant la période, ou à défaut à son premier relevé dans la période.",
-        "disclaimer": "Cette page montre la posture technique observée sur chaque poste. Elle ne constitue pas une attestation de conformité à NIS2 ou à l'ISO/IEC 27001, qui couvrent aussi l'organisation, les processus et des preuves qu'un poste de travail ne montre pas.",
-        "scores": "Score ANSSI : part des mesures observables trouvées vérifiées. Scores NIS2 et ISO : part des contrôles observables sans anomalie, au travers de la correspondance Kivigi. Les mesures non observables et hors périmètre sont exclues de tous les scores.",
-        "states": "En régression : au moins un constat nouveau ou aggravé, même si d'autres se sont améliorés. Silencieuse : aucun relevé depuis {days} jours. Les machines en pause ou retirées sont listées mais n'entrent dans aucun score ni décompte."
-      },
-      "none": "-",
-      "note": {
-        "posture": "Chaque point est le score moyen des machines du périmètre, chacune prise à son dernier relevé à cette date. Une machine silencieuse depuis plus longtemps que le seuil de silence à cette date est exclue."
-      },
-      "nothingWorsened": "Rien ne s'est dégradé sur cette période.",
-      "pct": "{n} %",
-      "points": "{n} pts",
-      "state": {
-        "baseline": "Premier relevé seul",
-        "decommissioned": "Retirée",
-        "improving": "En amélioration",
-        "paused": "En pause",
-        "regressing": "En régression",
-        "silent": "Silencieuse",
-        "stable": "Stable"
-      },
-      "summary": {
-        "empty": "L'historique du parc est vide. Lancez un diagnostic ANSSI sur chaque machine, ou importez des fichiers report-data.json, puis générez à nouveau ce tableau de bord.",
-        "fleet": "{inScope} machine(s) sur {machines} dans le périmètre sur cette période : {regressing} en régression, {improving} en amélioration, {stable} stable(s), {baseline} avec un premier relevé seulement et {silent} silencieuse(s).",
-        "noWorse": "Aucune mesure ne s'est dégradée sur aucune machine du périmètre sur cette période.",
-        "posture": "{framework} : {start} en début de période, {end} en fin de période ({delta}).",
-        "silent": "{silent} machine(s) sans relevé depuis {days} jours ; leur posture n'est pas connue.",
-        "top": "La mesure dégradée sur le plus de machines est {item} ({title}) : {count} machine(s)."
-      },
-      "title": "Tableau de bord de dérive du parc",
-      "window": "Période : du {start} au {end} ({days} jours), générée le {generated}",
-      "ai": {
-        "edited": "Modifiée par l'opérateur à partir du texte de l'IA ; l'original est conservé dans ai-summary-original.txt.",
-        "note": "Rédigé par {model} à partir des chiffres agrégés de cette page ; aucun nom ni identifiant de machine n'a été envoyé. Coût {cost} USD.",
-        "operator": "Rédigée par l'opérateur.",
-        "unavailable": "Synthèse rédigée indisponible : {reason}."
-      }
-    },
-    "import": {
-      "done": "Import : {added} nouveau(x) relevé(s), {known} déjà classé(s), {skipped} fichier(s) ignoré(s) (pas des données de rapport).",
-      "notFound": "Introuvable : {path}"
-    },
-    "loaded": "Machines      : {machines} ({scans} relevé(s) en historique)",
-    "mapWarning": "La table d'anonymisation est dans {path}. Elle nomme chaque machine : ne l'envoyez pas avec le tableau de bord.",
-    "posture": "Posture {framework} : {end} ({delta} pts sur la période)",
-    "scanUnreadable": "Relevé illisible, écarté : {path}",
-    "states": "États         : {regressing} en régression, {improving} en amélioration, {stable} stable(s), {baseline} premier relevé seul, {silent} silencieuse(s)",
-    "status": {
-      "failed": "Statut inchangé : {error}",
-      "needMachine": "-SetStatus nécessite -Machine (nom d'hôte ou identifiant).",
-      "set": "{hostname} est désormais {status}."
+    "banner": "KIVIGI -- TABLEAU DE BORD DU PARC",
+    "ask": {
+      "title": "Quel parc ?",
+      "shared": "(sans client indiqué)",
+      "detail": "{n} poste(s), dernier relevé le {date}",
+      "prompt": "Numéro (Entrée pour 1)",
+      "invalid": "Aucun parc ne porte ce numéro. Rien n'a été généré."
     },
     "store": "Historique    : {path}",
+    "status": {
+      "needMachine": "-SetStatus nécessite -Machine (nom d'hôte ou identifiant).",
+      "set": "{hostname} est désormais {status}.",
+      "failed": "Statut inchangé : {error}"
+    },
+    "import": {
+      "notFound": "Introuvable : {path}",
+      "done": "Import : {added} nouveau(x) relevé(s), {known} déjà classé(s), {skipped} fichier(s) ignoré(s) (pas des données de rapport)."
+    },
+    "scanUnreadable": "Relevé illisible, écarté : {path}",
+    "loaded": "Machines      : {machines} ({scans} relevé(s) en historique)",
     "window": "Période       : du {start} au {end}",
-    "written": "Tableau de bord écrit : {path}",
+    "severalClients": "Cet historique contient des relevés de {n} clients. Utilisez -Client pour garder un tableau de bord par client.",
+    "narration": {
+      "asking": "Synthèse rédigée : appel au client IA (plafond {ceiling} USD)...",
+      "done": "Synthèse rédigée écrite ({cost} USD).",
+      "blocked": "Synthèse rédigée bloquée par le contrôle de confidentialité : un identifiant de machine aurait été envoyé. Rien n'a été envoyé.",
+      "skipped": "Synthèse rédigée ignorée : aucun relevé sur cette période (aucun coût).",
+      "failed": "Synthèse rédigée non écrite : {reason}. Le tableau de bord est complet sans elle."
+    },
+    "html": {
+      "ai": {
+        "note": "Rédigé par {model} à partir des chiffres agrégés de cette page ; aucun nom ni identifiant de machine n'a été envoyé. Coût {cost} USD.",
+        "unavailable": "Synthèse rédigée indisponible : {reason}.",
+        "edited": "Modifiée par l'opérateur à partir du texte de l'IA ; l'original est conservé dans ai-summary-original.txt.",
+        "operator": "Rédigée par l'opérateur."
+      },
+      "title": "Tableau de bord du parc",
+      "none": "-",
+      "pct": "{n} %",
+      "points": "{s} {n|pt|pts}",
+      "fw": {
+        "anssi": "Guide d'hygiène ANSSI",
+        "nis2": "NIS2, article 21",
+        "iso27001": "ISO/IEC 27001, annexe A",
+        "label": "Référentiel"
+      },
+      "state": {
+        "regressing": "En recul",
+        "improving": "En progrès",
+        "stable": "Stable",
+        "baseline": "Premier relevé seul",
+        "silent": "Silencieux",
+        "paused": "En pause",
+        "decommissioned": "Retiré"
+      },
+      "cell": {
+        "ok": "Vérifiée",
+        "partial": "À compléter",
+        "gap": "À compléter, lue en partie",
+        "defect": "Écart",
+        "blind": "À compléter, n'a pas pu être lue",
+        "hp": "Hors périmètre",
+        "none": "Pas de donnée"
+      },
+      "level": {
+        "critical": "Critique",
+        "actionRequired": "Action requise",
+        "advisory": "À surveiller",
+        "informational": "Pour information"
+      },
+      "nis2Point": "Point {letter}",
+      "chart": {
+        "noMachines": "Aucun poste dans le parc pour l'instant",
+        "lineTitle": "Posture du parc dans le temps, par référentiel",
+        "noData": "Aucun relevé sur cette période",
+        "scanned": "{n} {n|poste|postes}",
+        "heatEmpty": "Rien à afficher : aucune règle lue sur ces postes n'est en écart ni à compléter.",
+        "heatTitle": "Dernier état de chaque règle ANSSI sur chaque poste",
+        "heatCapped": "Les {shown} premiers postes sur {total} sont affichés ; la liste complète figure dans fleet-drift.json."
+      },
+      "headline": {
+        "worse": "{n} {n|poste|postes} sur {total} {n|recule|reculent}.",
+        "silent": "Aucun relevé récent pour ce parc.",
+        "first": "Le premier relevé du parc est fait.",
+        "steady": "Aucun poste ne recule."
+      },
+      "summary": {
+        "empty": "L'historique du parc est vide. Lancez un rapport ANSSI sur chaque poste, ou importez des fichiers report-data.json, puis générez à nouveau ce tableau de bord.",
+        "improving": "{n} {n|progresse|progressent}",
+        "stable": "{n} {n|est stable|sont stables}",
+        "baseline": "{n} {n|n'a qu'un premier relevé|n'ont qu'un premier relevé}",
+        "silent": "{n} {n|n'a|n'ont} pas été {n|relevé|relevés} depuis plus de {days} jours",
+        "top": "L'écart le plus répandu est la règle {item}, sur {n} {n|poste|postes}."
+      },
+      "and": "et",
+      "reason": {
+        "silent": "Les postes silencieux sont compris.",
+        "critical": "{n} {n|poste|postes} sur {total} {n|a|ont} un nouveau constat grave. Le seuil est de 20 %.",
+        "actionRequired": "{n} {n|poste|postes} sur {total} {n|a|ont} un nouveau constat grave. Le seuil est de 10 %.",
+        "advisory": "Certains constats sont nouveaux, mais les plus graves touchent moins de 10 % des postes.",
+        "informational": "Aucun constat ne s'est aggravé sur la période."
+      },
+      "then": "puis",
+      "unchanged": "Inchangé",
+      "worse": "{n} en recul",
+      "better": "{n} en progrès",
+      "detail": {
+        "worse": "En recul sur la période",
+        "better": "En progrès sur la période",
+        "defects": "Écarts au dernier relevé",
+        "noDefect": "Aucun écart constaté.",
+        "scans": "{n} {n|relevé|relevés} sur la période",
+        "since": "comparaison avec le relevé du {date}",
+        "id": "Identifiant {id}."
+      },
+      "matrix": {
+        "only": "Seulement les règles en écart"
+      },
+      "col": {
+        "rule": "Règle",
+        "machine": "Poste",
+        "state": "État",
+        "lastScan": "Dernier relevé",
+        "points": "évolution, points",
+        "worse": "Règles en recul",
+        "better": "Règles en progrès",
+        "score": "Score",
+        "change": "Évolution",
+        "rules": "Règles ANSSI"
+      },
+      "more": "et {n} de plus",
+      "nav": {
+        "label": "Sections",
+        "first": "Priorités",
+        "machines": "Postes",
+        "trend": "Évolution",
+        "rules": "Règles",
+        "changes": "Reculs"
+      },
+      "print": "Imprimer",
+      "window": "Du {start} au {end}",
+      "anonymized": "Version anonymisée",
+      "noCompare": "Pas encore de comparaison possible",
+      "same": "{delta} sur {n} {n|poste comparable|postes comparables}",
+      "h": {
+        "aiSummary": "Synthèse rédigée",
+        "first": "À corriger en premier",
+        "machines": "Poste par poste",
+        "posture": "Le parc dans le temps",
+        "heatmap": "Règle par règle, sur tout le parc",
+        "worsened": "Ce qui a reculé sur la période",
+        "method": "Comment lire cette page"
+      },
+      "noneRecent": "Aucun poste n'a de relevé récent : ce qu'il faut corriger aujourd'hui n'est pas connu.",
+      "noDefects": "Aucun écart n'a été constaté sur les postes relevés récemment.",
+      "sub": {
+        "first": "Les écarts présents aujourd'hui sur le plus de postes. Une même correction, à appliquer partout.",
+        "machines": "Le cercle vide est le score au début de la période, le cercle plein celui du dernier relevé.",
+        "rules": "État au dernier relevé. Les règles vérifiées sur tous les postes, ou qu'aucun poste ne peut montrer, ne figurent pas ici.",
+        "worsened": "Entre les deux relevés comparés de chaque poste, postes silencieux compris."
+      },
+      "onMachines": "{n} {n|poste|postes} sur {total}",
+      "newOn": "dont {n} {n|nouveau|nouveaux}",
+      "find": "Chercher un poste",
+      "sort": {
+        "label": "Trier par",
+        "state": "état",
+        "score": "score le plus bas",
+        "delta": "plus forte baisse",
+        "last": "relevé le plus ancien",
+        "name": "nom"
+      },
+      "shown": "{n} sur {total} affichés",
+      "csv": "Exporter vers Excel",
+      "note": {
+        "posture": "Score moyen des postes ayant un relevé récent à chaque date. La courbe bouge aussi quand un poste rejoint le parc ou devient silencieux ; l'évolution affichée en haut de page compare les mêmes postes."
+      },
+      "nothingWorsened": "Rien n'a reculé sur la période.",
+      "worseOn": "En recul sur {n} {n|poste|postes}",
+      "method": {
+        "scoresTitle": "Les scores",
+        "scores": "ANSSI : part des règles lisibles sur un poste et trouvées vérifiées. NIS2 et ISO : part des points couverts sans constat, au travers de la correspondance Kivigi. Ce qui n'a pas pu être lu est exclu du score, jamais compté comme un échec.",
+        "baselineTitle": "La comparaison",
+        "baseline": "Le dernier relevé de chaque poste est comparé à son dernier relevé avant la période, ou à défaut à son premier relevé dans la période.",
+        "statesTitle": "Les états",
+        "states": "En recul : au moins un constat est nouveau ou aggravé, même si d'autres ont progressé. Silencieux : aucun relevé depuis plus de {days} jours. Les postes en pause ou retirés sont listés mais ne comptent dans aucun score.",
+        "disclaimerTitle": "Les limites",
+        "disclaimer": "Cette page montre une posture technique, lue sur chaque poste. Elle ne vaut pas conformité à NIS2 ou à l'ISO/IEC 27001, qui couvrent aussi l'organisation, les processus et des preuves qu'un poste ne montre pas."
+      },
+      "generated": "Généré le {date}"
+    },
     "summaryFile": {
       "missing": "Fichier de synthèse introuvable, non utilisé : {path}"
     },
-    "narration": {
-      "failed": "Synthèse rédigée non écrite : {reason}. Le tableau de bord est complet sans elle.",
-      "done": "Synthèse rédigée écrite ({cost} USD).",
-      "asking": "Synthèse rédigée : appel au client IA (plafond {ceiling} USD)...",
-      "skipped": "Synthèse rédigée ignorée : aucun relevé sur cette période (aucun coût).",
-      "blocked": "Synthèse rédigée bloquée par le contrôle de confidentialité : un identifiant de machine aurait été envoyé. Rien n'a été envoyé."
-    }
+    "pdf": {
+      "writing": "Impression du PDF...",
+      "written": "PDF écrit : {path}",
+      "failed": "Pas de PDF : ni Edge ni Chrome n'a pu l'imprimer. Ouvrez la page et utilisez son bouton Imprimer."
+    },
+    "states": "États         : {regressing} en recul, {improving} en progrès, {stable} stable(s), {baseline} premier relevé seul, {silent} silencieux",
+    "posture": "Posture {framework} : {end} ({delta} pts sur les mêmes postes)",
+    "written": "Tableau de bord écrit : {path}",
+    "mapWarning": "La table d'anonymisation est dans {path}. Elle nomme chaque machine : ne l'envoyez pas avec le tableau de bord."
   },
   "anssiReport": {
     "askAnonymise": "Écrire aussi une version anonymisée à partager ? [o/N]",

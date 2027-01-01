@@ -253,6 +253,11 @@ and live in `CONFIG/command-cards.json`. The cover of the guide carries the one
 large drawing: a screen, the three kinds of command, and a tick on a shield. It is
 the only shield that is not the icon of a rule.
 
+The fleet dashboard uses the same seal colour, type and four states, and no
+cards: rows on one grid, one line between them. Each state keeps its sign (a cross,
+a dash, a dot, an empty cell), so the grid reads without colour. Flat opaque
+colours only: Acrobat can drop what a gradient or a transparency touches.
+
 ### Commands
 
 One paragraph per line, and nothing inside it but text. A reader breaks the line

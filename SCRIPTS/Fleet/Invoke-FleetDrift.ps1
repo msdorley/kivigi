@@ -11,13 +11,21 @@
 
         REPORTS\Fleet\dashboards\<yyyy-MM-ddTHH-mm-ssZ>\
             fleet-drift.html
+            fleet-drift.pdf            the same page, printed; see -NoPdf
             fleet-drift.json
             anonymization-map.json     only with -Anonymize; keep it private
 
     Scans from other sticks are brought in with -Import. A machine's status
     (active, paused, decommissioned) is set with -Machine and -SetStatus.
+.PARAMETER Client
+    Customer: reads REPORTS\Fleet-<Client>, where the ANSSI report files that
+    customer's scans, and prints the name on the page.
+.PARAMETER AskClient
+    When several histories hold machines, list them and ask which one. Used
+    by the launcher.
 .PARAMETER Store
-    Fleet history folder. Default <root>\REPORTS\Fleet.
+    Fleet history folder. Default <root>\REPORTS\Fleet, or the one of
+    -Client.
 .PARAMETER Import
     report-data.json files, or folders searched for them, to file into the
     store before building. Files that are not report data are skipped.
@@ -49,10 +57,13 @@
     A text file with the narrative as the operator wants it (for example
     the AI text, edited). It is shown on the page; with -Narrate the AI's
     original is kept beside it as ai-summary-original.txt.
+.PARAMETER NoPdf
+    Write the HTML and the JSON only.
 .PARAMETER OpenReport
     Open the dashboard when it is written.
 .EXAMPLE
     .\Invoke-FleetDrift.ps1
+    .\Invoke-FleetDrift.ps1 -Client 'Cabinet Exemple' -OpenReport
     .\Invoke-FleetDrift.ps1 -Import E:\collected -Days 180 -OpenReport
     .\Invoke-FleetDrift.ps1 -Anonymize -Language fr
     .\Invoke-FleetDrift.ps1 -Machine WS-0142 -SetStatus decommissioned
@@ -60,6 +71,8 @@
 [CmdletBinding()]
 param(
     [string]$Store = '',
+    [string]$Client = '',
+    [switch]$AskClient,
     [string[]]$Import = @(),
     [ValidateRange(1, 3660)][int]$Days = 90,
     [datetime]$AsOf,
@@ -72,6 +85,7 @@ param(
     [switch]$Narrate,
     [ValidateRange(0.01, 25)][double]$AIBudgetUSD = 1.00,
     [string]$SummaryFile = '',
+    [switch]$NoPdf,
     [switch]$OpenReport,
     [switch]$PassThru
 )
@@ -85,8 +99,7 @@ $scriptDir  = Split-Path -Parent $MyInvocation.MyCommand.Path
 $scriptsDir = Split-Path -Parent $scriptDir
 $usbRoot    = Split-Path -Parent $scriptsDir
 $configDir  = Join-Path $usbRoot 'CONFIG'
-if (-not $Store) { $Store = Join-Path (Join-Path $usbRoot 'REPORTS') 'Fleet' }
-$Store = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Store)
+$reportsDir = Join-Path $usbRoot 'REPORTS'
 
 # ==============================================================
 # CONSOLE LANGUAGE
@@ -152,8 +165,42 @@ if ($script:FdLocaleReady) {
 $W = 72
 Write-Host ''
 Write-Host ('=' * $W) -ForegroundColor Cyan
-Write-Host ('  ' + (L 'fleetDrift.banner' 'KIVIGI -- FLEET DRIFT DASHBOARD')) -ForegroundColor White
+Write-Host ('  ' + (L 'fleetDrift.banner' 'KIVIGI -- FLEET DASHBOARD')) -ForegroundColor White
 Write-Host ('=' * $W) -ForegroundColor Cyan
+
+# ==============================================================
+# WHICH FLEET -- one history per customer
+# ==============================================================
+if (-not $Store) {
+    $Store = Join-Path $reportsDir (Get-FleetStoreFolderName -Client $Client)
+    if (-not $Client) {
+        $stores = @(Get-FleetStoreList -ReportsDir $reportsDir)
+        $pick = $null
+        if ($stores.Count -eq 1) { $pick = $stores[0] }
+        elseif ($AskClient -and $stores.Count -gt 1) {
+            Write-Host ('  ' + (L 'fleetDrift.ask.title' 'Which fleet?')) -ForegroundColor White
+            for ($i = 0; $i -lt $stores.Count; $i++) {
+                $name = $stores[$i].Name
+                if (-not $name) { $name = L 'fleetDrift.ask.shared' '(no customer named)' }
+                Write-Host ('   {0}. {1}  ' -f ($i + 1), $name) -NoNewline
+                Write-Host (L 'fleetDrift.ask.detail' '{n} workstation(s), last scan {date}' @{ n = $stores[$i].Machines; date = "$($stores[$i].LastSeen)".Substring(0, 10) }) -ForegroundColor DarkGray
+            }
+            $pick = $stores[0]
+            try {
+                $answer = "$(Read-Host ('  ' + (L 'fleetDrift.ask.prompt' 'Number (Enter for 1)')))".Trim()
+                $k = 0
+                if ([int]::TryParse($answer, [ref]$k) -and $k -ge 1 -and $k -le $stores.Count) { $pick = $stores[$k - 1] }
+                elseif ($answer) {
+                    Write-Host ('  [X] ' + (L 'fleetDrift.ask.invalid' 'No fleet has this number. Nothing was built.')) -ForegroundColor Red
+                    exit 2
+                }
+            } catch { $pick = $stores[0] }
+            Write-Host ''
+        }
+        if ($pick) { $Store = $pick.Path }
+    }
+}
+$Store = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Store)
 Write-Host ('  ' + (L 'fleetDrift.store' 'Fleet history : {path}' @{ path = $Store }))
 
 # ==============================================================
@@ -236,7 +283,14 @@ $agg = New-FleetAggregation -Machines $machines -WindowStart $windowStart -Windo
 $productVersion = ''
 try { $productVersion = 'v' + (Get-Content (Join-Path $configDir 'version.json') -Raw -Encoding UTF8 | ConvertFrom-Json).product } catch { }
 $generated = [datetime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ', [System.Globalization.CultureInfo]::InvariantCulture)
-$built = New-FleetDriftModel -Aggregation $agg -Set $set -Anonymize:$Anonymize -GeneratedAtUtc $generated -ProductVersion $productVersion
+if (-not $Client) {
+    $clients = @(Get-FleetClientNames -Root $Store)
+    if ($clients.Count -eq 1) { $Client = $clients[0] }
+    elseif ($clients.Count -gt 1) {
+        Write-Host ('  [WARN] ' + (L 'fleetDrift.severalClients' 'This history holds scans of {n} customers. Use -Client to keep each one on its own dashboard.' @{ n = $clients.Count })) -ForegroundColor Yellow
+    }
+}
+$built = New-FleetDriftModel -Client $Client -Aggregation $agg -Set $set -Anonymize:$Anonymize -GeneratedAtUtc $generated -ProductVersion $productVersion
 $model = $built.Model
 
 # ==============================================================
@@ -282,7 +336,7 @@ if ($SummaryFile) {
     }
 }
 $model | Add-Member -NotePropertyName narration -NotePropertyValue $narration -Force
-$html = ConvertTo-FleetDriftHtml -Model $model -Language $reportLanguage -AiSummary $aiText -AiNote $aiNote
+$html = ConvertTo-FleetDriftHtml -Model $model -Language $reportLanguage -AiSummary $aiText -AiNote $aiNote -ConfigDir $configDir
 
 # ==============================================================
 # WRITE
@@ -298,6 +352,15 @@ $htmlPath = Join-Path $OutputDir 'fleet-drift.html'
 $jsonPath = Join-Path $OutputDir 'fleet-drift.json'
 [System.IO.File]::WriteAllText($htmlPath, $html, $utf8)
 [System.IO.File]::WriteAllText($jsonPath, ($model | ConvertTo-Json -Depth 12), $utf8)
+$pdfPath = $null
+if (-not $NoPdf) {
+    Write-Host ('  ' + (L 'fleetDrift.pdf.writing' 'Printing the PDF...'))
+    $docTitle = L 'fleetDrift.html.title' 'Fleet dashboard'
+    if ($model.client) { $docTitle += ', ' + $model.client }
+    $pdf = ConvertTo-FleetDriftPdf -HtmlPath $htmlPath -PdfPath (Join-Path $OutputDir 'fleet-drift.pdf') -Title $docTitle -Creator ("Kivigi $productVersion".Trim())
+    if ($pdf.Ok) { $pdfPath = $pdf.Path }
+    foreach ($warning in @($pdf.Warnings)) { Write-Verbose $warning }
+}
 # Both versions are kept (6.3-R9): what the model wrote, and what was shown.
 if ($aiOriginal) { [System.IO.File]::WriteAllText((Join-Path $OutputDir 'ai-summary-original.txt'), $aiOriginal, $utf8) }
 if ($aiText)     { [System.IO.File]::WriteAllText((Join-Path $OutputDir 'ai-summary-final.txt'), $aiText, $utf8) }
@@ -324,10 +387,12 @@ foreach ($fw in @('anssi', 'nis2', 'iso27001')) {
         $d = [int][math]::Round($p.delta * 100)
         $delta = $d.ToString([System.Globalization.CultureInfo]::InvariantCulture); if ($d -gt 0) { $delta = '+' + $delta }
     }
-    Write-Host ('  ' + (L 'fleetDrift.posture' 'Posture {framework}: {end} ({delta} pts over the window)' @{ framework = ($fwLabel[$fw]); end = $end; delta = $delta }))
+    Write-Host ('  ' + (L 'fleetDrift.posture' 'Posture {framework}: {end} ({delta} pts on the same machines)' @{ framework = ($fwLabel[$fw]); end = $end; delta = $delta }))
 }
 Write-Host ('-' * $W) -ForegroundColor DarkGray
 Write-Host ('  [OK] ' + (L 'fleetDrift.written' 'Dashboard written: {path}' @{ path = $htmlPath })) -ForegroundColor Green
+if ($pdfPath) { Write-Host ('  [OK] ' + (L 'fleetDrift.pdf.written' 'PDF written: {path}' @{ path = $pdfPath })) -ForegroundColor Green }
+elseif (-not $NoPdf) { Write-Host ('  [WARN] ' + (L 'fleetDrift.pdf.failed' 'No PDF: neither Edge nor Chrome could print it. Open the page and use its Print button.')) -ForegroundColor Yellow }
 if ($mapPath) {
     Write-Host ('  [!] ' + (L 'fleetDrift.mapWarning' 'The anonymisation map is in {path}. It names every machine: do not send it with the dashboard.' @{ path = $mapPath })) -ForegroundColor Yellow
 }
@@ -335,5 +400,5 @@ Write-Host ''
 
 if ($OpenReport) { try { Start-Process -FilePath $htmlPath } catch { } }
 if ($PassThru) {
-    return [PSCustomObject]@{ HtmlPath = $htmlPath; JsonPath = $jsonPath; MapPath = $mapPath; Model = $model }
+    return [PSCustomObject]@{ HtmlPath = $htmlPath; PdfPath = $pdfPath; JsonPath = $jsonPath; MapPath = $mapPath; Model = $model }
 }

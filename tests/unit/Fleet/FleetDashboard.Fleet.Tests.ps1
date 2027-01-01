@@ -8,7 +8,8 @@
 
     The claims the page makes about itself, each with a test:
 
-      self-contained    no script, no external resource (6.3-R6, R11)
+      self-contained    one script, pinned by its fingerprint, and nothing
+                        loaded from outside the file (6.3-R6, R11)
       anonymised        no hostname and no machine id in the HTML or the JSON
                         (6.3-R13, SC-6)
       small fleets      an empty fleet and a single machine render, with words
@@ -54,12 +55,13 @@ BeforeAll {
     }
 
     function Get-Built {
-        param([object[]]$Machines, [switch]$Anonymize)
+        param([object[]]$Machines, [switch]$Anonymize, [string]$Client = '')
         $agg = New-FleetAggregation -Machines $Machines -WindowStart $script:T0 -WindowEnd $script:T0.AddDays(28)
-        $b = New-FleetDriftModel -Aggregation $agg -Anonymize:$Anonymize -GeneratedAtUtc '2026-06-29T00:00:00Z' -ProductVersion 'v0.0.0'
+        $b = New-FleetDriftModel -Aggregation $agg -Anonymize:$Anonymize -Client $Client -GeneratedAtUtc '2026-06-29T00:00:00Z' -ProductVersion 'v0.0.0'
         return @{
             Built = $b
-            Html  = (ConvertTo-FleetDriftHtml -Model $b.Model)
+            # Without the embedded font, whose base64 can spell anything.
+            Html  = ((ConvertTo-FleetDriftHtml -Model $b.Model) -replace '(?s)@font-face\s*\{.*?\}', '')
             Json  = ($b.Model | ConvertTo-Json -Depth 12)
         }
     }
@@ -74,20 +76,30 @@ Describe 'The page is self-contained (6.3-R6, R11)' -Tag 'Fast' {
 
     BeforeAll { $script:Page = (Get-Built -Machines (New-Fleet)).Html }
 
-    It 'carries no script' {
-        $script:Page | Should -Not -Match '(?i)<script'
+    It 'runs its own script only, pinned by its fingerprint' {
+        $blocks = [regex]::Matches($script:Page, '(?s)<script>(.*?)</script>')
+        $blocks.Count | Should -Be 1
+        ([regex]::Matches($script:Page, '(?i)<script')).Count | Should -Be 1
+        $sha = [System.Security.Cryptography.SHA256]::Create()
+        $hash = [Convert]::ToBase64String($sha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($blocks[0].Groups[1].Value)))
+        $script:Page | Should -Match ([regex]::Escape("script-src 'sha256-$hash'"))
+        $script:Page | Should -Match "default-src 'none'"
+        $script:Page | Should -Not -Match '(?i)\son(click|load|error|input)\s*='
     }
 
     It 'loads nothing from anywhere' {
-        $script:Page | Should -Not -Match '(?i)\b(src|href)\s*='
-        $script:Page | Should -Not -Match '(?i)@import|url\('
+        $markup = $script:Page -replace '(?s)<script>.*?</script>', ''
+        $markup | Should -Not -Match '(?i)\b(src|href)\s*=\s*"(?!#|data:)'
+        $script:Page | Should -Not -Match '(?i)@import'
+        $markup | Should -Not -Match '(?i)url\((?!["'']?data:)'
         # The only URL allowed is the SVG namespace, which is a name, not a fetch.
         $urls = @([regex]::Matches($script:Page, 'https?://[^"''\s<>]+') | ForEach-Object { $_.Value } | Sort-Object -Unique)
         $urls | Should -Be @('http://www.w3.org/2000/svg')
     }
 
-    It 'draws its charts as inline SVG' {
-        ([regex]::Matches($script:Page, '<svg ')).Count | Should -BeGreaterOrEqual 3
+    It 'draws its chart as inline SVG, with no gradient Acrobat could drop' {
+        $script:Page | Should -Match '<svg[^>]*class="[^"]*\btrend\b'
+        $script:Page | Should -Not -Match '(?i)gradient'
     }
 }
 
@@ -145,16 +157,59 @@ Describe 'Small fleets render with words, not errors (6.3-R10)' -Tag 'Fast' {
 
     It 'an empty fleet says what to do (SC-9)' {
         $r = Get-Built -Machines @()
-        $r.Html | Should -Match 'No machines in the fleet yet'
-        $r.Html | Should -Match 'No scans in this window'
         $r.Html | Should -Match 'The fleet history is empty'
+        # Nothing was read, so nothing may be claimed about it.
+        $r.Html | Should -Not -Match 'id="(first|machines|rules|changes)"'
     }
 
     It 'a single machine with one scan is a baseline (SC-8, SC-10)' {
         $one = New-Machine -Id ('e' * 64) -Label 'ONLY' -Snaps @(New-Snap @{ R1 = 'ok'; R2 = 'partial' }) -Days @(10)
         $r = Get-Built -Machines @($one)
         $r.Built.Model.machines[0].state | Should -Be 'baseline'
-        $r.Html | Should -Match 'Baseline only'
+        $r.Html | Should -Match 'First scan only'
+    }
+}
+
+Describe 'What the page puts first' -Tag 'Fast' {
+
+    BeforeAll { $script:F = Get-Built -Machines (New-Fleet) -Client 'Cabinet Exemple' }
+
+    It 'ranks the rules in defect by the number of workstations' {
+        $ok = New-Snap @{ R1 = 'ok'; R2 = 'ok' }
+        $m = @(
+            (New-Machine -Id ('1' * 64) -Label 'P1' -Snaps @($ok, (New-Snap @{ R1 = 'defect'; R2 = 'defect' })) -Days @(1, 20)),
+            (New-Machine -Id ('2' * 64) -Label 'P2' -Snaps @($ok, (New-Snap @{ R1 = 'ok'; R2 = 'defect' })) -Days @(1, 20))
+        )
+        $p = @((Get-Built -Machines $m).Built.Model.priorities)
+        @($p | ForEach-Object { $_.item }) | Should -Be @('R2', 'R1')
+        $p[0].machinesWithDefect | Should -Be 2
+    }
+    It 'names the customer, and never on the anonymised version' {
+        $script:F.Html | Should -Match 'Cabinet Exemple'
+        $a = Get-Built -Machines (New-Fleet) -Client 'Cabinet Exemple' -Anonymize
+        $a.Html | Should -Not -Match 'Cabinet Exemple'
+        $a.Json | Should -Not -Match 'Cabinet Exemple'
+    }
+    It 'says it does not know when no workstation has a recent scan' {
+        $bad = New-Snap @{ R1 = 'defect' }
+        $agg = New-FleetAggregation -Machines @(New-Machine -Id ('1' * 64) -Label 'OLD' -Snaps @($bad) -Days @(1)) -WindowStart $script:T0 -WindowEnd $script:T0.AddDays(80)
+        ConvertTo-FleetDriftHtml -Model (New-FleetDriftModel -Aggregation $agg).Model | Should -Match 'No workstation has a recent scan'
+    }
+}
+
+Describe 'The change of a score compares the same workstations' -Tag 'Fast' {
+
+    It 'does not count as progress a weak workstation that stops being scanned' {
+        $good = New-Snap @{ R1 = 'ok'; R2 = 'ok' }
+        $weak = New-Snap @{ R1 = 'defect'; R2 = 'defect' }
+        $m = @(
+            (New-Machine -Id ('1' * 64) -Label 'GOOD' -Snaps @($good, $good) -Days @(1, 75)),
+            (New-Machine -Id ('2' * 64) -Label 'WEAK' -Snaps @($weak) -Days @(1))
+        )
+        $agg = New-FleetAggregation -Machines $m -WindowStart $script:T0.AddDays(2) -WindowEnd $script:T0.AddDays(80)
+        $a = (New-FleetDriftModel -Aggregation $agg).Model.posture.anssi
+        $a.sameMachines | Should -Be 1
+        $a.delta | Should -Be 0
     }
 }
 
@@ -200,7 +255,7 @@ Describe 'The page follows the bundle' -Tag 'Fast' {
     It 'gives a French page from the French bundle' {
         $script:FrPage | Should -Match 'lang="fr"'
         $script:FrPage | Should -Match ([regex]::Escape([System.Net.WebUtility]::HtmlEncode($script:FrFlat['fleetDrift.html.title'])))
-        $script:FrPage | Should -Not -Match 'Fleet drift dashboard'
+        $script:FrPage | Should -Not -Match 'Fleet dashboard'
     }
 }
 
@@ -219,7 +274,7 @@ Describe 'Invoke-FleetDrift end to end (6.3-SC-1)' -Tag 'Slow' {
         $script:Tool  = Join-Path $script:RepoRoot 'SCRIPTS\Fleet\Invoke-FleetDrift.ps1'
         $script:Store = Join-Path $script:Work 'store'
         $script:Out   = Join-Path $script:Work 'out'
-        $script:Res = & $script:Tool -Store $script:Store -Import $gen -AsOf ([datetime]'2026-07-20') -OutputDir $script:Out -Language en -PassThru 6>$null
+        $script:Res = & $script:Tool -Store $script:Store -Import $gen -AsOf ([datetime]'2026-07-20') -OutputDir $script:Out -Language en -NoPdf -PassThru 6>$null
     }
 
     AfterAll {
@@ -240,7 +295,7 @@ Describe 'Invoke-FleetDrift end to end (6.3-SC-1)' -Tag 'Slow' {
     It 'writes the anonymisation map only when anonymising' {
         Test-Path -LiteralPath (Join-Path $script:Out 'anonymization-map.json') | Should -BeFalse
         $anonOut = Join-Path $script:Work 'anon'
-        $r = & $script:Tool -Store $script:Store -AsOf ([datetime]'2026-07-20') -OutputDir $anonOut -Anonymize -Language en -PassThru 6>$null
+        $r = & $script:Tool -Store $script:Store -AsOf ([datetime]'2026-07-20') -OutputDir $anonOut -Anonymize -Language en -NoPdf -PassThru 6>$null
         Test-Path -LiteralPath $r.MapPath | Should -BeTrue
         (Get-Content -LiteralPath (Join-Path $anonOut 'fleet-drift.html') -Raw) | Should -Not -Match 'DEMO-'
         (Get-Content -LiteralPath (Join-Path $anonOut 'fleet-drift.json') -Raw) | Should -Not -Match 'DEMO-'
@@ -250,7 +305,7 @@ Describe 'Invoke-FleetDrift end to end (6.3-SC-1)' -Tag 'Slow' {
         $txt = Join-Path $script:Work 'summary.txt'
         [System.IO.File]::WriteAllText($txt, 'Operator wrote this summary for the board.')
         $o = Join-Path $script:Work 'withsummary'
-        $r = & $script:Tool -Store $script:Store -AsOf ([datetime]'2026-07-20') -OutputDir $o -SummaryFile $txt -Language en -PassThru 6>$null
+        $r = & $script:Tool -Store $script:Store -AsOf ([datetime]'2026-07-20') -OutputDir $o -SummaryFile $txt -Language en -NoPdf -PassThru 6>$null
         (Get-Content -LiteralPath (Join-Path $o 'fleet-drift.html') -Raw) | Should -Match 'Operator wrote this summary for the board\.'
         Test-Path -LiteralPath (Join-Path $o 'ai-summary-final.txt') | Should -BeTrue
         Test-Path -LiteralPath (Join-Path $o 'ai-summary-original.txt') | Should -BeFalse
@@ -260,7 +315,7 @@ Describe 'Invoke-FleetDrift end to end (6.3-SC-1)' -Tag 'Slow' {
 
     It 'a decommissioned machine leaves the scores and keeps its row' {
         & $script:Tool -Store $script:Store -Machine 'DEMO-REGRESSED-003' -SetStatus decommissioned 6>$null | Out-Null
-        $r = & $script:Tool -Store $script:Store -AsOf ([datetime]'2026-07-20') -OutputDir (Join-Path $script:Work 'after') -Language en -PassThru 6>$null
+        $r = & $script:Tool -Store $script:Store -AsOf ([datetime]'2026-07-20') -OutputDir (Join-Path $script:Work 'after') -Language en -NoPdf -PassThru 6>$null
         $r.Model.fleet.states.decommissioned | Should -Be 1
         $r.Model.fleet.inScope | Should -Be 9
         $r.Model.fleet.states.regressing | Should -Be 2

@@ -510,7 +510,9 @@ Describe 'The rendered report' -Tag 'Slow' {
 
 Describe 'States and colours of the report' -Tag 'Unit', 'Fast' {
     BeforeAll {
-        . ([scriptblock]::Create((Import-ScriptFunction $script:Poc @('Get-StatusClass', 'Get-RuleState', 'Get-Luminance', 'Get-Contrast', 'Get-OnColor', 'Get-Tone', 'Get-BrandTones', 'ConvertTo-HtmlSafe', 'Get-CommandHtml', 'New-Block', 'Split-IntoPages', 'Format-Typography', 'Format-ReportDate'))))
+        . ([scriptblock]::Create((Import-ScriptFunction $script:Poc @('Get-StatusClass', 'Get-RuleState', 'ConvertTo-HtmlSafe', 'Get-CommandHtml', 'New-Block', 'Split-IntoPages', 'Format-Typography', 'Format-ReportDate'))))
+        $kit = Join-Path (Split-Path $script:Poc -Parent) 'Kivigi-ReportKit.ps1'
+        . ([scriptblock]::Create((Import-ScriptFunction $kit @('Get-Luminance', 'Get-Contrast', 'Get-OnColor', 'Get-Tone', 'Get-BrandTones'))))
     }
     It 'separates an observed defect from what remains to be completed' {
         Get-RuleState ([PSCustomObject]@{ Status = 'pv'; FindingClass = 'defect' }) | Should -Be 'df'

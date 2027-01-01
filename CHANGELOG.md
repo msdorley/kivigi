@@ -16,6 +16,37 @@ only lists additions is a marketing document.
 
 ## [Unreleased]
 
+### Changed
+
+- **The fleet dashboard is redesigned**, in the style of the ANSSI report. It
+  opens with the answer in one sentence, then what to correct first, each
+  workstation, the trend, and each rule on each workstation. It follows
+  `CONFIG\brand.json`, and fits phones as well as desks.
+- It can be used, not only read: search, filter by state, sort, open a
+  workstation, switch between ANSSI, NIS2 and ISO 27001, export to CSV. The one
+  script is inside the file and pinned by its fingerprint; nothing is loaded
+  from the network.
+- The report renderer and the dashboard share their brand, font and PDF code
+  (`SCRIPTS\Compliance\Kivigi-ReportKit.ps1`).
+
+### Added
+
+- A PDF of the dashboard at each run (`fleet-drift.pdf`; `-NoPdf` skips it).
+- `Invoke-FleetDrift.ps1 -Client` reads one customer's history, and launcher key
+  R asks which customer when there are several. Key R used to read the shared
+  history only, so the scans filed under a customer's name were missing from it.
+- `fleet-drift.json` (schema 1.1) gains the priorities, and the defects and
+  changes of each workstation.
+
+### Fixed
+
+- The change of the fleet scores compared two averages over different
+  workstations. A weak workstation going silent looked like progress: on the
+  demonstration fleet, +4 points where the same 8 workstations gained 1. The
+  change now compares the same workstations and says how many.
+- An empty fleet, or one with no recent scan, no longer reads as a fleet with
+  nothing to correct.
+
 ## [0.15.0] - 2027-01-01
 
 MINOR release: a command guide with every report, an anonymised version to

@@ -2310,7 +2310,7 @@
       "quit": "Quit / Reboot / Shutdown",
       "invalid": "Invalid option.",
       "autofixplan": "AutoFix Plan-Before-Execute (AI risk analysis per fix, full audit trail)",
-      "fleetdrift": "Fleet Drift Dashboard (machines and frameworks over time)",
+      "fleetdrift": "Fleet dashboard (every workstation, over time)",
       "anssi": "ANSSI Report (42 hygiene rules, HTML and PDF)"
     },
     "prompt": {
@@ -4517,136 +4517,209 @@
     }
   },
   "fleetDrift": {
-    "banner": "KIVIGI -- FLEET DRIFT DASHBOARD",
-    "html": {
-      "anonymized": "Anonymised export: machines are labelled Machine-A, Machine-B, and so on.",
-      "cell": {
-        "blind": "Could not be observed",
-        "defect": "Defect found",
-        "gap": "Not evaluated in full",
-        "hp": "Out of scope",
-        "none": "No data",
-        "ok": "Verified",
-        "partial": "Partial"
-      },
-      "changes": "{new} new, {regressed} worse, {resolved} resolved, {improved} better",
-      "chart": {
-        "barTitle": "Machines by state",
-        "heatCapped": "The first {shown} of {total} machines are shown; the full list is in fleet-drift.json.",
-        "heatEmpty": "Every assessed measure is verified on every machine in scope",
-        "heatTitle": "Latest state of each ANSSI measure on each machine",
-        "lineTitle": "Fleet posture over time, by framework",
-        "noData": "No scans in this window",
-        "noMachines": "No machines in the fleet yet",
-        "pointTip": "{framework}: {score} on {date}, {machines} machine(s)"
-      },
-      "col": {
-        "bettered": "Better",
-        "changes": "ANSSI changes",
-        "item": "Item",
-        "lastScan": "Last scan",
-        "machine": "Machine",
-        "machines": "Machines",
-        "new": "New findings",
-        "regressed": "Worse",
-        "scans": "Scans in window",
-        "state": "State",
-        "title": "Title"
-      },
-      "footer": "Kivigi {version} - fleet drift dashboard",
-      "fw": {
-        "anssi": "ANSSI hygiene",
-        "iso27001": "ISO/IEC 27001 Annex A",
-        "nis2": "NIS2 Art. 21"
-      },
-      "h": {
-        "aiSummary": "Narrative summary",
-        "heatmap": "ANSSI measures across the fleet",
-        "machines": "Machines",
-        "method": "How to read this page",
-        "posture": "Posture over time",
-        "states": "Machines by state",
-        "summary": "Summary",
-        "worsened": "What worsened, and on how many machines"
-      },
-      "kpi": {
-        "inScope": "in scope (active)",
-        "machines": "machines in the history",
-        "regressing": "regressing",
-        "silent": "silent"
-      },
-      "level": {
-        "actionRequired": "Action required",
-        "advisory": "Advisory",
-        "critical": "Critical",
-        "informational": "Informational"
-      },
-      "method": {
-        "baseline": "Drift compares each machine's latest scan with its last scan before the window, or its first scan in it.",
-        "disclaimer": "This page shows the technical posture observed on each workstation. It is not a statement of compliance with NIS2 or ISO/IEC 27001, which also cover organisation, processes and evidence beyond what a workstation shows.",
-        "scores": "ANSSI score: share of the observable measures found verified. NIS2 and ISO scores: share of the observable controls with no issue, through the Kivigi cross-reference. Measures that could not be observed and out-of-scope measures are left out of every score.",
-        "states": "Regressing: at least one new or worsened finding, even if others improved. Silent: no scan in the last {days} days. Paused and decommissioned machines are listed but take no part in any score or count."
-      },
-      "none": "-",
-      "note": {
-        "posture": "Each point is the mean score of the machines in scope, each taken from its latest scan at that date. A machine silent for longer than the silence threshold at that date is left out."
-      },
-      "nothingWorsened": "Nothing worsened over this window.",
-      "pct": "{n}%",
-      "points": "{n} pts",
-      "state": {
-        "baseline": "Baseline only",
-        "decommissioned": "Decommissioned",
-        "improving": "Improving",
-        "paused": "Paused",
-        "regressing": "Regressing",
-        "silent": "Silent",
-        "stable": "Stable"
-      },
-      "summary": {
-        "empty": "The fleet history is empty. Run an ANSSI diagnostic on each machine, or import report-data.json files, then build this dashboard again.",
-        "fleet": "{inScope} of {machines} machine(s) are in scope over this window: {regressing} regressing, {improving} improving, {stable} stable, {baseline} with a first scan only and {silent} silent.",
-        "noWorse": "No measure worsened on any machine in scope over this window.",
-        "posture": "{framework}: {start} at the start of the window, {end} at the end ({delta}).",
-        "silent": "{silent} machine(s) have no scan in the last {days} days; their posture is not known.",
-        "top": "The measure that worsened on the most machines is {item} ({title}): {count} machine(s)."
-      },
-      "title": "Fleet drift dashboard",
-      "window": "Window: {start} to {end} ({days} days), generated {generated}",
-      "ai": {
-        "edited": "Edited by the operator from the AI text; the original is kept in ai-summary-original.txt.",
-        "note": "Written by {model} from the aggregate figures on this page; no machine name or id was sent. Cost {cost} USD.",
-        "operator": "Written by the operator.",
-        "unavailable": "Narrative summary unavailable: {reason}."
-      }
-    },
-    "import": {
-      "done": "Import: {added} new scan(s), {known} already filed, {skipped} file(s) skipped (not report data).",
-      "notFound": "Not found: {path}"
-    },
-    "loaded": "Machines      : {machines} ({scans} scan(s) on file)",
-    "mapWarning": "The anonymisation map is in {path}. It names every machine: do not send it with the dashboard.",
-    "posture": "Posture {framework}: {end} ({delta} pts over the window)",
-    "scanUnreadable": "Scan not readable, left out: {path}",
-    "states": "States        : {regressing} regressing, {improving} improving, {stable} stable, {baseline} first scan only, {silent} silent",
-    "status": {
-      "failed": "Status not changed: {error}",
-      "needMachine": "-SetStatus needs -Machine (hostname or id).",
-      "set": "{hostname} is now {status}."
+    "banner": "KIVIGI -- FLEET DASHBOARD",
+    "ask": {
+      "title": "Which fleet?",
+      "shared": "(no customer named)",
+      "detail": "{n} workstation(s), last scan {date}",
+      "prompt": "Number (Enter for 1)",
+      "invalid": "No fleet has this number. Nothing was built."
     },
     "store": "Fleet history : {path}",
+    "status": {
+      "needMachine": "-SetStatus needs -Machine (hostname or id).",
+      "set": "{hostname} is now {status}.",
+      "failed": "Status not changed: {error}"
+    },
+    "import": {
+      "notFound": "Not found: {path}",
+      "done": "Import: {added} new scan(s), {known} already filed, {skipped} file(s) skipped (not report data)."
+    },
+    "scanUnreadable": "Scan not readable, left out: {path}",
+    "loaded": "Machines      : {machines} ({scans} scan(s) on file)",
     "window": "Window        : {start} to {end}",
-    "written": "Dashboard written: {path}",
+    "severalClients": "This history holds scans of {n} customers. Use -Client to keep each one on its own dashboard.",
+    "narration": {
+      "asking": "Narrative summary: asking the AI client (ceiling {ceiling} USD)...",
+      "done": "Narrative summary written ({cost} USD).",
+      "blocked": "Narrative summary blocked by the privacy check: a machine identifier would have been sent. Nothing was sent.",
+      "skipped": "Narrative summary skipped: no scans in this window (no cost).",
+      "failed": "Narrative summary not written: {reason}. The dashboard is complete without it."
+    },
+    "html": {
+      "ai": {
+        "note": "Written by {model} from the aggregate figures on this page; no machine name or id was sent. Cost {cost} USD.",
+        "unavailable": "Narrative summary unavailable: {reason}.",
+        "edited": "Edited by the operator from the AI text; the original is kept in ai-summary-original.txt.",
+        "operator": "Written by the operator."
+      },
+      "title": "Fleet dashboard",
+      "none": "-",
+      "pct": "{n}%",
+      "points": "{s} {n|pt|pts}",
+      "fw": {
+        "anssi": "ANSSI hygiene guide",
+        "nis2": "NIS2, Article 21",
+        "iso27001": "ISO/IEC 27001, Annex A",
+        "label": "Framework"
+      },
+      "state": {
+        "regressing": "Getting worse",
+        "improving": "Improving",
+        "stable": "Stable",
+        "baseline": "First scan only",
+        "silent": "Silent",
+        "paused": "Paused",
+        "decommissioned": "Retired"
+      },
+      "cell": {
+        "ok": "Verified",
+        "partial": "To complete",
+        "gap": "To complete, partly read",
+        "defect": "Defect",
+        "blind": "To complete, could not be read",
+        "hp": "Out of scope",
+        "none": "No data"
+      },
+      "level": {
+        "critical": "Critical",
+        "actionRequired": "Action required",
+        "advisory": "To watch",
+        "informational": "For information"
+      },
+      "nis2Point": "Point {letter}",
+      "chart": {
+        "noMachines": "No machines in the fleet yet",
+        "lineTitle": "Fleet posture over time, by framework",
+        "noData": "No scans in this window",
+        "scanned": "{n} {n|workstation|workstations}",
+        "heatEmpty": "Nothing to show: no rule read on these workstations is in defect or left to complete.",
+        "heatTitle": "Latest state of each ANSSI rule on each workstation",
+        "heatCapped": "The first {shown} of {total} workstations are shown; the full list is in fleet-drift.json."
+      },
+      "headline": {
+        "worse": "{n} of {total} {total|workstation|workstations} {n|is|are} getting worse.",
+        "silent": "No recent scan for this fleet.",
+        "first": "The first scan of the fleet is in.",
+        "steady": "No workstation is getting worse."
+      },
+      "summary": {
+        "empty": "The fleet history is empty. Run an ANSSI report on each workstation, or import report-data.json files, then build this dashboard again.",
+        "improving": "{n} {n|is improving|are improving}",
+        "stable": "{n} {n|is stable|are stable}",
+        "baseline": "{n} {n|has|have} a first scan only",
+        "silent": "{n} {n|has|have} not been scanned for more than {days} days",
+        "top": "The most common defect is rule {item}, on {n} {n|workstation|workstations}."
+      },
+      "and": "and",
+      "reason": {
+        "silent": "Silent workstations are included.",
+        "critical": "{n} of {total} workstations {n|has|have} a new serious finding. The threshold is 20%.",
+        "actionRequired": "{n} of {total} workstations {n|has|have} a new serious finding. The threshold is 10%.",
+        "advisory": "Some findings are new, but serious ones stay below 10% of the workstations.",
+        "informational": "No finding got worse over the period."
+      },
+      "then": "then",
+      "unchanged": "No change",
+      "worse": "{n} worse",
+      "better": "{n} better",
+      "detail": {
+        "worse": "Got worse over the period",
+        "better": "Got better over the period",
+        "defects": "Defects at the last scan",
+        "noDefect": "None observed.",
+        "scans": "{n} {n|scan|scans} in the period",
+        "since": "compared with the scan of {date}",
+        "id": "Identifier {id}."
+      },
+      "matrix": {
+        "only": "Only rules with a defect"
+      },
+      "col": {
+        "rule": "Rule",
+        "machine": "Workstation",
+        "state": "State",
+        "lastScan": "Last scan",
+        "points": "change, points",
+        "worse": "Rules worse",
+        "better": "Rules better",
+        "score": "Score",
+        "change": "Change",
+        "rules": "ANSSI rules"
+      },
+      "more": "and {n} more",
+      "nav": {
+        "label": "Sections",
+        "first": "Priorities",
+        "machines": "Workstations",
+        "trend": "Trend",
+        "rules": "Rules",
+        "changes": "Changes"
+      },
+      "print": "Print",
+      "window": "{start} to {end}",
+      "anonymized": "Anonymised version",
+      "noCompare": "Nothing to compare yet",
+      "same": "{delta} on {n} comparable {n|workstation|workstations}",
+      "h": {
+        "aiSummary": "Written summary",
+        "first": "What to correct first",
+        "machines": "Workstation by workstation",
+        "posture": "The fleet over time",
+        "heatmap": "Rule by rule, across the fleet",
+        "worsened": "What got worse over the period",
+        "method": "How to read this page"
+      },
+      "noneRecent": "No workstation has a recent scan: what to correct today is not known.",
+      "noDefects": "No defect was observed on the workstations scanned recently.",
+      "sub": {
+        "first": "The defects present on the most workstations today. One correction, applied everywhere.",
+        "machines": "The hollow circle is the score at the start of the period, the solid one the score at the last scan.",
+        "rules": "State at the last scan. Rules verified on every workstation, or that no workstation can show, are left out.",
+        "worsened": "Between the two scans compared on each workstation, silent ones included."
+      },
+      "onMachines": "{n} of {total} workstations",
+      "newOn": "{n} new",
+      "find": "Find a workstation",
+      "sort": {
+        "label": "Sort by",
+        "state": "state",
+        "score": "lowest score",
+        "delta": "largest drop",
+        "last": "oldest scan",
+        "name": "name"
+      },
+      "shown": "{n} of {total} shown",
+      "csv": "Export for Excel",
+      "note": {
+        "posture": "Average score of the workstations with a recent scan on each date. The line also moves when a workstation joins or goes silent; the change shown at the top of the page compares the same workstations."
+      },
+      "nothingWorsened": "Nothing got worse over the period.",
+      "worseOn": "Worse on {n} {n|workstation|workstations}",
+      "method": {
+        "scoresTitle": "The scores",
+        "scores": "ANSSI: the share of the rules readable on a workstation that were found verified. NIS2 and ISO: the share of the points covered where nothing was found, through the Kivigi cross-reference. What could not be read is left out of the score, never counted as a failure.",
+        "baselineTitle": "The comparison",
+        "baseline": "The last scan of each workstation is compared with its last scan before the period, or with its first scan in the period.",
+        "statesTitle": "The states",
+        "states": "Getting worse: at least one finding is new or more serious, even if others improved. Silent: no scan for more than {days} days. Paused and retired workstations are listed but count in no score.",
+        "disclaimerTitle": "The limits",
+        "disclaimer": "This page shows a technical posture, read on each workstation. It is not a statement of compliance with NIS2 or ISO/IEC 27001, which also cover organisation, processes and evidence that a workstation does not show."
+      },
+      "generated": "Generated on {date}"
+    },
     "summaryFile": {
       "missing": "Summary file not found, not used: {path}"
     },
-    "narration": {
-      "failed": "Narrative summary not written: {reason}. The dashboard is complete without it.",
-      "done": "Narrative summary written ({cost} USD).",
-      "asking": "Narrative summary: asking the AI client (ceiling {ceiling} USD)...",
-      "skipped": "Narrative summary skipped: no scans in this window (no cost).",
-      "blocked": "Narrative summary blocked by the privacy check: a machine identifier would have been sent. Nothing was sent."
-    }
+    "pdf": {
+      "writing": "Printing the PDF...",
+      "written": "PDF written: {path}",
+      "failed": "No PDF: neither Edge nor Chrome could print it. Open the page and use its Print button."
+    },
+    "states": "States        : {regressing} regressing, {improving} improving, {stable} stable, {baseline} first scan only, {silent} silent",
+    "posture": "Posture {framework}: {end} ({delta} pts on the same machines)",
+    "written": "Dashboard written: {path}",
+    "mapWarning": "The anonymisation map is in {path}. It names every machine: do not send it with the dashboard."
   },
   "anssiReport": {
     "askAnonymise": "Also write an anonymised version to share? [y/N]",
