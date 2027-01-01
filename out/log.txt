@@ -1,0 +1,176 @@
+﻿Pester v5.7.1
+
+Starting discovery in 5 files.
+Discovery found 249 tests in 556ms.
+Filter 'FullName' set to ('*follows the scan*', '*42 blocks*', '*step by step*', '*waits for it*', '*part of the PC*', 
+'*rules by theme*', '*keeps the rest*', '*reads the PC*', '*draws the PC*', '*shows both disks*', '*past scans*').
+Filters selected 22 tests to run.
+Running tests.
+
+Running tests from 'D:\a\kivigi\kivigi\tests\unit\Core\Window.Core.Tests.ps1'
+Describing The Kivigi window (Windows), numbers as in en-US
+  [+] shows a known PC in French: customer, figures, next step, past scans
+ 18.36s (18.32s|39ms)
+  [+] shows the rules by theme and the defects by name at every size
+ 39.81s (39.81s|1ms)
+  [+] draws the PC with its drives, and keeps what is there now apart from the last scan
+ 16.28s (16.28s|1ms)
+  [+] shows both disks and says what to do first, as on a PC with little room
+ 52.21s (52.21s|1ms)
+  [+] opens a part of the PC from the drawing: what it is, how it is, what to do
+ 39.74s (39.74s|1ms)
+  [+] keeps the rest of the page when one part cannot be drawn, and says so in plain words
+ 10.85s (10.85s|3ms)
+  [+] reads the PC it runs on by itself
+ 17.73s (17.73s|1ms)
+  [+] passes the chosen customer to the scan, and waits for it
+ 8.23s (8.23s|1ms)
+  [+] shows the scan step by step, and says how it ended
+ 42.76s (42.76s|1ms)
+::error::[-] follows the scan on its own screen: what is read, then the 42 rules 32.4s (32.4s|2ms)
+::group::Message
+Expected regular expression '3 .carts trouv.s' to match 'fait en 41 s
+Sécurité
+activé
+Démarrage sécurisé
+activé
+Antivirus en temps réel
+non chiffré
+Disque de Windows
+fait en 41 s
+Santé
+non annoncée
+Panne de disque (SMART)
+88 % de sa capacité
+Batterie
+il y a 6 jours
+Dernier redémarrage
+fait en 41 s
+Réseau
+joint
+Internet
+actif sur 2 réseaux sur 3
+Pare-feu
+trouvés
+Noms (DNS)
+PC-VENTES-03. Cabinet Exemple
+Kivigi lit ce poste.
+Sécurité
+fait en 41 s
+Santé
+fait en 41 s
+Réseau
+fait en 41 s
+42 règles
+fait en 41 s
+5
+Rapport
+en cours', but it did not match.
+at $n.rules.Board -join "`n" | Should -Match '3 .carts trouv.s'; $n.rules.Panel -join "`n" | Should -Match 'Il .crit 
+le rapport'; $n.rules.Blocks | Should -Be 0, D:\a\kivigi\kivigi\tests\unit\Core\Window.Core.Tests.ps1:302
+at <ScriptBlock>, D:\a\kivigi\kivigi\tests\unit\Core\Window.Core.Tests.ps1:302
+::endgroup::
+::error::[-] shows the result as 42 blocks, and opens the rule that is chosen 22.91s (22.91s|1ms)
+::group::Message
+Expected regular expression '\nR10\n' to match 'R10
+R14
+R17
+R36
+Dernier relevé complet : 18 décembre à 10:00. Cabinet Exemple
+4 écarts trouvés.
+Ce qui a été lu
+2
+4
+4 écarts
+7 vérifiées', but it did not match.
+at $n.result.Blocks | Should -Be 42; $n.result.Board -join "`n" | Should -Match '4 .carts trouv.s'; $n.result.Board 
+-join "`n" | Should -Match '\nR10\n', D:\a\kivigi\kivigi\tests\unit\Core\Window.Core.Tests.ps1:320
+at <ScriptBlock>, D:\a\kivigi\kivigi\tests\unit\Core\Window.Core.Tests.ps1:320
+::endgroup::
+
+Describing The Kivigi window (Windows), numbers as in fr-FR
+  [+] shows a known PC in French: customer, figures, next step, past scans
+ 12.99s (12.99s|3ms)
+  [+] shows the rules by theme and the defects by name at every size
+ 35.53s (35.53s|1ms)
+  [+] draws the PC with its drives, and keeps what is there now apart from the last scan
+ 14.62s (14.62s|1ms)
+  [+] shows both disks and says what to do first, as on a PC with little room
+ 48.02s (48.02s|1ms)
+  [+] opens a part of the PC from the drawing: what it is, how it is, what to do
+ 35.72s (35.72s|3ms)
+  [+] keeps the rest of the page when one part cannot be drawn, and says so in plain words
+ 10.57s (10.57s|1ms)
+  [+] reads the PC it runs on by itself
+ 17.77s (17.77s|1ms)
+  [+] passes the chosen customer to the scan, and waits for it
+ 8.24s (8.24s|1ms)
+  [+] shows the scan step by step, and says how it ended
+ 43.9s (43.9s|1ms)
+::error::[-] follows the scan on its own screen: what is read, then the 42 rules 29.13s (29.13s|1ms)
+::group::Message
+Expected regular expression '3 .carts trouv.s' to match 'fait en 41 s
+Sécurité
+activé
+Démarrage sécurisé
+activé
+Antivirus en temps réel
+non chiffré
+Disque de Windows
+fait en 41 s
+Santé
+non annoncée
+Panne de disque (SMART)
+88 % de sa capacité
+Batterie
+il y a 6 jours
+Dernier redémarrage
+fait en 41 s
+Réseau
+joint
+Internet
+actif sur 2 réseaux sur 3
+Pare-feu
+trouvés
+Noms (DNS)
+PC-VENTES-03. Cabinet Exemple
+Kivigi lit ce poste.
+Sécurité
+fait en 41 s
+Santé
+fait en 41 s
+Réseau
+fait en 41 s
+42 règles
+fait en 41 s
+5
+Rapport
+en cours', but it did not match.
+at $n.rules.Board -join "`n" | Should -Match '3 .carts trouv.s'; $n.rules.Panel -join "`n" | Should -Match 'Il .crit 
+le rapport'; $n.rules.Blocks | Should -Be 0, D:\a\kivigi\kivigi\tests\unit\Core\Window.Core.Tests.ps1:302
+at <ScriptBlock>, D:\a\kivigi\kivigi\tests\unit\Core\Window.Core.Tests.ps1:302
+::endgroup::
+::error::[-] shows the result as 42 blocks, and opens the rule that is chosen 25.72s (25.72s|1ms)
+::group::Message
+Expected regular expression '\nR10\n' to match 'R10
+R14
+R17
+R36
+Dernier relevé complet : 18 décembre à 10:00. Cabinet Exemple
+4 écarts trouvés.
+Ce qui a été lu
+2
+4
+4 écarts
+7 vérifiées', but it did not match.
+at $n.result.Blocks | Should -Be 42; $n.result.Board -join "`n" | Should -Match '4 .carts trouv.s'; $n.result.Board 
+-join "`n" | Should -Match '\nR10\n', D:\a\kivigi\kivigi\tests\unit\Core\Window.Core.Tests.ps1:320
+at <ScriptBlock>, D:\a\kivigi\kivigi\tests\unit\Core\Window.Core.Tests.ps1:320
+::endgroup::
+Tests completed in 586.29s
+Tests Passed: 18, 
+Failed: 4, 
+Skipped: 0, 
+Inconclusive: 0, 
+
+NotRun: 227
