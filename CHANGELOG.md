@@ -24,6 +24,14 @@ only lists additions is a marketing document.
   reads the PC again to confirm. It refuses when the record is missing, damaged
   or from another PC, and leaves alone a setting changed since. A fix whose
   previous state cannot be recorded is not applied.
+- **The highest score a scan can show stands beside each score**, for ANSSI,
+  NIS2 and ISO 27001: on the fleet dashboard, its PDF, the curve, the estimate
+  and the message for the customer. Some rules need proof that is not on a
+  workstation, so even a perfect one never reached 100 %, and nothing said so.
+  The figure is worked out from the rules each scan read. The scores
+  themselves do not change.
+- **The ANSSI report says how many rules its diagnostic could verify at most**,
+  and how many NIS2 and ISO 27001 points it could show with nothing found.
 
 ### Changed
 

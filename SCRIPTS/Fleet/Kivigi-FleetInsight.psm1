@@ -71,7 +71,8 @@ function Get-FleetOutlook {
         Controls: for NIS2 and ISO, Good, Ranked and Waiting, the rules to
         correct together for one more control to be clear.
         Frameworks: per framework Good, Todo, Bad (shares, averaged like the
-        score) and After ($null when it cannot be worked out).
+        score), After ($null when it cannot be worked out) and Highest, the
+        most one scan of these workstations could show.
     #>
     param([Parameter(Mandatory)]$Aggregation, [hashtable]$Set)
     $rows = @(Get-CurrentRows $Aggregation)
@@ -85,14 +86,16 @@ function Get-FleetOutlook {
     }
     $out = @{}
     foreach ($fw in @(Get-FleetFrameworkIds)) {
-        $g = @(); $b = @(); $a = @()
+        $g = @(); $b = @(); $a = @(); $t = @()
         foreach ($r in $rows) {
             $snap = $r.Drift.Latest.Snapshot
             $sh = Get-StateShare -States $snap[$fw] -Framework $fw
             if ($sh.Ranked -eq 0) { continue }
             $g += [double]$sh.Good / $sh.Ranked; $b += [double]$sh.Bad / $sh.Ranked
-            if ($fw -eq 'anssi') { $st = $snap['anssi']; $a += [double]($sh.Good + @($st.Keys | Where-Object { $st[$_] -eq 'defect' -and $script:Verifiable -contains $_ }).Count) / $sh.Ranked; continue }
+            $best = Get-HighestVerdicts -Verdicts $snap['anssi']
+            if ($fw -eq 'anssi') { $t += [double](Get-StateShare -States $best -Framework 'anssi').Good / $sh.Ranked; $st = $snap['anssi']; $a += [double]($sh.Good + @($st.Keys | Where-Object { $st[$_] -eq 'defect' -and $script:Verifiable -contains $_ }).Count) / $sh.Ranked; continue }
             if ($null -eq $Set -or -not $Set.Frameworks.ContainsKey($fw)) { continue }
+            $t += [double]@((Get-FrameworkPosture -Verdicts $best -FrameworkId $fw -Set $Set).Controls | Where-Object { "$($_.State)" -eq 'clear' }).Count / $sh.Ranked
             # A control in defect becomes clear once all its defects are
             # corrected, unless one of its rules is, or stays, incomplete.
             $v = $snap['anssi']; $wait = @()
@@ -107,13 +110,14 @@ function Get-FleetOutlook {
             $controls[$r.Id][$fw] = [PSCustomObject]@{ Good = $sh.Good; Ranked = $sh.Ranked; Waiting = $wait }
             $a += [double]($sh.Good + $wait.Count) / $sh.Ranked
         }
-        $good = $null; $bad = $null; $todo = $null; $after = $null
+        $good = $null; $bad = $null; $todo = $null; $after = $null; $top = $null
         if ($g.Count -gt 0) {
             $good = ($g | Measure-Object -Average).Average; $bad = ($b | Measure-Object -Average).Average
             $todo = [math]::Max(0.0, 1.0 - $good - $bad)
         }
         if ($a.Count -gt 0) { $after = ($a | Measure-Object -Average).Average }
-        $out[$fw] = [PSCustomObject]@{ Good = $good; Todo = $todo; Bad = $bad; After = $after }
+        if ($t.Count -gt 0) { $top = ($t | Measure-Object -Average).Average }
+        $out[$fw] = [PSCustomObject]@{ Good = $good; Todo = $todo; Bad = $bad; After = $after; Highest = $top }
     }
     return [PSCustomObject]@{ Machines = $machines; Frameworks = $out }
 }

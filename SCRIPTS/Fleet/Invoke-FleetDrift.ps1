@@ -507,7 +507,9 @@ foreach ($fw in @('anssi', 'nis2', 'iso27001')) {
         $d = [int][math]::Round($p.delta * 100)
         $delta = $d.ToString([System.Globalization.CultureInfo]::InvariantCulture); if ($d -gt 0) { $delta = '+' + $delta }
     }
-    Write-Host ('  ' + (L 'fleetDrift.posture' 'Posture {framework}: {end} ({delta} pts on the same machines)' @{ framework = ($fwLabel[$fw]); end = $end; delta = $delta }))
+    $max = '-'
+    if ($null -ne $model.outlook.$fw.highest) { $max = ([int][math]::Round($model.outlook.$fw.highest * 100)).ToString([System.Globalization.CultureInfo]::InvariantCulture) + '%' }
+    Write-Host ('  ' + (L 'fleetDrift.posture' 'Posture {framework}: {end} of a possible {max} ({delta} pts on the same machines)' @{ framework = ($fwLabel[$fw]); end = $end; max = $max; delta = $delta }))
 }
 Write-Host ('-' * $W) -ForegroundColor DarkGray
 Write-Host ('  [OK] ' + (L 'fleetDrift.written' 'Dashboard written: {path}' @{ path = $htmlPath })) -ForegroundColor Green

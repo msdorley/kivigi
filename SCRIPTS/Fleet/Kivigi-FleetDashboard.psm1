@@ -524,7 +524,7 @@ function New-FleetDriftModel {
     $outlook = [ordered]@{}
     foreach ($fw in $fws) {
         $f = $look.Frameworks[$fw]
-        $outlook[$fw] = [PSCustomObject]@{ verified = $f.Good; toComplete = $f.Todo; defect = $f.Bad; afterAllCorrections = $f.After }
+        $outlook[$fw] = [PSCustomObject]@{ verified = $f.Good; toComplete = $f.Todo; defect = $f.Bad; afterAllCorrections = $f.After; highest = $f.Highest }
     }
     $outlook['machines'] = @($look.Machines | ForEach-Object { [PSCustomObject]@{ label = $labels[$_.Id]; verified = [int]$_.Good; counted = [int]$_.Ranked; defects = @($_.Defects); verifiable = @($_.Verifiable); controls = $(
         $c = [ordered]@{}; foreach ($fw in @('nis2', 'iso27001')) { if ($_.Controls.ContainsKey($fw)) { $q = $_.Controls[$fw]; $c[$fw] = [PSCustomObject]@{ verified = [int]$q.Good; counted = [int]$q.Ranked; waiting = @($q.Waiting) } } }
@@ -1298,11 +1298,11 @@ function New-ScoreTrendSvg {
         The score of one framework over the period, then where the plan leads.
         The axis fits the values and is labelled, since it does not start at 0.
     #>
-    param([Parameter(Mandatory)]$Model, [Parameter(Mandatory)][string]$Framework, $Target = $null, [string]$TargetName = '')
+    param([Parameter(Mandatory)]$Model, [Parameter(Mandatory)][string]$Framework, $Target = $null, [string]$TargetName = '', $Highest = $null)
     $s = @($Model.series.$Framework | Where-Object { $null -ne $_.score })
     if ($s.Count -eq 0) { return '' }
     $w = 470; $h = 236; $x0 = 44; $x1 = 360; $xe = 426; $top = 26; $bot = 202
-    $vals = @($s | ForEach-Object { [double]$_.score }); if ($null -ne $Target) { $vals += [double]$Target }
+    $vals = @($s | ForEach-Object { [double]$_.score }); if ($null -ne $Target) { $vals += [double]$Target }; if ($null -ne $Highest) { $vals += [double]$Highest }
     $m = $vals | Measure-Object -Minimum -Maximum
     $lo = [math]::Max(0.0, [math]::Floor(($m.Minimum - 0.04) * 10) / 10); $hi = [math]::Min(1.0, [math]::Ceiling(($m.Maximum + 0.02) * 10) / 10)
     if (($hi - $lo) -lt 0.2) { if ($hi -le 0.9) { $hi = $hi + 0.1 } else { $lo = [math]::Max(0.0, $lo - 0.1) } }
@@ -1314,6 +1314,7 @@ function New-ScoreTrendSvg {
     if ($pts.Count -gt 1) { $g += "<polygon class=""fill"" points=""$x0,$bot $($pts -join ' ') $x1,$bot""/>"
         for ($t = $lo + $by; $t -le ($hi + 0.001); $t += $by) { $q = Format-Num (& $y $t); $g += "<line class=""gl"" x1=""$x0"" x2=""$x1"" y1=""$q"" y2=""$q""/>" }
         $g += "<polyline class=""tl"" points=""$($pts -join ' ')""/><text x=""$x0"" y=""$($h - 10)"">$(ConvertTo-HtmlText (Format-Day $s[0].at -Short))</text>" }
+    if ($null -ne $Highest) { $q = & $y $Highest; $g += "<line class=""mx"" x1=""$x0"" x2=""$w"" y1=""$(Format-Num $q)"" y2=""$(Format-Num $q)""/><text class=""mxt"" x=""$x0"" y=""$(Format-Num ($q - 8))"">$(ConvertTo-HtmlText (L 'fleetDrift.html.chart.highest' 'Highest a scan can show: {max}' @{ max = (Format-Pct $Highest) }))</text>" }
     $c = $pts[$pts.Count - 1].Split(',')
     if ($null -ne $Target) {
         $q = Format-Num (& $y $Target)
@@ -1349,12 +1350,17 @@ function New-FleetScoreHtml {
             $mk += "<p class=""mkl"">$(& $e (L 'fleetDrift.html.madeOf' '{a}% verified, {b}% to complete, {c}% in defect' @{ a = $w[0]; b = $w[1]; c = $w[2] }))</p>"
         }
         $oth = ''
-        foreach ($x in $fws) { if ($x -ne $fw) { $oth += "<span>$(Get-FrameworkName $x -Short)<b>$(& $e (Format-Pct $Model.posture.$x.end))</b></span>" } }
+        foreach ($x in $fws) { if ($x -ne $fw) { $t = ''; if ($null -ne $Model.outlook.$x.highest) { $t = "<small>$(& $e (L 'fleetDrift.html.ofHighest' 'of a possible {max}' @{ max = (Format-Pct $Model.outlook.$x.highest) }))</small>" }; $oth += "<span>$(Get-FrameworkName $x -Short)<b>$(& $e (Format-Pct $Model.posture.$x.end))</b>$t</span>" } }
+        $of = ''; $why = ''
+        if ($null -ne $o.highest -and $null -ne $p.end) {
+            $of = "<span class=""of"">$(& $e (L 'fleetDrift.html.ofHighest' 'of a possible {max}' @{ max = (Format-Pct $o.highest) }))</span>"
+            $why = "<p class=""mkl"">$(& $e (L 'fleetDrift.html.whyHighest' 'Beyond {max}, it takes proof that a workstation cannot show.' @{ max = (Format-Pct $o.highest) }))</p>"
+        }
         $target = $null; $tn = ''
         if ($fw -eq 'anssi') {
             if ($high.Count -gt 0) { $target = (Get-FleetPlanFigure -Model $Model -Rules $high).Score; $tn = L 'fleetDrift.html.chart.plan' 'With the plan' }
         } elseif (@($Model.priorities).Count -gt 0) { $target = $o.afterAllCorrections; $tn = L 'fleetDrift.html.chart.allDone' 'All corrected' }
-        $h += "<div class=""fw fw-$fw""><div class=""sg2""><div><h2>$(& $e (Get-FrameworkName $fw))</h2><div class=""big"">$(& $e (Format-Pct $p.end))</div><span class=""chip c-$tone"">$(& $e $same)</span>$mk<div class=""oth"">$oth</div></div><div class=""tr2"">$(New-ScoreTrendSvg -Model $Model -Framework $fw -Target $target -TargetName $tn)</div></div></div>"
+        $h += "<div class=""fw fw-$fw""><div class=""sg2""><div><h2>$(& $e (Get-FrameworkName $fw))</h2><div class=""big"">$(& $e (Format-Pct $p.end))$of</div><span class=""chip c-$tone"">$(& $e $same)</span>$mk$why<div class=""oth"">$oth</div></div><div class=""tr2"">$(New-ScoreTrendSvg -Model $Model -Framework $fw -Target $target -TargetName $tn -Highest $o.highest)</div></div></div>"
     }
     return ($h + '</section>')
 }
@@ -1581,9 +1587,13 @@ function New-FleetPlanHtml {
     $last = L 'fleetDrift.html.copy.score' 'Estimated ANSSI score: {score} (today {now})' @{ now = (Format-Pct $now.Score) }
     $more += " data-head=""$(& $e $top1)"" data-foot=""$(& $e $last)"""
     [void]$sb.Append("<aside class=""card sim""$more data-m=""$data"" data-pays=""$(@($pays | Sort-Object -Unique) -join ' ')"" data-high=""$high"" data-pct=""$pct""><h3>$(& $e (L 'fleetDrift.html.sim.title' 'With the ticked corrections'))</h3>")
-    $arc = 'M30.3 156A92 92 0 1 1 189.7 156'
-    [void]$sb.Append("<div class=""gauge""><svg viewBox=""0 0 220 172"" aria-hidden=""true""><path class=""g0"" d=""$arc""/><path class=""g1"" id=""sim-bar"" pathLength=""100"" stroke-dasharray=""$b 200"" d=""$arc""/><path class=""g2"" pathLength=""100"" stroke-dasharray=""$a 200"" d=""$arc""/></svg>")
-    [void]$sb.Append("<p><b id=""sim-score"" aria-live=""polite"">$(& $e (Format-Pct $f.Score))</b><span>$(& $e (L 'fleetDrift.html.sim.score' 'Estimated ANSSI score'))</span><small>$($was.Replace('{n}', (& $e (Format-Pct $now.Score))))</small></p></div>")
+    $arc = 'M30.3 156A92 92 0 1 1 189.7 156'; $mxg = ''; $mxs = ''
+    if ($null -ne $Model.outlook.anssi.highest) {
+        $mxg = "<path class=""g3"" pathLength=""100"" stroke-dasharray=""1 200"" stroke-dashoffset=""-$(Get-PointCount $Model.outlook.anssi.highest)"" d=""$arc""/>"
+        $mxs = '<br>' + (& $e (L 'fleetDrift.html.sim.highest' '{max} at most' @{ max = (Format-Pct $Model.outlook.anssi.highest) }))
+    }
+    [void]$sb.Append("<div class=""gauge""><svg viewBox=""0 0 220 172"" aria-hidden=""true""><path class=""g0"" d=""$arc""/><path class=""g1"" id=""sim-bar"" pathLength=""100"" stroke-dasharray=""$b 200"" d=""$arc""/><path class=""g2"" pathLength=""100"" stroke-dasharray=""$a 200"" d=""$arc""/>$mxg</svg>")
+    [void]$sb.Append("<p><b id=""sim-score"" aria-live=""polite"">$(& $e (Format-Pct $f.Score))</b><span>$(& $e (L 'fleetDrift.html.sim.score' 'Estimated ANSSI score'))</span><small>$($was.Replace('{n}', (& $e (Format-Pct $now.Score))))$mxs</small></p></div>")
     if ($f.Other.Count -gt 0) {
         [void]$sb.Append('<div class="fo">')
         foreach ($fw in @('nis2', 'iso27001')) { if ($f.Other.ContainsKey($fw)) { [void]$sb.Append("<p>$(& $e (Get-FrameworkName $fw -Short))<b id=""sim-$fw"">$(& $e (Format-Pct $f.Other[$fw]))</b><small>$($was.Replace('{n}', (& $e (Format-Pct $now.Other[$fw]))))</small></p>") } }
@@ -1882,6 +1892,7 @@ function Get-FleetMessage {
             elseif ($n -lt 0) { $t += ' ' + (L 'fleetDrift.html.msg.down' 'It fell by {n} {n|point|points} on the {m} {m|workstation|workstations} we can compare.' $v) }
             else { $t += ' ' + (L 'fleetDrift.html.msg.same' 'It has not changed on the {m} {m|workstation|workstations} we can compare.' @{ m = $v.m }) }
         }
+        if ($null -ne $Model.outlook.anssi.highest) { $t += ' ' + (L 'fleetDrift.html.msg.highest' 'Our scans can show {max} at most: some rules need proof that a workstation cannot show.' @{ max = (Format-Pct $Model.outlook.anssi.highest) }) }
         $out += $t
     }
     $top = @($Model.priorities)
@@ -1933,8 +1944,10 @@ function New-FleetMessageHtml {
             # The two figures the text gives, side by side.
             $high = @($Model.priorities | Where-Object { $_.risk -eq 3 }); if ($high.Count -eq 0) { $high = @($Model.priorities) }
             $now = Get-FleetPlanFigure -Model $Model; $f = Get-FleetPlanFigure -Model $Model -Rules @($high | Select-Object -First 5 | ForEach-Object { $_.item })
+            $today = L 'fleetDrift.html.msg.today' 'ANSSI score today'
+            if ($null -ne $Model.outlook.anssi.highest) { $today += ', ' + (L 'fleetDrift.html.ofHighest' 'of a possible {max}' @{ max = (Format-Pct $Model.outlook.anssi.highest) }) }
             $cell = { param($bg, $ink, $big, $small) "<td style=""background:$bg;color:$ink;padding:16px 20px;width:50%;vertical-align:top""><span style=""font-size:30px;line-height:36px;font-weight:600"">$(& $e $big)</span><br>$(& $e $small)</td>" }
-            $body += '<table role="presentation" cellspacing="0" cellpadding="0" style="width:100%;border-collapse:collapse;margin:0 0 20px;font-size:14px"><tr>' + (& $cell $Brand.SealColor $Tones.On (Format-Pct $Model.posture.anssi.end) (L 'fleetDrift.html.msg.today' 'ANSSI score today'))
+            $body += '<table role="presentation" cellspacing="0" cellpadding="0" style="width:100%;border-collapse:collapse;margin:0 0 20px;font-size:14px"><tr>' + (& $cell $Brand.SealColor $Tones.On (Format-Pct $Model.posture.anssi.end) $today)
             if ($null -ne $f.Score -and (Get-PointCount $f.Score) -gt (Get-PointCount $now.Score)) { $body += & $cell '#DDF4EC' '#0B5A45' (Format-Pct $f.Score) (L 'fleetDrift.html.msg.then' 'estimated, once corrected') }
             $body += '</tr></table>'
         }
@@ -2118,7 +2131,7 @@ function ConvertTo-FleetDriftHtml {
     # --- method ---
     [void]$sb.Append("<section id=""method""><h2>$(& $e (L 'fleetDrift.html.h.method' 'How to read this page'))</h2><div class=""card pad how"">")
     foreach ($t in @(
-        @((L 'fleetDrift.html.method.scoresTitle' 'The scores'), (L 'fleetDrift.html.method.scores' 'ANSSI: the share of the rules readable on a workstation that were found verified. NIS2 and ISO: the share of the points covered where nothing was found, through the Kivigi cross-reference. What could not be read is left out of the score, never counted as a failure.')),
+        @((L 'fleetDrift.html.method.scoresTitle' 'The scores'), (L 'fleetDrift.html.method.scores' 'ANSSI: the share of the rules readable on a workstation that were found verified. NIS2 and ISO: the share of the points covered where nothing was found, through the Kivigi cross-reference. What could not be read is left out of the score, never counted as a failure. The highest possible score is what one scan of the same workstations could confirm.')),
         @((L 'fleetDrift.html.method.baselineTitle' 'The comparison'), (L 'fleetDrift.html.method.baseline' 'The last scan of each workstation is compared with its last scan before the period, or with its first scan in the period.')),
         @((L 'fleetDrift.html.method.statesTitle' 'The states'), (L 'fleetDrift.html.method.states' 'Getting worse: at least one finding is new or more serious, even if others improved. Silent: no scan for more than {days} days. Paused and retired workstations are listed but count in no score.' @{ days = [int]$Model.window.silentDays })),
         @((L 'fleetDrift.html.method.disclaimerTitle' 'The limits'), (L 'fleetDrift.html.method.disclaimer' 'This page shows a technical posture, read on each workstation. It is not a statement of compliance with NIS2 or ISO/IEC 27001, which also cover organisation, processes and evidence that a workstation does not show.')))) {

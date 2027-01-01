@@ -330,7 +330,8 @@ $script:TpmDependentRules = @('R13', 'R14', 'R31')
 # rules Build-ANSSIData can report as verified. Unmet: what it says of a rule
 # that the sample shows verified and this machine does not.
 # Audit-DemoFleet.Tests.ps1 holds both against the collector.
-$script:CanVerify = @('R5', 'R8', 'R10', 'R13', 'R14', 'R15', 'R16', 'R20', 'R21', 'R29', 'R31', 'R32', 'R34', 'R35', 'R36', 'R38')
+Import-Module (Join-Path $RepoRoot 'SCRIPTS\Compliance\Kivigi-CrossReference.psm1') -DisableNameChecking
+$script:CanVerify = @(Get-ConfirmableRule)
 $script:Unmet = @{ R14 = 'gap'; R16 = 'gap'; R20 = 'partial'; R31 = 'blind'; R34 = 'gap'; R35 = 'gap' }
 
 function Get-DemoCvSelection {

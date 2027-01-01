@@ -2729,6 +2729,7 @@
           "gainedVisibility": "{count|devenue lisible|devenues lisibles}"
         },
         "keyFigureBodyFull": "Un diagnostic de poste peut évaluer {evaluable} des 42 règles ; toutes ont pu être lues.",
+        "highest": "Même sans aucun écart, ce diagnostic pourrait en vérifier {max} au plus : certaines demandent aussi une preuve qu'un poste ne montre pas.",
         "path": {
           "title": "Le chemin de la correction",
           "lead": "Les points à traiter d'abord, rangés par durée. Le premier groupe tient dans une même intervention.",
@@ -4054,6 +4055,7 @@
         "isoVersion": "La certification dépend aussi des chapitres 4 à 10 de la norme, qu'aucun audit de poste ne peut évaluer.",
         "isoMapped": "{mapped} des {total} mesures de l'annexe A s'appuient sur au moins une règle ANSSI ; elles sont listées ci-dessous.",
         "counts": "Écart : {issue} · À compléter : {partial} · Sans constat : {clear} · Non évalué sur ce poste : {notAssessed}",
+        "highest": "Au mieux, ce diagnostic pourrait en montrer {max} sans constat : certains demandent aussi une preuve qu'il ne voit pas.",
         "thPoint": "Point",
         "thControl": "Mesure",
         "thRequirement": "Exigence",
@@ -4698,6 +4700,7 @@
         "heatEmpty": "Rien à afficher : aucune règle lue sur ces postes n'est en écart ni à compléter.",
         "heatTitle": "Dernier état de chaque règle ANSSI sur chaque poste",
         "heatCapped": "Les {shown} premiers postes sur {total} sont affichés ; la liste complète figure dans fleet-drift.json.",
+        "highest": "Maximum d'un relevé : {max}",
         "plan": "Avec le plan",
         "allDone": "Tout corrigé",
         "days": "{n} derniers jours"
@@ -4830,6 +4833,8 @@
       "sameHeld": "Inchangé sur {n} {n|poste comparable|postes comparables}",
       "same": "{delta} sur {n} {n|poste comparable|postes comparables}",
       "madeOf": "{a} % vérifié, {b} % à compléter, {c} % en écart",
+      "ofHighest": "sur {max} possibles",
+      "whyHighest": "Au-delà de {max}, il faut une preuve qu'un poste ne montre pas.",
       "next": {
         "scan": "Relevez à nouveau les postes",
         "high": "{n} {n|correction|corrections} pour sortir du risque élevé",
@@ -4888,6 +4893,7 @@
       "sim": {
         "was": "aujourd'hui {n}",
         "title": "Avec les corrections cochées",
+        "highest": "{max} au plus",
         "score": "Score ANSSI estimé",
         "open": "Postes avec un écart à risque élevé",
         "work": "Corrections à faire",
@@ -4907,6 +4913,7 @@
         "up": "Il a gagné {n} {n|point|points} sur {m} {m|poste|postes} que nous pouvons comparer.",
         "down": "Il a perdu {n} {n|point|points} sur {m} {m|poste|postes} que nous pouvons comparer.",
         "same": "Il n'a pas changé sur {m} {m|poste|postes} que nous pouvons comparer.",
+        "highest": "Nos relevés peuvent montrer {max} au plus : certaines règles demandent une preuve qu'un poste ne montre pas.",
         "plan": "Nous vous proposons de commencer par :",
         "item": "{action} ({n} {n|poste|postes})",
         "after": "Une fois ces corrections faites et confirmées par un nouveau relevé, nous estimons que le score serait d'environ {score}.",
@@ -4996,7 +5003,7 @@
       "alsoIn": "En recul aussi selon {name}",
       "method": {
         "scoresTitle": "Les scores",
-        "scores": "ANSSI : part des règles lisibles sur un poste et trouvées vérifiées. NIS2 et ISO : part des points couverts sans constat, au travers de la correspondance Kivigi. Ce qui n'a pas pu être lu est exclu du score, jamais compté comme un échec.",
+        "scores": "ANSSI : part des règles lisibles sur un poste et trouvées vérifiées. NIS2 et ISO : part des points couverts sans constat, au travers de la correspondance Kivigi. Ce qui n'a pas pu être lu est exclu du score, jamais compté comme un échec. Le maximum possible est ce qu'un relevé des mêmes postes pourrait confirmer.",
         "baselineTitle": "La comparaison",
         "baseline": "Le dernier relevé de chaque poste est comparé à son dernier relevé avant la période, ou à défaut à son premier relevé dans la période.",
         "statesTitle": "Les états",
@@ -5015,7 +5022,7 @@
       "failed": "Pas de PDF : ni Edge ni Chrome n'a pu l'imprimer. Ouvrez la page et utilisez son bouton Imprimer."
     },
     "states": "États         : {regressing} en recul, {improving} en progrès, {stable} stable(s), {baseline} premier relevé seul, {silent} silencieux",
-    "posture": "Posture {framework} : {end} ({delta} pts sur les mêmes postes)",
+    "posture": "Posture {framework} : {end} sur {max} possibles ({delta} pts sur les mêmes postes)",
     "written": "Tableau de bord écrit : {path}",
     "mapWarning": "La table d'anonymisation est dans {path}. Elle nomme chaque machine : ne l'envoyez pas avec le tableau de bord."
   },

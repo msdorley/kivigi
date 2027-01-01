@@ -67,6 +67,23 @@ Describe 'The report reads the findings against NIS2 and ISO/IEC 27001 (8.1b)' -
         $h | Should -Match 'A\.5\.1, A\.5\.3'
     }
 
+    It 'says how many a scan can show at best, in the section and in the summary, in <_>' -ForEach @('en', 'fr') {
+        # Worked out from the rules, never written as a fixed number.
+        Import-Module (Join-Path $script:RepoRoot 'SCRIPTS\Compliance\Kivigi-CrossReference.psm1') -Force -DisableNameChecking
+        $best = Get-HighestVerdicts -Verdicts (Get-RuleVerdicts -ReportData (Get-Content -LiteralPath $script:Data -Raw -Encoding UTF8 | ConvertFrom-Json))
+        $set = Import-FrameworkSet -ConfigDir (Join-Path $script:RepoRoot 'CONFIG')
+        $h = $script:Html[$_]
+        foreach ($fw in @('nis2', 'iso27001')) {
+            $n = @((Get-FrameworkPosture -Verdicts $best -FrameworkId $fw -Set $set).Controls | Where-Object { $_.State -eq 'clear' }).Count
+            $h.Contains((ConvertTo-Html $script:Bundles[$_].highest.Replace('{max}', "$n"))) | Should -BeTrue
+        }
+        # The report also shows R17 as verified once the firewall is on.
+        $n = @($best.Values | Where-Object { $_ -eq 'ok' }).Count
+        if ($best['R17'] -in @('gap', 'partial')) { $n++ }
+        $sum = (Get-Content -LiteralPath (Join-Path $script:RepoRoot "CONFIG\lang\$_.json") -Raw -Encoding UTF8 | ConvertFrom-Json).report.anssi.summary.highest
+        $h.Contains((ConvertTo-Html $sum.Replace('{max}', "$n"))) | Should -BeTrue
+    }
+
     It 'appears in the contents in <_>' -ForEach @('en', 'fr') {
         $script:Html[$_] | Should -Match 'href="#frameworks"'
     }
