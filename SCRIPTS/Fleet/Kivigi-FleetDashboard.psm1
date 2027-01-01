@@ -171,13 +171,39 @@ function ConvertFrom-ModelDate {
     return [datetime]::Parse($Text, $script:Invariant, [System.Globalization.DateTimeStyles]::AdjustToUniversal)
 }
 
+# Dates are kept in UTC, and shown as the day on the technician's own clock.
+$script:PageZone = [System.TimeZoneInfo]::Local
+
+function Set-FleetDashboardZone {
+    # Another time zone than this PC's, for the tests.
+    param([System.TimeZoneInfo]$Zone = [System.TimeZoneInfo]::Local)
+    $script:PageZone = $Zone
+}
+
+function ConvertTo-PageTime {
+    # A model date, or a UTC time, as the clock of the technician showed it.
+    param([Parameter(Mandatory)]$Value)
+    $d = $Value
+    if ($d -isnot [datetime]) { $d = ConvertFrom-ModelDate "$Value" }
+    if ($d.Kind -eq [System.DateTimeKind]::Local) { $d = $d.ToUniversalTime() }
+    return [System.TimeZoneInfo]::ConvertTimeFromUtc([datetime]::SpecifyKind($d, [System.DateTimeKind]::Utc), $script:PageZone)
+}
+
+function Get-PageDay { param([Parameter(Mandatory)]$Value) return (ConvertTo-PageTime $Value).ToString('yyyy-MM-dd', $script:Invariant) }
+
+function Get-PageStamp {
+    # For the script of the page, which reads and writes every date as UTC so
+    # that it shows the same day on any PC: the technician's clock, marked Z.
+    param([Parameter(Mandatory)]$Value)
+    return (ConvertTo-PageTime $Value).ToString('yyyy-MM-ddTHH:mm:ssZ', $script:Invariant)
+}
+
 function Format-Day {
     # "20 juillet 2026", "20 July 2026"; -Short leaves the year out and cuts
     # the month: "20 juil.", "20 Jul".
     param($Value, [switch]$Short)
     if ($null -eq $Value -or "$Value" -eq '') { return (L 'fleetDrift.html.none' '-') }
-    $d = $Value
-    if ($d -isnot [datetime]) { $d = ConvertFrom-ModelDate "$Value" }
+    $d = ConvertTo-PageTime $Value
     $culture = $script:Invariant
     if ($script:PageLanguage -eq 'fr') { $culture = [System.Globalization.CultureInfo]::GetCultureInfo('fr-FR') }
     $day = $d.Day.ToString($script:Invariant)
@@ -1007,7 +1033,7 @@ function Get-MachineRowHtml {
     $c = $m.anssiChanges
     $worse = [int]$c.new + [int]$c.regressed
     $better = [int]$c.resolved + [int]$c.improved
-    $iso = ''; if ($m.lastScan) { $iso = "$($m.lastScan)".Substring(0, 10) }
+    $iso = ''; if ($m.lastScan) { $iso = Get-PageDay $m.lastScan }
 
     $attr = "data-state=""$($m.state)"" data-word=""$(ConvertTo-HtmlText (Get-StateName $m.state))"" data-name=""$name"" data-last=""$iso"" data-worse=""$worse"" data-better=""$better"""
     $trk = ''; $now = ''; $dl = ''
@@ -1219,10 +1245,10 @@ function Get-FleetReplayJson {
     }
     foreach ($k in @($names.Keys)) { $t = Get-CardText $k 'card.b'; if (-not $t) { $t = Format-FleetTypography (Get-RuleAction $k) }; $names[$k] = $t }
     $list = @($Model.machines | Where-Object { $_.status -eq 'active' } | ForEach-Object {
-        $v = @($_.history | Select-Object -Last 12 | ForEach-Object { [PSCustomObject]@{ d = "$($_.at)"; s = $(if ($null -eq $_.anssi) { $null } else { Get-PointCount $_.anssi }); r = $_.states } })
+        $v = @($_.history | Select-Object -Last 12 | ForEach-Object { [PSCustomObject]@{ d = (Get-PageStamp $_.at); s = $(if ($null -eq $_.anssi) { $null } else { Get-PointCount $_.anssi }); r = $_.states } })
         [PSCustomObject]@{ n = $_.label; h = $v }
     })
-    $days = @($Model.series.anssi | Where-Object { $null -ne $_.score } | ForEach-Object { [PSCustomObject]@{ d = "$($_.at)"; s = (Get-PointCount $_.score) } })
+    $days = @($Model.series.anssi | Where-Object { $null -ne $_.score } | ForEach-Object { [PSCustomObject]@{ d = (Get-PageStamp $_.at); s = (Get-PointCount $_.score) } })
     return ([PSCustomObject]@{
         silent = [int]$Model.window.silentDays; rules = [PSCustomObject]$names; pcs = $list; days = $days
         t = [PSCustomObject]@{
@@ -1251,7 +1277,7 @@ function New-FleetTilesHtml {
     [void]$sb.Append("<section class=""card fleet"" id=""fleet"" data-h=""$data""><header><h2>$(& $e (L 'fleetDrift.html.h.fleet' 'The fleet, workstation by workstation'))</h2><div class=""leg"">")
     foreach ($k in @(@('ro', 'ok'), @('rp', 'partial'), @('rd', 'defect'))) { [void]$sb.Append("<span><i class=""$($k[0])""></i>$(& $e (Get-CellName $k[1]))</span>") }
     [void]$sb.Append('</div></header>')
-    $dates = @($all | Select-Object -First $Max | ForEach-Object { @($_.history) } | ForEach-Object { "$($_.at)".Substring(0, 10) } | Sort-Object -Unique)
+    $dates = @($all | Select-Object -First $Max | ForEach-Object { @($_.history) } | ForEach-Object { Get-PageDay $_.at } | Sort-Object -Unique)
     if ($dates.Count -ge 2) {
         [void]$sb.Append("<div class=""rw js-only""><button type=""button"" class=""btn"" id=""rplay"" data-stop=""$(& $e (L 'fleetDrift.html.replay.stop' 'Back to today'))"">$(& $e (L 'fleetDrift.html.replay.play' 'Replay the period'))</button><input type=""range"" id=""rat"" min=""0"" max=""$($dates.Count - 1)"" value=""$($dates.Count - 1)"" step=""1"" aria-label=""$(& $e (L 'fleetDrift.html.replay.date' 'Date of the scans shown'))""><b id=""rday"">$(& $e (L 'fleetDrift.html.replay.today' 'Today'))</b><p id=""rsay"" aria-live=""polite"">$(& $e (L 'fleetDrift.html.replay.hint' 'See each workstation as it was, scan after scan.'))</p></div>")
     }
@@ -1948,7 +1974,7 @@ function New-FleetMessageHtml {
             if ($null -ne $Model.outlook.anssi.highest) { $today += ', ' + (L 'fleetDrift.html.ofHighest' 'of a possible {max}' @{ max = (Format-Pct $Model.outlook.anssi.highest) }) }
             $cell = { param($bg, $ink, $big, $small) "<td style=""background:$bg;color:$ink;padding:16px 20px;width:50%;vertical-align:top""><span style=""font-size:30px;line-height:36px;font-weight:600"">$(& $e $big)</span><br>$(& $e $small)</td>" }
             $body += '<table role="presentation" cellspacing="0" cellpadding="0" style="width:100%;border-collapse:collapse;margin:0 0 20px;font-size:14px"><tr>' + (& $cell $Brand.SealColor $Tones.On (Format-Pct $Model.posture.anssi.end) $today)
-            if ($null -ne $f.Score -and (Get-PointCount $f.Score) -gt (Get-PointCount $now.Score)) { $body += & $cell '#DDF4EC' '#0B5A45' (Format-Pct $f.Score) (L 'fleetDrift.html.msg.then' 'estimated, once corrected') }
+            if ($null -ne $f.Score -and (Get-PointCount $f.Score) -gt (Get-PointCount $now.Score)) { $body += & $cell '#DDF4EC' '#0B5A45' (Format-Pct $f.Score) (L 'fleetDrift.html.msg.then' 'estimated after these corrections') }
             $body += '</tr></table>'
         }
     }
@@ -2198,4 +2224,4 @@ function ConvertTo-FleetDriftPdf {
 
 Export-ModuleMember -Function Set-FleetDashboardLookup, Get-FleetTextFault, New-FleetDriftModel, ConvertTo-FleetDriftHtml, ConvertTo-FleetDriftPdf,
     New-FleetLineSvg, New-FleetMatrixHtml, New-FleetTilesHtml, Get-FleetLocalSummary, Get-FleetSeverityLevel,
-    Get-FleetLiveState, Get-AnonLabel
+    Get-FleetLiveState, Get-AnonLabel, Set-FleetDashboardZone, Get-PageDay

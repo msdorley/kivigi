@@ -347,6 +347,13 @@ Describe 'Invoke-FleetDrift end to end (6.3-SC-1)' -Tag 'Slow' {
         $script:Res.Model.fleet.machines | Should -Be 10
     }
 
+    It 'ends on the day asked for, whole, whatever the time zone of the PC' {
+        $h = (Get-Content -LiteralPath (Join-Path $script:Out 'fleet-drift.html') -Raw -Encoding UTF8) -replace '&#160;', ' '
+        $h | Should -Match 'as of 20 July 2026'
+        $end = [datetime]::Parse("$($script:Res.Model.window.end)", [System.Globalization.CultureInfo]::InvariantCulture, [System.Globalization.DateTimeStyles]::AdjustToUniversal)
+        $end.ToLocalTime().ToString('yyyy-MM-dd HH:mm:ss') | Should -Be '2026-07-20 23:59:59'
+    }
+
     It 'writes the anonymisation map only when anonymising' {
         Test-Path -LiteralPath (Join-Path $script:Out 'anonymization-map.json') | Should -BeFalse
         $anonOut = Join-Path $script:Work 'anon'

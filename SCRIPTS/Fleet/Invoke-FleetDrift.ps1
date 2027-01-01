@@ -32,7 +32,8 @@
 .PARAMETER Days
     Window length in days, ending at -AsOf. Default 90.
 .PARAMETER AsOf
-    End of the window. Default now. Used to rebuild a past dashboard.
+    End of the window. Default now. Used to rebuild a past dashboard. A date
+    without a time covers that whole day, on the clock of this PC.
 .PARAMETER SilentDays
     A machine with no scan for longer than this is silent. Default 30.
 .PARAMETER Anonymize
@@ -215,7 +216,7 @@ if (-not $Store) {
                 $name = $stores[$i].Name
                 if (-not $name) { $name = L 'fleetDrift.ask.shared' '(no customer named)' }
                 Write-Host ('   {0}. {1}  ' -f ($i + 1), $name) -NoNewline
-                Write-Host (L 'fleetDrift.ask.detail' '{n} workstation(s), last scan {date}' @{ n = $stores[$i].Machines; date = "$($stores[$i].LastSeen)".Substring(0, 10) }) -ForegroundColor DarkGray
+                Write-Host (L 'fleetDrift.ask.detail' '{n} workstation(s), last scan {date}' @{ n = $stores[$i].Machines; date = (Get-PageDay $stores[$i].LastSeen) }) -ForegroundColor DarkGray
             }
             $pick = $stores[0]
             try {
@@ -294,7 +295,11 @@ if ($AskLive -and -not $Live) {
 $null = Initialize-FleetStore -Root $Store
 $set = Import-FleetFrameworkSet -ConfigDir $configDir
 $windowEnd = [datetime]::UtcNow
-if ($PSBoundParameters.ContainsKey('AsOf')) { $windowEnd = $AsOf.ToUniversalTime() }
+if ($PSBoundParameters.ContainsKey('AsOf')) {
+    # A date alone is the whole day, on this PC's clock.
+    $last = $AsOf; if ($AsOf.TimeOfDay.Ticks -eq 0) { $last = $AsOf.AddDays(1).AddSeconds(-1) }
+    $windowEnd = $last.ToUniversalTime()
+}
 $windowStart = $windowEnd.AddDays(-$Days)
 
 function Read-FleetMachineSet {
@@ -338,8 +343,8 @@ $machines = @(Read-FleetMachineSet)
 $scanTotal = 0; foreach ($m in $machines) { $scanTotal += @($m.Scans).Count }
 Write-Host ('  ' + (L 'fleetDrift.loaded' 'Machines      : {machines} ({scans} scan(s) on file)' @{ machines = $machines.Count; scans = $scanTotal }))
 Write-Host ('  ' + (L 'fleetDrift.window' 'Window        : {start} to {end}' @{
-    start = $windowStart.ToString('yyyy-MM-dd', [System.Globalization.CultureInfo]::InvariantCulture)
-    end = $windowEnd.ToString('yyyy-MM-dd', [System.Globalization.CultureInfo]::InvariantCulture) }))
+    start = $windowStart.ToLocalTime().ToString('yyyy-MM-dd', [System.Globalization.CultureInfo]::InvariantCulture)
+    end = $windowEnd.ToLocalTime().ToString('yyyy-MM-dd', [System.Globalization.CultureInfo]::InvariantCulture) }))
 Write-Host ('-' * $W) -ForegroundColor DarkGray
 
 if (-not $Client) {

@@ -33,6 +33,16 @@ only lists additions is a marketing document.
 - **The ANSSI report says how many rules its diagnostic could verify at most**,
   and how many NIS2 and ISO 27001 points it could show with nothing found.
 
+### Fixed
+
+- **The fleet dashboard shows days on the technician's own clock.** They were
+  those of UTC: in France, `-AsOf 2026-07-20` read "19 July", and a page made
+  just after midnight was dated the day before. Scans, the replay, the exported
+  list and the message follow. The data keeps UTC.
+- `-AsOf` with a date alone now covers that whole day, scans included.
+- The message for the customer said "estimés, une fois corrigé" under the
+  expected score; it now says "score estimé après ces corrections".
+
 ### Changed
 
 - AutoFix names the fixes that cannot be undone before you confirm. It no longer

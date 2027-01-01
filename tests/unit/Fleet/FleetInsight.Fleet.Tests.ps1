@@ -12,6 +12,8 @@ BeforeAll {
         Import-Module (Join-Path $script:RepoRoot "SCRIPTS\Fleet\$m.psm1") -Force -DisableNameChecking
     }
     Set-FleetDashboardLookup -Lookup $null
+    # The dates expected below are those of UTC, on any PC.
+    Set-FleetDashboardZone ([System.TimeZoneInfo]::Utc)
     $script:T0 = [datetime]'2026-06-01T00:00:00'
 
     function New-Pc {
@@ -139,6 +141,44 @@ Describe 'The highest score a scan can show' -Tag 'Fast' {
         $page | Should -Match '<div class="big">25%<span class="of">of a possible 50%</span>'
         $page | Should -Match 'Highest a scan can show: 50%'
         $page | Should -Match 'can show 50% at most'
+    }
+}
+
+Describe 'Days are the technician''s own' -Tag 'Fast' {
+
+    BeforeAll {
+        # Two zones with no daylight saving: the same day is expected on any PC.
+        $script:East = [System.TimeZoneInfo]::CreateCustomTimeZone('Test+2', [timespan]::FromHours(2), 'Test+2', 'Test+2')
+        $script:West = [System.TimeZoneInfo]::CreateCustomTimeZone('Test-5', [timespan]::FromHours(-5), 'Test-5', 'Test-5')
+        $set = Import-FleetFrameworkSet -ConfigDir (Join-Path $script:RepoRoot 'CONFIG')
+        # Scanned at 23:30 UTC on 19 June and 01:30 UTC on 11 July; the window
+        # ends at 22:30 UTC on 30 July.
+        $pc = New-Pc 'PC-A' ([ordered]@{ 18.97917 = 'R8:ok R34:ok'; 40.0625 = 'R8:defect R34:ok' })
+        $agg = New-FleetAggregation -Machines @($pc) -WindowStart $script:T0 -WindowEnd $script:T0.AddDays(59.9375)
+        $script:DayModel = (New-FleetDriftModel -Client 'X' -Aggregation $agg -Set $set).Model
+        function Get-PageIn { param($Zone) Set-FleetDashboardZone $Zone; return (ConvertTo-FleetDriftHtml -Model $script:DayModel -Language 'en' -ConfigDir (Join-Path $script:RepoRoot 'CONFIG')) -replace '&#160;', ' ' }
+    }
+
+    AfterAll { Set-FleetDashboardZone ([System.TimeZoneInfo]::Utc) }
+
+    It 'shows the end of the period, the scans and the replay two hours east of UTC' {
+        $h = Get-PageIn $script:East
+        $h | Should -Match 'as of 31 July 2026'
+        $h | Should -Not -Match '30 July 2026'
+        $h | Should -Match 'data-last="2026-07-11"'
+        $h | Should -Match '2026-06-20T01:30:\d\dZ'
+        $h | Should -Not -Match '2026-06-19T'
+    }
+
+    It 'shows them five hours west of UTC' {
+        $h = Get-PageIn $script:West
+        $h | Should -Match 'as of 30 July 2026'
+        $h | Should -Match 'data-last="2026-07-10"'
+        $h | Should -Match '2026-06-19T18:30:\d\dZ'
+    }
+
+    It 'keeps UTC in the data, whatever the zone' {
+        "$($script:DayModel.window.end)" | Should -Match '^2026-07-30T22:30:\d\dZ$'
     }
 }
 

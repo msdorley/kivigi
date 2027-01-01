@@ -61,8 +61,10 @@ function ConvertTo-FleetNarrationInput {
         [int]$TopItems = 5
     )
     $lines = New-Object System.Collections.Generic.List[string]
-    $ws = "$($Model.window.start)".Substring(0, 10)
-    $we = "$($Model.window.end)".Substring(0, 10)
+    # The days of the page: the technician's own, not those of UTC.
+    $day = { param($t) ([datetime]::Parse("$t", [System.Globalization.CultureInfo]::InvariantCulture, [System.Globalization.DateTimeStyles]::AdjustToUniversal)).ToLocalTime().ToString('yyyy-MM-dd', [System.Globalization.CultureInfo]::InvariantCulture) }
+    $ws = & $day $Model.window.start
+    $we = & $day $Model.window.end
     $f = $Model.fleet
     $s = $f.states
     $lines.Add("Fleet drift summary for the period $ws to $we.")

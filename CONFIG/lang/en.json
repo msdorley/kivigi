@@ -4921,7 +4921,7 @@
         "silent": "{n} {n|workstation has|workstations have} not been scanned for more than {days} days: {names}. Please tell us when we can reach {n|it|them}, or whether {n|it is|they are} no longer used.",
         "bye": "Kind regards,",
         "today": "ANSSI score today",
-        "then": "estimated, once corrected",
+        "then": "estimated after these corrections",
         "someone": "Your customer",
         "subject": "The security of your workstations, as of {date}",
         "copy": "Copy the message",

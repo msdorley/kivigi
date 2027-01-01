@@ -4921,7 +4921,7 @@
         "silent": "{n} {n|poste n'a|postes n'ont} pas été {n|relevé|relevés} depuis plus de {days} jours : {names}. Dites-nous quand nous pouvons y accéder, ou {n|s'il ne sert|s'ils ne servent} plus.",
         "bye": "Cordialement,",
         "today": "score ANSSI aujourd'hui",
-        "then": "estimés, une fois corrigé",
+        "then": "score estimé après ces corrections",
         "someone": "Votre client",
         "subject": "Sécurité de vos postes : le point au {date}",
         "copy": "Copier le message",
