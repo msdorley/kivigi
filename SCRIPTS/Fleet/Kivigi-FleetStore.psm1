@@ -283,6 +283,65 @@ function Get-FleetScans {
     return $out
 }
 
-Export-ModuleMember -Function Initialize-FleetStore, Get-FleetSalt, Get-FleetManifest,
+function Get-FleetStoreFolderName {
+    <#
+    .SYNOPSIS
+        Folder of a customer's history under REPORTS: Fleet-<name>, or Fleet
+        when no customer is named. The ANSSI report files scans there and the
+        dashboard reads them back, so both ask here.
+    #>
+    param([AllowEmptyString()][string]$Client = '')
+    $safe = ($Client -replace '[^\p{L}\p{Nd}]+', '-').Trim('-')
+    if ($safe.Length -gt 60) { $safe = $safe.Substring(0, 60).Trim('-') }
+    if ($safe) { return "Fleet-$safe" }
+    return 'Fleet'
+}
+
+function Get-FleetClientNames {
+    <#
+    .SYNOPSIS
+        The customers named in the latest scan of each machine of a store.
+    #>
+    param([Parameter(Mandatory)][string]$Root)
+    $names = @()
+    foreach ($m in @((Get-FleetManifest -Root $Root).machines)) {
+        $dir = Join-Path (Join-Path (Join-Path $Root 'machines') "$($m.id)") 'scans'
+        if (-not (Test-Path -LiteralPath $dir)) { continue }
+        $f = Get-ChildItem -LiteralPath $dir -Filter '*.json' -File | Sort-Object Name | Select-Object -Last 1
+        if ($null -eq $f) { continue }
+        try {
+            $r = (Read-ReportData -Path $f.FullName).Report
+            if (@($r.PSObject.Properties.Name) -contains 'Client' -and "$($r.Client)".Trim()) { $names += "$($r.Client)".Trim() }
+        } catch { continue }
+    }
+    return @($names | Sort-Object -Unique)
+}
+
+function Get-FleetStoreList {
+    <#
+    .SYNOPSIS
+        The histories under a REPORTS folder that hold at least one machine,
+        the one scanned last first.
+    .OUTPUTS
+        PSCustomObject: Path, Name, Machines, LastSeen. Name is the customer
+        named in the scans, or the end of the folder name.
+    #>
+    param([Parameter(Mandatory)][string]$ReportsDir)
+    if (-not (Test-Path -LiteralPath $ReportsDir)) { return @() }
+    $out = @()
+    foreach ($d in @(Get-ChildItem -LiteralPath $ReportsDir -Directory | Where-Object { $_.Name -eq 'Fleet' -or $_.Name -like 'Fleet-*' })) {
+        try { $machines = @((Get-FleetManifest -Root $d.FullName).machines) } catch { continue }
+        if ($machines.Count -eq 0) { continue }
+        $clients = @(Get-FleetClientNames -Root $d.FullName)
+        $name = ''
+        if ($d.Name -ne 'Fleet') { $name = $d.Name.Substring(6) }
+        if ($clients.Count -eq 1) { $name = $clients[0] }
+        $last = @($machines | ForEach-Object { "$($_.lastSeen)" } | Sort-Object)[-1]
+        $out += [PSCustomObject]@{ Path = $d.FullName; Name = $name; Machines = $machines.Count; LastSeen = $last }
+    }
+    return @($out | Sort-Object @{ Expression = { $_.LastSeen }; Descending = $true }, @{ Expression = { $_.Path } })
+}
+
+Export-ModuleMember -Function Initialize-FleetStore, Get-FleetStoreFolderName, Get-FleetClientNames, Get-FleetStoreList, Get-FleetSalt, Get-FleetManifest,
     Get-MachineIdHash, Add-FleetScan, Set-FleetMachineStatus, Get-FleetScans,
     ConvertTo-FleetUtc, Format-FleetStamp, ConvertFrom-FleetStamp, Read-ReportData

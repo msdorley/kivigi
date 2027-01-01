@@ -272,10 +272,11 @@ Describe 'Demo fleet, 10 machines x 4 scans (6.3-SC-1, SC-2)' -Tag 'Slow' {
     }
 
     It 'counts every break and every fix the stories script' {
-        # regressing: 2 breaks x 3 later scans; mixed: 1 break and 1 fix x 3;
+        # regressing: 2 breaks x 3 later scans, and this machine has only four
+        # clean rules that a real scan can find in defect; mixed: 1 break and 1 fix x 3;
         # improving: 1 fix x 3; hardening: 3 fixes x 3.
         $c = (Get-Row 'DEMO-REGRESSED-003').Drift.Compare.Summary['anssi']
-        $c.new | Should -Be 6
+        $c.new | Should -Be 4
         $c.resolved | Should -Be 0
         $l = (Get-Row 'DEMO-LAPTOP-005').Drift.Compare.Summary['anssi']
         $l.new | Should -Be 3

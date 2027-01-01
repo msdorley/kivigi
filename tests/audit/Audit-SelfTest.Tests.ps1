@@ -86,6 +86,8 @@ BeforeAll {
         'SCRIPTS\Core\Kivigi-Manifest.psm1'
         'SCRIPTS\Compliance\Build-ANSSIData.ps1'
         'SCRIPTS\Templates\anssi-diagnostic.html'
+        'SCRIPTS\Templates\fleet-dashboard.html'
+        'SCRIPTS\Compliance\Kivigi-ReportKit.ps1'
         'CONFIG\lang\fr.json'
         'CONFIG\lang\en.json'
         'CONFIG\brand.json'

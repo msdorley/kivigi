@@ -199,13 +199,10 @@ if ($AskClient -and -not $Anonymize) {
     try { $Anonymize = ("$(Read-Host ('  ' + (L 'anssiReport.askAnonymise' 'Also write an anonymised version to share? [y/N]')))".Trim() -match '^(y|yes|o|oui)$') } catch { $Anonymize = $false }
 }
 if (-not $FleetStore) {
-    $folder = 'Fleet'
     # One history per customer, so that a dashboard never shows one customer
     # the machines of another.
-    $safe = ($Client -replace '[^\p{L}\p{Nd}]+', '-').Trim('-')
-    if ($safe.Length -gt 60) { $safe = $safe.Substring(0, 60).Trim('-') }
-    if ($safe) { $folder = "Fleet-$safe" }
-    $FleetStore = Join-Path $reportsDir $folder
+    Import-Module (Join-Path (Split-Path -Parent $PSScriptRoot) 'Fleet\Kivigi-FleetStore.psm1') -DisableNameChecking
+    $FleetStore = Join-Path $reportsDir (Get-FleetStoreFolderName -Client $Client)
 }
 $FleetStore = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($FleetStore)
 

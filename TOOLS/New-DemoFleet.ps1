@@ -426,7 +426,10 @@ function Get-DemoDriftPlan {
     }
     # Only a clean rule can break into a new finding; a cv rule that already
     # carries a noted defect (R34, R35 in the sample) would not move.
-    $cvClean = @($CvSet | Where-Object { $base[$_].Class -eq 'ok' })
+    # Nor can a rule break into a defect Build-ANSSIData never reports: no scan
+    # of a real workstation finds R4 or R19 in defect.
+    $canFail = @('R8', 'R9', 'R10', 'R11', 'R12', 'R14', 'R15', 'R17', 'R20', 'R21', 'R29', 'R31', 'R34', 'R35', 'R36')
+    $cvClean = @($CvSet | Where-Object { $base[$_].Class -eq 'ok' -and $canFail -contains $_ })
     $cvOrder = & $shuffle (@($cvClean | Sort-Object { [int]($_.Substring(1)) }))
     $pvOrder = & $shuffle (@($pvPool | Sort-Object { [int]($_.Substring(1)) }))
 

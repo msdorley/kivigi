@@ -282,7 +282,8 @@ function New-FleetAggregation {
     .OUTPUTS
         PSCustomObject: Window, Machines (Id, Label, Drift), StateCounts,
         Series (per framework: At, Score, Machines), Posture (per framework:
-        Start, End, Delta), Items (per framework, per item: machines that
+        Start, End, Delta, and the same over the machines scanned at both
+        ends: SameStart, SameEnd, SameDelta, SameMachines), Items (per framework, per item: machines that
         worsened / bettered on it, and latest state per machine), Totals.
     .DESCRIPTION
         Paused and decommissioned machines are listed but take no part in
@@ -342,7 +343,22 @@ function New-FleetAggregation {
             $end   = $withData[$withData.Count - 1].Score
             $delta = $end - $start
         }
-        $posture[$fw] = [PSCustomObject]@{ Start = $start; End = $end; Delta = $delta }
+        # The same machines at both ends: each one's baseline against its
+        # latest scan. Delta above also moves when a weak machine falls silent
+        # or a new one joins, and that is not progress.
+        $same = @($inScope | Where-Object {
+            $_.Drift.State -ne 'silent' -and $null -ne $_.Drift.Compare -and
+            $null -ne $_.Drift.Scores[$fw].Baseline.Score -and $null -ne $_.Drift.Scores[$fw].Latest.Score })
+        $sameStart = $null; $sameEnd = $null; $sameDelta = $null
+        if ($same.Count -gt 0) {
+            $sameStart = ($same | ForEach-Object { $_.Drift.Scores[$fw].Baseline.Score } | Measure-Object -Average).Average
+            $sameEnd   = ($same | ForEach-Object { $_.Drift.Scores[$fw].Latest.Score } | Measure-Object -Average).Average
+            $sameDelta = $sameEnd - $sameStart
+        }
+        $posture[$fw] = [PSCustomObject]@{
+            Start = $start; End = $end; Delta = $delta
+            SameStart = $sameStart; SameEnd = $sameEnd; SameDelta = $sameDelta; SameMachines = $same.Count
+        }
     }
 
     # --- per item: who worsened, who bettered, latest state per machine ---
@@ -419,7 +435,7 @@ function Get-FleetWorsenedItems {
     $list = @($Aggregation.Items[$Framework].Values | Where-Object { ($_.New.Count + $_.Regressed.Count) -ge $MinMachines })
     return @($list | Sort-Object @{ Expression = { $_.New.Count + $_.Regressed.Count }; Descending = $true },
                                 @{ Expression = { $_.MaxSeverity }; Descending = $true },
-                                @{ Expression = { $_.Item }; Descending = $false })
+                                @{ Expression = { [regex]::Replace("$($_.Item)", '\d+', { param($m) $m.Value.PadLeft(4, '0') }) }; Descending = $false })
 }
 
 Export-ModuleMember -Function Get-FleetFrameworkIds, Get-FleetMachineStates, Import-FleetFrameworkSet, Get-FleetStateRank,

@@ -476,7 +476,7 @@ function Draw-Menu {
     MenuRowWide 'H' Yellow   (L 'launcher.menu.anssi'      'ANSSI Report (42 hygiene rules, HTML and PDF)')
     MenuRowWide 'D' Yellow   (L 'launcher.menu.dashboard'  'Build HTML Dashboard (single-file report from latest snapshots)')
     MenuRowWide 'F' Yellow   (L 'launcher.menu.fleet'      'Fleet Report (multi-host rollup of last 90 days)')
-    MenuRowWide 'R' Yellow   (L 'launcher.menu.fleetdrift' 'Fleet Drift Dashboard (machines and frameworks over time)')
+    MenuRowWide 'R' Yellow   (L 'launcher.menu.fleetdrift' 'Fleet dashboard (every workstation, over time)')
     MenuRowWide 'P' Yellow   (L 'launcher.menu.playbook'   'Run Playbook (hardware-audit, security-hardening, etc.)')
     MenuRowWide 'A' Yellow   (L 'launcher.menu.autofix'    'AutoFix (guided remediation)')
     MenuRowWide 'N' Magenta  (L 'launcher.menu.autofixplan' 'AutoFix Plan-Before-Execute (AI risk analysis per fix, full audit trail)')
@@ -803,7 +803,7 @@ while ($true) {
         'H' { Invoke-FieldScript 'Compliance\Invoke-ANSSIReport.ps1'    (L 'launcher.menu.anssi'      'ANSSI Report (42 hygiene rules, HTML and PDF)') @{ AskClient = $true } }
         'D' { Invoke-FieldScript 'Core\Invoke-Dashboard.ps1'            (L 'launcher.menu.dashboard'  'Build HTML Dashboard (single-file report from latest snapshots)') @{ OpenDashboard = $true } }
         'F' { Invoke-FieldScript 'Core\Invoke-FleetReport.ps1'          (L 'launcher.menu.fleet'      'Fleet Report (multi-host rollup of last 90 days)') }
-        'R' { Invoke-FieldScript 'Fleet\Invoke-FleetDrift.ps1'          (L 'launcher.menu.fleetdrift' 'Fleet Drift Dashboard (machines and frameworks over time)') @{ OpenReport = $true } }
+        'R' { Invoke-FieldScript 'Fleet\Invoke-FleetDrift.ps1'          (L 'launcher.menu.fleetdrift' 'Fleet dashboard (every workstation, over time)') @{ OpenReport = $true; AskClient = $true } }
         'P' { Invoke-FieldScript 'Core\Invoke-Playbook.ps1'             (L 'launcher.menu.playbook'   'Run Playbook (hardware-audit, security-hardening, etc.)') }
         'A' { Invoke-FieldScript 'Core\Invoke-AutoFix.ps1'              (L 'launcher.menu.autofix'    'AutoFix (guided remediation)') }
         'N' { Invoke-FieldScript 'Core\Invoke-AutoFixPlan.ps1'          (L 'launcher.menu.autofixplan' 'AutoFix Plan-Before-Execute (AI risk analysis per fix, full audit trail)') }

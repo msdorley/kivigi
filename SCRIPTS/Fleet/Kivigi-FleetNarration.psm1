@@ -71,12 +71,12 @@ function ConvertTo-FleetNarrationInput {
     $lines.Add("Machine states: $($s.regressing) regressing, $($s.improving) improving, $($s.stable) stable, $($s.baseline) with a first scan only, $($s.silent) silent (no scan in $($Model.window.silentDays) days).")
     $lines.Add("Overall level computed from the thresholds: $($Model.level).")
     $lines.Add('')
-    $lines.Add('Posture per framework (share of observable items found clean), start -> end of the window:')
+    $lines.Add('Posture per framework (share of observable items found clean), same machines at both ends of the window:')
     $names = @{ anssi = 'ANSSI hygiene (42 measures)'; nis2 = 'NIS2 Article 21(2)'; iso27001 = 'ISO/IEC 27001 Annex A' }
     foreach ($fw in @('anssi', 'nis2', 'iso27001')) {
         $p = $Model.posture.$fw
         $t = $Model.totals.$fw
-        $lines.Add("- $($names[$fw]): $(Format-Share $p.start) -> $(Format-Share $p.end) ($(Format-Points $p.delta)); changes across machines: $($t.new) new findings, $($t.regressed) worsened, $($t.improved) improved, $($t.resolved) resolved.")
+        $lines.Add("- $($names[$fw]): $(Format-Share $p.sameStart) -> $(Format-Share $p.sameEnd) ($(Format-Points $p.delta), $($p.sameMachines) machines); fleet average today $(Format-Share $p.end); changes across machines: $($t.new) new findings, $($t.regressed) worsened, $($t.improved) improved, $($t.resolved) resolved.")
     }
     foreach ($fw in @('anssi', 'nis2', 'iso27001')) {
         $list = @($Model.worsened.$fw | Select-Object -First $TopItems)

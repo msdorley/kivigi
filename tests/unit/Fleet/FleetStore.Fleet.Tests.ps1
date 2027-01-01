@@ -169,6 +169,30 @@ Describe 'Machine status' -Tag 'Fast' {
     }
 }
 
+Describe 'One history per customer' -Tag 'Fast' {
+
+    It 'names the folder of <Client> <Folder>' -ForEach @(
+        @{ Client = ''; Folder = 'Fleet' }, @{ Client = 'Client A'; Folder = 'Fleet-Client-A' }, @{ Client = '..\x/y'; Folder = 'Fleet-x-y' }, @{ Client = '***'; Folder = 'Fleet' }
+    ) {
+        Get-FleetStoreFolderName -Client $Client | Should -Be $Folder
+    }
+    It 'stays within 60 characters of the name' {
+        (Get-FleetStoreFolderName -Client ('a' * 90)).Length | Should -Be 66
+    }
+    It 'lists the histories that hold a machine, the one scanned last first' {
+        $reports = Join-Path $script:Work 'reports'
+        foreach ($d in 'Fleet', 'Fleet-Alpha', 'Fleet-Empty', 'Other') { New-Item -ItemType Directory -Path (Join-Path $reports $d) -Force | Out-Null }
+        $null = Add-FleetScan -Root (Join-Path $reports 'Fleet') -Path (New-ScanFile -Name 'l1.json' -Hostname 'WS1' -Serial 'S1' -GeneratedAt '2026-06-01T10:00:00Z')
+        $null = Add-FleetScan -Root (Join-Path $reports 'Fleet-Alpha') -Path (New-ScanFile -Name 'l2.json' -Hostname 'WS2' -Serial 'S2' -GeneratedAt '2026-07-01T10:00:00Z')
+        $list = @(Get-FleetStoreList -ReportsDir $reports)
+        @($list | ForEach-Object { Split-Path $_.Path -Leaf }) | Should -Be @('Fleet-Alpha', 'Fleet')
+        $list[0].Machines | Should -Be 1
+    }
+    It 'finds nothing where there is no history' {
+        @(Get-FleetStoreList -ReportsDir (Join-Path $script:Work 'nowhere')).Count | Should -Be 0
+    }
+}
+
 Describe 'Timestamps under any culture' -Tag 'Fast' {
 
     It 'reads the same instant on a French machine' {
