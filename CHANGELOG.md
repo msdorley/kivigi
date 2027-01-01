@@ -16,20 +16,41 @@ only lists additions is a marketing document.
 
 ## [Unreleased]
 
+## [0.17.0] - 2027-01-01
+
+MINOR release: a redesigned fleet dashboard that says what to do first, one
+history per customer, a live view, and a score change that compares the same
+workstations. v0.16.0 was prepared but never published; this release includes
+it. One verdict of the ANSSI report changes: R10, in French (see Fixed).
+
 ### Changed
 
-- **The fleet dashboard has a new composition:** a menu at the side, the score
-  with its curve and where the plan would take it, the next step, and a tile for
-  each workstation with a ring of its 42 ANSSI rules. The action plan is a grid
-  of corrections by workstation, and each signal comes with a small drawing.
-- **The rest of the dashboard says it in plain words:** under the curve, the
-  defects that appeared and were corrected at each date, and beside it the part
-  of each workstation in the change of the score; what got worse is named by the
+- **The fleet dashboard is redesigned.** It opens with the answer in one
+  sentence, the ANSSI score with its curve and where the plan would take it,
+  the next step, and a tile for each workstation with a ring of its 42 ANSSI
+  rules. NIS2 and ISO 27001 stand beside ANSSI. It follows
+  `CONFIG\brand.json`, and fits phones, desks and wide screens.
+- What to correct first is a grid of corrections by workstation, ranked by risk
+  and worded as actions ("Repair Windows Update") with the rule number beside
+  them. The ranking is Kivigi's, not ANSSI's, and the page says so.
+- The rest of the page is in plain words: under the curve, the defects that
+  appeared and were corrected at each date, and beside it the part of each
+  workstation in the change of the score; what got worse is named by the
   defect, with its risk and the scans between which it appeared; the rule grid
-  starts with the rules in defect and counts them; wide screens are used.
+  starts with the rules in defect and counts them.
+- It can be used, not only read: search, filter by state, sort, open a
+  workstation, switch between ANSSI, NIS2 and ISO 27001, export to CSV. The one
+  script is inside the file and pinned by its fingerprint; nothing is loaded
+  from the network.
+- The report renderer and the dashboard share their brand, font and PDF code
+  (`SCRIPTS\Compliance\Kivigi-ReportKit.ps1`).
 
 ### Added
 
+- A PDF of the dashboard at each run (`fleet-drift.pdf`; `-NoPdf` skips it).
+- `Invoke-FleetDrift.ps1 -Client` reads one customer's history, and launcher key
+  R asks which customer when there are several. Key R used to read the shared
+  history only, so the scans filed under a customer's name were missing from it.
 - The fleet dashboard draws conclusions, from the scans alone:
   - an action plan to tick, with the ANSSI, NIS2 and ISO 27001 scores to expect
     and the workstations that would still have a high-risk defect, marked as an
@@ -37,7 +58,8 @@ only lists additions is a marketing document.
     button to copy it as text;
   - signals that no single report shows: a rule lost on several workstations at
     the same time, a defect that came back, a workstation that gets worse at
-    every scan, a few workstations with most of the defects, a defect shared by most, rules no scan can settle;
+    every scan, a few workstations with most of the defects, a
+    defect shared by most, rules no scan can settle;
   - defects that open the way to one another on one workstation, as a
     hypothesis;
   - what the score is made of: verified, to complete, in defect;
@@ -51,49 +73,16 @@ only lists additions is a marketing document.
   updates itself when a scan is filed, and shows what that scan changed. It uses
   two local files, with no server and no open port, and does not watch the
   workstations.
-- `fleet-drift.json` (schema 1.2) gains `outlook` and `signals`, and the scores
-  at each scan and the state of each rule for each workstation.
+- `fleet-drift.json` (schema 1.2) gains the priorities, `outlook`, `signals`, and
+  for each workstation its defects, its changes, its scores at each scan and the
+  state of each rule.
 
 ### Fixed
 
-- A defect on a rule without a command card was named by an internal key.
 - In a French report, a compliant password policy (R10) was read as a defect,
-  because its sentence contains the word for "failures". The verdict is now
-  stated by the rule itself, as it is for R15, R20 and R32.
-
-## [0.16.0] - 2027-01-01
-
-MINOR release: a redesigned fleet dashboard, one history per customer, and a
-score change that compares the same workstations. No rule of the ANSSI report
-changes its verdict.
-
-### Changed
-
-- **The fleet dashboard is redesigned**, in the style of the ANSSI report. It
-  opens with the answer in one sentence and one score, ANSSI's, with NIS2 and
-  ISO 27001 beside it. Then come what to correct first, each workstation, the trend, and each rule on each workstation. It follows
-  `CONFIG\brand.json`, and fits phones as well as desks.
-- It can be used, not only read: search, filter by state, sort, open a
-  workstation, switch between ANSSI, NIS2 and ISO 27001, export to CSV. The one
-  script is inside the file and pinned by its fingerprint; nothing is loaded
-  from the network.
-- What to correct first is ranked by risk, and worded as an action ("Repair
-  Windows Update") with the rule number beside it. The ranking is Kivigi's, not
-  ANSSI's, and the page says so. The weakest workstations are named above it.
-- The report renderer and the dashboard share their brand, font and PDF code
-  (`SCRIPTS\Compliance\Kivigi-ReportKit.ps1`).
-
-### Added
-
-- A PDF of the dashboard at each run (`fleet-drift.pdf`; `-NoPdf` skips it).
-- `Invoke-FleetDrift.ps1 -Client` reads one customer's history, and launcher key
-  R asks which customer when there are several. Key R used to read the shared
-  history only, so the scans filed under a customer's name were missing from it.
-- `fleet-drift.json` (schema 1.1) gains the priorities, and the defects and
-  changes of each workstation.
-
-### Fixed
-
+  because its sentence contains the word for "failures". Reports made with
+  earlier versions may show it; a new scan corrects it. The verdict is now stated
+  by the rule itself, as it is for R15, R20 and R32.
 - The change of the fleet scores compared two averages over different
   workstations. A weak workstation going silent looked like progress. The
   change now compares the same workstations and says how many.
@@ -103,8 +92,9 @@ changes its verdict.
   PowerShell window opened before an update: the window kept the old texts in
   memory. The texts are now read again at each run. If the files themselves do
   not match the program, the whole page is in English and the console says so.
-- The demonstration fleet broke rules that no real scan reports as a defect,
-  such as R4 or R19. It now breaks only what the report can find.
+- The demonstration fleet showed results that no real scan gives: R4 or R19 in
+  defect, R9 or R12 verified. It now says of each rule only what the report can
+  say, so its scores are lower.
 
 ## [0.15.0] - 2027-01-01
 
@@ -1149,8 +1139,8 @@ Initial release.
 
 ---
 
-[Unreleased]: https://github.com/msdorley/kivigi/compare/v0.16.0...HEAD
-[0.16.0]: https://github.com/msdorley/kivigi/compare/v0.15.0...v0.16.0
+[Unreleased]: https://github.com/msdorley/kivigi/compare/v0.17.0...HEAD
+[0.17.0]: https://github.com/msdorley/kivigi/compare/v0.15.0...v0.17.0
 [0.15.0]: https://github.com/msdorley/kivigi/compare/v0.13.0...v0.15.0
 [0.13.0]: https://github.com/msdorley/kivigi/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/msdorley/kivigi/compare/v0.11.0...v0.12.0

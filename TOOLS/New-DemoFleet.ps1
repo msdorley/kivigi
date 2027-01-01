@@ -133,16 +133,17 @@ $DemoOs = @(
 # fleet exists to tell. The demo's central point is not something to leave to
 # chance -- the same reasoning that forces pv on the hardware-dependent rules.
 #
-# 42 rules, 16 of which are hp on every machine, leaves 26 to allocate.
+# 42 rules, 16 of which are hp on every machine, leaves 26. A scan can find 16
+# of those verified ($CanVerify below): R38 always is, and the count says how
+# many of the other 15. The remaining ten are never verified by a scan alone.
 
 $Profiles = @(
     @{
         Key      = 'healthy'
         Drift    = 'stable'
         Label    = 'Well-managed domain workstation'
-        # Deliberately not 26. A machine reporting every rule verified would
-        # advertise that the tool cannot tell verified from unverifiable.
-        TargetCv = 22
+        # Deliberately not 15: even a well-kept machine has something left.
+        TargetCv = 13
         NoTpm    = $false
         ModelIdx = 0
     },
@@ -152,7 +153,7 @@ $Profiles = @(
         Label    = 'Older machine with no TPM'
         # The profile that demonstrates why pv exists. This machine is not
         # misconfigured; it physically cannot answer the question.
-        TargetCv = 15
+        TargetCv = 8
         NoTpm    = $true
         ModelIdx = 2
     },
@@ -160,7 +161,7 @@ $Profiles = @(
         Key      = 'regressed'
         Drift    = 'regressing'
         Label    = 'Machine with genuine findings'
-        TargetCv = 8
+        TargetCv = 9
         NoTpm    = $false
         ModelIdx = 1
     },
@@ -168,7 +169,7 @@ $Profiles = @(
         Key      = 'vm'
         Drift    = 'silent'
         Label    = 'Virtual machine, no SMART or firmware data'
-        TargetCv = 11
+        TargetCv = 6
         NoTpm    = $true
         ModelIdx = 5
     },
@@ -176,7 +177,7 @@ $Profiles = @(
         Key      = 'laptop'
         Drift    = 'mixed'
         Label    = 'Mobile user, Wi-Fi and VPN in scope'
-        TargetCv = 18
+        TargetCv = 11
         NoTpm    = $false
         ModelIdx = 4
     },
@@ -184,7 +185,7 @@ $Profiles = @(
         Key      = 'fresh'
         Drift    = 'hardening'
         Label    = 'Newly imaged, not yet hardened'
-        TargetCv = 5
+        TargetCv = 4
         NoTpm    = $false
         ModelIdx = 3
     }
@@ -325,6 +326,13 @@ function Set-DemoEvidence {
 # misconfigured, it physically cannot answer.
 $script:TpmDependentRules = @('R13', 'R14', 'R31')
 
+# What a scan can say, so that the demo promises nothing else. CanVerify: the
+# rules Build-ANSSIData can report as verified. Unmet: what it says of a rule
+# that the sample shows verified and this machine does not.
+# Audit-DemoFleet.Tests.ps1 holds both against the collector.
+$script:CanVerify = @('R5', 'R8', 'R10', 'R13', 'R14', 'R15', 'R16', 'R20', 'R21', 'R29', 'R31', 'R32', 'R34', 'R35', 'R36', 'R38')
+$script:Unmet = @{ R14 = 'gap'; R16 = 'gap'; R20 = 'partial'; R31 = 'blind'; R34 = 'gap'; R35 = 'gap' }
+
 function Get-DemoCvSelection {
     param(
         [System.Random]$Rng,
@@ -343,6 +351,7 @@ function Get-DemoCvSelection {
             # hp is a property of the rule, not of the machine. R1 is out of
             # scope on every machine ever built.
             if ($rule.Status -eq 'hp') { continue }
+            if ($script:CanVerify -notcontains $rule.Id -or $rule.Id -eq 'R38') { continue }
             if ($NoTpm -and ($script:TpmDependentRules -contains $rule.Id)) { continue }
             $eligible += $rule.Id
         }
@@ -356,7 +365,8 @@ function Get-DemoCvSelection {
     }
 
     $take = [Math]::Min($TargetCv, $eligible.Count)
-    return @{ Cv = @($eligible | Select-Object -First $take) }
+    # Running the report is itself the control R38 asks for.
+    return @{ Cv = @('R38') + @($eligible | Select-Object -First $take) }
 }
 
 function Set-DemoFindingClass {
@@ -386,8 +396,8 @@ function Get-DemoDriftPlan {
 
     # First-scan verdicts. A rule whose verdict the profile leaves as the
     # sample had it keeps the sample's class and evidence: that is real
-    # evidence text. A rule the profile moves becomes plain 'ok' or
-    # 'partial'.
+    # evidence text. A rule the profile moves becomes plain 'ok', or what a
+    # scan says when it cannot verify it.
     $base = @{}
     $pvPool = @()
     foreach ($module in $Skeleton.ModuleDetails) {
@@ -396,9 +406,11 @@ function Get-DemoDriftPlan {
             $origClass = ''
             if (@($rule.PSObject.Properties.Name) -contains 'FindingClass') { $origClass = "$($rule.FindingClass)" }
             if ($orig -eq 'hp') { $base[$rule.Id] = @{ Status = 'hp'; Class = 'hp' }; continue }
+            # R17: the three profiles are on, and the filtering is not assessed.
+            if ($rule.Id -eq 'R17') { $base['R17'] = @{ Status = 'cv'; Class = 'gap' }; continue }
             if ($CvSet -contains $rule.Id) {
                 # Unchanged verdict, unchanged class: the sample has cv rules
-                # with a noted gap (R17) and they keep it.
+                # with a noted defect (R34) and they keep it.
                 $cls = 'ok'
                 if ($orig -eq 'cv' -and $origClass) { $cls = $origClass }
                 $base[$rule.Id] = @{ Status = 'cv'; Class = $cls }
@@ -406,11 +418,13 @@ function Get-DemoDriftPlan {
             }
             $cls = 'partial'
             if ($orig -eq 'pv' -and $origClass) { $cls = $origClass }
+            elseif ($script:Unmet.ContainsKey($rule.Id)) { $cls = $script:Unmet[$rule.Id] }
             $base[$rule.Id] = @{ Status = 'pv'; Class = $cls }
             # Blind rules stay blind: the probe cannot look, so no story can
             # pretend it later saw them. Hardware-bound rules on a machine
-            # without the hardware stay out too.
-            if ($cls -ne 'blind' -and -not ($NoTpm -and ($script:TpmDependentRules -contains $rule.Id))) { $pvPool += $rule.Id }
+            # without the hardware stay out too, and so do the rules no scan
+            # verifies.
+            if ($cls -ne 'blind' -and $script:CanVerify -contains $rule.Id -and -not ($NoTpm -and ($script:TpmDependentRules -contains $rule.Id))) { $pvPool += $rule.Id }
         }
     }
 
@@ -424,12 +438,14 @@ function Get-DemoDriftPlan {
         }
         return ,$a
     }
-    # Only a clean rule can break into a new finding; a cv rule that already
-    # carries a noted defect (R34, R35 in the sample) would not move.
+    # Only a rule without a defect can break into a new finding: a verified
+    # one, or one of those a scan leaves to complete (R9, R11, R12, R17). A cv
+    # rule that already carries a noted defect (R34 in the sample) would not
+    # move.
     # Nor can a rule break into a defect Build-ANSSIData never reports: no scan
     # of a real workstation finds R4 or R19 in defect.
     $canFail = @('R8', 'R9', 'R10', 'R11', 'R12', 'R14', 'R15', 'R17', 'R20', 'R21', 'R29', 'R31', 'R34', 'R35', 'R36')
-    $cvClean = @($CvSet | Where-Object { $base[$_].Class -eq 'ok' -and $canFail -contains $_ })
+    $cvClean = @($CvSet | Where-Object { $base[$_].Class -eq 'ok' -and $canFail -contains $_ }) + @('R9', 'R11', 'R12', 'R17')
     $cvOrder = & $shuffle (@($cvClean | Sort-Object { [int]($_.Substring(1)) }))
     $pvOrder = & $shuffle (@($pvPool | Sort-Object { [int]($_.Substring(1)) }))
 

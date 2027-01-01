@@ -256,6 +256,28 @@ Describe 'Generated data conforms to the report contract (6.4-D15)' {
         }
     }
 
+    It 'says of each rule only what the collector can say, at every scan' {
+        # The demo showed R9 or R12 verified, which no scan of a real
+        # workstation reports: a prospect would never see it at home.
+        . (Join-Path $script:RepoRoot 'tests\Get-EvaluatorSource.ps1')
+        . ([scriptblock]::Create((Get-EvaluatorSource -ScriptPath (Join-Path $script:RepoRoot 'SCRIPTS\Compliance\Build-ANSSIData.ps1'))))
+        $can = @{}
+        foreach ($n in 1..42) {
+            $src = (Get-Command "Get-R$n").Definition
+            $can["R$n"] = @([regex]::Matches($src, "(?:FindingClass|\`$cls) ?= ?'(\w+)'") | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
+            if ($src -match "Status='hp'") { $can["R$n"] += 'hp' }
+        }
+        $dir = Join-Path $script:WorkDir 'history'
+        & $script:Generator -Count 12 -History 4 -OutputDir $dir *>&1 | Out-Null
+        $wrong = @{}; $seen = 0
+        foreach ($file in @(Get-ChildItem -LiteralPath $dir -Filter '*.json')) {
+            $data = Get-Content -LiteralPath $file.FullName -Raw -Encoding UTF8 | ConvertFrom-Json
+            foreach ($rule in @($data.ModuleDetails | ForEach-Object { $_.Rules })) { $seen++; if ($can[$rule.Id] -notcontains $rule.FindingClass) { $wrong["$($rule.Id) $($rule.FindingClass)"] = $true } }
+        }
+        $seen | Should -BeGreaterThan 1000
+        (@($wrong.Keys | Sort-Object) -join ', ') | Should -BeNullOrEmpty
+    }
+
     It 'no machine reports all 42 rules as verified' {
         # A demo showing a perfect score would be advertising that the tool
         # cannot tell verified from unverifiable -- which is the opposite of
