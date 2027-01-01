@@ -54,6 +54,10 @@ changes its verdict.
   change now compares the same workstations and says how many.
 - An empty fleet, or one with no recent scan, no longer reads as a fleet with
   nothing to correct.
+- The dashboard could mix French and English, and show a bare `{days}`, in a
+  PowerShell window opened before an update: the window kept the old texts in
+  memory. The texts are now read again at each run. If the files themselves do
+  not match the program, the whole page is in English and the console says so.
 - The demonstration fleet broke rules that no real scan reports as a defect,
   such as R4 or R19. It now breaks only what the report can find.
 

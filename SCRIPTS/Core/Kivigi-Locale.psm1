@@ -343,6 +343,27 @@ function Get-LocaleString {
     return $str
 }
 
+function Get-LocaleGap {
+    <#
+    .SYNOPSIS
+        Keys under a prefix that the current language lacks, or words with
+        other {values} than the English text. An empty list: the language can
+        be shown without mixing it with English.
+    #>
+    param([Parameter(Mandatory)][string]$Prefix)
+    if (-not $script:LocaleInitialized) { Initialize-Locale | Out-Null }
+    Sync-LocaleBundle
+    if ($script:CurrentLocale -eq 'en') { return @() }
+    $names = { param($t) (@([regex]::Matches("$t", '\{(\w+)(?:\|[^{}]*)?\}') | ForEach-Object { $_.Groups[1].Value }) | Sort-Object -Unique) -join ',' }
+    $gap = @()
+    foreach ($k in $script:FallbackStrings.Keys) {
+        if (-not $k.StartsWith($Prefix, [System.StringComparison]::Ordinal)) { continue }
+        if (-not $script:Strings.ContainsKey($k)) { $gap += $k; continue }
+        if ((& $names $script:FallbackStrings[$k]) -cne (& $names $script:Strings[$k])) { $gap += $k }
+    }
+    return $gap
+}
+
 function Get-TechnicianValue {
     <#
     .SYNOPSIS
@@ -449,4 +470,4 @@ function Exit-ReportLocale {
 }
 
 # Export module members
-Export-ModuleMember -Function Initialize-Locale, Get-LocaleString, Resolve-PluralForms, Get-CurrentLocale, Get-AvailableLocales, Get-TechnicianSetting, Get-TechnicianValue, Enter-ReportLocale, Exit-ReportLocale
+Export-ModuleMember -Function Initialize-Locale, Get-LocaleString, Get-LocaleGap, Resolve-PluralForms, Get-CurrentLocale, Get-AvailableLocales, Get-TechnicianSetting, Get-TechnicianValue, Enter-ReportLocale, Exit-ReportLocale

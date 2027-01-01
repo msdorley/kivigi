@@ -4517,6 +4517,7 @@
     }
   },
   "fleetDrift": {
+    "textsIncomplete": "The texts in CONFIG\\lang do not match this version: the dashboard is in English. Copy the whole Kivigi folder again.",
     "banner": "KIVIGI -- FLEET DASHBOARD",
     "ask": {
       "title": "Which fleet?",
@@ -4672,6 +4673,7 @@
       "anonymized": "Anonymised version",
       "noCompare": "Nothing to compare yet",
       "same": "{delta} on {n} comparable {n|workstation|workstations}",
+      "sameHeld": "Unchanged on {n} comparable {n|workstation|workstations}",
       "h": {
         "aiSummary": "Written summary",
         "first": "What to correct first",
@@ -4687,7 +4689,7 @@
       "noDefects": "No defect was observed on the workstations scanned recently.",
       "sub": {
         "notSilent": "Silent workstations are not counted here.",
-        "exposed": "The lowest scores among those with a high-risk defect.",
+        "exposed": "The lowest ANSSI scores among those with a high-risk defect.",
         "first": "Order set by Kivigi: first what opens a workstation to an attack, then what makes it worse, then traces and organisation. At equal risk, what affects the most workstations.",
         "machines": "The hollow circle is the score at the start of the period, the solid one the score at the last scan. A workstation is getting worse as soon as one rule does, even if its score holds.",
         "rules": "State at the last scan. Rules verified on every workstation, or that no workstation can show, are left out.",
@@ -4709,6 +4711,7 @@
       },
       "shown": "{n} of {total} shown",
       "csv": "Export for Excel",
+      "noMatch": "No workstation matches.",
       "note": {
         "posture": "Average score of the workstations with a recent scan on each date. The line also moves when a workstation joins or goes silent; the change at the top of the page does not."
       },

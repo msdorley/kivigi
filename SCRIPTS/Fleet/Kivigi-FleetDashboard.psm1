@@ -30,6 +30,9 @@ Set-StrictMode -Version 1.0
 Import-Module (Join-Path (Split-Path -Parent $PSCommandPath) 'Kivigi-FleetDrift.psm1') -DisableNameChecking
 
 $script:LookupBlock = $null
+$script:TextFaults  = @{}
+# Handed to the lookup in place of the English text, to see that a key is missing.
+$script:NoText      = [string][char]1
 $script:Invariant   = [System.Globalization.CultureInfo]::InvariantCulture
 
 $script:PageLanguage = 'en'
@@ -53,6 +56,23 @@ function Set-FleetDashboardLookup {
     #>
     param([scriptblock]$Lookup)
     $script:LookupBlock = $Lookup
+    $script:TextFaults = @{}
+}
+
+function Get-FleetTextFault {
+    <#
+    .SYNOPSIS
+        Keys whose text was missing from the bundle, or did not hold the
+        {values} the page fills in, since the lookup was installed. A page
+        drawn with any of them mixes languages or shows a bare {name}.
+    #>
+    return @($script:TextFaults.Keys | Sort-Object)
+}
+
+function Get-TextValueNames {
+    param([AllowEmptyString()][string]$Text)
+    if ($Text.IndexOf('{') -lt 0) { return '' }
+    return (@([regex]::Matches($Text, '\{(\w+)(?:\|[^{}]*)?\}') | ForEach-Object { $_.Groups[1].Value }) | Sort-Object -Unique) -join ','
 }
 
 function L {
@@ -61,7 +81,10 @@ function L {
         [Parameter(Mandatory)] [string]$Default,
         [hashtable]$Vars
     )
-    $text = Get-FleetText -Key $Key -Default $Default
+    $text = Get-FleetText -Key $Key -Default $script:NoText
+    if (-not $script:LookupBlock) { $text = $Default }
+    elseif ($text -ceq $script:NoText) { $script:TextFaults[$Key] = $true; $text = $Default }
+    elseif ((Get-TextValueNames $text) -cne (Get-TextValueNames $Default)) { $script:TextFaults[$Key] = $true }
     if ($Vars) {
         # {n|one form|other form}, as in Kivigi-Locale: French takes the
         # singular below 2, English for 1 only.
@@ -915,7 +938,7 @@ function ConvertTo-FleetDriftHtml {
     if ($Model.client) { $kick = "$($Model.client)" + ' ' + [string][char]0x00B7 + ' ' + $kick }
     elseif ($Model.anonymized) { $kick = (L 'fleetDrift.html.anonymized' 'Anonymised version') + ' ' + [string][char]0x00B7 + ' ' + $kick }
     [void]$sb.Append("<header class=""hero""><div class=""w""><div class=""pb""><div class=""brand"">$(Get-BrandMark -Brand $brand -Size 30 -Inverse $true)$brandName</div><span>$(& $e $title)</span></div>")
-    [void]$sb.Append("<div><p class=""kick"">$(& $e $kick)</p><h1>$(& $e (Get-FleetHeadline -Model $Model))</h1>")
+    [void]$sb.Append("<div class=""say""><p class=""kick"">$(& $e $kick)</p><h1>$(& $e (Get-FleetHeadline -Model $Model))</h1>")
     $lead = & $e (@(Get-FleetLocalSummary -Model $Model) -join ' ')
     foreach ($x in @($Model.exposed | Select-Object -First 2)) { $t = & $e $x.label; $lead = $lead.Replace($t, "<span class=""nw"">$t</span>") }
     [void]$sb.Append("<p class=""lead"">$lead</p>")
@@ -928,6 +951,7 @@ function ConvertTo-FleetDriftHtml {
         $p = $Model.posture.$fw
         $same = L 'fleetDrift.html.noCompare' 'Nothing to compare yet'
         if ($null -ne $p.delta) { $same = L 'fleetDrift.html.same' '{delta} on {n} comparable {n|workstation|workstations}' @{ delta = (Format-Delta $p.delta); n = [int]$p.sameMachines } }
+        if ($null -ne $p.delta -and (Get-PointCount $p.delta) -eq 0) { $same = L 'fleetDrift.html.sameHeld' 'Unchanged on {n} comparable {n|workstation|workstations}' @{ n = [int]$p.sameMachines } }
         $fig[$fw] = "<span>$(& $e (Get-FrameworkName $fw))</span><b>$(& $e (Format-Pct $p.end))</b><small>$(& $e $same)</small></div>"
     }
     foreach ($fw in $fws) {
@@ -961,7 +985,7 @@ function ConvertTo-FleetDriftHtml {
         $quiet = ''; if ([int]$Model.fleet.states.silent -gt 0) { $quiet = ' ' + (L 'fleetDrift.html.sub.notSilent' 'Silent workstations are not counted here.') }
         $at = @($Model.exposed | Select-Object -First 3)
         if ($at.Count -gt 0 -and $recent -gt 1) {
-            [void]$sb.Append("<h3 class=""lead3"">$(& $e (L 'fleetDrift.html.h.exposed' 'The workstations to start with'))</h3><p class=""sub"">$(& $e (L 'fleetDrift.html.sub.exposed' 'The lowest scores among those with a high-risk defect.'))</p><div class=""exp"">")
+            [void]$sb.Append("<h3 class=""lead3"">$(& $e (L 'fleetDrift.html.h.exposed' 'The workstations to start with'))</h3><p class=""sub"">$(& $e (L 'fleetDrift.html.sub.exposed' 'The lowest ANSSI scores among those with a high-risk defect.'))</p><div class=""exp"">")
             foreach ($x in $at) {
                 $d = ''; if ($null -ne $x.delta -and (Get-PointCount $x.delta) -ne 0) { $d = "<small>$(& $e (Format-Delta $x.delta))</small>" }
                 $of = L 'fleetDrift.html.exposedOf' '{total} {total|defect|defects}, {n} at high risk' @{ total = [int]$x.defects; n = [int]$x.highRisk }
@@ -982,7 +1006,7 @@ function ConvertTo-FleetDriftHtml {
         }
         [void]$sb.Append('</ol>')
         $rest = @($Model.priorities).Count - $top.Count
-        if ($rest -gt 0) { [void]$sb.Append("<p class=""note"">$(& $e (L 'fleetDrift.html.restFirst' '{n} other {n|defect is|defects are} in the rule by rule grid.' @{ n = $rest }))</p>") }
+        if ($rest -gt 0) { [void]$sb.Append("<p class=""note""><a href=""#rules"">$(& $e (L 'fleetDrift.html.restFirst' '{n} other {n|defect is|defects are} in the rule by rule grid.' @{ n = $rest }))</a></p>") }
     }
     [void]$sb.Append('</section>')
 
@@ -1000,7 +1024,7 @@ function ConvertTo-FleetDriftHtml {
         [void]$sb.Append("<button type=""button"" class=""btn"" id=""csv"" data-file=""fleet-drift.csv"" data-head=""$(& $e ($head -join '|'))"">$(& $e (L 'fleetDrift.html.csv' 'Export for Excel'))</button></div>")
         [void]$sb.Append("<div class=""ml""><div class=""mr mh"" aria-hidden=""true""><span>$(& $e $head[0])</span><span>$(& $e $head[1])</span><span class=""ax""><span>$(& $e (Format-Pct 0))</span><span>$(& $e (Format-Pct 0.5))</span><span>$(& $e (Format-Pct 1))</span></span><span class=""r"">$(& $e (L 'fleetDrift.html.col.score' 'Score'))</span><span class=""r"">$(& $e (L 'fleetDrift.html.col.change' 'Change'))</span><span class=""r"">$(& $e (L 'fleetDrift.html.col.rules' 'ANSSI rules'))</span><span class=""cv""></span></div><div id=""list"">")
         foreach ($m in @($Model.machines)) { [void]$sb.Append((Get-MachineRowHtml -Machine $m -Anonymized ([bool]$Model.anonymized))) }
-        [void]$sb.Append('</div></div>')
+        [void]$sb.Append("</div><p class=""empty"" id=""nil"" hidden>$(& $e (L 'fleetDrift.html.noMatch' 'No workstation matches.'))</p></div>")
     }
     [void]$sb.Append('</section>')
 
@@ -1093,6 +1117,6 @@ function ConvertTo-FleetDriftPdf {
     return [PSCustomObject]@{ Ok = [bool]$r.Ok; Path = $r.Path; Warnings = @($script:KitWarnings) }
 }
 
-Export-ModuleMember -Function Set-FleetDashboardLookup, New-FleetDriftModel, ConvertTo-FleetDriftHtml, ConvertTo-FleetDriftPdf,
+Export-ModuleMember -Function Set-FleetDashboardLookup, Get-FleetTextFault, New-FleetDriftModel, ConvertTo-FleetDriftHtml, ConvertTo-FleetDriftPdf,
     New-FleetLineSvg, New-FleetMatrixHtml, Get-FleetLocalSummary, Get-FleetSeverityLevel,
     Get-AnonLabel

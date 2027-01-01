@@ -291,6 +291,22 @@ Describe 'The page follows the bundle' -Tag 'Fast' {
 
     AfterAll { Set-FleetDashboardLookup -Lookup $null }
 
+    It 'keeps every text whole: no key missing, no bare {name}' {
+        $null = Get-Built -Machines (New-Fleet)
+        @(Get-FleetTextFault) | Should -BeNullOrEmpty
+    }
+
+    It 'reports a text that is missing, or that no longer holds its values' {
+        $flat = $script:FrFlat
+        try {
+            Set-FleetDashboardLookup -Lookup { param($k, $d) if ($k -eq 'fleetDrift.html.points') { '{n} pts' } elseif ($k -eq 'fleetDrift.html.print') { $d } else { $flat[$k] } }.GetNewClosure()
+            $null = Get-Built -Machines (New-Fleet)
+            @(Get-FleetTextFault) | Should -Be @('fleetDrift.html.points', 'fleetDrift.html.print')
+        } finally {
+            Set-FleetDashboardLookup -Lookup { param($k, $d) if ($flat.ContainsKey($k)) { $flat[$k] } else { $d } }.GetNewClosure()
+        }
+    }
+
     It 'gives a French page from the French bundle' {
         $script:FrPage | Should -Match 'lang="fr"'
         $script:FrPage | Should -Match ([regex]::Escape([System.Net.WebUtility]::HtmlEncode($script:FrFlat['fleetDrift.html.title'])))
@@ -350,6 +366,54 @@ Describe 'Invoke-FleetDrift end to end (6.3-SC-1)' -Tag 'Slow' {
         Test-Path -LiteralPath (Join-Path $o 'ai-summary-original.txt') | Should -BeFalse
         $r.Model.narration.operatorText | Should -BeTrue
         $r.Model.narration.requested | Should -BeFalse
+    }
+
+    It 'a window opened before an update gets the new texts, in its own language' {
+        # What an older version left loaded: no reload, and its own wording.
+        $old = Join-Path $script:Work 'Kivigi-Locale.psm1'
+        [System.IO.File]::WriteAllText($old, @'
+function Get-CurrentLocale { 'fr' }
+function Get-LocaleString { param($Key, $Default)
+    if ($Key -eq 'fleetDrift.html.points') { return '{n} pts' }
+    if ($Key -eq 'fleetDrift.html.window') { return '{start} ({days} jours)' }
+    return $Default }
+'@)
+        Get-Module -Name 'Kivigi-Locale' | Remove-Module -Force
+        Import-Module $old -Force -DisableNameChecking -Global
+        $o = Join-Path $script:Work 'oldwindow'
+        $said = & $script:Tool -Store $script:Store -AsOf ([datetime]'2026-07-20') -OutputDir $o -NoPdf 6>&1 | Out-String
+        $page = [System.Net.WebUtility]::HtmlDecode([System.IO.File]::ReadAllText((Join-Path $o 'fleet-drift.html')))
+        $page | Should -Match 'lang="fr"'
+        $page | Should -Match 'postes sur 10 reculent'
+        $page | Should -Match '\+\d+ pts'
+        $page | Should -Not -MatchExactly 'Workstation|Priorities|Getting worse'
+        $page | Should -Not -Match '\{(days|generated|silent|start|end|s)\}'
+        $said | Should -Not -Match 'Dashboard written'
+    }
+
+    It 'texts older than the program give a page in English only, and say so' {
+        $root = Join-Path $script:Work 'stick'
+        foreach ($d in @('SCRIPTS', 'CONFIG', 'ASSETS')) { Copy-Item -LiteralPath (Join-Path $script:RepoRoot $d) -Destination (Join-Path $root $d) -Recurse -Force }
+        $tool = Join-Path $root 'SCRIPTS\Fleet\Invoke-FleetDrift.ps1'
+        $fr = Join-Path $root 'CONFIG\lang\fr.json'
+        $en = Join-Path $root 'CONFIG\lang\en.json'
+        $cut = { param($p) $t = [System.IO.File]::ReadAllText($p); [System.IO.File]::WriteAllText($p, [regex]::Replace($t, '(?m)^\s*"worseOn": .*\r?\n', ''), (New-Object System.Text.UTF8Encoding($true))) }
+        try {
+            # First the French file alone is old, then both are.
+            foreach ($p in @($fr, $en)) {
+                & $cut $p
+                $o = Join-Path $script:Work ('old-' + [System.IO.Path]::GetFileNameWithoutExtension($p))
+                $said = & $tool -Store $script:Store -AsOf ([datetime]'2026-07-20') -OutputDir $o -Language fr -NoPdf 6>&1 | Out-String
+                $page = [System.Net.WebUtility]::HtmlDecode([System.IO.File]::ReadAllText((Join-Path $o 'fleet-drift.html')))
+                $said | Should -Match 'the dashboard is in English'
+                $page | Should -Match 'lang="en"'
+                $page | Should -Match 'Worse on \d+ workstation'
+                $page | Should -Not -Match 'poste|relev'
+            }
+        } finally {
+            Get-Module -Name 'Kivigi-Locale' | Remove-Module -Force
+            Import-Module (Join-Path $script:RepoRoot 'SCRIPTS\Core\Kivigi-Locale.psm1') -Force -DisableNameChecking -Global
+        }
     }
 
     It 'a decommissioned machine leaves the scores and keeps its row' {

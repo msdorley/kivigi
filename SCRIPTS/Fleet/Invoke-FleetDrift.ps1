@@ -104,19 +104,19 @@ $reportsDir = Join-Path $usbRoot 'REPORTS'
 # ==============================================================
 # CONSOLE LANGUAGE
 # ==============================================================
-# Launched from the menu, the launcher has already chosen the language; a
-# loaded module is used as it stands unless -Language overrides it.
+# Launched from the menu, the launcher has already chosen the language: it is
+# kept unless -Language overrides it. The module itself is always read again. A
+# PowerShell window outlives an update, and one opened before it still held the
+# old module and its old texts: French, English and bare {names} on one page.
 $script:FdLocaleReady = $false
 try {
-    if ((Get-Module -Name 'Kivigi-Locale') -and $Language -eq '') {
+    $keep = $Language
+    if ($keep -eq '' -and (Get-Module -Name 'Kivigi-Locale')) { try { $keep = "$(Get-CurrentLocale)" } catch { $keep = '' } }
+    $localeModPath = Join-Path (Join-Path $scriptsDir 'Core') 'Kivigi-Locale.psm1'
+    if (Test-Path -LiteralPath $localeModPath) {
+        Import-Module $localeModPath -Force -DisableNameChecking -ErrorAction Stop
+        $null = Initialize-Locale -Language $keep -ConfigDir $configDir
         $script:FdLocaleReady = $true
-    } else {
-        $localeModPath = Join-Path (Join-Path $scriptsDir 'Core') 'Kivigi-Locale.psm1'
-        if (Test-Path $localeModPath) {
-            Import-Module $localeModPath -DisableNameChecking -ErrorAction Stop
-            $null = Initialize-Locale -Language $Language -ConfigDir $configDir
-            $script:FdLocaleReady = $true
-        }
     }
 } catch {
     Write-Host "  [WARN] Locale module unavailable, using English: $_" -ForegroundColor Yellow
@@ -141,7 +141,17 @@ function L {
     return $text
 }
 
-$reportLanguage = 'en'
+function Use-EnglishOnly {
+    # One language or the other, never both on a page.
+    param([string[]]$Keys)
+    $script:FdLocaleReady = $false
+    $script:reportLanguage = 'en'
+    Set-FleetDashboardLookup -Lookup $null
+    Write-Host ('  [WARN] ' + (L 'fleetDrift.textsIncomplete' 'The texts in CONFIG\lang do not match this version: the dashboard is in English. Copy the whole Kivigi folder again.')) -ForegroundColor Yellow
+    Write-Verbose ('Texts missing or out of date: ' + ($Keys -join ', '))
+}
+
+$script:reportLanguage = 'en'
 if ($script:FdLocaleReady) {
     try { $cur = "$(Get-CurrentLocale)"; if ($cur -like 'fr*') { $reportLanguage = 'fr' } } catch { }
 }
@@ -160,6 +170,10 @@ if ($script:FdLocaleReady) {
     }
 } else {
     Set-FleetDashboardLookup -Lookup $null
+}
+if ($script:FdLocaleReady) {
+    $gap = @(Get-LocaleGap -Prefix 'fleetDrift.')
+    if ($gap.Count -gt 0) { Use-EnglishOnly -Keys $gap }
 }
 
 $W = 72
@@ -292,6 +306,16 @@ if (-not $Client) {
 }
 $built = New-FleetDriftModel -Client $Client -Aggregation $agg -Set $set -Anonymize:$Anonymize -GeneratedAtUtc $generated -ProductVersion $productVersion
 $model = $built.Model
+$html = ConvertTo-FleetDriftHtml -Model $model -Language $reportLanguage -ConfigDir $configDir
+# Both bundles can be older than the program. Then the page just drawn is
+# discarded, and drawn again in English only.
+$faults = @(Get-FleetTextFault)
+if ($faults.Count -gt 0) {
+    Use-EnglishOnly -Keys $faults
+    $built = New-FleetDriftModel -Client $Client -Aggregation $agg -Set $set -Anonymize:$Anonymize -GeneratedAtUtc $generated -ProductVersion $productVersion
+    $model = $built.Model
+    $html = ConvertTo-FleetDriftHtml -Model $model -Language $reportLanguage -ConfigDir $configDir
+}
 
 # ==============================================================
 # NARRATIVE (opt-in, 8.2c)
@@ -336,7 +360,7 @@ if ($SummaryFile) {
     }
 }
 $model | Add-Member -NotePropertyName narration -NotePropertyValue $narration -Force
-$html = ConvertTo-FleetDriftHtml -Model $model -Language $reportLanguage -AiSummary $aiText -AiNote $aiNote -ConfigDir $configDir
+if ($aiText -or $aiNote) { $html = ConvertTo-FleetDriftHtml -Model $model -Language $reportLanguage -AiSummary $aiText -AiNote $aiNote -ConfigDir $configDir }
 
 # ==============================================================
 # WRITE
