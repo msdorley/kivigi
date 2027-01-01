@@ -281,12 +281,16 @@ function Get-WindowCorrection {
     .SYNOPSIS
         Every rule in defect of a scan, and the AutoFix corrections that end it.
     .OUTPUTS
-        Rule (number) and Fixes (AutoFix numbers, none for the command guide).
+        Rule (number), Fixes (AutoFix numbers, none for the command guide) and
+        Detail (what the scan found, in the language of that scan).
     #>
     param([Parameter(Mandatory)]$Data, [Parameter(Mandatory)][string]$Verdicts)
-    $detail = @{}
+    $detail = @{}; $said = @{}
     foreach ($r in @($Data.ModuleDetails | ForEach-Object { $_.Rules })) {
-        if (@($r.PSObject.Properties.Name) -contains 'Detail') { $detail["$($r.Id)"] = $r.Detail | ConvertTo-Json -Compress }
+        if (@($r.PSObject.Properties.Name) -contains 'Detail') {
+            $detail["$($r.Id)"] = $r.Detail | ConvertTo-Json -Compress
+            if ($r.Detail -is [string]) { $said["$($r.Id)"] = $r.Detail }
+        }
     }
     return @(foreach ($n in @(1..42 | Where-Object { $Verdicts[$_ - 1] -ceq 'd' })) {
         $fix = if ($script:FixMap.ContainsKey($n)) { $script:FixMap[$n] } else { @() }
@@ -295,7 +299,7 @@ function Get-WindowCorrection {
         if ($n -eq 14 -and $Verdicts[30] -ceq 'd') { $fix = @() }
         # Of the old protocols of rule 21, AutoFix switches off SMBv1 only.
         if ($n -eq 21 -and ("$($detail['R21'])" -notmatch 'SMBv1' -or "$($detail['R21'])" -match 'NTLMv1|TLS 1\.[01]')) { $fix = @() }
-        [PSCustomObject]@{ Rule = $n; Fixes = [object[]]@($fix) }
+        [PSCustomObject]@{ Rule = $n; Fixes = [object[]]@($fix); Detail = "$($said["R$n"])" }
     })
 }
 
