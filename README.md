@@ -111,7 +111,7 @@ English, as HTML and PDF, with a signature page.
   the content it was issued with.
 
 In the launcher, started as administrator on the machine you are assessing,
-press **H**. It collects what is missing, evaluates the rules and writes the
+choose *ANSSI report* (key **H**). It collects what is missing, evaluates the rules and writes the
 report. The same thing from Windows PowerShell:
 
 ```powershell

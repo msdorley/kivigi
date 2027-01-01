@@ -182,8 +182,9 @@ to USB. `Test-Installation.ps1` reports it if present.
 powershell.exe -ExecutionPolicy Bypass -File E:\SCRIPTS\Kivigi-Launcher.ps1
 ```
 
-The launcher opens a menu. Nothing runs until you choose it, and every
-destructive action asks first.
+The launcher opens the Kivigi window, or a black menu with the same tools where
+a window cannot open. Nothing runs until you choose it, and every destructive
+action asks first. Add `-Console` to start with the black menu.
 
 To start in a specific language or write reports elsewhere:
 
@@ -197,7 +198,7 @@ To start in a specific language or write reports elsewhere:
 
 Kivigi detects WinPE and adapts: probes that cannot work in a preboot
 environment degrade rather than fail. Deploy the same stick and run the launcher
-from the WinPE command prompt.
+from the WinPE command prompt. It shows the black menu there.
 
 Not every diagnostic is meaningful in WinPE -- there is no running Defender to
 query, for instance -- and affected rules report as unverified rather than as

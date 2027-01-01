@@ -1,0 +1,481 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Ousman Dorley. See LICENSE at the repository root.
+<#
+.SYNOPSIS
+    Kivigi - What the Kivigi window shows, and how it chooses the next step.
+.DESCRIPTION
+    Everything the window knows is worked out here, without drawing anything,
+    so that it can be tested without a screen: this PC, its customer, its past
+    scans, what AutoFix changed since, and the next step.
+
+    RULES THIS MODULE KEEPS
+
+    1. Only what was read. A figure comes from a scan filed on the stick or
+       from Windows; what could not be read is empty, never guessed.
+    2. Reading creates nothing. No history folder is made by looking for one.
+    3. A PC is tied to a customer by its name AND its serial number. With the
+       name alone, the customer is asked.
+    4. A customer is never created from a stray key: see Test-WindowClientName.
+#>
+Set-StrictMode -Version 1.0
+
+Import-Module (Join-Path (Split-Path -Parent $PSScriptRoot) 'Fleet\Kivigi-FleetStore.psm1') -DisableNameChecking -ErrorAction Stop
+
+$script:Invariant   = [System.Globalization.CultureInfo]::InvariantCulture
+$script:ChoiceFile  = 'window.json'
+$script:StaleDays   = 7
+$script:ShownScans  = 4
+# What the engines write when a PC gives no serial number.
+$script:NoSerial    = @('', '?', 'Non determine', 'System Serial Number', 'To Be Filled By O.E.M.', 'Default string', 'None')
+
+# ============================================================
+# CAN A WINDOW OPEN HERE
+# ============================================================
+function Get-WindowBlocker {
+    <#
+    .SYNOPSIS
+        Why a window cannot open in this PowerShell: language, thread, or
+        nothing ('') when it can be tried.
+    #>
+    [CmdletBinding()]
+    param(
+        [string]$LanguageMode = "$($ExecutionContext.SessionState.LanguageMode)",
+        [string]$Apartment = "$([System.Threading.Thread]::CurrentThread.GetApartmentState())"
+    )
+    # A company policy (AppLocker, App Control) puts PowerShell in Constrained
+    # Language: no window type may be used there.
+    if ($LanguageMode -ne 'FullLanguage') { return 'language' }
+    if ($Apartment -ne 'STA') { return 'thread' }
+    return ''
+}
+
+# ============================================================
+# CUSTOMERS
+# ============================================================
+function ConvertTo-WindowSearchText {
+    <#
+    .SYNOPSIS
+        Lower case, no accents, single spaces: what two names are compared on.
+    #>
+    param([AllowEmptyString()][string]$Text = '')
+    $out = New-Object System.Text.StringBuilder
+    foreach ($c in $Text.Normalize([System.Text.NormalizationForm]::FormD).ToCharArray()) {
+        if ([System.Globalization.CharUnicodeInfo]::GetUnicodeCategory($c) -ne [System.Globalization.UnicodeCategory]::NonSpacingMark) { [void]$out.Append($c) }
+    }
+    return ($out.ToString().ToLowerInvariant() -replace '\s+', ' ').Trim()
+}
+
+function Format-WindowClientName {
+    <#
+    .SYNOPSIS
+        A typed name made safe to file under and to pass to another window:
+        single spaces, and none of the characters a command line reads.
+    #>
+    param([AllowEmptyString()][string]$Name = '')
+    return (($Name -replace '[\x00-\x1F"\\/<>|?*:`$;]', ' ') -replace '\s+', ' ').Trim()
+}
+
+function Test-WindowClientName {
+    <#
+    .SYNOPSIS
+        True when a typed name may become a new customer: it starts with a
+        letter or a digit and holds at least three of them.
+    #>
+    param([AllowEmptyString()][string]$Name = '')
+    $n = Format-WindowClientName $Name
+    return (($n -match '^[\p{L}\p{Nd}]') -and (($n -replace '[^\p{L}\p{Nd}]', '').Length -ge 3))
+}
+
+function Get-WindowClientList {
+    <#
+    .SYNOPSIS
+        The customers with a history on this stick, the last one seen first.
+    #>
+    param([Parameter(Mandatory)][string]$ReportsDir)
+    $seen = @{}; $out = @()
+    foreach ($s in @(Get-FleetStoreList -ReportsDir $ReportsDir)) {
+        $name = Format-WindowClientName "$($s.Name)"
+        $key = ConvertTo-WindowSearchText $name
+        if (-not $key -or $seen[$key]) { continue }
+        $seen[$key] = $true
+        $last = $null
+        try { $last = (ConvertTo-FleetUtc -Value "$($s.LastSeen)").ToLocalTime() } catch { $last = $null }
+        $out += [PSCustomObject]@{ Name = $name; Machines = [int]$s.Machines; LastScan = $last }
+    }
+    return $out
+}
+
+function Find-WindowClient {
+    <#
+    .SYNOPSIS
+        What the customer box shows for what is typed.
+    .OUTPUTS
+        Matches: customers with a word starting with the text. Exact: one
+        already has that name, or would share its folder. CanCreate: the text
+        may become a new customer.
+    #>
+    param([AllowNull()][object[]]$Clients = @(), [AllowEmptyString()][string]$Query = '')
+    $all = @($Clients | Where-Object { $null -ne $_ })
+    $q = ConvertTo-WindowSearchText $Query
+    if (-not $q) { return [PSCustomObject]@{ Matches = $all; Exact = $false; CanCreate = $false; Name = '' } }
+    $hits = @($all | Where-Object {
+        $n = ConvertTo-WindowSearchText $_.Name
+        $n.StartsWith($q, [StringComparison]::Ordinal) -or $n.Contains(" $q")
+    })
+    $clean = Format-WindowClientName $Query
+    $folder = ConvertTo-WindowSearchText (Get-FleetStoreFolderName -Client $clean)
+    $same = @($all | Where-Object { (ConvertTo-WindowSearchText (Get-FleetStoreFolderName -Client $_.Name)) -eq $folder })
+    if ($same.Count -gt 0 -and $hits.Count -eq 0) { $hits = $same }
+    return [PSCustomObject]@{
+        Matches = $hits; Exact = ($same.Count -gt 0); Name = $clean
+        CanCreate = (($same.Count -eq 0) -and (Test-WindowClientName $Query))
+    }
+}
+
+function Get-WindowChoice {
+    <#
+    .SYNOPSIS
+        The customer chosen in the window for this PC, or $null.
+    #>
+    param([Parameter(Mandatory)][string]$ReportsDir, [Parameter(Mandatory)][string]$Hostname, [AllowEmptyString()][string]$Serial = '')
+    $p = Join-Path $ReportsDir $script:ChoiceFile
+    if (-not (Test-Path -LiteralPath $p)) { return $null }
+    try { $d = Get-Content -LiteralPath $p -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json } catch { return $null }
+    foreach ($c in @($d.choices)) {
+        if ($null -ne $c -and "$($c.hostname)" -eq $Hostname -and "$($c.serial)" -eq $Serial.Trim()) {
+            return [PSCustomObject]@{ Client = (Format-WindowClientName "$($c.client)") }
+        }
+    }
+    return $null
+}
+
+function Save-WindowChoice {
+    <#
+    .SYNOPSIS
+        Remembers the customer of this PC on the stick. An empty name means
+        "no customer", which is a choice too.
+    #>
+    param(
+        [Parameter(Mandatory)][string]$ReportsDir, [Parameter(Mandatory)][string]$Hostname,
+        [AllowEmptyString()][string]$Serial = '', [AllowEmptyString()][string]$Client = ''
+    )
+    $p = Join-Path $ReportsDir $script:ChoiceFile
+    $keep = @()
+    if (Test-Path -LiteralPath $p) {
+        try {
+            $d = Get-Content -LiteralPath $p -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json
+            $keep = @($d.choices | Where-Object { $null -ne $_ -and -not ("$($_.hostname)" -eq $Hostname -and "$($_.serial)" -eq $Serial.Trim()) })
+        } catch { $keep = @() }
+    }
+    if (-not (Test-Path -LiteralPath $ReportsDir)) { $null = New-Item -ItemType Directory -Path $ReportsDir -Force -ErrorAction Stop }
+    $keep += [PSCustomObject][ordered]@{ hostname = $Hostname; serial = $Serial.Trim(); client = (Format-WindowClientName $Client) }
+    $text = [PSCustomObject][ordered]@{ schemaVersion = '1.0'; choices = [object[]]$keep } | ConvertTo-Json -Depth 4
+    [System.IO.File]::WriteAllText($p, $text, (New-Object System.Text.UTF8Encoding($false)))
+}
+
+# ============================================================
+# PAST SCANS OF THIS PC
+# ============================================================
+function Get-WindowVerdict {
+    <#
+    .SYNOPSIS
+        One letter per rule, R1 to R42: o verified, p to complete, d defect,
+        h not visible from a workstation, u not read.
+    #>
+    param([Parameter(Mandatory)]$Data)
+    $letters = @('u') * 42
+    foreach ($m in @($Data.ModuleDetails)) {
+        foreach ($r in @($m.Rules)) {
+            if ("$($r.Id)" -notmatch '^R(\d{1,2})$') { continue }
+            $i = [int]$Matches[1] - 1
+            if ($i -lt 0 -or $i -gt 41) { continue }
+            $class = ''
+            if (@($r.PSObject.Properties.Name) -contains 'FindingClass') { $class = "$($r.FindingClass)" }
+            $letters[$i] = switch ("$($r.Status)") {
+                'cv'    { 'o' }
+                'hp'    { if ($class -eq 'blind') { 'u' } else { 'h' } }
+                'pv'    { switch ($class) { 'defect' { 'd' } 'blind' { 'u' } default { 'p' } } }
+                default { 'u' }
+            }
+        }
+    }
+    return ($letters -join '')
+}
+
+function Get-WindowScanList {
+    <#
+    .SYNOPSIS
+        The scans of this PC for one customer, oldest first.
+    .OUTPUTS
+        Scans: the last ones, read. Count: how many are on the stick.
+    #>
+    param([AllowNull()][object[]]$Hits = @(), [int]$Last = $script:ShownScans)
+    $files = @()
+    foreach ($h in @($Hits | Where-Object { $null -ne $_ })) {
+        $dir = Join-Path (Join-Path (Join-Path $h.Path 'machines') $h.MachineId) 'scans'
+        if (-not (Test-Path -LiteralPath $dir)) { continue }
+        foreach ($f in @(Get-ChildItem -LiteralPath $dir -Filter '*.json' -File)) {
+            try { $utc = ConvertFrom-FleetStamp -Stamp $f.BaseName } catch { continue }
+            $files += [PSCustomObject]@{ Path = $f.FullName; Utc = $utc }
+        }
+    }
+    # The same scan may be filed in two histories.
+    $files = @($files | Sort-Object Utc, Path | Group-Object Utc | ForEach-Object { $_.Group[0] } | Sort-Object Utc)
+    $scans = @()
+    foreach ($f in @($files | Select-Object -Last $Last)) {
+        try { $d = Read-ReportData -Path $f.Path } catch { continue }
+        $v = Get-WindowVerdict -Data $d
+        $scans += [PSCustomObject]@{
+            At = $f.Utc.ToLocalTime(); Verdicts = $v; ReportId = "$($d.Report.Id)"
+            Defects = ($v.ToCharArray() | Where-Object { $_ -eq 'd' } | Measure-Object).Count
+            Read    = ($v.ToCharArray() | Where-Object { 'opd'.IndexOf($_) -ge 0 } | Measure-Object).Count
+        }
+    }
+    return [PSCustomObject]@{ Scans = [object[]]$scans; Count = $files.Count }
+}
+
+function Find-WindowMachine {
+    <#
+    .SYNOPSIS
+        The histories on the stick that hold this PC, the latest scan first.
+    .OUTPUTS
+        Sure: the name and the serial number agree. False when one of the two
+        serial numbers is unknown: the name alone does not say whose PC it is.
+    #>
+    param([Parameter(Mandatory)][string]$ReportsDir, [Parameter(Mandatory)][string]$Hostname, [AllowEmptyString()][string]$Serial = '')
+    $live = $Serial.Trim()
+    $out = @()
+    foreach ($s in @(Get-FleetStoreList -ReportsDir $ReportsDir)) {
+        foreach ($m in @((Get-FleetManifest -Root $s.Path).machines)) {
+            if ("$($m.hostname)".Trim() -ne $Hostname) { continue }
+            $known = "$($m.serial)".Trim()
+            $blind = ($script:NoSerial -contains $known) -or ($script:NoSerial -contains $live)
+            if (-not $blind -and $known -ne $live) { continue }   # another PC with the same name
+            $out += [PSCustomObject]@{
+                Path = $s.Path; Client = (Format-WindowClientName "$($s.Name)"); MachineId = "$($m.id)"
+                LastSeen = "$($m.lastSeen)"; Sure = (-not $blind)
+            }
+        }
+    }
+    return @($out | Sort-Object LastSeen -Descending)
+}
+
+function Get-WindowTrend {
+    <#
+    .SYNOPSIS
+        better, worse, same, first, none; or unclear when the last scan read
+        fewer rules than the one before, since fewer defects would then prove
+        nothing.
+    #>
+    param([AllowNull()][object[]]$Scans = @())
+    $s = @($Scans | Where-Object { $null -ne $_ })
+    if ($s.Count -eq 0) { return 'none' }
+    if ($s.Count -eq 1) { return 'first' }
+    $a = $s[-2]; $b = $s[-1]
+    if ($b.Defects -gt $a.Defects) { return 'worse' }
+    if ($b.Read -lt $a.Read) { return 'unclear' }
+    if ($b.Defects -lt $a.Defects) { return 'better' }
+    return 'same'
+}
+
+function Get-WindowChange {
+    <#
+    .SYNOPSIS
+        When AutoFix last changed this PC or put it back, from its own records
+        in REPORTS\Undo. An empty list when nothing is recorded.
+    #>
+    param([Parameter(Mandatory)][string]$ReportsDir)
+    $dir = Join-Path $ReportsDir 'Undo'
+    if (-not (Test-Path -LiteralPath $dir)) { return @() }
+    Import-Module (Join-Path $PSScriptRoot 'Kivigi-ChangeJournal.psm1') -DisableNameChecking -ErrorAction Stop
+    $times = @()
+    foreach ($r in @(Get-ChangeRecord -Folder $dir -Machine (Get-PcIdentity) | Where-Object { $_.State -eq 'Pending' -or $_.State -eq 'Done' })) {
+        foreach ($e in @($r.Record.Entries)) {
+            foreach ($t in @("$($e.At)", "$($e.UndoneAt)")) {
+                $at = [datetime]::MinValue
+                if ($t -and [datetime]::TryParseExact($t, 'yyyy-MM-dd HH:mm:ss', $script:Invariant, [System.Globalization.DateTimeStyles]::None, [ref]$at)) { $times += $at }
+            }
+        }
+    }
+    return @($times | Sort-Object)
+}
+
+# ============================================================
+# NEXT STEP
+# ============================================================
+function Get-WindowNextStep {
+    <#
+    .SYNOPSIS
+        The next step, by six plain rules read in this order.
+    .OUTPUTS
+        Rule (1 to 6), Step (admin, client, scan, fix, report) and Why, which
+        says which sentence goes with it.
+    #>
+    param(
+        [Parameter(Mandatory)][bool]$IsAdmin,
+        [Parameter(Mandatory)][bool]$HasClient,
+        [AllowNull()][object[]]$Scans = @(),
+        [AllowNull()][object[]]$Changes = @(),
+        [datetime]$Now = (Get-Date)
+    )
+    $s = @($Scans | Where-Object { $null -ne $_ }); $c = @($Changes | Where-Object { $null -ne $_ })
+    $step = { param($Rule, $Name, $Why, $Days) [PSCustomObject]@{ Rule = $Rule; Step = $Name; Why = $Why; Days = $Days } }
+
+    if (-not $IsAdmin)   { return (& $step 1 'admin' 'admin' 0) }
+    if (-not $HasClient) { return (& $step 2 'client' 'client' 0) }
+    if ($s.Count -eq 0)  { return (& $step 3 'scan' 'first' 0) }
+    $last = $s[-1]
+    $days = [int][math]::Floor(($Now.Date - $last.At.Date).TotalDays)
+    if (@($c | Where-Object { $_ -gt $last.At }).Count -gt 0) { return (& $step 4 'scan' 'changed' $days) }
+    if ($days -gt $script:StaleDays) { return (& $step 3 'scan' 'old' $days) }
+    if ($last.Defects -eq 0) { return (& $step 6 'report' 'clean' $days) }
+    # Corrections made between the last two scans were read again: what is
+    # left is not for AutoFix.
+    $since = [datetime]::MinValue
+    if ($s.Count -gt 1) { $since = $s[-2].At }
+    $reread = ($s.Count -gt 1) -and (@($c | Where-Object { $_ -gt $since -and $_ -le $last.At }).Count -gt 0)
+    if ($reread) { return (& $step 6 'report' 'reread' $days) }
+    return (& $step 5 'fix' 'defects' $days)
+}
+
+# ============================================================
+# THIS PC
+# ============================================================
+function Test-WindowAdmin {
+    <#
+    .SYNOPSIS
+        True when this PowerShell runs as administrator.
+    #>
+    try { return ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator) }
+    catch { return $false }
+}
+
+function Get-WindowFact {
+    <#
+    .SYNOPSIS
+        What Windows says of this PC. Empty where it does not answer.
+    #>
+    $f = [ordered]@{ Hostname = [Environment]::MachineName; Serial = ''; Model = ''; Bios = ''; Windows = ''; Build = ''; Address = ''; FreeMemory = $null; IsAdmin = (Test-WindowAdmin) }
+    try { $b = @(Get-CimInstance Win32_BIOS -ErrorAction Stop)[0]; $f.Serial = "$($b.SerialNumber)".Trim(); $f.Bios = "$($b.SMBIOSBIOSVersion)".Trim() } catch { Write-Verbose "$_" }
+    try { $c = @(Get-CimInstance Win32_ComputerSystem -ErrorAction Stop)[0]; $f.Model = ("$($c.Manufacturer) $($c.Model)" -replace '\s+', ' ').Trim() } catch { Write-Verbose "$_" }
+    try {
+        $o = @(Get-CimInstance Win32_OperatingSystem -ErrorAction Stop)[0]
+        $f.Windows = ("$($o.Caption)" -replace '^Microsoft\s+', '' -replace '^Windows\s+', '').Trim()
+        $f.Build = "$($o.BuildNumber)"; $f.FreeMemory = [math]::Round($o.FreePhysicalMemory / 1MB, 1)
+    } catch { Write-Verbose "$_" }
+    try {
+        # The adapter that leads somewhere first: a virtual switch has no gateway.
+        $a = @(Get-CimInstance Win32_NetworkAdapterConfiguration -Filter 'IPEnabled = TRUE' -ErrorAction Stop | Sort-Object { if ($_.DefaultIPGateway) { 0 } else { 1 } })
+        if ($a.Count -gt 0) { $f.Address = "$(@($a[0].IPAddress | Where-Object { $_ -match '^\d+(\.\d+){3}$' })[0])" }
+    } catch { Write-Verbose "$_" }
+    return [PSCustomObject]$f
+}
+
+function Get-WindowReportFile {
+    <#
+    .SYNOPSIS
+        The files written for one scan that are still on the stick.
+    .OUTPUTS
+        Kind: pdf, html, guide, commands, shared. Newest first in each kind.
+    #>
+    param([Parameter(Mandatory)][string]$ReportsDir, [AllowEmptyString()][string]$ReportId = '')
+    if ($ReportId -notmatch '^[\w.-]+$' -or -not (Test-Path -LiteralPath $ReportsDir)) { return @() }
+    $rx = '^' + [regex]::Escape($ReportId) + '(?<rest>$|[-_ (].*$)'
+    $out = @()
+    foreach ($f in @(Get-ChildItem -LiteralPath $ReportsDir -Filter "$ReportId*" -File -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending)) {
+        if ($f.BaseName -notmatch $rx) { continue }
+        $rest = "$($Matches['rest'])"
+        $kind = switch ($f.Extension) {
+            '.pdf'  { if ($rest -match '^-guide') { 'guide' } else { 'pdf' } }
+            '.html' { if ($rest -match '^-guide') { '' } else { 'html' } }
+            '.txt'  { 'commands' }
+            default { '' }
+        }
+        if ($kind -and @($out | Where-Object { $_.Kind -eq $kind }).Count -eq 0) { $out += [PSCustomObject]@{ Kind = $kind; Path = $f.FullName; Name = $f.Name } }
+    }
+    return $out
+}
+
+function Get-WindowState {
+    <#
+    .SYNOPSIS
+        Everything the home screen shows, read now.
+    .PARAMETER Fact
+        What Get-WindowFact returned. Tests give their own.
+    #>
+    param([Parameter(Mandatory)][string]$ReportsDir, [AllowNull()]$Fact, [AllowNull()][object[]]$Changes, [datetime]$Now = (Get-Date))
+    if ($null -eq $Fact) { $Fact = Get-WindowFact }
+    $warning = ''
+    $hits = @(Find-WindowMachine -ReportsDir $ReportsDir -Hostname $Fact.Hostname -Serial $Fact.Serial)
+    $choice = Get-WindowChoice -ReportsDir $ReportsDir -Hostname $Fact.Hostname -Serial $Fact.Serial
+    $client = ''; $has = $false; $known = $false
+    if ($null -ne $choice) { $client = $choice.Client; $has = $true }
+    else {
+        $sure = @($hits | Where-Object { $_.Sure })
+        if ($sure.Count -gt 0) { $client = $sure[0].Client; $has = $true; $known = $true }
+    }
+    $mine = @()
+    if ($has) {
+        $folder = Get-FleetStoreFolderName -Client $client
+        $key = ConvertTo-WindowSearchText $client
+        $mine = @($hits | Where-Object { (Split-Path $_.Path -Leaf) -eq $folder -or (ConvertTo-WindowSearchText $_.Client) -eq $key })
+    }
+    $list = Get-WindowScanList -Hits $mine
+    if (-not $PSBoundParameters.ContainsKey('Changes')) {
+        # Unreadable records must not hide the PC; the window says it instead.
+        try { $Changes = @(Get-WindowChange -ReportsDir $ReportsDir) } catch { $Changes = @(); $warning = $_.Exception.Message }
+    }
+    $files = @()
+    if ($list.Scans.Count -gt 0) { $files = @(Get-WindowReportFile -ReportsDir $ReportsDir -ReportId $list.Scans[-1].ReportId) }
+    return [PSCustomObject]@{
+        Fact = $Fact; Client = $client; HasClient = $has; Known = $known
+        Clients = [object[]]@(Get-WindowClientList -ReportsDir $ReportsDir)
+        Scans = $list.Scans; ScanCount = $list.Count; Trend = (Get-WindowTrend -Scans $list.Scans)
+        Next = (Get-WindowNextStep -IsAdmin $Fact.IsAdmin -HasClient $has -Scans $list.Scans -Changes $Changes -Now $Now)
+        Files = [object[]]$files; Warning = $warning
+    }
+}
+
+# ============================================================
+# TOOLS AND RING
+# ============================================================
+function Get-WindowToolGroup {
+    <#
+    .SYNOPSIS
+        Every tool of the black menu, by group, with its key and its icon.
+    #>
+    $t = { param($Key, $Icon) [PSCustomObject]@{ Key = $Key; Icon = $Icon } }
+    return @(
+        [PSCustomObject]@{ Id = 'read';    Tools = @((& $t 'H' 'file-text'), (& $t '3' 'shield-check'), (& $t '1' 'laptop'), (& $t '2' 'network'), (& $t '4' 'hard-drive'), (& $t '9' 'split')) }
+        [PSCustomObject]@{ Id = 'fix';     Tools = @((& $t 'A' 'wrench'), (& $t 'N' 'route'), (& $t 'U' 'undo-2'), (& $t 'P' 'zap')) }
+        [PSCustomObject]@{ Id = 'install'; Tools = @((& $t '5' 'monitor-cog'), (& $t '6' 'users'), (& $t '7' 'lock-keyhole')) }
+        [PSCustomObject]@{ Id = 'report';  Tools = @((& $t 'R' 'monitor-check'), (& $t 'F' 'building-2'), (& $t 'D' 'monitor'), (& $t '8' 'triangle-alert'), (& $t 'L' 'scroll-text'), (& $t 'T' 'usb'), (& $t 'Q' 'power')) }
+    )
+}
+
+function Get-WindowRingArc {
+    <#
+    .SYNOPSIS
+        The 42 segments of the ring, as path data in a 200 by 200 square: the
+        same drawing as the fleet dashboard.
+    #>
+    $ends = @(3, 7, 13, 18, 26, 29, 33, 35, 40, 42)   # last rule of each chapter
+    $gap = 3.0; $w = (360.0 - 10 * $gap) / 42; $at = $gap / 2
+    $pt = {
+        param([double]$R, [double]$Deg)
+        $a = ($Deg - 90) * [math]::PI / 180
+        ([math]::Round(100 + $R * [math]::Cos($a), 2)).ToString($script:Invariant) + ' ' + ([math]::Round(100 + $R * [math]::Sin($a), 2)).ToString($script:Invariant)
+    }
+    $out = @()
+    for ($i = 1; $i -le 42; $i++) {
+        $a = $at + 0.6; $b = $at + $w - 0.6
+        $out += "M$(& $pt 97 $a) A97 97 0 0 1 $(& $pt 97 $b) L$(& $pt 73 $b) A73 73 0 0 0 $(& $pt 73 $a) Z"
+        $at += $w; if ($ends -contains $i) { $at += $gap }
+    }
+    return $out
+}
+
+Export-ModuleMember -Function Get-WindowBlocker, ConvertTo-WindowSearchText, Format-WindowClientName, Test-WindowClientName,
+    Get-WindowClientList, Find-WindowClient, Get-WindowChoice, Save-WindowChoice, Get-WindowVerdict, Get-WindowScanList,
+    Find-WindowMachine, Get-WindowTrend, Get-WindowChange, Get-WindowNextStep, Test-WindowAdmin, Get-WindowFact,
+    Get-WindowReportFile, Get-WindowState, Get-WindowToolGroup, Get-WindowRingArc

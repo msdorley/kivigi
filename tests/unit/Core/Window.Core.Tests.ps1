@@ -1,0 +1,145 @@
+#Requires -Version 5.1
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Ousman Dorley. See LICENSE at the repository root.
+<#
+    Kivigi - The real window, opened on Windows and clicked through.
+
+    The window runs in a process of its own (tests\Open-TestWindow.ps1), on a
+    small copy of the stick with made-up scans. It starts no tool. Elsewhere
+    than on Windows there is no such window, and these tests are skipped.
+#>
+
+BeforeDiscovery { $script:OnWindows = [Environment]::OSVersion.Platform -eq 'Win32NT' }
+
+Describe 'The Kivigi window (Windows)' -Tag 'Slow' -Skip:(-not $script:OnWindows) {
+    BeforeAll {
+        $script:RepoRoot = Split-Path (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent) -Parent
+        Import-Module (Join-Path $script:RepoRoot 'SCRIPTS\Fleet\Kivigi-FleetStore.psm1') -DisableNameChecking
+        $script:Stick = Join-Path ([System.IO.Path]::GetTempPath()) ('kv window ' + [guid]::NewGuid().ToString('N').Substring(0, 6))
+        foreach ($d in @('SCRIPTS\Core', 'SCRIPTS\Fleet', 'SCRIPTS\Templates', 'CONFIG', 'ASSETS\fonts')) {
+            $null = New-Item -ItemType Directory -Path (Join-Path $script:Stick $d) -Force
+            Copy-Item -Path (Join-Path $script:RepoRoot "$d\*") -Destination (Join-Path $script:Stick $d) -Recurse
+        }
+        Copy-Item -LiteralPath (Join-Path $script:RepoRoot 'SCRIPTS\Kivigi-Launcher.ps1') -Destination (Join-Path $script:Stick 'SCRIPTS')
+        $script:Reports = Join-Path $script:Stick 'REPORTS'
+        # KIVIGI_WINDOW_PICTURES: a folder that receives a picture of each screen.
+        $script:Pictures = "$env:KIVIGI_WINDOW_PICTURES"
+
+        function Add-TestScan {
+            param([string]$Client, [string]$Name, [string]$Serial, [int]$DaysAgo, [string]$Letters)
+            $at = (Get-Date).Date.AddDays(-$DaysAgo).AddHours(10)
+            $i = 0
+            $rules = @(foreach ($c in $Letters.ToCharArray()) {
+                $i++
+                switch ("$c") { 'o' { @{ Id = "R$i"; Status = 'cv'; FindingClass = 'ok' } } 'd' { @{ Id = "R$i"; Status = 'pv'; FindingClass = 'defect' } } 'p' { @{ Id = "R$i"; Status = 'pv'; FindingClass = 'gap' } } default { @{ Id = "R$i"; Status = 'hp'; FindingClass = 'hp' } } }
+            })
+            $id = "KVG-$($at.ToString('yyyyMMdd'))-$Name-001"
+            $f = Join-Path $script:Stick 'scan.json'
+            @{ Report = @{ Id = $id; GeneratedAt = $at.ToString('o'); Client = $Client }; Machine = @{ Hostname = $Name; Serial = $Serial }; ModuleDetails = @(@{ Rules = $rules }) } |
+                ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $f -Encoding UTF8
+            $null = Add-FleetScan -Root (Join-Path $script:Reports (Get-FleetStoreFolderName -Client $Client)) -Path $f
+            foreach ($e in @('.pdf', '.html', '-guide.pdf')) { Set-Content -LiteralPath (Join-Path $script:Reports "$id$e") -Value 'test' }
+        }
+        # The three scans of PC-VENTES-03 in the demo fleet of the dashboard.
+        Add-TestScan 'Cabinet Exemple' 'PC-VENTES-03' 'SN-1' 42 '---po-pppoppoopop-popp------opop-ppo-o---p'
+        Add-TestScan 'Cabinet Exemple' 'PC-VENTES-03' 'SN-1' 28 '---po-pppoppodpop-popp------opop-ppd-o---p'
+        Add-TestScan 'Cabinet Exemple' 'PC-VENTES-03' 'SN-1' 14 '---po-pppdppodpod-popp------opop-ppd-o---p'
+        Add-TestScan 'Cabinet Exemple' 'PC-COMPTA-01' 'SN-2' 2  '---po-pppdppodpod-popp------opop-ppd-o---p'
+        Add-TestScan 'Cabinet Exemple' 'PC-DIRECTION' 'SN-3' 1  '---po-pppoppoopop-popp------opop-ppo-o---p'
+        Add-TestScan 'Garage Exemple'  'PC-ATELIER-1' 'SN-4' 30 '---po-pppoppoopop-popp------opop-ppo-o---p'
+
+        function Open-Window {
+            param([string]$Steps, [string]$Language = 'en', [string]$Name = 'PC-VENTES-03', [string]$Serial = 'SN-1', [switch]$NotAdmin)
+            $out = Join-Path $script:Stick 'notes.json'
+            if (Test-Path -LiteralPath $out) { Remove-Item -LiteralPath $out }
+            $a = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $script:RepoRoot 'tests\Open-TestWindow.ps1'), '-Root', $script:Stick, '-Steps', $Steps, '-Out', $out, '-Language', $Language, '-Hostname', $Name, '-Serial', $Serial)
+            if ($NotAdmin) { $a += '-NotAdmin' }
+            if ($script:Pictures) { $a += @('-Pictures', $script:Pictures) }
+            $ErrorActionPreference = 'Continue'
+            $text = & powershell.exe $a 2>&1 | Out-String
+            if (-not (Test-Path -LiteralPath $out)) { throw "The window wrote nothing. $text" }
+            $n = Get-Content -LiteralPath $out -Raw -Encoding UTF8 | ConvertFrom-Json
+            if (@($n.PSObject.Properties.Name) -contains 'error') { throw $n.error }
+            return $n
+        }
+        function Get-Words { param($Note) return (@($Note.Text) -join "`n") }
+    }
+    AfterAll { if ($script:Stick -and (Test-Path -LiteralPath $script:Stick)) { Remove-Item -LiteralPath $script:Stick -Recurse -Force -ErrorAction SilentlyContinue } }
+
+    It 'shows a known PC in French: customer, figures, next step, past scans' {
+        $n = Open-Window -Language 'fr' -Steps 'say:home|shot:1-accueil|why|say:why|shot:2-pourquoi|page:read|shot:3-diagnostiquer|page:fix|shot:4-corriger|page:prove|say:prove|shot:5-prouver|page:tools|say:tools|shot:6-outils|palette|type:disq|say:find|shot:7-chercher'
+        $n.home.Head   | Should -Match '^PC-VENTES-03 recule depuis le '
+        $n.home.Ring   | Should -Be '4'
+        $n.home.Button | Should -Be 'tool:SCAN'
+        Get-Words $n.home | Should -Match 'Cabinet Exemple'
+        Get-Words $n.home | Should -Match '192\.168\.1\.43'
+        Get-Words $n.why  | Should -Match '6\.  Sinon'
+        Get-Words $n.prove | Should -Match 'KVG-\d{8}-PC-VENTES-03-001-guide\.pdf'
+        Get-Words $n.tools | Should -Match 'HWiNFO64'
+        Get-Words $n.find | Should -Match 'SMART'
+        foreach ($p in $n.PSObject.Properties) { $p.Value.Wide | Should -BeFalse -Because "$($p.Name) must fit in the window" }
+        # Nothing of the English default, and no token left as it is.
+        (@($n.PSObject.Properties.Value | ForEach-Object { $_.Text }) -join "`n") | Should -Not -Match '\{\w+[}|]|\b(scan|scans|defects?|customer|report)\b'
+    }
+
+    It 'never creates a customer from a stray key, and files nothing until one is chosen' {
+        $n = Open-Window -Name 'PC-NOUVEAU' -Serial 'SN-9' -Steps 'say:new|tool:SCAN|say:asked|type:r|say:stray|type:zz|say:zz|type:Menuiserie Exemple|say:typed|shot:8-client-en'
+        $n.new.Hero    | Should -Be 'Choose the customer.'
+        $n.asked.Started.Count | Should -Be 0
+        Get-Words $n.asked | Should -Match 'Which customer'
+        Get-Words $n.stray | Should -Not -Match 'Create the customer'
+        Get-Words $n.zz    | Should -Match 'cannot become a customer'
+        Get-Words $n.typed | Should -Match 'Create the customer "Menuiserie Exemple"'
+        Test-Path -LiteralPath (Join-Path $script:Reports 'window.json') | Should -BeFalse
+    }
+
+    It 'passes the chosen customer to the scan, and waits for it' {
+        $n = Open-Window -Name 'PC-NOUVEAU' -Serial 'SN-9' -Steps 'client:Garage Exemple|say:chosen|shot:9-first-en|tool:SCAN|say:busy|shot:10-busy-en|tool:3|say:second'
+        $n.chosen.Hero | Should -Be 'Make the first scan.'
+        @($n.busy.Started).Count | Should -Be 1
+        $n.busy.Started[0] | Should -Match '-Tool SCAN -Client "Garage Exemple"$'
+        $n.busy.Hero | Should -Be 'Kivigi is reading this PC.'
+        @($n.second.Started).Count | Should -Be 1
+        Get-Words $n.second | Should -Match 'still open'
+    }
+
+    It 'says the right step for a PC with defects, a clean one, and without administrator rights' {
+        (Open-Window -Name 'PC-COMPTA-01' -Serial 'SN-2' -Steps 'say:a|shot:11-correct-en').a.Button | Should -Be 'tool:A'
+        (Open-Window -Name 'PC-DIRECTION' -Serial 'SN-3' -Steps 'say:a').a.Button | Should -Be 'page:prove'
+        $n = Open-Window -Language 'fr' -NotAdmin -Steps 'say:a|shot:12-droits|size:1280x720|shot:14-portable|size:1000x600|say:small|shot:13-petit'
+        $n.a.Button | Should -Be 'elevate'
+        $n.small.Wide | Should -BeFalse
+    }
+
+    It 'gives way to the black menu by itself: <Case>' -ForEach @(
+        @{ Case = 'PowerShell limited by a policy'; Setup = '$ExecutionContext.SessionState.LanguageMode = "ConstrainedLanguage"; '; Say = 'a company policy limits PowerShell' }
+        @{ Case = 'a damaged window file'; Setup = ''; Say = 'The Kivigi window stopped' }
+        @{ Case = 'asked for with -Console'; Setup = ''; Say = '' }
+    ) {
+        $xaml = Join-Path $script:Stick 'SCRIPTS\Templates\kivigi-window.xaml'
+        $keep = [System.IO.File]::ReadAllText($xaml)
+        if ($Case -like 'a damaged*') { [System.IO.File]::WriteAllText($xaml, $keep.Replace('x:Name="Hero"', '')) ; [System.IO.File]::WriteAllText($xaml, '<Window') }
+        $launcher = Join-Path $script:Stick 'SCRIPTS\Kivigi-Launcher.ps1'
+        $extra = if ($Case -like 'asked*') { ' -Console' } else { '' }
+        $file = Join-Path $script:Stick 'start.ps1'
+        # Q, then 3: leave the black menu.
+        $ErrorActionPreference = 'Continue'   # what it writes to the error stream is part of the text
+        Set-Content -LiteralPath $file -Encoding ASCII -Value "$Setup& '$launcher' -Language en$extra"
+        try { $text = "Q`r`n3`r`n" | & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $file 2>&1 | Out-String }
+        finally { [System.IO.File]::WriteAllText($xaml, $keep) }
+        if ($script:Pictures) { Set-Content -LiteralPath (Join-Path $script:Pictures ("console " + ($Case -replace '\W+', '-') + '.txt')) -Value $text -Encoding UTF8 }
+        if ($Say) { $text | Should -Match $Say }
+        if ($Setup) { $text | Should -Not -Match 'CategoryInfo|WARNING' }
+        $text | Should -Match '\[1\] PC Health Diagnostic'
+        $text | Should -Match 'QUIT KIVIGI'
+        # The right border of the header stays in one column.
+        @([regex]::Matches($text, '(?m)^  [|+].*[|+]\s*$') | ForEach-Object { $_.Value.TrimEnd().Length } | Sort-Object -Unique).Count | Should -Be 1
+    }
+
+    It 'opens one tool of the menu for the window, then finishes' {
+        $text = "3`r`n" | & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $script:Stick 'SCRIPTS\Kivigi-Launcher.ps1') -Language en -Tool Q 2>&1 | Out-String
+        $LASTEXITCODE | Should -Be 0
+        $text | Should -Match 'QUIT KIVIGI'
+        $text | Should -Not -Match '\[1\] PC Health Diagnostic'
+    }
+}
