@@ -50,12 +50,13 @@ function Sync-LocaleBundle {
     # Reads a bundle again when its file has changed. A file that is gone (the
     # stick was removed) or unreadable (half written) leaves the texts in place.
     foreach ($path in @($script:BundleStamps.Keys)) {
-        if (-not [System.IO.File]::Exists($path)) { continue }
-        $stamp = [System.IO.File]::GetLastWriteTimeUtc($path)
+        $file = Get-Item -LiteralPath $path -ErrorAction SilentlyContinue
+        if ($null -eq $file) { continue }
+        $stamp = $file.LastWriteTimeUtc
         if ($stamp -eq $script:BundleStamps[$path]) { continue }
         $script:BundleStamps[$path] = $stamp
         try { $fresh = Load-StringFile $path } catch { continue }
-        if ([System.IO.Path]::GetFileNameWithoutExtension($path) -eq 'en') {
+        if ((Split-Path -Leaf $path) -eq 'en.json') {
             $script:FallbackStrings = $fresh
             if ($script:CurrentLocale -eq 'en') { $script:Strings = $fresh }
         } else { $script:Strings = $fresh }
@@ -141,7 +142,7 @@ function Initialize-Locale {
     $enFile = Join-Path $langDir 'en.json'
     if (Test-Path $enFile) {
         $enFile = (Get-Item -LiteralPath $enFile).FullName
-        $script:BundleStamps[$enFile] = [System.IO.File]::GetLastWriteTimeUtc($enFile)
+        $script:BundleStamps[$enFile] = (Get-Item -LiteralPath $enFile).LastWriteTimeUtc
         try {
             $script:FallbackStrings = Load-StringFile $enFile
         } catch {
@@ -155,7 +156,7 @@ function Initialize-Locale {
         $langFile = Join-Path $langDir "$detected.json"
         if (Test-Path $langFile) {
             $langFile = (Get-Item -LiteralPath $langFile).FullName
-            $script:BundleStamps[$langFile] = [System.IO.File]::GetLastWriteTimeUtc($langFile)
+            $script:BundleStamps[$langFile] = (Get-Item -LiteralPath $langFile).LastWriteTimeUtc
             try {
                 $script:Strings = Load-StringFile $langFile
             } catch {
@@ -276,8 +277,8 @@ function Resolve-PluralForms {
         if (-not $Vars.ContainsKey($name)) { continue }
         # The renderer passes some numbers already wrapped in markup.
         $raw = [regex]::Replace("$($Vars[$name])", '<[^>]*>', '')
-        $n = 0
-        if (-not [int]::TryParse($raw.Trim(), [ref]$n)) { $n = 2 }
+        # No TryParse: a PC whose policy limits PowerShell refuses [ref].
+        $n = if ($raw.Trim() -match '^-?\d{1,9}$') { [int]$raw } else { 2 }
         $one = ($n -eq 1) -or ($Language -eq 'fr' -and $n -eq 0)
         $form = $m.Groups[3].Value
         if ($one) { $form = $m.Groups[2].Value }
@@ -328,12 +329,14 @@ function Get-LocaleString {
 
     # Singular or plural: {count|one form|other form}, chosen by the value of
     # $Vars['count']. French takes the singular below 2, English for 1 only.
-    if ($Vars.Count -gt 0) {
+    # Keys.Count: with a value named "count", $Vars.Count is that value, and 0
+    # of something left the raw {count} on screen.
+    if ($Vars.Keys.Count -gt 0) {
         $str = Resolve-PluralForms -Text $str -Vars $Vars -Language $script:CurrentLocale
     }
 
     # Variable substitution: replace {VarName} with $Vars['VarName']
-    if ($Vars.Count -gt 0) {
+    if ($Vars.Keys.Count -gt 0) {
         foreach ($vk in $Vars.Keys) {
             # A "$" in a value (a share named Data$) is text, not a regex group.
             $str = $str -replace "\{$vk\}", "$($Vars[$vk])".Replace('$', '$$')

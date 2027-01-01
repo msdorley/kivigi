@@ -123,8 +123,14 @@ if (Test-Path $_localeMod) {
     }
 }
 
+# Under a policy that limits PowerShell, part of these two cannot load. The menu
+# does without them, and says once why (Open-KivigiWindow).
+$limited = "$($ExecutionContext.SessionState.LanguageMode)" -ne 'FullLanguage'
+if ($limited) { . { foreach ($m in @($_loggerMod, $_utilsMod)) { Import-Module $m -Force -DisableNameChecking -ErrorAction SilentlyContinue } } 2>$null }
+else {
 if (Test-Path $_loggerMod) { Import-Module $_loggerMod -Force -DisableNameChecking -ErrorAction SilentlyContinue }
 if (Test-Path $_utilsMod)  { Import-Module $_utilsMod  -Force -DisableNameChecking -ErrorAction SilentlyContinue }
+}
 
 # ==============================================================================
 # LOCALE HELPER
@@ -160,8 +166,10 @@ try {
     [Console]::InputEncoding  = [System.Text.Encoding]::UTF8
 } catch {}
 
-$HOST.UI.RawUI.BackgroundColor = 'Black'
-$HOST.UI.RawUI.ForegroundColor = 'White'
+try {
+    $HOST.UI.RawUI.BackgroundColor = 'Black'
+    $HOST.UI.RawUI.ForegroundColor = 'White'
+} catch {}
 try {
     # Built rather than literal so a release bump touches CONFIG\version.json only.
     # -replace collapses the double space left behind when the version is absent.

@@ -175,9 +175,10 @@ function New-MiniRing {
 }
 
 function Format-Day {
-    param([datetime]$At, [switch]$Year)
+    # The year is said once a day and a month alone could mislead.
+    param([datetime]$At)
     $f = if ($script:French) { if ($At.Day -eq 1) { "'1er' MMMM" } else { 'd MMMM' } } else { 'MMMM d' }
-    if ($Year -or $At.Year -ne (Get-Date).Year) { $f += if ($script:French) { ' yyyy' } else { ', yyyy' } }
+    if (((Get-Date) - $At).TotalDays -gt 180) { $f += if ($script:French) { ' yyyy' } else { ', yyyy' } }
     return $At.ToString($f, $script:Culture)
 }
 

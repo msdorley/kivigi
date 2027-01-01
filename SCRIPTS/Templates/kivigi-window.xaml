@@ -35,6 +35,23 @@
     <Geometry x:Key="i-x">M18 6 6 18 M6 6 18 18</Geometry>
     <Geometry x:Key="i-zap">M15.91 4 C16.15 3.34 15.89 2.61 15.3 2.23 C14.71 1.86 13.94 1.94 13.44 2.44 L4.44 11.44 C4.01 11.87 3.88 12.51 4.11 13.07 C4.35 13.63 4.89 14 5.5 14 L9.5 14 C9.66 14 9.82 14.08 9.91 14.21 C10 14.34 10.03 14.51 9.97 14.67 L8.09 20 C7.85 20.66 8.11 21.39 8.7 21.77 C9.29 22.14 10.07 22.06 10.56 21.56 L19.56 12.56 C19.99 12.13 20.12 11.49 19.89 10.93 C19.65 10.37 19.11 10 18.5 10 H14.5 C14.34 10 14.19 9.92 14.09 9.79 C14 9.66 13.98 9.49 14.03 9.33 L15.91 4 Z</Geometry>
     <Geometry x:Key="i-folder-open">M6 14 7.5 11.1 C7.83 10.44 8.5 10.02 9.24 10 H20 C20.62 10 21.2 10.28 21.58 10.77 C21.96 11.26 22.09 11.9 21.94 12.5 L20.4 18.5 C20.17 19.39 19.37 20.01 18.45 20 H4 C2.9 20 2 19.1 2 18 V5 C2 3.9 2.9 3 4 3 H7.9 C8.58 2.99 9.22 3.33 9.59 3.9 L10.4 5.1 C10.77 5.66 11.4 6 12.07 6 H18 C19.1 6 20 6.9 20 8 V10</Geometry>
+    <Style TargetType="Thumb">
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Thumb">
+        <Border Background="Transparent"><Border x:Name="B" Width="6" CornerRadius="3" Background="#A9B8CC"/></Border>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Background" Value="#56647A"/></Trigger>
+          <Trigger Property="IsDragging" Value="True"><Setter TargetName="B" Property="Background" Value="#56647A"/></Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style TargetType="ScrollBar">
+      <Style.Triggers><Trigger Property="Orientation" Value="Vertical">
+        <Setter Property="Width" Value="12"/><Setter Property="MinWidth" Value="12"/>
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar">
+          <Track x:Name="PART_Track" IsDirectionReversed="True" Margin="0,4"><Track.Thumb><Thumb MinHeight="36"/></Track.Thumb></Track>
+        </ControlTemplate></Setter.Value></Setter>
+      </Trigger></Style.Triggers>
+    </Style>
     <Style x:Key="Hero" TargetType="Button">
       <Setter Property="Background" Value="#FFFFFF"/><Setter Property="Foreground" Value="#0F1E36"/><Setter Property="BorderBrush" Value="{x:Null}"/>
       <Setter Property="Padding" Value="22,12"/><Setter Property="FontSize" Value="15"/><Setter Property="FontFamily" Value="{DynamicResource Semi}"/>

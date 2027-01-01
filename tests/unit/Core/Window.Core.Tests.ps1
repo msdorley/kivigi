@@ -106,7 +106,7 @@ Describe 'The Kivigi window (Windows)' -Tag 'Slow' -Skip:(-not $script:OnWindows
     It 'says the right step for a PC with defects, a clean one, and without administrator rights' {
         (Open-Window -Name 'PC-COMPTA-01' -Serial 'SN-2' -Steps 'say:a|shot:11-correct-en').a.Button | Should -Be 'tool:A'
         (Open-Window -Name 'PC-DIRECTION' -Serial 'SN-3' -Steps 'say:a').a.Button | Should -Be 'page:prove'
-        $n = Open-Window -Language 'fr' -NotAdmin -Steps 'say:a|shot:12-droits|size:1000x600|say:small|shot:13-petit'
+        $n = Open-Window -Language 'fr' -NotAdmin -Steps 'say:a|shot:12-droits|size:1280x720|shot:14-portable|size:1000x600|say:small|shot:13-petit'
         $n.a.Button | Should -Be 'elevate'
         $n.small.Wide | Should -BeFalse
     }
@@ -129,6 +129,7 @@ Describe 'The Kivigi window (Windows)' -Tag 'Slow' -Skip:(-not $script:OnWindows
         finally { [System.IO.File]::WriteAllText($xaml, $keep) }
         if ($script:Pictures) { Set-Content -LiteralPath (Join-Path $script:Pictures ("console " + ($Case -replace '\W+', '-') + '.txt')) -Value $text -Encoding UTF8 }
         if ($Say) { $text | Should -Match $Say }
+        if ($Setup) { $text | Should -Not -Match 'CategoryInfo|WARNING' }
         $text | Should -Match '\[1\] PC Health Diagnostic'
         $text | Should -Match 'QUIT KIVIGI'
         # The right border of the header stays in one column.
