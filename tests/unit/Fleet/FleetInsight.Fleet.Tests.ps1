@@ -110,6 +110,38 @@ Describe 'The estimate' -Tag 'Fast' {
     }
 }
 
+Describe 'The highest score a scan can show' -Tag 'Fast' {
+
+    BeforeAll {
+        $script:Set = Import-FleetFrameworkSet -ConfigDir (Join-Path $script:RepoRoot 'CONFIG')
+        function Get-Look { param([string]$States) return (New-FleetDriftModel -Client 'X' -Aggregation (Get-Agg @((New-Pc 'A' ([ordered]@{ 40 = $States })))) -Set $script:Set).Model }
+    }
+
+    It 'counts what a scan can confirm, and leaves the rest to complete' {
+        # R8 and R34 can be confirmed, R4 and R12 cannot; R31 was not read.
+        $o = Get-FleetOutlook -Aggregation (Get-Agg @((New-Pc 'A' ([ordered]@{ 40 = 'R8:defect R34:gap R4:partial R12:defect R31:blind' }))))
+        $o.Frameworks.anssi.Highest | Should -Be 0.5
+        $o.Frameworks.anssi.After | Should -Be 0.25
+    }
+
+    It 'is never below the score, even for a verdict no scan gives today' {
+        (Get-FleetOutlook -Aggregation (Get-Agg @((New-Pc 'A' ([ordered]@{ 40 = 'R4:ok R12:ok' }))))).Frameworks.anssi.Highest | Should -Be 1
+    }
+
+    It 'says nothing when nothing was read' {
+        (Get-FleetOutlook -Aggregation (Get-Agg @((New-Pc 'A' ([ordered]@{ 40 = 'R31:blind' }))))).Frameworks.anssi.Highest | Should -BeNullOrEmpty
+    }
+
+    It 'stands beside the score on the page and in the message' {
+        $m = Get-Look 'R8:defect R34:ok R4:partial R12:partial'
+        $m.outlook.anssi.highest | Should -Be 0.5
+        $page = ConvertTo-FleetDriftHtml -Model $m -Language 'en' -ConfigDir (Join-Path $script:RepoRoot 'CONFIG')
+        $page | Should -Match '<div class="big">25%<span class="of">of a possible 50%</span>'
+        $page | Should -Match 'Highest a scan can show: 50%'
+        $page | Should -Match 'can show 50% at most'
+    }
+}
+
 Describe 'The estimate against the collector' -Tag 'Fast' {
 
     BeforeAll {
@@ -151,6 +183,15 @@ Describe 'The estimate against the collector' -Tag 'Fast' {
             R35 = @(@(, @('Patching', 'OS Lifecycle', 'Status=Unsupported; Product=Windows 10 22H2; EndDate=2025-10-14; DaysLeft=-435; Esu=None', 'Fail')), @(, @('Patching', 'OS Lifecycle', 'Status=Supported; Product=Windows 11 25H2; EndDate=2027-10-12; DaysLeft=290; Esu=None', 'Pass')))
             R36 = @(@(@('WinSec', 'Logon Audit Policy', 'Minimal', 'Warning'), @('PSSecurity', 'Script Block Logging', 'Not configured', 'Warning')), @(@('WinSec', 'Logon Audit Policy', 'Success and Failure', 'Pass'), @('PSSecurity', 'Script Block Logging', 'Enabled', 'Pass')))
         }
+    }
+
+    It 'knows every rule one scan can verify, and only those' {
+        Import-Module (Join-Path $script:RepoRoot 'SCRIPTS\Compliance\Kivigi-CrossReference.psm1') -DisableNameChecking
+        # R17 is the exception: verified in the report once the firewall is on,
+        # to complete in the score, because the rest of the rule was not read.
+        $cv = @(1..42 | Where-Object { (Get-Command "Get-R$_").Definition -match '\$?st(atus)? ?= ?''cv''' } | ForEach-Object { "R$_" })
+        ($cv -join ' ') | Should -Be ((@(Get-ConfirmableRule) + 'R17' | Sort-Object { [int]$_.Substring(1) }) -join ' ')
+        (Get-Command Get-R17).Definition | Should -Match "Status='cv'; FindingClass='gap'"
     }
 
     It 'covers every rule the collector can put in defect' {

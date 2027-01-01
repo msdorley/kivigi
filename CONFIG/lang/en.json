@@ -2649,6 +2649,7 @@
           "gainedVisibility": "now readable"
         },
         "keyFigureBodyFull": "A workstation diagnostic can evaluate {evaluable} of the 42 rules; all of them could be read.",
+        "highest": "Even with no defect, this diagnostic could verify {max} at most: some also need proof that a workstation does not show.",
         "path": {
           "title": "The path to a fix",
           "lead": "What to deal with first, sorted by duration. The first group fits in a single visit.",
@@ -3974,6 +3975,7 @@
         "isoVersion": "Certification also depends on clauses 4 to 10 of the standard, which no endpoint scan can assess.",
         "isoMapped": "{mapped} of the {total} Annex A controls are backed by at least one ANSSI rule; they are listed below.",
         "counts": "Defect: {issue} · To complete: {partial} · Nothing found: {clear} · Not assessed on this workstation: {notAssessed}",
+        "highest": "At best, this diagnostic could show {max} with nothing found: some also need proof it cannot see.",
         "thPoint": "Point",
         "thControl": "Control",
         "thRequirement": "Requirement",
@@ -4618,6 +4620,7 @@
         "heatEmpty": "Nothing to show: no rule read on these workstations is in defect or left to complete.",
         "heatTitle": "Latest state of each ANSSI rule on each workstation",
         "heatCapped": "The first {shown} of {total} workstations are shown; the full list is in fleet-drift.json.",
+        "highest": "Highest a scan can show: {max}",
         "plan": "With the plan",
         "allDone": "All corrected",
         "days": "last {n} days"
@@ -4750,6 +4753,8 @@
       "sameHeld": "Unchanged on {n} comparable {n|workstation|workstations}",
       "same": "{delta} on {n} comparable {n|workstation|workstations}",
       "madeOf": "{a}% verified, {b}% to complete, {c}% in defect",
+      "ofHighest": "of a possible {max}",
+      "whyHighest": "Beyond {max}, it takes proof that a workstation cannot show.",
       "next": {
         "scan": "Scan the workstations again",
         "high": "{n} {n|correction|corrections} to leave high risk behind",
@@ -4808,6 +4813,7 @@
       "sim": {
         "was": "today {n}",
         "title": "With the ticked corrections",
+        "highest": "{max} at most",
         "score": "Estimated ANSSI score",
         "open": "Workstations with a high-risk defect",
         "work": "Corrections to make",
@@ -4827,6 +4833,7 @@
         "up": "It rose by {n} {n|point|points} on the {m} {m|workstation|workstations} we can compare.",
         "down": "It fell by {n} {n|point|points} on the {m} {m|workstation|workstations} we can compare.",
         "same": "It has not changed on the {m} {m|workstation|workstations} we can compare.",
+        "highest": "Our scans can show {max} at most: some rules need proof that a workstation cannot show.",
         "plan": "We suggest starting with:",
         "item": "{action} ({n} {n|workstation|workstations})",
         "after": "Once these corrections are made and confirmed by a new scan, we estimate that the score would be about {score}.",
@@ -4916,7 +4923,7 @@
       "alsoIn": "Also worse under {name}",
       "method": {
         "scoresTitle": "The scores",
-        "scores": "ANSSI: the share of the rules readable on a workstation that were found verified. NIS2 and ISO: the share of the points covered where nothing was found, through the Kivigi cross-reference. What could not be read is left out of the score, never counted as a failure.",
+        "scores": "ANSSI: the share of the rules readable on a workstation that were found verified. NIS2 and ISO: the share of the points covered where nothing was found, through the Kivigi cross-reference. What could not be read is left out of the score, never counted as a failure. The highest possible score is what one scan of the same workstations could confirm.",
         "baselineTitle": "The comparison",
         "baseline": "The last scan of each workstation is compared with its last scan before the period, or with its first scan in the period.",
         "statesTitle": "The states",
@@ -4935,7 +4942,7 @@
       "failed": "No PDF: neither Edge nor Chrome could print it. Open the page and use its Print button."
     },
     "states": "States        : {regressing} regressing, {improving} improving, {stable} stable, {baseline} first scan only, {silent} silent",
-    "posture": "Posture {framework}: {end} ({delta} pts on the same machines)",
+    "posture": "Posture {framework}: {end} of a possible {max} ({delta} pts on the same machines)",
     "written": "Dashboard written: {path}",
     "mapWarning": "The anonymisation map is in {path}. It names every machine: do not send it with the dashboard."
   },

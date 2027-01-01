@@ -16,6 +16,17 @@ only lists additions is a marketing document.
 
 ## [Unreleased]
 
+### Added
+
+- **The highest score a scan can show stands beside each score**, for ANSSI,
+  NIS2 and ISO 27001: on the fleet dashboard, its PDF, the curve, the estimate
+  and the message for the customer. Some rules need proof that is not on a
+  workstation, so even a perfect one never reached 100 %, and nothing said so.
+  The figure is worked out from the rules each scan read. The scores
+  themselves do not change.
+- **The ANSSI report says how many rules its diagnostic could verify at most**,
+  and how many NIS2 and ISO 27001 points it could show with nothing found.
+
 ## [0.17.0] - 2027-01-01
 
 MINOR release: a redesigned fleet dashboard that says what to do first, one

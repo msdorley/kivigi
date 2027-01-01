@@ -156,4 +156,33 @@ function Get-FrameworkPosture {
     }
 }
 
-Export-ModuleMember -Function Import-FrameworkSet, Get-RuleVerdicts, Get-FrameworkPosture
+# The rules one scan can report as verified. The others in scope always leave
+# something to complete, whatever the workstation: part of the proof is
+# elsewhere. Tests hold this list against Build-ANSSIData.ps1.
+$script:Confirmable = @('R5', 'R8', 'R10', 'R13', 'R14', 'R15', 'R16', 'R20', 'R21', 'R29', 'R31', 'R32', 'R34', 'R35', 'R36', 'R38')
+
+function Get-ConfirmableRule { return @($script:Confirmable) }
+
+function Get-HighestVerdicts {
+    <#
+    .SYNOPSIS
+        The best verdicts one scan could give for the same rules: what gives
+        the highest score the workstation can show.
+    .DESCRIPTION
+        A rule a scan can confirm counts as verified, a defect elsewhere as
+        corrected and left to complete. What was not read, or is out of scope,
+        stays so: it is outside the score, and outside its highest value too.
+    #>
+    param([Parameter(Mandatory)][hashtable]$Verdicts)
+    $best = @{}
+    foreach ($k in $Verdicts.Keys) {
+        $c = "$($Verdicts[$k])"
+        if ($script:Assessable -contains $c) {
+            if ($script:Confirmable -contains $k) { $c = 'ok' } elseif ($c -eq 'defect') { $c = 'partial' }
+        }
+        $best[$k] = $c
+    }
+    return $best
+}
+
+Export-ModuleMember -Function Import-FrameworkSet, Get-RuleVerdicts, Get-FrameworkPosture, Get-ConfirmableRule, Get-HighestVerdicts

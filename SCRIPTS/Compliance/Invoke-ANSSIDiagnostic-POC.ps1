@@ -1088,7 +1088,7 @@ function Register-TableWrap {
 
 function Get-SummaryBlocks {
     param($Counts, $Ranked, [int]$Evaluable, [int]$BlindCount,
-          [string]$EffortTotal, $Sources, [string]$Language, $Verdict = $null, $Evolution = $null)
+          [string]$EffortTotal, $Sources, [string]$Language, $Verdict = $null, $Evolution = $null, $Highest = $null)
     $b = @()
     $b += New-IntroBlock -Section 'summary' -Eyebrow (TX 'summary.eyebrow') -Title (TX 'summary.title')
 
@@ -1102,6 +1102,7 @@ function Get-SummaryBlocks {
     $kfKey = 'summary.keyFigureBody'
     if ($BlindCount -eq 0) { $kfKey = 'summary.keyFigureBodyFull' }
     $kfBody = TX $kfKey @{ evaluable = $Evaluable; blindCount = $BlindCount }
+    if ($null -ne $Highest) { $kfBody += ' ' + (TX 'summary.highest' @{ max = $Highest }) }
     $kfEff  = TX 'summary.effortLine' @{ effortTotal = $EffortTotal }
 
     # LA PAGE QUE LIT UN DIRIGEANT DOIT DIRE L'AGE DE CE QU'ELLE RESUME.
@@ -1326,6 +1327,7 @@ function Get-FwCountsText {
 function Get-FrameworkBlocks {
     param([hashtable]$Set, [hashtable]$Verdicts, [string[]]$Active)
     $b = @()
+    $best = Get-HighestVerdicts -Verdicts $Verdicts
     $b += New-IntroBlock -Section 'frameworks' -Eyebrow (TX 'rh.frameworks') -Title (TX 'frameworksPage.title') -Lead (TX 'frameworksPage.lead')
 
     $dl = TX 'frameworksPage.disclaimerLead'
@@ -1338,6 +1340,7 @@ function Get-FrameworkBlocks {
         $v = TX 'frameworksPage.nis2Version'
         $s = TX 'frameworksPage.nis2Scope'
         $n = Get-FwCountsText $p.Controls
+        $n += ' ' + (TX 'frameworksPage.highest' @{ max = @((Get-FrameworkPosture -Verdicts $best -FrameworkId 'nis2' -Set $Set).Controls | Where-Object { $_.State -eq 'clear' }).Count })
         $b += New-Block -Html ('<h3 class="sec">' + (ConvertTo-HtmlSafe (TX 'frameworksPage.nis2Title')) + '</h3>' +
                                '<p class="sm">' + (ConvertTo-HtmlSafe $v) + ' ' + (ConvertTo-HtmlSafe $s) + '</p>' +
                                '<p class="sm" style="margin:1.6mm 0 3mm"><b>' + (ConvertTo-HtmlSafe $n) + '</b></p>') `
@@ -1364,6 +1367,7 @@ function Get-FrameworkBlocks {
         $v = TX 'frameworksPage.isoVersion'
         $m = TX 'frameworksPage.isoMapped' @{ mapped = $mapped.Count; total = $p.Summary.Total }
         $n = Get-FwCountsText $mapped
+        $n += ' ' + (TX 'frameworksPage.highest' @{ max = @((Get-FrameworkPosture -Verdicts $best -FrameworkId 'iso27001' -Set $Set).Controls | Where-Object { $_.State -eq 'clear' }).Count })
         $b += New-Block -Html ('<h3 class="sec">' + (ConvertTo-HtmlSafe (TX 'frameworksPage.isoTitle')) + '</h3>' +
                                '<p class="sm">' + (ConvertTo-HtmlSafe $v) + ' ' + (ConvertTo-HtmlSafe $m) + '</p>' +
                                '<p class="sm" style="margin:1.6mm 0 3mm"><b>' + (ConvertTo-HtmlSafe $n) + '</b></p>') `
@@ -1939,11 +1943,21 @@ foreach ($f in (@($ranked) + @($followUps))) {
 $effortTotal = '-'
 if ($effortKnown) { $effortTotal = Format-EffortTotal -Minutes $effortMins -Language $Language }
 
+# Le plus que ce diagnostic pourrait verifier, avec les regles qu'il a lues.
+# R17 compte ici et pas dans le score : pare-feu actif, le rapport la dit
+# verifiee, et le score la garde a completer (niveau Renforce non lu).
+$highest = $null
+try {
+    Import-Module (Join-Path $ScriptRoot 'Kivigi-CrossReference.psm1') -Force -DisableNameChecking -ErrorAction Stop
+    $best = Get-HighestVerdicts -Verdicts (Get-RuleVerdicts -ReportData $data)
+    $highest = @($best.Keys | Where-Object { $best[$_] -eq 'ok' -or ($_ -eq 'R17' -and $best[$_] -in @('gap', 'partial')) }).Count
+} catch { Write-Warn "Highest number of verified rules not worked out ($($_.Exception.Message))." }
+
 # --- Blocs, puis pagination mesuree ---------------------------------------
 Write-Step 'Measuring sections...'
 $summaryBlocks = Get-SummaryBlocks   -Counts $counts -Ranked $ranked `
                                      -Evaluable $evaluable -BlindCount $blindCount -EffortTotal $effortTotal `
-                                     -Sources $sources -Language $Language -Verdict $verdict -Evolution $evolution
+                                     -Sources $sources -Language $Language -Verdict $verdict -Evolution $evolution -Highest $highest
 $planBlocks    = Get-ActionPlanBlocks -Ranked $ranked -FollowUps $followUps -Language $Language
 $specBlocks    = Get-SpectrumBlocks  -ModuleDetails $data.ModuleDetails -Counts $counts -Language $Language
 
