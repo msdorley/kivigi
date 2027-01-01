@@ -4605,13 +4605,19 @@
         "scanned": "{n} {n|poste|postes}",
         "heatEmpty": "Rien à afficher : aucune règle lue sur ces postes n'est en écart ni à compléter.",
         "heatTitle": "Dernier état de chaque règle ANSSI sur chaque poste",
-        "heatCapped": "Les {shown} premiers postes sur {total} sont affichés ; la liste complète figure dans fleet-drift.json."
+        "heatCapped": "Les {shown} premiers postes sur {total} sont affichés ; la liste complète figure dans fleet-drift.json.",
+        "plan": "Avec le plan",
+        "allDone": "Tout corrigé",
+        "days": "{n} derniers jours"
       },
       "headline": {
         "worse": "{n} {n|poste|postes} sur {total} {n|recule|reculent}.",
         "silent": "Aucun relevé récent pour ce parc.",
         "first": "Le premier relevé du parc est fait.",
-        "steady": "Aucun poste ne recule."
+        "steady": "Aucun poste ne recule.",
+        "up": "Le score ANSSI monte.",
+        "down": "Le score ANSSI baisse.",
+        "held": "Le score ANSSI se maintient."
       },
       "summary": {
         "empty": "L'historique du parc est vide. Lancez un rapport ANSSI sur chaque poste, ou importez des fichiers report-data.json, puis générez à nouveau ce tableau de bord.",
@@ -4649,6 +4655,8 @@
       },
       "col": {
         "rule": "Règle",
+        "fix": "Correction",
+        "risk": "Risque",
         "machine": "Poste",
         "state": "État",
         "lastScan": "Dernier relevé",
@@ -4660,6 +4668,7 @@
         "rules": "Règles ANSSI"
       },
       "h": {
+        "fleet": "Le parc, poste par poste",
         "first": "Le plan d'action",
         "signals": "Ce que les relevés révèlent",
         "send": "Le point pour votre client",
@@ -4670,8 +4679,34 @@
         "worsened": "Ce qui a reculé sur la période",
         "method": "Comment lire cette page"
       },
+      "tile": {
+        "none": "Aucun écart",
+        "silent": "Dernier relevé : {date}",
+        "high": "{n} {n|écart|écarts}, {h} à risque élevé",
+        "defects": "{n} {n|écart|écarts}",
+        "rest": "Les autres postes"
+      },
+      "noCompare": "Pas encore de comparaison possible",
+      "sameHeld": "Inchangé sur {n} {n|poste comparable|postes comparables}",
+      "same": "{delta} sur {n} {n|poste comparable|postes comparables}",
+      "madeOf": "{a} % vérifié, {b} % à compléter, {c} % en écart",
+      "next": {
+        "scan": "Relevez à nouveau les postes",
+        "high": "{n} {n|correction|corrections} pour sortir du risque élevé",
+        "highText": "Sur {m} {m|poste|postes}. Le score ANSSI passerait à environ {score}, selon notre estimation.",
+        "calm": "Aucun écart à risque élevé aujourd'hui",
+        "calmText": "{n} {n|règle est|règles sont} encore en écart, à un risque moindre.",
+        "clean": "Rien à corriger aujourd'hui"
+      },
       "noneRecent": "Aucun poste n'a de relevé récent : ce qu'il faut corriger aujourd'hui n'est pas connu.",
       "noDefects": "Aucun écart n'a été constaté sur les postes relevés récemment.",
+      "nextLink": "Voir le plan",
+      "nextTitle": "Prochaine étape",
+      "riskWord": {
+        "high": "Élevé",
+        "medium": "Moyen",
+        "low": "Limité"
+      },
       "sub": {
         "notSilent": "Les postes silencieux ne sont pas comptés ici.",
         "first": "Ordre établi par Kivigi : d'abord ce qui ouvre un poste à une attaque, puis ce qui l'aggrave, puis les traces et l'organisation. À risque égal, ce qui touche le plus de postes.",
@@ -4681,9 +4716,19 @@
         "rules": "État au dernier relevé. Les règles vérifiées sur tous les postes, ou qu'aucun poste ne peut montrer, ne figurent pas ici.",
         "worsened": "Entre les deux relevés comparés de chaque poste, postes silencieux compris."
       },
+      "nav": {
+        "machines": "Postes",
+        "top": "Vue d'ensemble",
+        "first": "Plan d'action",
+        "signals": "Signaux",
+        "trend": "Évolution",
+        "rules": "Règles",
+        "changes": "Reculs",
+        "send": "Message client",
+        "label": "Sections"
+      },
       "onMachines": "{n} {n|poste|postes} sur {total}",
       "newOn": "dont {n} {n|nouveau|nouveaux}",
-      "ruleRef": "Règle ANSSI {item}",
       "sim": {
         "was": "aujourd'hui {n}",
         "title": "Avec les corrections cochées",
@@ -4756,26 +4801,9 @@
         "copied": "Copié",
         "copy": "Copier le message"
       },
-      "nav": {
-        "label": "Sections",
-        "first": "Plan",
-        "signals": "Signaux",
-        "machines": "Postes",
-        "trend": "Évolution",
-        "rules": "Règles",
-        "changes": "Reculs",
-        "send": "Message"
-      },
-      "print": "Imprimer",
-      "window": "Du {start} au {end}",
       "anonymized": "Version anonymisée",
-      "next": "Commencez par {n} {n|correction|corrections} à risque élevé : le score ANSSI passerait à environ {score}, et plus aucun poste relevé récemment n'aurait d'écart à risque élevé.",
-      "nextTitle": "Prochaine étape",
-      "nextLink": "Voir le plan",
-      "noCompare": "Pas encore de comparaison possible",
-      "same": "{delta} sur {n} {n|poste comparable|postes comparables}",
-      "sameHeld": "Inchangé sur {n} {n|poste comparable|postes comparables}",
-      "madeOf": "{a} % vérifié, {b} % à compléter, {c} % en écart",
+      "window": "Du {start} au {end}",
+      "print": "Imprimer",
       "find": "Chercher un poste",
       "sort": {
         "label": "Trier par",

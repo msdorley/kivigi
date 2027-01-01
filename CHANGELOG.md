@@ -16,6 +16,13 @@ only lists additions is a marketing document.
 
 ## [Unreleased]
 
+### Changed
+
+- **The fleet dashboard has a new composition:** a menu at the side, the score
+  with its curve and where the plan would take it, the next step, and a tile for
+  each workstation with a ring of its 42 ANSSI rules. The action plan is a grid
+  of corrections by workstation, and each signal comes with a small drawing.
+
 ### Added
 
 - The fleet dashboard draws conclusions, from the scans alone:
@@ -26,7 +33,12 @@ only lists additions is a marketing document.
     every scan, a defect shared by most, rules no scan can settle;
   - what the score is made of: verified, to complete, in defect;
   - an update for the customer, ready to edit and copy.
-- `fleet-drift.json` (schema 1.2) gains `outlook` and `signals`.
+- `fleet-drift.json` (schema 1.2) gains `outlook` and `signals`, and the scores
+  at each scan and the state of each rule for each workstation.
+
+### Fixed
+
+- A defect on a rule without a command card was named by an internal key.
 
 ## [0.16.0] - 2027-01-01
 

@@ -4605,13 +4605,19 @@
         "scanned": "{n} {n|workstation|workstations}",
         "heatEmpty": "Nothing to show: no rule read on these workstations is in defect or left to complete.",
         "heatTitle": "Latest state of each ANSSI rule on each workstation",
-        "heatCapped": "The first {shown} of {total} workstations are shown; the full list is in fleet-drift.json."
+        "heatCapped": "The first {shown} of {total} workstations are shown; the full list is in fleet-drift.json.",
+        "plan": "With the plan",
+        "allDone": "All corrected",
+        "days": "last {n} days"
       },
       "headline": {
         "worse": "{n} of {total} {total|workstation|workstations} {n|is|are} getting worse.",
         "silent": "No recent scan for this fleet.",
         "first": "The first scan of the fleet is in.",
-        "steady": "No workstation is getting worse."
+        "steady": "No workstation is getting worse.",
+        "up": "The ANSSI score is rising.",
+        "down": "The ANSSI score is falling.",
+        "held": "The ANSSI score is holding."
       },
       "summary": {
         "empty": "The fleet history is empty. Run an ANSSI report on each workstation, or import report-data.json files, then build this dashboard again.",
@@ -4649,6 +4655,8 @@
       },
       "col": {
         "rule": "Rule",
+        "fix": "Correction",
+        "risk": "Risk",
         "machine": "Workstation",
         "state": "State",
         "lastScan": "Last scan",
@@ -4660,6 +4668,7 @@
         "rules": "ANSSI rules"
       },
       "h": {
+        "fleet": "The fleet, workstation by workstation",
         "first": "The action plan",
         "signals": "What the scans reveal",
         "send": "The update for your customer",
@@ -4670,8 +4679,34 @@
         "worsened": "What got worse over the period",
         "method": "How to read this page"
       },
+      "tile": {
+        "none": "No defect",
+        "silent": "Last scan: {date}",
+        "high": "{n} {n|defect|defects}, {h} high-risk",
+        "defects": "{n} {n|defect|defects}",
+        "rest": "The other workstations"
+      },
+      "noCompare": "Nothing to compare yet",
+      "sameHeld": "Unchanged on {n} comparable {n|workstation|workstations}",
+      "same": "{delta} on {n} comparable {n|workstation|workstations}",
+      "madeOf": "{a}% verified, {b}% to complete, {c}% in defect",
+      "next": {
+        "scan": "Scan the workstations again",
+        "high": "{n} {n|correction|corrections} to leave high risk behind",
+        "highText": "On {m} {m|workstation|workstations}. The ANSSI score would reach about {score}, an estimate.",
+        "calm": "No high-risk defect today",
+        "calmText": "{n} {n|rule is|rules are} still in defect, at a lower risk.",
+        "clean": "Nothing to correct today"
+      },
       "noneRecent": "No workstation has a recent scan: what to correct today is not known.",
       "noDefects": "No defect was observed on the workstations scanned recently.",
+      "nextLink": "See the plan",
+      "nextTitle": "Next step",
+      "riskWord": {
+        "high": "High",
+        "medium": "Medium",
+        "low": "Limited"
+      },
       "sub": {
         "notSilent": "Silent workstations are not counted here.",
         "first": "Order set by Kivigi: first what opens a workstation to an attack, then what makes it worse, then traces and organisation. At equal risk, what affects the most workstations.",
@@ -4681,9 +4716,19 @@
         "rules": "State at the last scan. Rules verified on every workstation, or that no workstation can show, are left out.",
         "worsened": "Between the two scans compared on each workstation, silent ones included."
       },
+      "nav": {
+        "machines": "Workstations",
+        "top": "Overview",
+        "first": "Action plan",
+        "signals": "Signals",
+        "trend": "Trend",
+        "rules": "Rules",
+        "changes": "Changes",
+        "send": "Customer update",
+        "label": "Sections"
+      },
       "onMachines": "{n} of {total} workstations",
       "newOn": "{n} new",
-      "ruleRef": "ANSSI rule {item}",
       "sim": {
         "was": "today {n}",
         "title": "With the ticked corrections",
@@ -4756,26 +4801,9 @@
         "copied": "Copied",
         "copy": "Copy the message"
       },
-      "nav": {
-        "label": "Sections",
-        "first": "Action plan",
-        "signals": "Signals",
-        "machines": "Workstations",
-        "trend": "Trend",
-        "rules": "Rules",
-        "changes": "Changes",
-        "send": "Message"
-      },
-      "print": "Print",
-      "window": "{start} to {end}",
       "anonymized": "Anonymised version",
-      "next": "Start with the {n} high-risk {n|correction|corrections}: the ANSSI score would reach about {score}, and no workstation scanned recently would have a high-risk defect left.",
-      "nextTitle": "Next step",
-      "nextLink": "See the plan",
-      "noCompare": "Nothing to compare yet",
-      "same": "{delta} on {n} comparable {n|workstation|workstations}",
-      "sameHeld": "Unchanged on {n} comparable {n|workstation|workstations}",
-      "madeOf": "{a}% verified, {b}% to complete, {c}% in defect",
+      "window": "{start} to {end}",
+      "print": "Print",
       "find": "Find a workstation",
       "sort": {
         "label": "Sort by",

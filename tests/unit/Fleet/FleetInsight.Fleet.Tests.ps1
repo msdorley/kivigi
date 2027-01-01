@@ -144,9 +144,50 @@ Describe 'The signals' -Tag 'Fast' {
             (New-Pc 'PC-OLD' ([ordered]@{ 2 = 'R8:ok' })))
         $m = (New-FleetDriftModel -Aggregation (Get-Agg $pcs)).Model
         @($m.signals | ForEach-Object { $_.kind } | Sort-Object -Unique) | Should -Be @('burst', 'common', 'returned', 'silent', 'slide', 'together', 'unread')
-        (ConvertTo-FleetDriftHtml -Model $m) | Should -Match 'class="g-together"'
+        $html = ConvertTo-FleetDriftHtml -Model $m
+        $shown = [regex]::Matches($html, '<article class="card g-(\w+)">.*?</article>')
+        $shown.Count | Should -Be 6
+        foreach ($one in $shown) { $one.Value | Should -Match '<svg class="viz"' -Because $one.Groups[1].Value }
+        $html | Should -Match 'class="card g-together"'
+        # The drawings name workstations too.
         $anon = New-FleetDriftModel -Aggregation (Get-Agg $pcs) -Anonymize
         (ConvertTo-FleetDriftHtml -Model $anon.Model) + ($anon.Model | ConvertTo-Json -Depth 12) | Should -Not -Match 'PC-(A|B|C|OLD)'
+    }
+}
+
+Describe 'The fleet at a glance' -Tag 'Fast' {
+
+    BeforeAll {
+        function Get-Page { param([int]$Count, [string]$Scan = 'R8:defect R34:ok R4:partial')
+            $pcs = @(1..$Count | ForEach-Object { New-Pc ('PC-{0:00}' -f $_) ([ordered]@{ 30 = 'R8:ok R34:ok R4:partial'; 50 = $Scan }) })
+            return (ConvertTo-FleetDriftHtml -Model (New-FleetDriftModel -Aggregation (Get-Agg $pcs)).Model)
+        }
+    }
+
+    It 'gives ten workstations a tile, and every other one a square' {
+        $html = Get-Page 14
+        [regex]::Matches($html, '<li class="pc ').Count | Should -Be 10
+        [regex]::Matches($html, 'class="sq ').Count | Should -Be 4
+        [regex]::Matches((Get-Page 10), 'class="sq ').Count | Should -Be 0
+    }
+
+    It 'draws each rule of a workstation once, in the group of its state' {
+        $tile = [regex]::Match((Get-Page 1), '<li class="pc .*?</li>').Value
+        [regex]::Matches($tile, '<use href="#a\d+"').Count | Should -Be 42
+        $tile | Should -Match '<g class="rd"><use href="#a8"[^<]*</g>|<g class="rd"><use href="#a8"/></g>'
+    }
+
+    It 'shows the plan by workstation up to twelve, then as a share of the fleet' {
+        $small = Get-Page 12; $large = Get-Page 13
+        $small | Should -Match '<table class="grid many">'
+        [regex]::Matches($small, '<span class="dt k3">').Count | Should -Be 12
+        $large | Should -Match '<table class="bars">'
+        $large | Should -Match 'class="bar1 k3"[^>]*><i style="flex:13"></i><u style="flex:0">'
+    }
+
+    It 'names the next step from the plan, and a clean fleet has none' {
+        Get-Page 2 | Should -Match '<p class="nh">2 corrections to leave high risk behind<'
+        Get-Page 2 'R8:ok R34:ok R4:partial' | Should -Match '<p class="nh">Nothing to correct today<'
     }
 }
 

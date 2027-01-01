@@ -122,8 +122,8 @@ function Get-MachineFalls {
 }
 
 function New-Signal {
-    param([string]$Kind, [string[]]$Machines = @(), [string[]]$Rules = @(), [int]$Count = 0, [int]$Total = 0, $From = $null, $To = $null, [bool]$Hypothesis = $false)
-    return [PSCustomObject]@{ Kind = $Kind; Machines = @($Machines); Rules = @($Rules); Count = $Count; Total = $Total; From = $From; To = $To; Hypothesis = $Hypothesis }
+    param([string]$Kind, [string[]]$Machines = @(), [string[]]$Rules = @(), [int]$Count = 0, [int]$Total = 0, $From = $null, $To = $null, [bool]$Hypothesis = $false, [object[]]$Trace = @())
+    return [PSCustomObject]@{ Kind = $Kind; Machines = @($Machines); Rules = @($Rules); Count = $Count; Total = $Total; From = $From; To = $To; Hypothesis = $Hypothesis; Trace = @($Trace) }
 }
 
 function Get-FleetSignal {
@@ -139,6 +139,10 @@ function Get-FleetSignal {
           common    one defect on half of the machines or more
           unread    rules not fully read on any machine
           silent    machines whose state today is not known
+        Trace is what a drawing of it needs:
+          together  Id, From, To: between which scans each machine lost the rule
+          slide     At, Rules: what each scan added
+          returned  At, State: the rule on the first machine, scan by scan
     #>
     param([Parameter(Mandatory)]$Aggregation)
     $rows = @(Get-CurrentRows $Aggregation)
@@ -158,7 +162,7 @@ function Get-FleetSignal {
         if ($ids.Count -lt 2) { continue }
         $from = @($best | ForEach-Object { $_.From } | Sort-Object)[-1]
         $to = @($best | ForEach-Object { $_.To } | Sort-Object)[0]
-        $out += New-Signal -Kind 'together' -Machines $ids -Rules @($g.Name) -Count $ids.Count -From $from -To $to -Hypothesis $true
+        $out += New-Signal -Kind 'together' -Machines $ids -Rules @($g.Name) -Count $ids.Count -From $from -To $to -Hypothesis $true -Trace @($best | Sort-Object Id -Unique | ForEach-Object { [PSCustomObject]@{ Id = $_.Id; From = $_.From; To = $_.To } })
     }
     foreach ($r in $rows) {
         $f = @($falls[$r.Id])
@@ -166,7 +170,7 @@ function Get-FleetSignal {
         while (@($f | Where-Object { $_.Step -eq ($n + 1) }).Count -gt 0) { $n++ }
         if ($n -ge 2) {
             $mine = @($f | Where-Object { $_.Step -le $n } | Sort-Object Step -Descending)
-            $out += New-Signal -Kind 'slide' -Machines @($r.Id) -Rules @($mine | ForEach-Object { $_.Rule }) -Count $n -From $mine[0].From -To $r.Drift.Latest.ScanUtc
+            $out += New-Signal -Kind 'slide' -Machines @($r.Id) -Rules @($mine | ForEach-Object { $_.Rule }) -Count $n -From $mine[0].From -To $r.Drift.Latest.ScanUtc -Trace @($mine | Group-Object Step | Sort-Object { [int]$_.Name } -Descending | ForEach-Object { [PSCustomObject]@{ At = $_.Group[0].To; Rules = @($_.Group | ForEach-Object { $_.Rule }) } })
         }
         foreach ($g in @($f | Group-Object Step)) {
             if ($g.Count -lt 3) { continue }
@@ -187,7 +191,14 @@ function Get-FleetSignal {
             if ($null -ne $since -and $since -ge $Aggregation.WindowStart) { if (-not $back.ContainsKey($k)) { $back[$k] = @() }; $back[$k] += $r.Id }
         }
     }
-    foreach ($k in @($back.Keys | Sort-Object)) { $out += New-Signal -Kind 'returned' -Machines $back[$k] -Rules @($k) -Count $back[$k].Count }
+    foreach ($k in @($back.Keys | Sort-Object)) {
+        $one = @($rows | Where-Object { $_.Id -eq $back[$k][0] })[0]
+        $trace = @($one.Scans | Where-Object { $_.ScanUtc -le $one.Drift.Latest.ScanUtc } | Sort-Object ScanUtc | Select-Object -Last 6 | ForEach-Object {
+            $v = 'none'; if ($_.Snapshot['anssi'].ContainsKey($k)) { $v = "$($_.Snapshot['anssi'][$k])" }
+            [PSCustomObject]@{ At = $_.ScanUtc; State = $v }
+        })
+        $out += New-Signal -Kind 'returned' -Machines $back[$k] -Rules @($k) -Count $back[$k].Count -Trace $trace
+    }
 
     $n = $rows.Count
     $rules = @{}

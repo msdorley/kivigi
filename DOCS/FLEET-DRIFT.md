@@ -82,17 +82,21 @@ logo and colour come from `CONFIG\brand.json`, as in the ANSSI report.
 
 ## What is on the page
 
-1. **The opening:** how many workstations are getting worse, which ones to
-   start with, the next step, one main score and what it is made of, with the
-   two others beside it, the level and why.
-2. **The action plan:** the corrections by risk, as a list to tick. Beside it,
-   the ANSSI score to expect, and the workstations that would still have a
-   high-risk defect.
-3. **What the scans reveal:** what no single report shows (see below).
-4. **Workstation by workstation:** score at the start and at the end of the
+1. **The overview:** how many workstations are getting worse and which way the
+   score goes, one main score with its curve and where the plan would take it,
+   the next step, and a tile for each workstation. The ring of a tile has 42
+   segments, one for each ANSSI rule, always in the same place, in the colour of
+   its state. Up to ten workstations have a tile, the ones to look at first; the
+   others are small squares with their score.
+2. **The action plan:** the corrections by risk, as a list to tick, with a
+   column for each workstation (a bar beyond twelve). Beside it, the ANSSI score
+   to expect, and the workstations that would still have a high-risk defect.
+3. **What the scans reveal:** what no single report shows, each with a small
+   drawing made from the scans (see below).
+4. **The fleet over time.**
+5. **Workstation by workstation:** score at the start and at the end of the
    period. Search, filter by state, sort, export to CSV, and open a row for its
    defects and changes.
-5. **The fleet over time.**
 6. **Rule by rule:** each rule on each workstation, with the four states of the
    ANSSI report. A cell opens the workstation.
 7. **What got worse over the period.**
@@ -136,7 +140,8 @@ The signals come from the scans alone, with no AI and nothing sent anywhere:
 
 A scan gives a date, not the moment of a change: the page says "between" two
 dates. A likely cause is marked "To check". Six signals at most are shown, two
-of a kind; `fleet-drift.json` has them all.
+of a kind; `fleet-drift.json` has them all, with the scans behind each
+(`trace`).
 
 ## Reading it
 
