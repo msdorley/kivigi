@@ -1,0 +1,131 @@
+﻿Pester v5.7.1
+
+Starting discovery in 1 files.
+Discovery found 34 tests in 322ms.
+Filter 'FullName' set to ('*reads the PC*', '*draws the PC*').
+Filters selected 4 tests to run.
+Running tests.
+
+Running tests from 'D:\a\kivigi\kivigi\before\tests\unit\Core\Window.Core.Tests.ps1'
+Describing The Kivigi window (Windows), numbers as in en-US
+  [+] draws the PC with its drives, and keeps what is there now apart from the last scan
+ 16.58s (16.54s|43ms)
+  [+] reads the PC it runs on by itself
+ 16.15s (16.15s|2ms)
+
+Describing The Kivigi window (Windows), numbers as in fr-FR
+::error::[-] draws the PC with its drives, and keeps what is there now apart from the last scan 4.59s (4.59s|5ms)
+::group::Message
+RuntimeException: The window wrote nothing. powershell.exe : Exception calling "ConvertFromString" with "1" 
+argument(s): "Input string was not in a correct 
+format."
+At D:\a\kivigi\kivigi\before\tests\unit\Core\Window.Core.Tests.ps1:74 char:21
++             $text = & powershell.exe $a 2>&1 | Out-String
++                     ~~~~~~~~~~~~~~~~~~~~~~~~
++ CategoryInfo          : NotSpecified: (Exception calli...orrect format.":String) [], RemoteException
++ FullyQualifiedErrorId : NativeCommandError
+
+At C:\Users\runneradmin\AppData\Local\Temp\kv window 11659d\SCRIPTS\Core\Kivigi-Window.ps1:1491 char:21
++ if ($App.Failure) { throw $App.Failure }
++                     ~~~~~~~~~~~~~~~~~~
++ CategoryInfo          : OperationStopped: (Exception calli...orrect format.":String) [], RuntimeException
++ FullyQualifiedErrorId : Exception calling "ConvertFromString" with "1" argument(s): "Input string was not in a c 
+orrect format."
+
+at Open-Window, D:\a\kivigi\kivigi\before\tests\unit\Core\Window.Core.Tests.ps1:75
+at <ScriptBlock>, D:\a\kivigi\kivigi\before\tests\unit\Core\Window.Core.Tests.ps1:129
+::endgroup::
+::error::[-] reads the PC it runs on by itself 16.25s (16.25s|3ms)
+::group::Message
+Expected regular expression 'Live, read at ' to match 'Kivigi
+test
+test copy
+Find a tool
+Ctrl K
+PC-VENTES-03
+Cabinet Exemple
+Home
+Diagnose
+Correct
+Prove
+Tools
+4
+PC recognised: 3 scans on the stick. Cabinet Exemple.
+PC-VENTES-03 has got worse since December 4.
+Reading...
+All the details
+Next step
+Scan this PC.
+The last scan is 14 days old. Nothing is changed during a scan.
+Scan this PC
+Why this step?
+R10
+Passwords too easy to guess
+By hand, see the report, about 30 min
+R14
+A baseline protection is missing
+AutoFix, about 1 h
+R17
+Firewall off
+AutoFix, about 15 min
+R36
+Some sign-ins leave no trace
+AutoFix, about 30 min
+This PC and what is connected to it
+This PC, scan after scan
+0
+November 20
+0 defects
+2
+December 4
+2 defects
+4
+December 18
+4 defects
+Today
+to scan
+What the last scan found
+R10
+Define and verify rules for choosing passwords and setting their length
+R14
+Establish a minimum security level across the entire IT estate
+R17
+Activate and configure the local firewall on workstations
+R36
+Activate and configure logs of the most important components
+The 42 ANSSI rules, by theme
+Raise awareness and train
+Know the information system
+Authenticate and control access
+Secure workstations
+Secure the network
+Secure administration
+Manage mobility
+Keep the IS up to date
+Supervise, audit, react
+Going further
+4 defects
+7 verified
+15 to complete
+16 not visible from a PC
+Copy the details
+This PC
+Windows
+11 Pro
+Address
+192.168.1.43
+Rights
+Administrator
+That did not work: Exception calling "ConvertFromString" with "1" argument(s): "Input string was not in a correct 
+format."', but it did not match.
+at Get-Words $n.live | Should -Match 'Live, read at ', 
+D:\a\kivigi\kivigi\before\tests\unit\Core\Window.Core.Tests.ps1:173
+at <ScriptBlock>, D:\a\kivigi\kivigi\before\tests\unit\Core\Window.Core.Tests.ps1:173
+::endgroup::
+Tests completed in 55.39s
+Tests Passed: 2, 
+Failed: 2, 
+Skipped: 0, 
+Inconclusive: 0, 
+
+NotRun: 30
