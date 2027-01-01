@@ -29,6 +29,7 @@ powershell.exe -ExecutionPolicy Bypass -File E:\SCRIPTS\Kivigi-Launcher.ps1
 | **P** | Run Playbook |
 | **A** | AutoFix (guided remediation) |
 | **N** | AutoFix Plan-Before-Execute |
+| **U** | Undo AutoFix |
 | **T** | Portable Tools |
 | **L** | Logs |
 | **Q** | Quit / Reboot / Shutdown |
@@ -221,7 +222,8 @@ Read `PLAYBOOKS/remediation/SCHEMA.md` before writing one.
 
 ## AutoFix
 
-**AutoFix (A)** walks known-safe remediations with confirmation at each step.
+**AutoFix (A)** lists the fixes this machine needs; you choose them and confirm
+once before they are applied.
 
 **AutoFix Plan-Before-Execute (N)** does the same but produces a risk analysis
 per fix *first* -- what it will change, what could break, how to revert -- and
@@ -229,6 +231,42 @@ records the whole decision trail. Use this one on a machine you do not own, or
 where you will need to explain the intervention afterwards.
 
 Neither changes anything without an explicit confirmation.
+
+### Undoing a fix
+
+Before each change, both tools write the previous state of the settings they are
+about to change to `REPORTS\Undo` on the stick, including when a setting did not
+exist. If that state cannot be read or written, the fix is not applied.
+
+**Undo AutoFix (U)** puts exactly that state back, last fix first, then reads the
+machine again to confirm it. To see what it would do without changing anything:
+
+```powershell
+.\SCRIPTS\Core\Invoke-AutoFixUndo.ps1 -List
+.\SCRIPTS\Core\Invoke-AutoFixUndo.ps1 -FixId SEC-005
+```
+
+It refuses, and changes nothing, when there is no record, when the record is
+damaged or was modified, and when it belongs to another PC. The PC is recognised
+by its Windows installation and its hardware, not by its name. A setting that
+someone changed again after AutoFix is shown and left alone.
+
+What it cannot do:
+
+- Some fixes cannot be undone, and AutoFix lists them before you confirm:
+  antivirus activation and signatures, automatic logon (the stored password is
+  erased, and no copy is kept), clock and DNS cache, network stack reset, and
+  deleted files.
+- LSA protection (SEC-011): Windows can lock it in the firmware of a PC with
+  Secure Boot. The setting goes back, but the protection may stay on until
+  Microsoft's LSA Protected Process Opt-out tool is used.
+- Microsoft Defender does not say whether a setting was never set or was set to
+  its default value. Undo restores the value it reported.
+- `Rollback_*.ps1` files written by AutoFix up to v0.17.0 hold standard values,
+  not the previous values of the PC. Do not rely on them.
+
+A record contains the PC name, the technician name and the previous values.
+Passwords are never recorded.
 
 ---
 

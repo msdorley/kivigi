@@ -486,7 +486,7 @@ function Write-DefaultPlaybooks {
     },
     {
       "id": "S02", "name": "Apply Safe Fixes", "engine": "AutoFix",
-      "description": "Apply all safe, reversible fixes detected by AutoFix",
+      "description": "Apply all safe fixes detected by AutoFix",
       "args": [],
       "gate": null,
       "continueOnFail": true, "interactive": true, "timeoutMinutes": 10

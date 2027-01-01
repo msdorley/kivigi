@@ -16,6 +16,33 @@ only lists additions is a marketing document.
 
 ## [Unreleased]
 
+### Added
+
+- **Undo for AutoFix** (launcher key **U**, `Invoke-AutoFixUndo.ps1`). Before
+  each change, AutoFix and AutoFix Plan record the previous state of that PC in
+  `REPORTS\Undo`, including "the setting did not exist". Undo puts it back and
+  reads the PC again to confirm. It refuses when the record is missing, damaged
+  or from another PC, and leaves alone a setting changed since. A fix whose
+  previous state cannot be recorded is not applied.
+
+### Changed
+
+- AutoFix names the fixes that cannot be undone before you confirm. It no longer
+  calls all the SAFE fixes "fully reversible", which was not true of eight of them.
+
+### Fixed
+
+- **The AutoFix rollback script did not restore the PC.** It wrote the same
+  standard values on every PC, whatever was there before. It is replaced by the
+  record above. Do not rely on `Rollback_*.ps1` files AutoFix wrote earlier;
+  the rollback script of Snapshot and Diff is another tool and does not change.
+- Two fixes, script block logging (SEC-005) and memory integrity (SEC-012),
+  emptied their registry key when it already existed, which erased the other
+  settings in it. They now change their own value only.
+- AutoFix Plan never detected an active guest account (SEC-001) or missing logon
+  auditing (SEC-017): the probes those rules need were not loaded.
+- **Q** in AutoFix Plan went on to the next fix instead of stopping.
+
 ## [0.17.0] - 2027-01-01
 
 MINOR release: a redesigned fleet dashboard that says what to do first, one
