@@ -162,8 +162,9 @@ Describe 'The Kivigi window (Windows), numbers as in <Culture>' -Tag 'Slow' -Ski
         $n = Open-Window -Language 'fr' -Steps 'view:1920x1040|spoil:processor|say:spoiled|shot:54-panne' -Faulty
         $w = Get-Words $n.spoiled
         $w | Should -Match "Processeur\n(impossible . afficher)"
-        foreach ($x in @('212 Go libres sur 477 Go', '41,8 Go libres sur 57,3 Go', 'HP LaserJet M404', 'En direct, lu . \d\d:\d\d:\d\d', 'Une partie de cette page n.a pas pu s.afficher\. Le reste fonctionne\.', 'LOGS\\window\.log')) { $w | Should -Match $x }
-        $w | Should -Not -Match 'many|Int32|Exception'
+        foreach ($x in @('212 Go libres sur 477 Go', '41,8 Go libres sur 57,3 Go', 'HP LaserJet M404', 'En direct, lu . \d\d:\d\d:\d\d')) { $w | Should -Match $x }
+        $n.spoiled.Said | Should -Match '^Une partie de cette page n.a pas pu s.afficher\. Le reste fonctionne\. Le d.tail est dans LOGS\\window\.log\.$'
+        "$w $($n.spoiled.Said)" | Should -Not -Match 'many|Int32|Exception'
         Get-Content -LiteralPath (Join-Path $script:Stick 'LOGS\window.log') -Raw -Encoding UTF8 | Should -Match '\[processor.*many'
     }
 
