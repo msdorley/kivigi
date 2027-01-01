@@ -297,7 +297,7 @@ Describe 'The Kivigi window (Windows), numbers as in <Culture>' -Tag 'Slow' -Ski
             # The facts come from what the tools wrote, and no verdict is given yet.
             $live = $n.live.Board -join "`n"
             $live | Should -Match 'D.marrage s.curis.'; $live | Should -Match 'non chiffr'; $live | Should -Match '88.% de sa capacit'; $live | Should -Match 'il y a 6 jours'
-            $live | Should -Match '4 points lus, 1 non lu'; $live | Should -Match 'Adresses, DNS'; $live | Should -Not -Match '.cart'
+            $live | Should -Match '4 points lus, 1 non lu\n'; $live | Should -Match 'Adresses, DNS'; $live | Should -Not -Match '.cart'
             $n.live.Panel -join "`n" | Should -Match 'Il lit le r.seau'; $n.live.Panel -join "`n" | Should -Match 'Sans les droits d.administrateur'; $n.live.Blocks | Should -Be 0
             $n.rules.Board -join "`n" | Should -Match '3 .carts trouv.s'; $n.rules.Panel -join "`n" | Should -Match 'Il .crit le rapport'; $n.rules.Blocks | Should -Be 0
             # Stopping asks first.
@@ -317,7 +317,7 @@ Describe 'The Kivigi window (Windows), numbers as in <Culture>' -Tag 'Slow' -Ski
         @{ Checks = [object[]]@(@{ Check = 'Secure Boot'; Status = 'Pass' }, @{ Check = 'Real-Time Protection'; Status = 'Info' }) } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $logs "SecurityScan_PC-VENTES-03_${day}_095500.json") -Encoding UTF8
         @{ Checks = [object[]]@(@{ Check = 'Internet (HTTP)'; Status = 'Pass' }, @{ Check = 'Firewall (Public)'; Status = 'Fail' }) } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $logs "NetRepair_PC-VENTES-03_${day}_095500.json") -Encoding UTF8
         $n = Open-Window -Language 'fr' -Steps 'page:read|wait:8|say:result|shot:110-resultat|pick:10|say:ten|shot:111-regle-10|pick:10|say:back|view:1920x1040|wait:4|say:big|shot:112-resultat-grand|pick:17|shot:113-regle-17-grand|pick:1|say:hidden|down|wait:3|shot:114-ce-qui-a-ete-lu|view:900x640|pick:0|shot:115-petit|page:home|say:home'
-        $n.result.Blocks | Should -Be 42; $n.result.Board -join "`n" | Should -Match '4 .carts trouv.s'; $n.result.Board -join "`n" | Should -Match '\nR10\n'
+        $n.result.Blocks | Should -Be 42; $n.result.Board -join "`n" | Should -Match '4 .carts trouv.s'; $n.result.Board | Should -Contain 'R10'; $n.result.Board -join "`n" | Should -Match '16 hors de ce poste'
         $p = $n.result.Panel -join "`n"; $p | Should -Match 'Depuis le relev. du'; $p | Should -Match 'Nouvel .cart'
         $n.ten.Pick | Should -Be 10; $t = $n.ten.Panel -join "`n"; $t | Should -Match 'longueur minimale de 0'; $t | Should -Match 'Voir comment corriger'; $t | Should -Match '.cart'
         $n.back.Pick | Should -Be 0; $n.back.Panel -join "`n" | Should -Match 'Depuis le relev'
