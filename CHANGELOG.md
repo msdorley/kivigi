@@ -27,6 +27,15 @@ only lists additions is a marketing document.
 - **The window suggests the customer of a new PC** from its domain, its Microsoft
   Entra organisation or the organisation registered in Windows, and says which.
   It never chooses by itself: a wrong customer would mix two histories.
+- **The window shows this PC and what is connected to it, live.** Processor,
+  memory, internal disks, USB sticks and external drives, screens, printers and
+  network drives. A drive plugged in or taken out shows within a few seconds, and
+  free space and free memory follow. Short sentences say what matters: a disk that
+  reports a fault or is almost full, a drive that is not encrypted, a drive that
+  came or went since the last scan. What Windows does not answer says "not read".
+- **Each scan records the same hardware**, beside the scan in `REPORTS`. It changes
+  no verdict and no score, and stays out of the reports, their anonymised version
+  and the dashboards. No serial number of a drive is read.
 - On a large screen the window adds the 42 rules by theme and the defects by name.
 - **The window follows the scan**: its five steps, the time so far, then how it
   ended, with the log when it failed or was closed. The console of a scan stays

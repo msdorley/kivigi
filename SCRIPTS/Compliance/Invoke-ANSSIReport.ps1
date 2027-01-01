@@ -198,6 +198,14 @@ function Set-Progress {
 }
 Set-Progress 0 'running'
 
+# What this PC is made of and what is connected to it, now. It is kept beside the
+# scan for the window, and takes no part in the verdicts or the report.
+$hardware = $null
+try {
+    Import-Module (Join-Path $scriptsDir 'Core\Kivigi-Hardware.psm1') -DisableNameChecking -ErrorAction Stop
+    $hardware = Get-Hardware -Root $usbRoot
+} catch { Write-Verbose "$_" }
+
 # ==============================================================
 # BANNER
 # ==============================================================
@@ -298,6 +306,10 @@ if (-not $data) {
     exit 1
 }
 Set-Progress 4 'done'
+if ($hardware) {
+    try { $null = Save-HardwareRecord -Record $hardware -Store $FleetStore -DataFile $dataFile }
+    catch { Add-Trace -Title 'Hardware record' -Text $_.Exception.Message }
+}
 # The four figures of the report, in its order. The data keeps three: a defect is
 # one of its partial rules.
 $defects = 0

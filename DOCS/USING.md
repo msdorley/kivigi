@@ -22,6 +22,14 @@ scans and **one next step**, chosen by six rules that *Why this step?* lists:
 5. Defects not yet handled: correct them.
 6. Otherwise: hand over the report.
 
+The home page also draws this PC and what is connected to it: disks, USB sticks and
+external drives, screens, printers and network drives. This part is live. Plug a
+drive in and it shows within a few seconds. The time of the last reading is written
+beside the title, and what the last scan saw is on a line of its own. Each scan
+keeps this list in `REPORTS`, in the customer's history. It is for you only: it is
+not in the report, its anonymised version or the dashboards. Without administrator
+rights, Windows does not say whether a drive is encrypted, and the window says so.
+
 The window changes nothing on the PC. Each button opens the same tool as the
 menu below, in a console of its own, and the window reads the PC again when you
 close it. **Ctrl+K** finds a tool by its name, **F5** reads the PC again, and on

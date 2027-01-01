@@ -49,11 +49,12 @@ Describe 'The Kivigi window (Windows)' -Tag 'Slow' -Skip:(-not $script:OnWindows
         Add-TestScan 'Garage Exemple'  'PC-ATELIER-1' 'SN-4' 30 '---po-pppoppoopop-popp------opop-ppo-o---p'
 
         function Open-Window {
-            param([string]$Steps, [string]$Language = 'en', [string]$Name = 'PC-VENTES-03', [string]$Serial = 'SN-1', [switch]$NotAdmin, [string]$Domain = '')
+            param([string]$Steps, [string]$Language = 'en', [string]$Name = 'PC-VENTES-03', [string]$Serial = 'SN-1', [switch]$NotAdmin, [string]$Domain = '', [switch]$Live)
             $out = Join-Path $script:Stick 'notes.json'
             if (Test-Path -LiteralPath $out) { Remove-Item -LiteralPath $out }
             $a = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $script:RepoRoot 'tests\Open-TestWindow.ps1'), '-Root', $script:Stick, '-Steps', $Steps, '-Out', $out, '-Language', $Language, '-Hostname', $Name, '-Serial', $Serial)
             if ($NotAdmin) { $a += '-NotAdmin' }
+            if ($Live) { $a += '-Live' }
             if ($Domain) { $a += @('-Domain', $Domain) }
             if ($script:Pictures) { $a += @('-Pictures', $script:Pictures) }
             $ErrorActionPreference = 'Continue'
@@ -90,7 +91,7 @@ Describe 'The Kivigi window (Windows)' -Tag 'Slow' -Skip:(-not $script:OnWindows
             Get-Words $n.$p | Should -Match '\nR10\n'
             Get-Words $n.$p | Should -Match '4 .carts'
         }
-        Get-Words $n.fix | Should -Match '\nR36\n'
+        Get-Words $n.fix | Should -Match 'gle 36 : '
         Get-Words $n.home | Should -Match 'copie de test'
         Get-Words $n.home | Should -Match '\nSN-1\n'
         foreach ($p in @('small', 'back')) { Get-Words $n.$p | Should -Not -Match 'par th.me' }
@@ -100,6 +101,31 @@ Describe 'The Kivigi window (Windows)' -Tag 'Slow' -Skip:(-not $script:OnWindows
         Get-Words $n.new | Should -Not -Match '\d .cart'
         $n = Open-Window -Name 'PC-DIRECTION' -Serial 'SN-3' -Steps 'view:1920x1040|say:clean|shot:38-large-clean-en'
         Get-Words $n.clean | Should -Match 'Files of the last scan'
+    }
+
+    It 'draws the PC with its drives, and keeps what is there now apart from the last scan' {
+        # What the last scan had recorded: one more drive than now, and not the stick.
+        $scan = (Get-ChildItem -LiteralPath (Join-Path $script:Reports (Get-FleetStoreFolderName -Client 'Cabinet Exemple')) -Recurse -File -Filter '*.json' | Where-Object { $_.Directory.Name -eq 'scans' -and (Get-Content -LiteralPath $_.FullName -Raw) -match 'PC-VENTES-03' } | Sort-Object Name)[-1].FullName
+        Import-Module (Join-Path $script:RepoRoot 'SCRIPTS\Core\Kivigi-Hardware.psm1') -DisableNameChecking
+        $file = Get-HardwarePath -ScanPath $scan
+        $null = New-Item -ItemType Directory -Path (Split-Path -Parent $file) -Force
+        @{ disks = @(@{ model = 'Samsung PM9A1'; size = 476.9; outside = $false; own = $false }, @{ model = 'WD Elements'; size = 1863; outside = $true; own = $false }) } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $file -Encoding UTF8
+        try {
+            $n = Open-Window -Language 'fr' -Steps 'say:before|shot:50-poste|plug:Seagate Portable|say:plugged|shot:51-poste-branche|view:1920x1040|say:big|shot:52-poste-grand|unplug:Seagate Portable|say:out'
+        } finally { Remove-Item -LiteralPath $file }
+        $w = Get-Words $n.before
+        foreach ($x in @('Intel Core i5-1340P', 'Samsung PM9A1', '212 Go libres sur 477 Go', 'Le support de Kivigi', '2 .crans', 'HP LaserJet M404', 'En direct, lu . \d\d:\d\d:\d\d', 'WD Elements .tait l. au relev.', '1 disque interne, 1 support externe\.')) { $w | Should -Match $x }
+        $w | Should -Not -Match 'Seagate'
+        foreach ($p in @('plugged', 'big')) { Get-Words $n.$p | Should -Match 'Seagate Portable \(F:\) n.est pas chiffr'; Get-Words $n.$p | Should -Match 'Nouveau depuis le dernier relev' }
+        Get-Words $n.out | Should -Not -Match 'Seagate'
+        foreach ($p in $n.PSObject.Properties) { $p.Value.Wide | Should -BeFalse -Because "$($p.Name) must fit in the window"; Get-Words $p.Value | Should -Not -Match '\{\w+[}|]' }
+    }
+
+    It 'reads the PC it runs on by itself' {
+        $n = Open-Window -Live -Steps 'wait:40|say:live|shot:53-live'
+        Get-Words $n.live | Should -Match 'Live, read at '
+        Get-Words $n.live | Should -Match '[\d.]+ (GB|TB) free of '
+        Get-Words $n.live | Should -Match 'did not record the drives'
     }
 
     It 'never creates a customer from a stray key, and files nothing until one is chosen' {
@@ -153,7 +179,7 @@ Describe 'The Kivigi window (Windows)' -Tag 'Slow' -Skip:(-not $script:OnWindows
             $d = Get-Content -LiteralPath $progress -Raw -Encoding UTF8 | ConvertFrom-Json
             $d.process = $PID; $d.startedAt = (Get-Date).AddSeconds(5).ToString('o'); $d | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $progress -Encoding UTF8
             (Open-Window -Name 'PC-COMPTA-01' -Serial 'SN-2' -Steps 'say:a').a.Hero | Should -Be 'Kivigi is reading this PC.'
-            $d.process = 0; $d | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $progress -Encoding UTF8
+            $d.process = 999999; $d | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $progress -Encoding UTF8
             Get-Words (Open-Window -Name 'PC-COMPTA-01' -Serial 'SN-2' -Steps 'say:a').a | Should -Match 'stopped before the end'
         } finally { Remove-Item -LiteralPath $progress -ErrorAction SilentlyContinue }
     }

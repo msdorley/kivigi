@@ -271,6 +271,7 @@ $core = @(
     'SCRIPTS\Core\Kivigi-Manifest.psm1',
     'SCRIPTS\Core\Kivigi-Window.ps1',
     'SCRIPTS\Core\Kivigi-WindowModel.psm1',
+    'SCRIPTS\Core\Kivigi-Hardware.psm1',
     'SCRIPTS\Templates\kivigi-window.xaml',
     'SCRIPTS\Templates\anssi-diagnostic.html',
     'SCRIPTS\Templates\fleet-dashboard.html',

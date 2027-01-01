@@ -11,16 +11,21 @@
       type:text                      what is typed in the open dialog
       size:1093x614                  size of the window
       view:1920x1040                 size of the page, even larger than this screen
+      wait:20                        waits that many quarters of a second
       say:name                       note every text shown now
       shot:name                      picture in -Pictures, when given
       scan:running                   the scan says it is at its third step
       scan:done|failed|stopped       the scan ends that way
+      plug:USB name                  an external drive is plugged in
+      unplug:USB name                and taken out
+.PARAMETER Live
+    Reads the hardware of the PC the test runs on, instead of a made-up one.
 .PARAMETER Out
     JSON file with the notes, by name.
 #>
 param(
     [Parameter(Mandatory)][string]$Root, [Parameter(Mandatory)][string]$Steps, [Parameter(Mandatory)][string]$Out,
-    [string]$Language = 'en', [string]$Hostname = 'PC-VENTES-03', [string]$Serial = 'SN-1', [switch]$NotAdmin, [string]$Domain = '', [string]$Pictures = ''
+    [string]$Language = 'en', [string]$Hostname = 'PC-VENTES-03', [string]$Serial = 'SN-1', [switch]$NotAdmin, [string]$Domain = '', [string]$Pictures = '', [switch]$Live
 )
 $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $Root 'SCRIPTS\Core\Kivigi-Locale.psm1') -DisableNameChecking
@@ -31,6 +36,16 @@ $fact = [PSCustomObject]@{
 }
 Import-Module (Join-Path $Root 'SCRIPTS\Core\Kivigi-WindowModel.psm1') -DisableNameChecking
 $fact.Clues = [object[]]@(ConvertTo-WindowClue -Domain $Domain)
+# A made-up PC and what is connected to it.
+$global:KwDisk = { param($Model, $Size, $Kind, $Outside, $Letter, $Free, $Crypt, $Own)
+    @{ model = $Model; size = $Size; kind = $Kind; outside = $Outside; health = 'good'; own = $Own; system = ($Letter -eq 'C:')
+        volumes = [object[]]@(@{ letter = $Letter; label = ''; size = $Size; free = $Free; encryption = $Crypt; kind = 3 }) } }
+$global:KwHardware = [PSCustomObject]@{
+    processor = @{ name = 'Intel Core i5-1340P'; cores = 12 }; memory = [PSCustomObject]@{ total = 16; free = 9.4 }
+    disks = [object[]]@((& $global:KwDisk 'Samsung PM9A1' 476.9 'SSD NVMe' $false 'C:' 212.4 'on' $false), (& $global:KwDisk 'SanDisk Ultra' 57.3 '' $true 'E:' 41.8 'off' $true))
+    screens = [object[]]@(@{ name = ''; inside = $true }, @{ name = 'DELL P2422H'; inside = $false }); printers = [object[]]@(@{ name = 'HP LaserJet M404'; default = $true })
+    shares = [object[]]@(@{ letter = 'S:'; path = '\\serveur\commun' })
+}
 $global:KwNotes = [ordered]@{}; $global:KwQueue = New-Object System.Collections.Queue; $global:KwPictures = $Pictures; $global:KwWait = 0; $global:KwEnding = $false; $global:KwPause = 0
 foreach ($s in $Steps.Split('|')) { $global:KwQueue.Enqueue($s.Trim()) }
 
@@ -57,6 +72,7 @@ $ready = {
             if ($global:KwQueue.Count -eq 0) { $this.Stop(); $a.Window.Close(); return }
             $step = $global:KwQueue.Dequeue(); $verb, $rest = $step.Split([char[]]':', 2)
             switch ($verb) {
+                'wait' { $global:KwPause = [int]$rest }
                 'type' { $a.Ui.DialogInput.Text = $rest }
                 'size' { $w, $h = $rest.Split('x'); $a.Window.Width = [double]$w; $a.Window.Height = [double]$h }
                 'view' {
@@ -84,6 +100,12 @@ $ready = {
                         $f = [System.IO.File]::Create((Join-Path $global:KwPictures "$rest.png")); try { $png.Save($f) } finally { $f.Close() }
                     }
                 }
+                { $_ -in @('plug', 'unplug') } {
+                    $r = $global:KwHardware | ConvertTo-Json -Depth 6 | ConvertFrom-Json
+                    if ($verb -eq 'plug') { $r.disks = [object[]](@($r.disks) + ([PSCustomObject](& $global:KwDisk $rest 931.5 '' $true 'F:' 388.1 'off' $false))) }
+                    else { $r.disks = [object[]]@($r.disks | Where-Object { $_.model -ne $rest }) }
+                    $global:KwHardware = $r; & $a.Plug $r; $global:KwPause = 5
+                }
                 'scan' {
                     # What Invoke-ANSSIReport.ps1 writes, without a scan.
                     $now = Get-Date; $ended = $rest -ne 'running'
@@ -103,5 +125,6 @@ $ready = {
     })
     $t.Start()
 }
-& (Join-Path $Root 'SCRIPTS\Core\Kivigi-Window.ps1') -Root $Root -Version 'test' -Fact $fact -NoRun -OnReady $ready | Out-Null
+$more = @{}; if (-not $Live) { $more.Hardware = $global:KwHardware }
+& (Join-Path $Root 'SCRIPTS\Core\Kivigi-Window.ps1') -Root $Root -Version 'test' -Fact $fact -NoRun -OnReady $ready @more | Out-Null
 [System.IO.File]::WriteAllText($Out, ($global:KwNotes | ConvertTo-Json -Depth 5), (New-Object System.Text.UTF8Encoding($false)))

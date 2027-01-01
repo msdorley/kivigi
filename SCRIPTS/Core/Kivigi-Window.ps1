@@ -21,6 +21,8 @@
     Called once, when the first reading of the PC is shown.
 .PARAMETER Fact
     For the tests: what Get-WindowFact would have read.
+.PARAMETER Hardware
+    For the tests: what Get-Hardware would have read. The PC is then not followed.
 .PARAMETER NoRun
     For the tests: tools are noted, not started.
 #>
@@ -31,6 +33,7 @@ param(
     [string]$OutputRoot = '',
     [scriptblock]$OnReady,
     $Fact,
+    $Hardware,
     [switch]$NoRun
 )
 Set-StrictMode -Version 1.0
@@ -42,6 +45,7 @@ $reportsDir = Join-Path $Root 'REPORTS'   # where every tool writes
 $progressFile = Join-Path $reportsDir 'window-scan.json'
 $modelPath  = Join-Path $coreDir 'Kivigi-WindowModel.psm1'
 Import-Module $modelPath -DisableNameChecking
+Import-Module (Join-Path $coreDir 'Kivigi-Hardware.psm1') -DisableNameChecking
 if (-not (Get-Module Kivigi-Locale)) {
     Import-Module (Join-Path $coreDir 'Kivigi-Locale.psm1') -DisableNameChecking
     $null = Initialize-Locale -ConfigDir (Join-Path $Root 'CONFIG')
@@ -62,6 +66,7 @@ $App = @{
     Dialog = ''; Started = @(); ReadAt = [datetime]::MinValue; Back = $null; Window = $null; WhyOpen = $false; Failure = ''
     Wide = $false; Tall = $false; Huge = $false; Layout = ''; MiniRing = 84
     Note = $null; Progress = $null; BusySince = [datetime]::MinValue; LookAt = [datetime]::MinValue; Admin = $null
+    Live = $null; LiveSpace = $null; LiveKey = ''; LiveAt = [datetime]::MinValue; FullAt = [datetime]::MinValue; Hardware = $null; HardwareAt = $null; Gauge = @{}; Seen = $null
 }
 
 # ============================================================
@@ -78,7 +83,8 @@ foreach ($n in @('Root', 'Version', 'Who', 'WhoClient', 'WhoPc', 'WhoChange', 'N
         'HeroBusy', 'HeroAct', 'HeroButton', 'HeroButtonText', 'OtherButton', 'WhyButton', 'Why', 'WhyList', 'Ring', 'RingCount', 'RingText', 'PastTitle', 'PastNone',
         'PastBox', 'Past', 'CopySheet', 'PcTitle', 'PcFacts', 'Toast', 'ToastText', 'Veil', 'Dialog', 'DialogTitle', 'DialogText', 'DialogInput',
         'DialogFoot', 'NoClient', 'DialogClose', 'DialogList', 'Body', 'Test', 'TestText', 'HeroRow', 'RingColumn', 'RulesColumn', 'RingBox',
-        'Rules', 'ListColumn', 'ListGap', 'ListCard', 'ListTitle', 'List', 'FirstScan', 'Note', 'NoteDot', 'NoteText', 'NoteLog', 'HeroSteps')) {
+        'Rules', 'ListColumn', 'ListGap', 'ListCard', 'ListTitle', 'List', 'FirstScan', 'Note', 'NoteDot', 'NoteText', 'NoteLog', 'HeroSteps',
+        'LiveDot', 'LiveText', 'LiveTitle', 'Advice', 'PcColumn', 'Cable', 'Inside', 'Outside', 'PcPicture', 'ThenText')) {
     $ui[$n] = $win.FindName($n)
     if ($null -eq $ui[$n]) { throw "kivigi-window.xaml has no $n." }
 }
@@ -603,6 +609,251 @@ function Show-Hero {
     }
 }
 
+# ============================================================
+# THIS PC AND WHAT IS CONNECTED TO IT, LIVE
+# ============================================================
+function Format-Size {
+    param($Gb)
+    if ($null -eq $Gb) { return (L 'window.fact.unknown' 'not read') }
+    # As Explorer writes it: 1 TB is 1024 GB.
+    if ([double]$Gb -ge 1000) { return (L 'window.size.tb' '{size} TB' @{ size = ([double]$Gb / 1024).ToString('0.0', $script:Culture) }) }
+    return (L 'window.fact.gb' '{size} GB' @{ size = ([double]$Gb).ToString($(if ([double]$Gb -ge 100) { '0' } else { '0.#' }), $script:Culture) })
+}
+
+function Set-Gauge {
+    # The bar and the words of one tile. They change in place, every few seconds.
+    param([string]$Key, $Free, $Total)
+    $g = $App.Gauge[$Key]
+    if ($null -eq $g -or $null -eq $Free -or -not $Total) { return }
+    $used = [math]::Max([double]0, [math]::Min([double]1, 1 - [double]$Free / [double]$Total))
+    $g.Text.Text = L 'window.live.free' '{free} free of {total}' @{ free = (Format-Size $Free); total = (Format-Size $Total) }
+    $g.Full.Width = Get-Length "$(([math]::Max($used, 0.001)).ToString([System.Globalization.CultureInfo]::InvariantCulture))*"
+    $g.Rest.Width = Get-Length "$(([math]::Max(1 - $used, 0.001)).ToString([System.Globalization.CultureInfo]::InvariantCulture))*"
+    $g.Bar.Background = Get-Brush $(if ($used -gt 0.9) { '#E5484D' } else { '#1A6BBC' })
+}
+
+function New-Tile {
+    # One thing in the PC or connected to it. Gauges: key, prefix, free, total.
+    param([string]$Icon, [string]$Title, [string]$Note, [object[]]$Gauges = @(), [string]$Lock = '', [string]$Mark = '', [switch]$Fresh, [switch]$Bad)
+    $b = New-Object System.Windows.Controls.Border
+    $b.Background = Get-Brush '#F4F7FB'; $b.CornerRadius = 11; $b.Padding = '12,9'; $b.Margin = '5'; $b.BorderThickness = 1.5
+    $b.BorderBrush = Get-Brush $(if ($Bad) { '#E5484D' } elseif ($Fresh) { '#14A37F' } else { '#E2E8F1' })
+    $d = New-Object System.Windows.Controls.DockPanel
+    $i = New-Icon $Icon '#1A6BBC' 24; $i.Margin = '0,1,11,0'; $i.VerticalAlignment = 'Top'
+    [System.Windows.Controls.DockPanel]::SetDock($i, 'Left'); [void]$d.Children.Add($i)
+    $s = New-Object System.Windows.Controls.StackPanel
+    $t = New-Text $Title '#0F1E36' 13.5 'Semi' -OneLine
+    [void]$s.Children.Add($t)
+    if ($Mark) { [void]$s.Children.Add((New-Text $Mark '#0B6B52' 12 'Semi' '0,1,0,0' -OneLine)) }
+    if ($Note) { [void]$s.Children.Add((New-Text $Note '#56647A' 12.5 'Body' '0,1,0,0' -OneLine)) }
+    foreach ($g in $Gauges) {
+        $line = New-Object System.Windows.Controls.Grid; $line.Height = 5; $line.Margin = '0,6,0,3'
+        $full = New-Object System.Windows.Controls.ColumnDefinition; $rest = New-Object System.Windows.Controls.ColumnDefinition
+        $line.ColumnDefinitions.Add($full); $line.ColumnDefinitions.Add($rest)
+        $back = New-Object System.Windows.Controls.Border; $back.Background = Get-Brush '#DCE5F0'; $back.CornerRadius = 2.5; [System.Windows.Controls.Grid]::SetColumnSpan($back, 2)
+        $bar = New-Object System.Windows.Controls.Border; $bar.CornerRadius = 2.5
+        [void]$line.Children.Add($back); [void]$line.Children.Add($bar); [void]$s.Children.Add($line)
+        $row = New-Object System.Windows.Controls.DockPanel
+        if ($g.Name) { $n = New-Text $g.Name '#0F1E36' 12.5 'Semi' '0,0,6,0'; [System.Windows.Controls.DockPanel]::SetDock($n, 'Left'); [void]$row.Children.Add($n) }
+        $words = New-Text '' '#56647A' 12.5 -OneLine; [void]$row.Children.Add($words); [void]$s.Children.Add($row)
+        $App.Gauge[$g.Key] = @{ Text = $words; Full = $full; Rest = $rest; Bar = $bar }
+        Set-Gauge $g.Key $g.Free $g.Total
+    }
+    if ($Lock) {
+        $text = switch ($Lock) {
+            'on'     { L 'window.live.crypt.on' 'Encrypted' }
+            'off'    { L 'window.live.crypt.off' 'Not encrypted' }
+            'locked' { L 'window.live.crypt.locked' 'Encrypted and locked' }
+            default  { L 'window.live.crypt.unread' 'Encryption not read' }
+        }
+        $row = New-Object System.Windows.Controls.StackPanel; $row.Orientation = 'Horizontal'; $row.Margin = '0,2,0,0'
+        $color = $(if ($Lock -eq 'off') { '#9A5B00' } elseif ($Lock -eq 'unread') { '#56647A' } else { '#0B6B52' })
+        $k = New-Icon 'lock-keyhole' $color 13; $k.Margin = '0,0,5,0'
+        [void]$row.Children.Add($k); [void]$row.Children.Add((New-Text $text $color 12.5)); [void]$s.Children.Add($row)
+    }
+    [void]$d.Children.Add($s); $b.Child = $d
+    $b.ToolTip = @(@($Title, $Mark, $Note) | Where-Object { $_ }) -join "`n"
+    if ($Fresh -and [System.Windows.SystemParameters]::ClientAreaAnimation) {
+        $a = New-Object System.Windows.Media.Animation.DoubleAnimation(0, 1, (New-Object System.Windows.Duration([TimeSpan]::FromMilliseconds(600))))
+        $b.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $a)
+    }
+    return $b
+}
+
+function New-DiskTile {
+    param($Disk, [object[]]$Added = @(), [object[]]$Fresh = @())
+    $v = @($Disk.volumes | Where-Object { $null -ne $_ })
+    $read = @($v | Where-Object { $_.size })
+    $gauges = @($read | ForEach-Object { @{ Key = $_.letter; Name = $_.letter; Free = $_.free; Total = $_.size } })
+    # One word for the disk: the weakest of its volumes.
+    $lock = ''
+    foreach ($x in @('on', 'locked', 'unread', 'off')) { if (@($v | Where-Object { $_.encryption -eq $x }).Count -gt 0) { $lock = $x } }
+    $mark = ''
+    if ($Disk.own) { $mark = L 'window.live.own' 'The Kivigi drive' }
+    elseif ($Added -contains $Disk) { $mark = L 'window.live.new' 'New since the last scan' }
+    $kind = if ($Disk.outside) { L 'window.live.kind.outside' 'External' } else { $Disk.kind }
+    $health = switch ($Disk.health) {
+        'good'    { L 'window.live.health.good' 'healthy' }
+        'warning' { L 'window.live.health.warning' 'Windows warns about it' }
+        'bad'     { L 'window.live.health.bad' 'faulty' }
+        default   { L 'window.live.health.unread' 'health not read' }
+    }
+    return (New-Tile -Icon $(if ($Disk.outside) { 'usb' } else { 'hard-drive' }) -Title $Disk.model -Mark $mark -Note (@(@($kind, (Format-Size $Disk.size), $health) | Where-Object { $_ }) -join ', ') `
+        -Gauges $gauges -Lock $lock -Fresh:($Fresh -contains $Disk) -Bad:($Disk.health -in @('warning', 'bad')))
+}
+
+function Get-AdviceText {
+    param($Advice)
+    $d = $Advice.Disk; $v = $Advice.Volume
+    $where = $d.model; $letters = @($d.volumes | Where-Object { $_ } | ForEach-Object { $_.letter }) -join ', '
+    if ($letters) { $where = "$where ($letters)" }
+    $day = ''
+    if (@($App.State.Scans).Count -gt 0) { $day = Format-Day $App.State.Scans[-1].At }
+    switch ($Advice.Kind) {
+        'fault'   { return (L 'window.advice.fault' 'Windows reports a problem on {disk}. Copy its data before anything else.' @{ disk = $where }) }
+        'full'    { return (L 'window.advice.full' '{letter} is almost full: {free} free of {total}.' @{ letter = $v.letter; free = (Format-Size $v.free); total = (Format-Size $v.size) }) }
+        'own'     { return (L 'window.advice.own' 'The Kivigi drive is not encrypted, and it holds the scans of your customers.') }
+        'open'    { return (L 'window.advice.open' '{disk} is not encrypted: whoever finds it can read it.' @{ disk = $where }) }
+        'added'   { return (L 'window.advice.added' '{disk} was not there at the scan of {date}.' @{ disk = $where; date = $day }) }
+        'removed' { return (L 'window.advice.removed' '{disk} was there at the scan of {date}, and is not any more.' @{ disk = $where; date = $day }) }
+    }
+}
+
+function Show-Live {
+    # Draws the PC again, when something came, went, or the page changed size.
+    $h = $App.Hardware
+    $ui.LiveTitle.Text = L 'window.live.title' 'This PC and what is connected to it'
+    foreach ($p in @($ui.Inside, $ui.Outside, $ui.PcPicture, $ui.Advice)) { $p.Children.Clear() }
+    $App.Gauge = @{}
+    if ($null -eq $h) {
+        $ui.LiveText.Text = L 'window.live.wait' 'Reading...'; $ui.Cable.Visibility = 'Collapsed'; $ui.ThenText.Visibility = 'Collapsed'
+        return
+    }
+    $ui.Cable.Visibility = 'Visible'
+    $then = $App.State.Hardware
+    $diff = Compare-HardwareDisk -Before $then -Now $h
+    # What was plugged in while the window was open comes in gently.
+    $fresh = @(); if ($null -ne $App.Seen) { $fresh = @((Compare-HardwareDisk -Before $App.Seen -Now $h).Added) }
+    $App.Seen = $h
+
+    # Inside.
+    $none = L 'window.fact.unknown' 'not read'
+    $in = @(); $out = @()
+    if ($null -ne $h.processor) { $in += New-Tile -Icon 'cpu' -Title $h.processor.name -Note (L 'window.live.cores' '{count} {count|core|cores}' @{ count = [int]$h.processor.cores }) }
+    else { $in += New-Tile -Icon 'cpu' -Title (L 'window.live.processor' 'Processor') -Note $none }
+    if ($null -ne $h.memory) {
+        $g = @(); if ($null -ne $h.memory.free) { $g = @(@{ Key = 'memory'; Name = ''; Free = $h.memory.free; Total = $h.memory.total }) }
+        $in += New-Tile -Icon 'memory-stick' -Title (L 'window.live.memory' 'Memory, {size}' @{ size = (Format-Size $h.memory.total) }) -Gauges $g
+    } else { $in += New-Tile -Icon 'memory-stick' -Title (L 'window.live.memory.name' 'Memory') -Note $none }
+    if ($null -eq $h.disks) { $in += New-Tile -Icon 'hard-drive' -Title (L 'window.live.disks' 'Disks') -Note $none }
+    foreach ($d in @($h.disks | Where-Object { $_ -and -not $_.outside })) { $in += New-DiskTile $d $diff.Added $fresh }
+
+    # Connected.
+    foreach ($d in @($h.disks | Where-Object { $_ -and $_.outside })) { $out += New-DiskTile $d $diff.Added $fresh }
+    if ($null -eq $h.disks) { $out += New-Tile -Icon 'usb' -Title (L 'window.live.external' 'External drives') -Note $none }
+    elseif (@($h.disks | Where-Object { $_.outside }).Count -eq 0) { $out += New-Tile -Icon 'usb' -Title (L 'window.live.nousb' 'No external drive') -Note (L 'window.live.nousb.note' 'One plugged in now would show here') }
+    if ($null -eq $h.screens) { $out += New-Tile -Icon 'monitor' -Title (L 'window.live.screens' 'Screens') -Note $none }
+    else {
+        $names = @($h.screens | Where-Object { $_ } | ForEach-Object { if ($_.inside) { L 'window.live.screen.inside' 'Built-in screen' } elseif ($_.name) { $_.name } else { L 'window.live.screen.noname' 'Screen without a name' } })
+        if ($names.Count -eq 1) { $out += New-Tile -Icon 'monitor' -Title $names[0] -Note (L 'window.live.screen' 'Screen') }
+        elseif ($names.Count -gt 1) { $out += New-Tile -Icon 'monitor' -Title (L 'window.live.screen.count' '{count} screens' @{ count = $names.Count }) -Note ($names -join ', ') }
+    }
+    if ($null -eq $h.printers) { $out += New-Tile -Icon 'printer' -Title (L 'window.live.printers' 'Printers') -Note $none }
+    else {
+        $names = @($h.printers | Where-Object { $_ } | ForEach-Object { $_.name })
+        if ($names.Count -eq 1) { $out += New-Tile -Icon 'printer' -Title $names[0] -Note $(if ($h.printers[0].default) { L 'window.live.printer.default' 'Default printer' } else { L 'window.live.printer' 'Printer' }) }
+        elseif ($names.Count -gt 1) { $out += New-Tile -Icon 'printer' -Title (L 'window.live.printer.count' '{count} printers' @{ count = $names.Count }) -Note ($names -join ', ') }
+    }
+    $shares = @($h.shares | Where-Object { $_ })
+    if ($shares.Count -gt 0) { $out += New-Tile -Icon 'network' -Title (L 'window.live.shares' '{count} network {count|drive|drives}' @{ count = $shares.Count }) -Note (@($shares | ForEach-Object { "$($_.letter) $($_.path)" }) -join ', ') }
+    foreach ($x in @(@($ui.Inside, $in), @($ui.Outside, $out))) {
+        $n = @($x[1]).Count
+        $x[0].Columns = if (-not $App.Wide) { 1 } elseif ($n -in @(1, 2, 4)) { [math]::Min(2, $n) } elseif ($App.Huge) { 3 } else { 2 }
+        foreach ($e in $x[1]) { [void]$x[0].Children.Add($e) }
+    }
+
+    # The PC in the middle: a laptop when it has a screen of its own.
+    $laptop = @($h.screens | Where-Object { $_ -and $_.inside }).Count -gt 0
+    $disc = New-Object System.Windows.Controls.Border
+    $disc.Width = 92; $disc.Height = 92; $disc.CornerRadius = 46; $disc.Background = Get-Brush '#17365D'; $disc.BorderBrush = Get-Brush '#FFFFFF'; $disc.BorderThickness = 5
+    $disc.Child = New-Icon $(if ($laptop) { 'laptop' } else { 'monitor' }) '#FFFFFF' 44
+    [void]$ui.PcPicture.Children.Add($disc)
+    [void]$ui.PcPicture.Children.Add((New-Text $App.State.Fact.Hostname '#0F1E36' 13.5 'Semi' '4,7,4,0' -Center))
+    if ($App.State.Fact.Model) { [void]$ui.PcPicture.Children.Add((New-Text $App.State.Fact.Model '#56647A' 12 'Body' '4,0' -Center)) }
+
+    # What is worth a sentence. Nothing to say: nothing said.
+    $most = if ($App.Tall) { 3 } else { 2 }
+    foreach ($a in @(Get-HardwareAdvice -Now $h -Before $then | Select-Object -First $most)) {
+        $row = New-Object System.Windows.Controls.DockPanel; $row.Margin = '0,3,0,0'
+        $color = switch ($a.Kind) { 'fault' { '#E5484D' } 'full' { '#E5484D' } 'own' { '#D98A00' } 'open' { '#D98A00' } default { '#1A6BBC' } }
+        $dot = New-Object System.Windows.Shapes.Ellipse; $dot.Width = 9; $dot.Height = 9; $dot.Fill = Get-Brush $color; $dot.Margin = '1,5,9,0'; $dot.VerticalAlignment = 'Top'
+        [void]$row.Children.Add($dot); [void]$row.Children.Add((New-Text (Get-AdviceText $a) '#0F1E36' 14)); [void]$ui.Advice.Children.Add($row)
+    }
+
+    # What the last scan saw, apart from what is there now.
+    $ui.ThenText.Visibility = 'Collapsed'
+    if (@($App.State.Scans).Count -gt 0) {
+        $date = Format-Day $App.State.Scans[-1].At
+        $ui.ThenText.Text = if ($null -eq $then -or $null -eq $then.disks) { L 'window.then.none' 'The scan of {date} did not record the drives. The next one will.' @{ date = $date } }
+            else { L 'window.then.seen' 'At the scan of {date}: {inside} internal {inside|disk|disks}, {outside} external {outside|drive|drives}.' @{ date = $date; inside = @($then.disks | Where-Object { -not $_.outside }).Count; outside = @($then.disks | Where-Object { $_.outside -and -not $_.own }).Count } }
+        $ui.ThenText.Visibility = 'Visible'
+    }
+    Show-LiveTime
+}
+
+function Show-LiveTime {
+    # The dot blinks once for each reading that really came in.
+    if ([System.Windows.SystemParameters]::ClientAreaAnimation) {
+        $ui.LiveDot.BeginAnimation([System.Windows.UIElement]::OpacityProperty, (New-Object System.Windows.Media.Animation.DoubleAnimation(0.25, 1, (New-Object System.Windows.Duration([TimeSpan]::FromMilliseconds(900))))))
+    }
+    if ($null -ne $App.HardwareAt) { $ui.LiveText.Text = L 'window.live.at' 'Live, read at {time}' @{ time = $App.HardwareAt.ToString($(if ($script:French) { 'HH:mm:ss' } else { 'h:mm:ss tt' }), $script:Culture) } }
+}
+
+function Set-Hardware {
+    param($Record)
+    $App.Hardware = $Record; $App.HardwareAt = Get-Date
+    if ($App.Ready -and $App.Page -eq 'home') { Show-Live }
+}
+
+function Set-Pulse {
+    # Free space and memory move in place: nothing jumps under the mouse.
+    param($Pulse)
+    $App.HardwareAt = $Pulse.At; $h = $App.Hardware
+    if ($null -eq $h) { return }
+    if ($null -ne $h.memory -and $null -ne $Pulse.Memory) { $h.memory.free = $Pulse.Memory; if ($App.Page -eq 'home') { Set-Gauge 'memory' $Pulse.Memory $h.memory.total } }
+    foreach ($v in @($h.disks | Where-Object { $_ } | ForEach-Object { $_.volumes } | Where-Object { $_ -and $_.size })) {
+        if ($Pulse.Free.ContainsKey($v.letter)) { $v.free = $Pulse.Free[$v.letter]; if ($App.Page -eq 'home') { Set-Gauge $v.letter $v.free $v.size } }
+    }
+    if ($App.Page -eq 'home') { Show-LiveTime }
+}
+
+function Watch-Hardware {
+    # Every 3 seconds, a quick look away from the window's own thread. All is
+    # read again when a drive came or went, and otherwise every two minutes.
+    $job = $App.Live
+    if ($null -ne $job) {
+        if (-not $job.Handle.IsCompleted) { return }
+        $App.Live = $null; $App.LiveAt = Get-Date
+        try { $got = @($job.Shell.EndInvoke($job.Handle))[-1] } catch { Write-Verbose "$_"; return } finally { $job.Shell.Dispose() }
+        if ($null -eq $got) { return }
+        if ($null -ne $got.Record) { $App.LiveKey = $got.Pulse.Key; $App.FullAt = Get-Date; Set-Hardware $got.Record } else { Set-Pulse $got.Pulse }
+        return
+    }
+    if ($win.WindowState -eq 'Minimized' -or $App.Page -ne 'home' -or ((Get-Date) - $App.LiveAt).TotalSeconds -lt 3) { return }
+    if ($null -eq $App.LiveSpace) { $App.LiveSpace = [runspacefactory]::CreateRunspace(); $App.LiveSpace.Open() }
+    $ps = [System.Management.Automation.PowerShell]::Create(); $ps.Runspace = $App.LiveSpace
+    # A scan reads the same PC: leave it the time.
+    $old = $null -eq $App.Hardware -or ($null -eq $App.Busy -and ((Get-Date) - $App.FullAt).TotalSeconds -gt 120)
+    [void]$ps.AddScript({
+        param($Module, $Root, $Key, $Old)
+        if (-not (Get-Module Kivigi-Hardware)) { Import-Module $Module -DisableNameChecking -ErrorAction Stop }
+        $p = Get-HardwarePulse; $r = $null
+        if ($Old -or $p.Key -ne $Key) { $r = Get-Hardware -Root $Root }
+        [PSCustomObject]@{ Pulse = $p; Record = $r }
+    }).AddArgument((Join-Path $coreDir 'Kivigi-Hardware.psm1')).AddArgument($Root).AddArgument($App.LiveKey).AddArgument($old)
+    $App.Live = @{ Shell = $ps; Handle = $ps.BeginInvoke() }
+}
+
 function Show-Home {
     $st = $App.State; $s = @($st.Scans); $f = $st.Fact
     Show-Head; Show-Hero
@@ -617,7 +868,7 @@ function Show-Home {
     }
     [System.Windows.Automation.AutomationProperties]::SetName($ui.Ring, "$($ui.RingCount.Text) $($ui.RingText.Text)")
 
-    Show-Wide
+    Show-Wide; Show-Live
     $ui.Past.Children.Clear()
     $none = $s.Count -eq 0
     $ui.PastNone.Visibility = if ($none) { 'Visible' } else { 'Collapsed' }
@@ -639,12 +890,10 @@ function Show-Home {
 
     $ui.PcFacts.Children.Clear()
     $unknown = L 'window.fact.unknown' 'not read'
-    $mem = if ($null -ne $f.FreeMemory) { L 'window.fact.gb' '{size} GB' @{ size = ([double]$f.FreeMemory).ToString('0.0', $script:Culture) } } else { $unknown }
     $more = @()
     if ($App.Tall) { $more = @(@((L 'window.fact.model' 'Model'), $f.Model), @((L 'window.fact.serial' 'Serial number'), $f.Serial), @((L 'window.fact.bios' 'BIOS'), $f.Bios)) }
     foreach ($r in $more + @(
             @((L 'window.fact.windows' 'Windows'), $(if ($App.Tall -and $f.Windows -and $f.Build) { "$($f.Windows) ($($f.Build))" } else { $f.Windows })), @((L 'window.fact.address' 'Address'), $f.Address),
-            @((L 'window.fact.memory' 'Free memory'), $mem),
             @((L 'window.fact.rights' 'Rights'), $(if ($f.IsAdmin) { L 'window.fact.admin' 'Administrator' } else { L 'window.fact.user' 'Standard user' })))) {
         $line = New-Object System.Windows.Controls.Border
         $line.BorderBrush = Get-Brush '#E2E8F1'; $line.BorderThickness = '0,1,0,0'; $line.Padding = '0,7'
@@ -716,7 +965,7 @@ function Set-Layout {
     $App.Layout = $now; $App.Wide = $wide; $App.Tall = $tall; $App.Huge = $huge
     $ui.Body.LayoutTransform = New-Object System.Windows.Media.ScaleTransform($k, $k)
     $App.MiniRing = if ($tall) { 116 } else { 84 }
-    $ring = if ($tall) { 410 } elseif ($wide) { 300 } else { 262 }
+    $ring = if ($tall) { 340 } elseif ($wide) { 300 } else { 262 }
     $ui.RingBox.Width = $ring; $ui.RingBox.Height = $ring
     $ui.RingCount.FontSize = 74 * $ring / 262; $ui.RingCount.LineHeight = 76 * $ring / 262; $ui.RingText.FontSize = if ($tall) { 15 } else { 12.5 }
     $ui.RingText.MaxWidth = $ring / 2
@@ -1131,6 +1380,7 @@ $clock.Interval = [TimeSpan]::FromMilliseconds(200)
 $clock.Add_Tick({
     try {
         if ($null -ne $App.Admin) { Watch-Elevate }
+        if ($App.Ready -and $null -eq $Hardware) { Watch-Hardware }
         if ($App.BusyTool -eq 'SCAN' -and $App.Ready -and ((Get-Date) - $App.LookAt).TotalMilliseconds -ge 1000) {
             $App.LookAt = Get-Date
             $p = Get-WindowProgress -Path $progressFile
@@ -1139,7 +1389,7 @@ $clock.Add_Tick({
         }
         if ($App.BusyTool -and $null -ne $App.Busy -and -not (Test-ToolRunning)) { $App.LastTool = $App.BusyTool; Complete-Tool }
         if (Receive-Reading) {
-            if (-not $App.Ready) { Resume-Scan }
+            if (-not $App.Ready) { Resume-Scan; if ($null -ne $Hardware) { $App.Hardware = $Hardware; $App.HardwareAt = Get-Date } }
             if ($App.LastTool -eq 'SCAN' -and $App.State.ScanCount -le $App.BusyCount -and $null -ne $App.Note -and $App.Note.Kind -eq 'good') {
                 Set-Note 'bad' (L 'window.scan.nothing' 'The scan finished, but its result is not in the history of this customer.')
             }
@@ -1148,7 +1398,7 @@ $clock.Add_Tick({
             if (-not $App.Ready) {
                 $App.Ready = $true
                 if (-not $win.IsKeyboardFocusWithin) { [void]$ui.HeroButton.Focus() }
-                if ($OnReady) { $App.Act = ${function:Invoke-Action}; $App.Ui = $ui; & $OnReady $App }
+                if ($OnReady) { $App.Act = ${function:Invoke-Action}; $App.Ui = $ui; $App.Plug = ${function:Set-Hardware}; & $OnReady $App }
             }
         }
     } catch {
@@ -1169,6 +1419,8 @@ $clock.Start()
 try { $null = $win.ShowDialog() }
 finally {
     $clock.Stop(); $toastTimer.Stop()
+    if ($null -ne $App.Live) { $null = $App.Live.Shell.BeginStop($null, $null) }   # not waited for: Windows may be slow to answer
+    elseif ($null -ne $App.LiveSpace) { $App.LiveSpace.Dispose() }
     if ($null -ne $App.Job) { try { $App.Job.Shell.Stop(); $App.Job.Shell.Dispose() } catch { Write-Verbose "$_" } }
 }
 if ($App.Failure) { throw $App.Failure }

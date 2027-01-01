@@ -85,6 +85,7 @@ BeforeAll {
         'SCRIPTS\Core\Kivigi-Locale.psm1'
         'SCRIPTS\Core\Kivigi-Manifest.psm1'
         'SCRIPTS\Core\Kivigi-Window.ps1'
+        'SCRIPTS\Core\Kivigi-Hardware.psm1'
         'SCRIPTS\Core\Kivigi-WindowModel.psm1'
         'SCRIPTS\Templates\kivigi-window.xaml'
         'SCRIPTS\Compliance\Build-ANSSIData.ps1'
