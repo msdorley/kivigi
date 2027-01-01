@@ -1,0 +1,152 @@
+﻿Pester v5.7.1
+
+Starting discovery in 2 files.
+Discovery found 63 tests in 360ms.
+Running tests.
+
+Running tests from 'D:\a\kivigi\kivigi\tests\unit\Core\Window.Core.Tests.ps1'
+Describing The Kivigi window (Windows)
+  [+] shows a known PC in French: customer, figures, next step, past scans
+ 13.1s (13.05s|50ms)
+  [+] fills a large window with the rules by theme and the defects by name, and keeps the small page as it was
+ 33.57s (33.56s|2ms)
+  [+] never creates a customer from a stray key, and files nothing until one is chosen
+ 6s (5.99s|2ms)
+  [+] suggests the customer it reads in Windows, and waits for a click
+ 9.73s (9.72s|2ms)
+  [+] passes the chosen customer to the scan, and waits for it
+ 6.04s (6.04s|3ms)
+  [+] says the right step for a PC with defects, a clean one, and without administrator rights
+ 15.36s (15.35s|5ms)
+  [+] gives way to the black menu by itself: PowerShell limited by a policy
+ 3.95s (3.94s|4ms)
+  [+] gives way to the black menu by itself: a damaged window file
+ 2.92s (2.92s|2ms)
+  [+] gives way to the black menu by itself: asked for with -Console
+ 2.58s (2.58s|2ms)
+  [+] opens one tool of the menu for the window, then finishes
+ 978ms (976ms|2ms)
+
+Running tests from 'D:\a\kivigi\kivigi\tests\unit\Core\WindowModel.Core.Tests.ps1'
+Describing Customer names (window)
+  [+] never turns "r" into a customer
+ 8ms (5ms|3ms)
+  [+] never turns "H" into a customer
+ 7ms (4ms|3ms)
+  [+] never turns "" into a customer
+ 7ms (4ms|3ms)
+  [+] never turns "  " into a customer
+ 6ms (4ms|3ms)
+  [+] never turns "ab" into a customer
+ 6ms (3ms|4ms)
+  [+] never turns "..." into a customer
+ 4ms (2ms|2ms)
+  [+] never turns "-abc" into a customer
+ 4ms (2ms|2ms)
+  [+] never turns "1 2" into a customer
+ 7ms (4ms|3ms)
+  [+] never turns """"" into a customer
+ 11ms (8ms|2ms)
+  [+] accepts "SNCF"
+ 7ms (5ms|2ms)
+  [+] accepts "L'Atelier"
+ 4ms (3ms|2ms)
+  [+] accepts "3M France"
+ 4ms (3ms|2ms)
+  [+] accepts "Café Exemple"
+ 4ms (2ms|2ms)
+  [+] leaves nothing a command line would read
+ 18ms (17ms|1ms)
+  [+] finds a customer without accents or capitals, by the start of any word
+ 61ms (59ms|2ms)
+  [+] offers no second customer that would share a folder with the first
+ 17ms (15ms|2ms)
+
+Describing Next step (window)
+  [+] rule 1, admin: not administrator
+ 37ms (23ms|15ms)
+  [+] rule 2, client: no customer
+ 9ms (7ms|2ms)
+  [+] rule 3, scan: never scanned
+ 9ms (7ms|2ms)
+  [+] rule 3, scan: scan of 8 days
+ 35ms (32ms|3ms)
+  [+] rule 6, report: scan of 7 days, no defect
+ 17ms (14ms|3ms)
+  [+] rule 4, scan: changed since the scan
+ 22ms (16ms|6ms)
+  [+] rule 5, fix: defects
+ 16ms (13ms|3ms)
+  [+] rule 5, fix: changes older than history
+ 17ms (15ms|3ms)
+  [+] rule 6, report: corrections read again
+ 18ms (15ms|3ms)
+  [+] rule 5, fix: new defects, later visit
+ 15ms (12ms|2ms)
+  [+] does not call it progress when the last scan read fewer rules
+ 25ms (23ms|2ms)
+
+Describing This PC on the stick (window)
+  [+] reads the letters, the count and the figures of its scans
+ 352ms (346ms|6ms)
+  [+] asks for the customer of a PC that has the same name and another serial number
+ 72ms (71ms|1ms)
+  [+] asks for the customer when a serial number is unknown, then shows the history of the one chosen
+ 97ms (96ms|1ms)
+  [+] keeps the customer chosen, and shows none of the scans of another
+ 76ms (75ms|1ms)
+  [+] takes "no customer" as a choice
+ 22ms (20ms|2ms)
+  [+] makes no folder and no file by looking
+ 21ms (19ms|2ms)
+  [+] survives a damaged choice file and a damaged scan
+ 137ms (135ms|1ms)
+  [+] lists the files of the last scan only, and takes the guide for a guide
+ 25ms (24ms|1ms)
+
+Describing The window offers what the black menu offers
+  [+] has every key of the black menu, once
+ 32ms (29ms|3ms)
+  [+] draws the same 42 segments as the fleet dashboard
+ 62ms (61ms|1ms)
+  [+] says why no window can open
+ 10ms (9ms|1ms)
+
+Describing Kivigi window: whose PC is this?
+  [+] reads "contoso.local" as "Contoso"
+ 28ms (25ms|3ms)
+  [+] reads "corp.contoso.com" as "Contoso"
+ 9ms (7ms|2ms)
+  [+] reads "contoso.co.uk" as "Contoso"
+ 10ms (8ms|2ms)
+  [+] reads "CABINET-EXEMPLE.LAN" as "Cabinet Exemple"
+ 8ms (6ms|2ms)
+  [+] reads "CONTOSO" as "Contoso"
+ 12ms (10ms|2ms)
+  [+] takes no clue from nothing
+ 9ms (7ms|3ms)
+  [+] takes no clue from a domain any company may have
+ 8ms (6ms|2ms)
+  [+] takes no clue from a workgroup
+ 10ms (8ms|2ms)
+  [+] takes no clue from the name of the maker
+ 19ms (17ms|1ms)
+  [+] takes no clue from a default organisation
+ 7ms (6ms|2ms)
+  [+] suggests, and chooses nothing by itself
+ 40ms (39ms|1ms)
+  [+] suggests the customer whose other PC has the same clue, under the name the technician gave
+ 21ms (19ms|1ms)
+  [+] suggests nothing when two customers share the clue, or two have that name
+ 36ms (35ms|1ms)
+  [+] finds a customer already on the stick by its name
+ 13ms (12ms|1ms)
+  [+] keeps the clue out of the scan history, which reports and dashboards read
+ 45ms (43ms|1ms)
+Tests completed in 98.8s
+Tests Passed: 63, 
+Failed: 0, 
+Skipped: 0, 
+Inconclusive: 0, 
+
+NotRun: 0
