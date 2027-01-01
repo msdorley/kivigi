@@ -14,6 +14,7 @@ Describe 'The hardware of a PC' {
         function Get-Codes { param([string]$Text) return [uint16[]]@(@($Text.ToCharArray() | ForEach-Object { [int]$_ }) + 0 + 0) }
         function New-Disk { param([int]$Number, $Bus, [string]$Name) return [PSCustomObject]@{ Number = $Number; BusType = $Bus; FriendlyName = $Name; Size = 1863GB; IsBoot = $false } }
         function New-Link { param([int]$Number, [string]$Letter) return [PSCustomObject]@{ Antecedent = [PSCustomObject]@{ DeviceID = "Disk #$Number, Partition #0" }; Dependent = [PSCustomObject]@{ DeviceID = $Letter } } }
+        function New-Lock { param($Letter, $Status, $Conversion) return [PSCustomObject]@{ DeviceID = 'vol-d'; DriveLetter = $Letter; ProtectionStatus = $Status; ConversionStatus = $Conversion } }
         function New-Source {
             return @{
                 Processor  = @([PSCustomObject]@{ Name = '13th Gen Intel(R) Core(TM) i5-1340P'; NumberOfCores = 12 })
@@ -125,6 +126,25 @@ Describe 'The hardware of a PC' {
         $d[0].how | Should -Be $How; $d[0].model | Should -Be $Model; $d[0].outside | Should -Be $Outside
         $d[0].volumes[0].label | Should -Be 'PISO'; $d[0].volumes[0].free | Should -Be 464
         @($r.disks | ForEach-Object { @($_.volumes).letter } | Sort-Object) | Should -Be @('C:', 'D:', 'E:', 'F:')
+    }
+
+    It 'says what BitLocker answers, and why when it does not: <Case>' -ForEach @(
+        @{ Case = 'protected'; State = 'on'; Why = ''; Change = { param($s) $s.Encryption += (New-Lock 'D:' 1 1) } }
+        @{ Case = 'not encrypted'; State = 'off'; Why = ''; Change = { param($s) $s.Encryption += (New-Lock 'D:' 0 0) } }
+        @{ Case = 'suspended, the key in the clear'; State = 'paused'; Why = ''; Change = { param($s) $s.Encryption += (New-Lock 'D:' 0 1) } }
+        @{ Case = 'on its way'; State = 'busy'; Why = ''; Change = { param($s) $s.Encryption += (New-Lock 'D:' 0 2) } }
+        @{ Case = 'an empty answer is not "off"'; State = 'unread'; Why = 'unlisted'; Change = { param($s) $s.Encryption += (New-Lock 'D:' $null $null) } }
+        @{ Case = 'listed without its letter'; State = 'on'; Why = ''; Change = { param($s) $s.Encryption += (New-Lock $null 1 1); $s.Mounts = @([PSCustomObject]@{ DeviceID = 'vol-d'; DriveLetter = 'D:' }) } }
+        @{ Case = 'not in the list'; State = 'unread'; Why = 'unlisted'; Change = { param($s) } }
+        @{ Case = 'no answer'; State = 'unread'; Why = 'refused'; Change = { param($s) $s.Encryption = $null } }
+        @{ Case = 'a dynamic disk, by its identifier'; State = 'unread'; Why = 'dynamic'; Change = { param($s) $s.Partitions += [PSCustomObject]@{ DiskNumber = 4; DriveLetter = [char]0; GptType = '{af9b60a0-1431-4f62-bc68-3311714a69ad}' } } }
+        @{ Case = 'a dynamic disk, by its name in French'; State = 'unread'; Why = 'dynamic'; Change = { param($s) $s.Sectors = @([PSCustomObject]@{ DiskIndex = 4; Type = 'Gestionnaire de disque logique' }) } }
+    ) {
+        $s = New-Source; $s.Disks += (New-Disk 4 17 'NVMe CT2000'); $s.Links = @(New-Link 4 'D:')
+        $s.Volumes += [PSCustomObject]@{ DeviceID = 'D:'; VolumeName = 'PISO'; Size = 1863GB; FreeSpace = 462GB; DriveType = 3 }
+        & $Change $s
+        $v = @((ConvertTo-HardwareRecord -Source $s).disks | ForEach-Object { $_.volumes } | Where-Object { $_.letter -eq 'D:' })[0]
+        $v.encryption | Should -Be $State; $v.why | Should -Be $Why
     }
 
     It 'leaves out what has no letter to show: an empty card reader, a CD, a network drive' {

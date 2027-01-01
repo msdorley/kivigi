@@ -61,7 +61,7 @@ Describe 'The Kivigi window (Windows), numbers as in <Culture>' -Tag 'Slow' -Ski
         Add-TestScan 'Garage Exemple'  'PC-ATELIER-1' 'SN-4' 30 '---po-pppoppoopop-popp------opop-ppo-o---p'
 
         function Open-Window {
-            param([string]$Steps, [string]$Language = 'en', [string]$Name = 'PC-VENTES-03', [string]$Serial = 'SN-1', [switch]$NotAdmin, [string]$Domain = '', [switch]$Live, [switch]$Desk, [switch]$Faulty)
+            param([string]$Steps, [string]$Language = 'en', [string]$Name = 'PC-VENTES-03', [string]$Serial = 'SN-1', [switch]$NotAdmin, [string]$Domain = '', [switch]$Live, [switch]$Desk, [string]$DataLock = '', [switch]$Faulty)
             $out = Join-Path $script:Stick 'notes.json'
             $log = Join-Path $script:Stick 'LOGS\window.log'
             foreach ($f in @($out, $log)) { if (Test-Path -LiteralPath $f) { Remove-Item -LiteralPath $f } }
@@ -69,6 +69,7 @@ Describe 'The Kivigi window (Windows), numbers as in <Culture>' -Tag 'Slow' -Ski
             if ($NotAdmin) { $a += '-NotAdmin' }
             if ($Live) { $a += '-Live' }
             if ($Desk) { $a += '-Desk' }
+            if ($DataLock) { $a += @('-DataLock', $DataLock) }
             if ($Domain) { $a += @('-Domain', $Domain) }
             if ($script:Pictures) { $a += @('-Pictures', $script:Pictures) }
             $ErrorActionPreference = 'Continue'
@@ -161,6 +162,13 @@ Describe 'The Kivigi window (Windows), numbers as in <Culture>' -Tag 'Slow' -Ski
         @($n.go.Started) | Should -Be @('windows storage')
         Get-Words $n.go | Should -Match '.cart 3 sur 3'
         foreach ($p in $n.PSObject.Properties) { $p.Value.Wide | Should -BeFalse; Get-Words $p.Value | Should -Not -Match '\{\w+[}|]|report\.anssi|window\.\w' }
+        # Encryption that cannot be known says why, in the drawing and in the advice.
+        $n = Open-Window @a -DataLock 'unread-dynamic' -Steps 'view:1305x900|say:dynamic|shot:75-dynamique'
+        $n.dynamic.Drawn -join '|' | Should -Match 'PISO \(D:\).*Pas de BitLocker ici.*disque dynamique'
+        Get-Words $n.dynamic | Should -Match 'mais BitLocker ne peut pas le prot'
+        $n = Open-Window @a -DataLock 'unread-unlisted' -Steps 'view:1305x900|plug:USB DISK 3.0,E:,GIGASTONE,117,80|say:unlisted|shot:76-pas-liste'
+        $n.unlisted.Drawn -join '|' | Should -Match 'PISO \(D:\).*pas dans la liste de BitLocker'
+        Get-Words $n.unlisted | Should -Match 'mais Kivigi ne sait pas s.il est chiffr'
         # Another drive without room in the drawing is still named there.
         $n = Open-Window @a -Steps 'view:1305x900|plug:WDC WD10,F:,ARCHIVES,931,300|plug:USB DISK 3.0,E:,GIGASTONE,117,80|plug:Kingston,G:,VENTES,57,20|say:many|shot:74-beaucoup'
         foreach ($x in @('ARCHIVES \(F:\)', 'GIGASTONE \(E:\)', 'VENTES \(G:\)')) { Get-Words $n.many | Should -Match $x }

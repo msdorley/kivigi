@@ -169,7 +169,7 @@ function New-DiskLabel {
     if ($null -ne $Volume) {
         $a.Title = Get-VolumeName $Volume ([bool]$Disk.outside); $a.Sub = Get-DiskModel $Disk
         if ($Volume.size) { $a.Gauge = $Volume.letter; $a.Free = $Volume.free; $a.Total = $Volume.size } else { $a.Note = L 'window.disk.nosize' 'Free space: not read' }
-        $a.Lock = $Volume.encryption
+        $a.Lock = Get-LockKey $Volume
         if ($Short) { $a.Lock = ''; $a.Tip = "$($a.Sub)`n$($a.Tip)"; $a.Sub = '' }
     } else { $a.Note = Format-Size $Disk.size }
     $s = New-Label @a

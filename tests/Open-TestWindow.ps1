@@ -27,13 +27,14 @@
     Reads the hardware of the PC the test runs on, instead of a made-up one.
 .PARAMETER Desk
     Another made-up PC: two disks inside, little room on the first, and no
-    external drive until one is plugged in.
+    external drive until one is plugged in. -DataLock is the encryption of the
+    second, such as unread-dynamic.
 .PARAMETER Out
     JSON file with the notes, by name.
 #>
 param(
     [Parameter(Mandatory)][string]$Root, [Parameter(Mandatory)][string]$Steps, [Parameter(Mandatory)][string]$Out,
-    [string]$Language = 'en', [string]$Hostname = 'PC-VENTES-03', [string]$Serial = 'SN-1', [switch]$NotAdmin, [string]$Domain = '', [string]$Pictures = '', [switch]$Live, [switch]$Desk, [string]$Culture = 'en-US'
+    [string]$Language = 'en', [string]$Hostname = 'PC-VENTES-03', [string]$Serial = 'SN-1', [switch]$NotAdmin, [string]$Domain = '', [string]$Pictures = '', [switch]$Live, [switch]$Desk, [string]$DataLock = 'off', [string]$Culture = 'en-US'
 )
 $ErrorActionPreference = 'Stop'
 # This thread, and the ones the window starts to read the PC.
@@ -50,7 +51,7 @@ $fact.Clues = [object[]]@(ConvertTo-WindowClue -Domain $Domain)
 # A made-up PC and what is connected to it.
 $global:KwDisk = { param($Model, $Size, $Kind, $Outside, $Letter, $Free, $Crypt, $Own, $Label = '')
     @{ model = $Model; size = $Size; kind = $Kind; outside = $Outside; health = 'good'; own = $Own; system = ($Letter -eq 'C:')
-        volumes = [object[]]@(@{ letter = $Letter; label = $Label; size = $Size; free = $Free; encryption = $Crypt; kind = 3; system = ($Letter -eq 'C:') }) } }
+        volumes = [object[]]@(@{ letter = $Letter; label = $Label; size = $Size; free = $Free; encryption = $Crypt.Split('-')[0]; why = "$($Crypt.Split('-')[1])"; kind = 3; system = ($Letter -eq 'C:') }) } }
 $global:KwHardware = [PSCustomObject]@{
     processor = @{ name = 'Intel Core i5-1340P'; cores = 12 }; memory = [PSCustomObject]@{ total = 16; free = 9.4 }
     disks = [object[]]@((& $global:KwDisk 'Samsung PM9A1' 476.9 'SSD NVMe' $false 'C:' 212.4 'on' $false), (& $global:KwDisk 'SanDisk Ultra' 57.3 '' $true 'E:' 41.8 'off' $true))
@@ -59,7 +60,7 @@ $global:KwHardware = [PSCustomObject]@{
 }
 if ($Desk) {
     $global:KwHardware.processor = @{ name = 'Intel Core i7-13620H'; cores = 10 }; $global:KwHardware.memory = [PSCustomObject]@{ total = 64; free = 43.7 }
-    $global:KwHardware.disks = [object[]]@((& $global:KwDisk 'NVMe HFS512GEJ9X125N' 476 'SSD NVMe' $false 'C:' 52.4 'on' $false 'Acer'), (& $global:KwDisk 'ST2000LM015' 1863 'HDD' $false 'D:' 464 'off' $false 'PISO'))
+    $global:KwHardware.disks = [object[]]@((& $global:KwDisk 'NVMe HFS512GEJ9X125N' 476 'SSD NVMe' $false 'C:' 52.4 'on' $false 'Acer'), (& $global:KwDisk 'ST2000LM015' 1863 'HDD' $false 'D:' 464 $DataLock $false 'PISO'))
     $global:KwHardware.screens = [object[]]@(@{ name = ''; inside = $true }); $global:KwHardware.shares = [object[]]@()
 }
 $global:KwNotes = [ordered]@{}; $global:KwQueue = New-Object System.Collections.Queue; $global:KwPictures = $Pictures; $global:KwWait = 0; $global:KwEnding = $false
