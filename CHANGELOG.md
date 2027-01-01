@@ -16,6 +16,12 @@ only lists additions is a marketing document.
 
 ## [Unreleased]
 
+## [0.16.0] - 2027-01-01
+
+MINOR release: a redesigned fleet dashboard, one history per customer, and a
+score change that compares the same workstations. No rule of the ANSSI report
+changes its verdict.
+
 ### Changed
 
 - **The fleet dashboard is redesigned**, in the style of the ANSSI report. It
@@ -1090,7 +1096,8 @@ Initial release.
 
 ---
 
-[Unreleased]: https://github.com/msdorley/kivigi/compare/v0.15.0...HEAD
+[Unreleased]: https://github.com/msdorley/kivigi/compare/v0.16.0...HEAD
+[0.16.0]: https://github.com/msdorley/kivigi/compare/v0.15.0...v0.16.0
 [0.15.0]: https://github.com/msdorley/kivigi/compare/v0.13.0...v0.15.0
 [0.13.0]: https://github.com/msdorley/kivigi/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/msdorley/kivigi/compare/v0.11.0...v0.12.0
