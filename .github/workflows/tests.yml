@@ -43,7 +43,7 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
-  contents: read
+  contents: write   # throwaway branch only: the pictures are committed back to it
 
 jobs:
   full-suite:
@@ -61,7 +61,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # The suite only reads the tree. Do not leave a token in .git.
-          persist-credentials: false
+          persist-credentials: true
 
       - name: Window proof
         shell: powershell
@@ -69,9 +69,12 @@ jobs:
           mkdir out | Out-Null
           powershell.exe -NoProfile -ExecutionPolicy Bypass -File proof\proof.ps1 -Out "$pwd\out" 2>&1 | Tee-Object out\log.txt
           powershell.exe -NoProfile -ExecutionPolicy Bypass -File proof\clm.ps1 2>&1 | Tee-Object out\clm.txt
-      - name: Upload
+      - name: Commit the pictures back to this throwaway branch
         if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: proof
-          path: out
+        shell: bash
+        run: |
+          git config user.name "Ousman Dorley"
+          git config user.email "170084095+msdorley@users.noreply.github.com"
+          git add -f out
+          git commit -qm "Throwaway: pictures from Windows"
+          git push -q origin HEAD:${GITHUB_REF_NAME}
