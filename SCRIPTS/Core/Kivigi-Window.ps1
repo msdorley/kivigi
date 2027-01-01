@@ -143,7 +143,7 @@ function Add-Ring {
         $letter = [string]$Verdicts[$i]
         $p = New-Object System.Windows.Shapes.Path
         $p.Data = $arcs[$i]; $p.Fill = Get-Brush $colors[$letter]
-        if ($letter -ceq 'd') { $p.Stroke = $p.Fill; $p.StrokeThickness = 2.5 }
+        if ($letter -ceq 'd') { $p.Stroke = $p.Fill; $p.StrokeThickness = 1 }
         if ($Explain) {
             $rule = "R$($i + 1)"
             $name = Get-LocaleString -Key "report.anssi.rules.$rule.name" -Default ''

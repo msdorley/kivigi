@@ -126,10 +126,11 @@ if (Test-Path $_localeMod) {
 # Under a policy that limits PowerShell, part of these two cannot load. The menu
 # does without them, and says once why (Open-KivigiWindow).
 $limited = "$($ExecutionContext.SessionState.LanguageMode)" -ne 'FullLanguage'
-if ($limited) { . { foreach ($m in @($_loggerMod, $_utilsMod)) { Import-Module $m -Force -DisableNameChecking -ErrorAction SilentlyContinue } } 2>$null }
-else {
-if (Test-Path $_loggerMod) { Import-Module $_loggerMod -Force -DisableNameChecking -ErrorAction SilentlyContinue }
-if (Test-Path $_utilsMod)  { Import-Module $_utilsMod  -Force -DisableNameChecking -ErrorAction SilentlyContinue }
+if ($limited) {
+    . { foreach ($m in @($_loggerMod, $_utilsMod)) { Import-Module $m -Force -DisableNameChecking -ErrorAction SilentlyContinue } } 2>$null
+} else {
+    if (Test-Path $_loggerMod) { Import-Module $_loggerMod -Force -DisableNameChecking -ErrorAction SilentlyContinue }
+    if (Test-Path $_utilsMod)  { Import-Module $_utilsMod  -Force -DisableNameChecking -ErrorAction SilentlyContinue }
 }
 
 # ==============================================================================
