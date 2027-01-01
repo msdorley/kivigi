@@ -1,0 +1,19 @@
+﻿::error::System.Management.Automation.ItemNotFoundException: Cannot find path 
+'D:\a\kivigi\kivigi\before\tests\unit\Core\' because it does not exist.
+::group::Message
+at System.Management.Automation.LocationGlobber.ExpandMshGlobPath(String path, Boolean allowNonexistingPaths, 
+PSDriveInfo drive, ContainerCmdletProvider provider, CmdletProviderContext context)
+at System.Management.Automation.LocationGlobber.ResolveDriveQualifiedPath(String path, CmdletProviderContext context, 
+Boolean allowNonexistingPaths, CmdletProvider& providerInstance)
+at System.Management.Automation.LocationGlobber.GetGlobbedMonadPathsFromMonadPath(String path, Boolean 
+allowNonexistingPaths, CmdletProviderContext context, CmdletProvider& providerInstance)
+at System.Management.Automation.LocationGlobber.GetGlobbedProviderPathsFromMonadPath(String path, Boolean 
+allowNonexistingPaths, CmdletProviderContext context, ProviderInfo& provider, CmdletProvider& providerInstance)
+at System.Management.Automation.SessionStateInternal.GetChildItems(String path, Boolean recurse, UInt32 depth, 
+CmdletProviderContext context)
+at Microsoft.PowerShell.Commands.GetChildItemCommand.ProcessRecord()
+at Find-File, D:\a\kivigi\kivigi\TOOLS\PowerShellModules\Pester\5.7.1\Pester.psm1: line 3629
+at Invoke-Pester<End>, D:\a\kivigi\kivigi\TOOLS\PowerShellModules\Pester\5.7.1\Pester.psm1: line 4940
+at <ScriptBlock>, D:\a\_temp\42257414-5df0-4459-a122-9fcf6d7d7101.ps1: line 4
+at <ScriptBlock>, <No file>: line 1
+::endgroup::
