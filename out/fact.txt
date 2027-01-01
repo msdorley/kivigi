@@ -1,0 +1,24 @@
+﻿0.2146732
+{
+    "Hostname":  "runnervm8z2it",
+    "Serial":  "0000-0011-6154-0090-5464-8253-77",
+    "Model":  "Microsoft Corporation Virtual Machine",
+    "Bios":  "Hyper-V UEFI Release v4.1",
+    "Windows":  "Server 2025 Datacenter",
+    "Build":  "26100",
+    "Address":  "10.1.0.7",
+    "FreeMemory":  13.4,
+    "IsAdmin":  true,
+    "Clues":  [
+
+              ]
+}
+
+             AzureAdJoined : NO
+          EnterpriseJoined : NO
+              DomainJoined : NO
+           WorkplaceJoined : NO
+            IsDeviceJoined : NO
+
+
+
