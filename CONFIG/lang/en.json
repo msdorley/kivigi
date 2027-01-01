@@ -4659,26 +4659,11 @@
         "change": "Change",
         "rules": "ANSSI rules"
       },
-      "more": "and {n} more",
-      "nav": {
-        "label": "Sections",
-        "first": "Priorities",
-        "machines": "Workstations",
-        "trend": "Trend",
-        "rules": "Rules",
-        "changes": "Changes"
-      },
-      "print": "Print",
-      "window": "{start} to {end}",
-      "anonymized": "Anonymised version",
-      "noCompare": "Nothing to compare yet",
-      "same": "{delta} on {n} comparable {n|workstation|workstations}",
-      "sameHeld": "Unchanged on {n} comparable {n|workstation|workstations}",
       "h": {
+        "first": "The action plan",
+        "signals": "What the scans reveal",
+        "send": "The update for your customer",
         "aiSummary": "Written summary",
-        "first": "What to correct first",
-        "exposed": "The workstations to start with",
-        "actions": "The corrections, by risk",
         "machines": "Workstation by workstation",
         "posture": "The fleet over time",
         "heatmap": "Rule by rule, across the fleet",
@@ -4689,17 +4674,108 @@
       "noDefects": "No defect was observed on the workstations scanned recently.",
       "sub": {
         "notSilent": "Silent workstations are not counted here.",
-        "exposed": "The lowest ANSSI scores among those with a high-risk defect.",
         "first": "Order set by Kivigi: first what opens a workstation to an attack, then what makes it worse, then traces and organisation. At equal risk, what affects the most workstations.",
+        "signals": "Read across the workstations and over time. What was observed comes first; a likely cause is marked as one to check.",
+        "send": "Written from the figures on this page. Read it, change what you like, then copy it into your email.",
         "machines": "The hollow circle is the score at the start of the period, the solid one the score at the last scan. A workstation is getting worse as soon as one rule does, even if its score holds.",
         "rules": "State at the last scan. Rules verified on every workstation, or that no workstation can show, are left out.",
         "worsened": "Between the two scans compared on each workstation, silent ones included."
       },
-      "exposedOf": "{total} {total|defect|defects}, {n} at high risk",
       "onMachines": "{n} of {total} workstations",
       "newOn": "{n} new",
       "ruleRef": "ANSSI rule {item}",
+      "sim": {
+        "was": "today {n}",
+        "title": "With the ticked corrections",
+        "score": "Estimated ANSSI score",
+        "open": "Workstations with a high-risk defect",
+        "work": "Corrections to make",
+        "machines": "Workstations to work on",
+        "tick": "Tick",
+        "high": "High risks",
+        "all": "All",
+        "none": "None",
+        "other": "{name} from {a} to {b}",
+        "note": "An estimate: each ticked rule is counted as verified at the next scan, and the rest as it is.",
+        "others": "With every correction made: {a}, {b}."
+      },
       "restFirst": "{n} other {n|defect is|defects are} in the rule by rule grid.",
+      "more": "and {n} more",
+      "sig": {
+        "together": {
+          "t": "{n} workstations lost rule {rule} at the same time",
+          "x": "Between {from} and {to}.",
+          "d": "One cause may explain them all: a policy, an update or a program installed in those days. Look for it before correcting one by one."
+        },
+        "returned": {
+          "t": "A corrected defect is back: rule {rule}",
+          "x": "To do again: {action}.",
+          "d": "Find what undoes the correction, such as a policy or a program, or it will come back again."
+        },
+        "slide": {
+          "t": "{machine} gets worse at every scan",
+          "x": "Something new at each of its last {n} scans, since {from}: {rules}.",
+          "d": "See who changes its settings, and how, before correcting: otherwise the next scan may well show one more."
+        },
+        "burst": {
+          "t": "{n} rules fell at once on {machine}",
+          "x": "Between {from} and {to}: {rules}.",
+          "d": "One event may explain them: a reinstallation, a support visit or a new program."
+        },
+        "common": {
+          "t": "{action}: needed on {n} of {total} workstations",
+          "x": "The same defect, ANSSI rule {rule}:",
+          "d": "So common a defect often comes from a shared setting. Check the policy or the update server first: one correction there may be enough."
+        },
+        "unread": {
+          "t": "{share} of the score waits for evidence, not for a correction",
+          "x": "No workstation shows enough to settle {n|rule|rules} {rules}.",
+          "d": "Run the scans as administrator, then complete by hand what a workstation cannot show. The ANSSI report says what is missing."
+        },
+        "silent": {
+          "t": "{n} {n|workstation is|workstations are} out of sight",
+          "x": "No scan for more than {days} days: {n|its|their} state today is not known.",
+          "d": "Scan {n|it|them}, or mark {n|it|them} as retired if {n|it is|they are} no longer used."
+        },
+        "hypothesis": "To check",
+        "open": "See the workstation"
+      },
+      "msg": {
+        "hello": "Hello,",
+        "intro": "Here is the security update for your workstations, from {start} to {end}.",
+        "score": "Your score against the ANSSI hygiene guide is {score}.",
+        "up": "It rose by {n} {n|point|points} on the {m} {m|workstation|workstations} we can compare.",
+        "down": "It fell by {n} {n|point|points} on the {m} {m|workstation|workstations} we can compare.",
+        "same": "It has not changed on the {m} {m|workstation|workstations} we can compare.",
+        "plan": "We suggest starting with:",
+        "item": "{action} ({n} {n|workstation|workstations})",
+        "after": "Once these corrections are made and confirmed by a new scan, we estimate that the score would be about {score}.",
+        "clean": "No defect was observed on the workstations scanned recently.",
+        "silent": "{n} {n|workstation has|workstations have} not been scanned for more than {days} days: {names}. Please tell us when we can reach {n|it|them}, or whether {n|it is|they are} no longer used.",
+        "bye": "Kind regards,",
+        "copied": "Copied",
+        "copy": "Copy the message"
+      },
+      "nav": {
+        "label": "Sections",
+        "first": "Action plan",
+        "signals": "Signals",
+        "machines": "Workstations",
+        "trend": "Trend",
+        "rules": "Rules",
+        "changes": "Changes",
+        "send": "Message"
+      },
+      "print": "Print",
+      "window": "{start} to {end}",
+      "anonymized": "Anonymised version",
+      "next": "Start with the {n} high-risk {n|correction|corrections}: the ANSSI score would reach about {score}, and no workstation scanned recently would have a high-risk defect left.",
+      "nextTitle": "Next step",
+      "nextLink": "See the plan",
+      "noCompare": "Nothing to compare yet",
+      "same": "{delta} on {n} comparable {n|workstation|workstations}",
+      "sameHeld": "Unchanged on {n} comparable {n|workstation|workstations}",
+      "madeOf": "{a}% verified, {b}% to complete, {c}% in defect",
       "find": "Find a workstation",
       "sort": {
         "label": "Sort by",

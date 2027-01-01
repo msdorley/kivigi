@@ -16,6 +16,18 @@ only lists additions is a marketing document.
 
 ## [Unreleased]
 
+### Added
+
+- The fleet dashboard draws conclusions, from the scans alone:
+  - an action plan to tick, with the ANSSI score to expect and the workstations
+    that would still have a high-risk defect, marked as an estimate;
+  - signals that no single report shows: a rule lost on several workstations at
+    the same time, a defect that came back, a workstation that gets worse at
+    every scan, a defect shared by most, rules no scan can settle;
+  - what the score is made of: verified, to complete, in defect;
+  - an update for the customer, ready to edit and copy.
+- `fleet-drift.json` (schema 1.2) gains `outlook` and `signals`.
+
 ## [0.16.0] - 2027-01-01
 
 MINOR release: a redesigned fleet dashboard, one history per customer, and a

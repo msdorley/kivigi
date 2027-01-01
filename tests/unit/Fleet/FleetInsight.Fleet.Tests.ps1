@@ -1,0 +1,165 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Ousman Dorley. See LICENSE at the repository root.
+# Requires -Version 5.1
+<#
+.SYNOPSIS
+    What the fleet history lets one conclude: the estimate and the signals.
+#>
+
+BeforeAll {
+    $script:RepoRoot = Split-Path (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent) -Parent
+    foreach ($m in @('Kivigi-FleetDrift', 'Kivigi-FleetInsight', 'Kivigi-FleetDashboard')) {
+        Import-Module (Join-Path $script:RepoRoot "SCRIPTS\Fleet\$m.psm1") -Force -DisableNameChecking
+    }
+    Set-FleetDashboardLookup -Lookup $null
+    $script:T0 = [datetime]'2026-06-01T00:00:00'
+
+    function New-Pc {
+        # Scans: day = 'R1:ok R2:defect ...'
+        param([string]$Name, [System.Collections.IDictionary]$Scans)
+        $list = @()
+        foreach ($one in $Scans.GetEnumerator()) {
+            $st = @{}; $sev = @{}
+            foreach ($x in ($one.Value -split ' ')) { $a = $x -split ':'; $st[$a[0]] = $a[1]; $sev[$a[0]] = 0; if ($a[1] -eq 'defect') { $sev[$a[0]] = 3 } }
+            $list += [PSCustomObject]@{ ScanUtc = $script:T0.AddDays([double]$one.Key); Snapshot = @{ anssi = $st; nis2 = @{}; iso27001 = @{}; Severity = $sev } }
+        }
+        return [PSCustomObject]@{ Id = $Name; Label = $Name; Status = 'active'; Scans = $list }
+    }
+    function Get-Agg { param([object[]]$Pcs) return (New-FleetAggregation -Machines $Pcs -WindowStart $script:T0 -WindowEnd $script:T0.AddDays(60)) }
+    function Get-Kind { param($Pcs, [string]$Kind) return @(Get-FleetSignal -Aggregation (Get-Agg $Pcs) | Where-Object { $_.Kind -eq $Kind }) }
+}
+
+AfterAll {
+    foreach ($m in @('Kivigi-FleetDashboard', 'Kivigi-FleetInsight', 'Kivigi-FleetDrift')) { Remove-Module $m -Force -ErrorAction SilentlyContinue }
+}
+
+Describe 'The estimate' -Tag 'Fast' {
+
+    BeforeAll {
+        $script:Agg = Get-Agg @(
+            (New-Pc 'A' ([ordered]@{ 40 = 'R8:defect R34:ok R4:partial R36:ok' })),
+            (New-Pc 'B' ([ordered]@{ 41 = 'R8:ok R34:ok' })),
+            (New-Pc 'OLD' ([ordered]@{ 2 = 'R8:defect R34:defect' })))
+    }
+
+    It 'splits the very score the page shows, and leaves silent workstations out' {
+        $o = Get-FleetOutlook -Aggregation $script:Agg
+        $o.Frameworks.anssi.Good | Should -Be $script:Agg.Posture.anssi.End
+        $o.Frameworks.anssi.Good | Should -Be 0.75
+        $o.Frameworks.anssi.Bad  | Should -Be 0.125
+        $o.Frameworks.anssi.Todo | Should -Be 0.125
+        $o.Frameworks.anssi.After | Should -Be 0.875
+        @($o.Machines | ForEach-Object { $_.Id }) | Should -Be @('A', 'B')
+    }
+
+    It 'gives the other frameworks no estimate without their cross-reference' {
+        (Get-FleetOutlook -Aggregation $script:Agg).Frameworks.nis2.After | Should -BeNullOrEmpty
+    }
+
+    It 'reaches NIS2 and ISO through the cross-reference, as their scores do' {
+        $set = Import-FleetFrameworkSet -ConfigDir (Join-Path $script:RepoRoot 'CONFIG')
+        $report = { param($r8) [PSCustomObject]@{ ModuleDetails = @([PSCustomObject]@{ Rules = @(
+            [PSCustomObject]@{ Id = 'R8'; FindingClass = $r8 }, [PSCustomObject]@{ Id = 'R34'; FindingClass = 'ok' }, [PSCustomObject]@{ Id = 'R36'; FindingClass = 'ok' }) }) } }
+        $mk = { param($c) New-FleetAggregation -WindowStart $script:T0 -WindowEnd $script:T0.AddDays(60) -Machines @([PSCustomObject]@{ Id = 'A'; Label = 'A'; Status = 'active'
+            Scans = @([PSCustomObject]@{ ScanUtc = $script:T0.AddDays(50); Snapshot = (Get-ScanSnapshot -ReportData (& $report $c) -Set $set) }) }) }
+        $then = Get-FleetOutlook -Aggregation (& $mk 'defect') -Set $set
+        $real = Get-FleetOutlook -Aggregation (& $mk 'ok') -Set $set
+        foreach ($fw in @('nis2', 'iso27001')) {
+            $then.Frameworks[$fw].Good | Should -BeLessThan $then.Frameworks[$fw].After
+            $then.Frameworks[$fw].After | Should -Be $real.Frameworks[$fw].Good
+        }
+    }
+
+    It 'prints on the page the figures of the ticked corrections' {
+        $m = (New-FleetDriftModel -Aggregation $script:Agg).Model
+        $html = ConvertTo-FleetDriftHtml -Model $m
+        $html | Should -Match 'id="sim-score"[^>]*>88%<'
+        $html | Should -Match 'id="sim-open">0<'
+        $html | Should -Match 'id="sim-work">1<'
+        $html | Should -Match 'data-m="2/4/R8\|2/2/"'
+        $html | Should -Match 'data-fix="R8" data-risk="3" checked'
+    }
+}
+
+Describe 'The signals' -Tag 'Fast' {
+
+    It 'sees a rule lost on two workstations between the same dates, as a hypothesis' {
+        $s = @(Get-Kind @(
+            (New-Pc 'A' ([ordered]@{ 30 = 'R8:ok R4:ok'; 44 = 'R8:defect R4:ok' })),
+            (New-Pc 'B' ([ordered]@{ 35 = 'R8:ok R4:ok'; 50 = 'R8:defect R4:ok' }))) 'together')
+        $s.Count | Should -Be 1
+        $s[0].Machines | Should -Be @('A', 'B')
+        $s[0].From | Should -Be $script:T0.AddDays(35)
+        $s[0].To | Should -Be $script:T0.AddDays(44)
+        $s[0].Hypothesis | Should -BeTrue
+    }
+
+    It 'does not link two losses that cannot have happened at the same time' {
+        Get-Kind @(
+            (New-Pc 'A' ([ordered]@{ 20 = 'R8:ok'; 30 = 'R8:defect'; 50 = 'R8:defect' })),
+            (New-Pc 'B' ([ordered]@{ 30 = 'R8:ok'; 50 = 'R8:defect' }))) 'together' | Should -BeNullOrEmpty
+    }
+
+    It 'sees a workstation that gets worse at each scan, and forgets what was corrected since' {
+        $s = @(Get-Kind @((New-Pc 'A' ([ordered]@{ 20 = 'R8:ok R9:ok R4:ok'; 30 = 'R8:defect R9:ok R4:ok'; 40 = 'R8:defect R9:defect R4:ok' }))) 'slide')
+        $s.Count | Should -Be 1
+        $s[0].Count | Should -Be 2
+        $s[0].Rules | Should -Be @('R8', 'R9')
+        Get-Kind @((New-Pc 'A' ([ordered]@{ 20 = 'R8:ok R9:ok'; 30 = 'R8:defect R9:ok'; 40 = 'R8:ok R9:defect' }))) 'slide' | Should -BeNullOrEmpty
+    }
+
+    It 'sees three rules lost at once, not two' {
+        @(Get-Kind @((New-Pc 'A' ([ordered]@{ 30 = 'R8:ok R9:ok R12:ok'; 40 = 'R8:defect R9:defect R12:defect' }))) 'burst').Count | Should -Be 1
+        Get-Kind @((New-Pc 'A' ([ordered]@{ 30 = 'R8:ok R9:ok R12:ok'; 40 = 'R8:defect R9:defect R12:ok' }))) 'burst' | Should -BeNullOrEmpty
+    }
+
+    It 'sees a correction undone, and not one that was never made' {
+        $s = @(Get-Kind @((New-Pc 'A' ([ordered]@{ 20 = 'R8:defect'; 30 = 'R8:ok'; 40 = 'R8:defect' }))) 'returned')
+        $s[0].Rules | Should -Be @('R8')
+        Get-Kind @((New-Pc 'A' ([ordered]@{ 20 = 'R8:defect'; 30 = 'R8:partial'; 40 = 'R8:defect' }))) 'returned' | Should -BeNullOrEmpty
+    }
+
+    It 'keeps saying it while the defect stays, but not for a return before the period' {
+        @(Get-Kind @((New-Pc 'A' ([ordered]@{ 20 = 'R8:defect'; 30 = 'R8:ok'; 40 = 'R8:defect'; 50 = 'R8:defect' }))) 'returned').Count | Should -Be 1
+        Get-Kind @((New-Pc 'A' ([ordered]@{ -40 = 'R8:defect'; -30 = 'R8:ok'; -20 = 'R8:defect'; 50 = 'R8:defect' }))) 'returned' | Should -BeNullOrEmpty
+    }
+
+    It 'sees a shared defect, a rule read nowhere, and a silent workstation' {
+        $pcs = @(
+            (New-Pc 'A' ([ordered]@{ 50 = 'R8:defect R4:partial' })), (New-Pc 'B' ([ordered]@{ 50 = 'R8:defect R4:gap' })),
+            (New-Pc 'C' ([ordered]@{ 50 = 'R8:defect R4:blind' })), (New-Pc 'D' ([ordered]@{ 50 = 'R8:ok R4:partial' })),
+            (New-Pc 'OLD' ([ordered]@{ 2 = 'R8:ok R4:ok' })))
+        (Get-Kind $pcs 'common')[0].Machines | Should -Be @('A', 'B', 'C')
+        (Get-Kind $pcs 'common')[0].Total | Should -Be 4
+        (Get-Kind $pcs 'unread')[0].Rules | Should -Be @('R4')
+        (Get-Kind $pcs 'silent')[0].Machines | Should -Be @('OLD')
+    }
+
+    It 'says nothing of an empty fleet, and draws every kind without an error' {
+        @(Get-FleetSignal -Aggregation (Get-Agg @())).Count | Should -Be 0
+        $pcs = @(
+            (New-Pc 'PC-A' ([ordered]@{ 20 = 'R8:defect R9:ok R12:ok R14:ok R4:partial'; 30 = 'R8:ok R9:ok R12:ok R14:ok R4:partial'; 44 = 'R8:defect R9:defect R12:defect R14:ok R4:partial'; 50 = 'R8:defect R9:defect R12:defect R14:defect R4:partial' })),
+            (New-Pc 'PC-B' ([ordered]@{ 30 = 'R8:ok R9:ok R12:ok R14:ok R4:partial'; 50 = 'R8:defect R9:defect R12:ok R14:ok R4:partial' })),
+            (New-Pc 'PC-C' ([ordered]@{ 50 = 'R8:defect R9:ok R12:ok R14:ok R4:partial' })),
+            (New-Pc 'PC-OLD' ([ordered]@{ 2 = 'R8:ok' })))
+        $m = (New-FleetDriftModel -Aggregation (Get-Agg $pcs)).Model
+        @($m.signals | ForEach-Object { $_.kind } | Sort-Object -Unique) | Should -Be @('burst', 'common', 'returned', 'silent', 'slide', 'together', 'unread')
+        (ConvertTo-FleetDriftHtml -Model $m) | Should -Match 'class="g-together"'
+        $anon = New-FleetDriftModel -Aggregation (Get-Agg $pcs) -Anonymize
+        (ConvertTo-FleetDriftHtml -Model $anon.Model) + ($anon.Model | ConvertTo-Json -Depth 12) | Should -Not -Match 'PC-(A|B|C|OLD)'
+    }
+}
+
+Describe 'The message for the customer' -Tag 'Fast' {
+
+    It 'says what the page says, and is text' {
+        $m = (New-FleetDriftModel -Aggregation (Get-Agg @((New-Pc '<b>x' ([ordered]@{ 2 = 'R8:ok' })), (New-Pc 'B' ([ordered]@{ 30 = 'R8:ok R34:ok'; 50 = 'R8:defect R34:ok' }))))).Model
+        $html = ConvertTo-FleetDriftHtml -Model $m
+        $msg = [regex]::Match($html, '(?s)<textarea[^>]*>(.*?)</textarea>').Groups[1].Value
+        $msg | Should -Match 'hygiene guide is 50%'
+        $msg | Should -Match 'fell by 50 points on the 1 workstation '
+        $msg | Should -Match 'about 100%'
+        $msg | Should -Match '&lt;b&gt;x'
+        $msg | Should -Not -Match '<'
+    }
+}

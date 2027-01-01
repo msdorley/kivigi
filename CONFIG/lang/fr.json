@@ -4659,26 +4659,11 @@
         "change": "Évolution",
         "rules": "Règles ANSSI"
       },
-      "more": "et {n} de plus",
-      "nav": {
-        "label": "Sections",
-        "first": "Priorités",
-        "machines": "Postes",
-        "trend": "Évolution",
-        "rules": "Règles",
-        "changes": "Reculs"
-      },
-      "print": "Imprimer",
-      "window": "Du {start} au {end}",
-      "anonymized": "Version anonymisée",
-      "noCompare": "Pas encore de comparaison possible",
-      "same": "{delta} sur {n} {n|poste comparable|postes comparables}",
-      "sameHeld": "Inchangé sur {n} {n|poste comparable|postes comparables}",
       "h": {
+        "first": "Le plan d'action",
+        "signals": "Ce que les relevés révèlent",
+        "send": "Le point pour votre client",
         "aiSummary": "Synthèse rédigée",
-        "first": "À corriger en premier",
-        "exposed": "Les postes à traiter en premier",
-        "actions": "Les corrections, par risque",
         "machines": "Poste par poste",
         "posture": "Le parc dans le temps",
         "heatmap": "Règle par règle, sur tout le parc",
@@ -4689,17 +4674,108 @@
       "noDefects": "Aucun écart n'a été constaté sur les postes relevés récemment.",
       "sub": {
         "notSilent": "Les postes silencieux ne sont pas comptés ici.",
-        "exposed": "Les scores ANSSI les plus bas parmi ceux qui ont un écart à risque élevé.",
         "first": "Ordre établi par Kivigi : d'abord ce qui ouvre un poste à une attaque, puis ce qui l'aggrave, puis les traces et l'organisation. À risque égal, ce qui touche le plus de postes.",
+        "signals": "Lu d'un poste à l'autre et dans le temps. Ce qui a été observé vient d'abord ; une cause probable est signalée comme à vérifier.",
+        "send": "Rédigé à partir des chiffres de cette page. Relisez, modifiez ce que vous voulez, puis copiez-le dans votre courriel.",
         "machines": "Le cercle vide est le score au début de la période, le cercle plein celui du dernier relevé. Un poste recule dès qu'une règle recule, même si son score tient.",
         "rules": "État au dernier relevé. Les règles vérifiées sur tous les postes, ou qu'aucun poste ne peut montrer, ne figurent pas ici.",
         "worsened": "Entre les deux relevés comparés de chaque poste, postes silencieux compris."
       },
-      "exposedOf": "{total} {total|écart|écarts}, dont {n} à risque élevé",
       "onMachines": "{n} {n|poste|postes} sur {total}",
       "newOn": "dont {n} {n|nouveau|nouveaux}",
       "ruleRef": "Règle ANSSI {item}",
+      "sim": {
+        "was": "aujourd'hui {n}",
+        "title": "Avec les corrections cochées",
+        "score": "Score ANSSI estimé",
+        "open": "Postes avec un écart à risque élevé",
+        "work": "Corrections à faire",
+        "machines": "Postes où intervenir",
+        "tick": "Cocher",
+        "high": "Risques élevés",
+        "all": "Tout",
+        "none": "Rien",
+        "other": "{name} de {a} à {b}",
+        "note": "Estimation : chaque règle cochée est comptée comme vérifiée au prochain relevé, le reste sans changement.",
+        "others": "Avec toutes les corrections : {a}, {b}."
+      },
       "restFirst": "{n} {n|autre écart figure|autres écarts figurent} dans la grille règle par règle.",
+      "more": "et {n} de plus",
+      "sig": {
+        "together": {
+          "t": "{n} postes ont perdu la règle {rule} en même temps",
+          "x": "Entre le {from} et le {to}.",
+          "d": "Une même cause peut tout expliquer : une stratégie, une mise à jour ou un logiciel installé ces jours-là. Cherchez-la avant de corriger poste par poste."
+        },
+        "returned": {
+          "t": "Un écart corrigé est revenu : règle {rule}",
+          "x": "À refaire : {action}.",
+          "d": "Trouvez ce qui défait la correction, par exemple une stratégie ou un logiciel, sinon l'écart reviendra encore."
+        },
+        "slide": {
+          "t": "{machine} recule à chaque relevé",
+          "x": "Du nouveau à chacun de ses {n} derniers relevés, depuis le {from} : {rules}.",
+          "d": "Voyez qui modifie ses réglages, et comment, avant de corriger : sinon le prochain relevé risque de montrer un écart de plus."
+        },
+        "burst": {
+          "t": "{n} règles ont reculé d'un coup sur {machine}",
+          "x": "Entre le {from} et le {to} : {rules}.",
+          "d": "Un seul événement peut les expliquer : une réinstallation, une intervention ou un nouveau logiciel."
+        },
+        "common": {
+          "t": "{action} : nécessaire sur {n} postes sur {total}",
+          "x": "Le même écart, règle ANSSI {rule} :",
+          "d": "Un écart aussi répandu vient souvent d'un réglage partagé. Vérifiez d'abord la stratégie ou le serveur de mises à jour : une seule correction peut suffire."
+        },
+        "unread": {
+          "t": "{share} du score attend une preuve, pas une correction",
+          "x": "Aucun poste n'en montre assez pour trancher {n|la règle|les règles} {rules}.",
+          "d": "Lancez les relevés en administrateur, puis complétez à la main ce qu'un poste ne peut pas montrer. Le rapport ANSSI indique ce qui manque."
+        },
+        "silent": {
+          "t": "{n} {n|poste est|postes sont} hors de vue",
+          "x": "Aucun relevé depuis plus de {days} jours : {n|son|leur} état actuel n'est pas connu.",
+          "d": "Relevez-{n|le|les}, ou marquez-{n|le comme retiré s'il ne sert|les comme retirés s'ils ne servent} plus."
+        },
+        "hypothesis": "À vérifier",
+        "open": "Voir le poste"
+      },
+      "msg": {
+        "hello": "Bonjour,",
+        "intro": "Voici le point sur la sécurité de vos postes, du {start} au {end}.",
+        "score": "Votre score au regard du guide d'hygiène de l'ANSSI est de {score}.",
+        "up": "Il a gagné {n} {n|point|points} sur {m} {m|poste|postes} que nous pouvons comparer.",
+        "down": "Il a perdu {n} {n|point|points} sur {m} {m|poste|postes} que nous pouvons comparer.",
+        "same": "Il n'a pas changé sur {m} {m|poste|postes} que nous pouvons comparer.",
+        "plan": "Nous vous proposons de commencer par :",
+        "item": "{action} ({n} {n|poste|postes})",
+        "after": "Une fois ces corrections faites et confirmées par un nouveau relevé, nous estimons que le score serait d'environ {score}.",
+        "clean": "Aucun écart n'a été constaté sur les postes relevés récemment.",
+        "silent": "{n} {n|poste n'a|postes n'ont} pas été {n|relevé|relevés} depuis plus de {days} jours : {names}. Dites-nous quand nous pouvons y accéder, ou {n|s'il ne sert|s'ils ne servent} plus.",
+        "bye": "Cordialement,",
+        "copied": "Copié",
+        "copy": "Copier le message"
+      },
+      "nav": {
+        "label": "Sections",
+        "first": "Plan",
+        "signals": "Signaux",
+        "machines": "Postes",
+        "trend": "Évolution",
+        "rules": "Règles",
+        "changes": "Reculs",
+        "send": "Message"
+      },
+      "print": "Imprimer",
+      "window": "Du {start} au {end}",
+      "anonymized": "Version anonymisée",
+      "next": "Commencez par {n} {n|correction|corrections} à risque élevé : le score ANSSI passerait à environ {score}, et plus aucun poste relevé récemment n'aurait d'écart à risque élevé.",
+      "nextTitle": "Prochaine étape",
+      "nextLink": "Voir le plan",
+      "noCompare": "Pas encore de comparaison possible",
+      "same": "{delta} sur {n} {n|poste comparable|postes comparables}",
+      "sameHeld": "Inchangé sur {n} {n|poste comparable|postes comparables}",
+      "madeOf": "{a} % vérifié, {b} % à compléter, {c} % en écart",
       "find": "Chercher un poste",
       "sort": {
         "label": "Trier par",

@@ -28,6 +28,7 @@
 Set-StrictMode -Version 1.0
 
 Import-Module (Join-Path (Split-Path -Parent $PSCommandPath) 'Kivigi-FleetDrift.psm1') -DisableNameChecking
+Import-Module (Join-Path (Split-Path -Parent $PSCommandPath) 'Kivigi-FleetInsight.psm1') -DisableNameChecking
 
 $script:LookupBlock = $null
 $script:TextFaults  = @{}
@@ -472,9 +473,26 @@ function New-FleetDriftModel {
         $totals[$fw] = $Aggregation.Totals[$fw]
     }
 
+    # What the scans let one conclude. Each machine of the estimate is given by
+    # its counts, so the page can redo the sum when a correction is ticked.
+    $look = Get-FleetOutlook -Aggregation $Aggregation -Set $Set
+    $outlook = [ordered]@{}
+    foreach ($fw in $fws) {
+        $f = $look.Frameworks[$fw]
+        $outlook[$fw] = [PSCustomObject]@{ verified = $f.Good; toComplete = $f.Todo; defect = $f.Bad; afterAllCorrections = $f.After }
+    }
+    $outlook['machines'] = @($look.Machines | ForEach-Object { [PSCustomObject]@{ label = $labels[$_.Id]; verified = [int]$_.Good; counted = [int]$_.Ranked; defects = @($_.Defects) } } | Sort-Object label)
+    $signals = @(Get-FleetSignal -Aggregation $Aggregation | ForEach-Object {
+        $f = $null; $t = $null
+        if ($_.From) { $f = $_.From.ToString('yyyy-MM-ddTHH:mm:ssZ', $script:Invariant) }
+        if ($_.To)   { $t = $_.To.ToString('yyyy-MM-ddTHH:mm:ssZ', $script:Invariant) }
+        [PSCustomObject]@{ kind = $_.Kind; hypothesis = $_.Hypothesis; count = $_.Count; total = $_.Total; from = $f; to = $t
+            rules = @($_.Rules | Sort-Object { Get-ItemOrder $_ }); machines = @($_.Machines | ForEach-Object { $labels[$_] } | Sort-Object) }
+    })
+
     $shownClient = ''; if (-not $Anonymize) { $shownClient = $Client }
     $model = [PSCustomObject]@{
-        schemaVersion = '1.1'
+        schemaVersion = '1.2'
         product = 'Kivigi'
         productVersion = $ProductVersion
         generatedAt = $GeneratedAtUtc
@@ -496,6 +514,8 @@ function New-FleetDriftModel {
         severeSilent = (Get-FleetSevereCount -Aggregation $Aggregation -SilentOnly)
         priorities = $priorities
         exposed = $exposed
+        outlook = [PSCustomObject]$outlook
+        signals = $signals
         posture = [PSCustomObject]$posture
         totals = [PSCustomObject]$totals
         series = [PSCustomObject]$series
@@ -878,6 +898,232 @@ function New-FleetMatrixHtml {
 }
 
 # ----------------------------------------------------------------------------
+# What the page works out: the plan, the signals, the message
+# ----------------------------------------------------------------------------
+
+function Get-FleetPlanFigure {
+    # The plan with some corrections ticked: same sum as the script of the page.
+    param([Parameter(Mandatory)]$Model, [string[]]$Rules = @())
+    $sum = 0.0; $n = 0; $open = 0; $visits = 0; $touched = 0
+    foreach ($m in @($Model.outlook.machines)) {
+        $fix = @($m.defects | Where-Object { $Rules -contains $_ })
+        if ([int]$m.counted -gt 0) { $sum += ([double]$m.verified + $fix.Count) / [double]$m.counted; $n++ }
+        if (@($m.defects | Where-Object { $Rules -notcontains $_ -and (Get-RuleRisk $_) -eq 3 }).Count -gt 0) { $open++ }
+        $visits += $fix.Count; if ($fix.Count -gt 0) { $touched++ }
+    }
+    $score = $null; if ($n -gt 0) { $score = $sum / $n }
+    return [PSCustomObject]@{ Score = $score; Open = $open; Corrections = $visits; Machines = $touched }
+}
+
+function New-FleetPlanHtml {
+    <#
+    .SYNOPSIS
+        What to correct, by risk, as a list one ticks; beside it, where the
+        ticked ones lead. High risks are ticked to begin with.
+    #>
+    param([Parameter(Mandatory)]$Model, [int]$Max = 12)
+    $e = { param($t) ConvertTo-HtmlText $t }
+    $sb = New-Object System.Text.StringBuilder
+    [void]$sb.Append("<section id=""first""><h2>$(& $e (L 'fleetDrift.html.h.first' 'The action plan'))</h2>")
+    $top = @($Model.priorities | Select-Object -First $Max)
+    $recent = [int]$Model.fleet.inScope - [int]$Model.fleet.states.silent
+    if ($recent -le 0) {
+        [void]$sb.Append("<p class=""empty"">$(& $e (L 'fleetDrift.html.noneRecent' 'No workstation has a recent scan: what to correct today is not known.'))</p></section>")
+        return $sb.ToString()
+    }
+    if ($top.Count -eq 0) {
+        [void]$sb.Append("<p class=""empty"">$(& $e (L 'fleetDrift.html.noDefects' 'No defect was observed on the workstations scanned recently.'))</p></section>")
+        return $sb.ToString()
+    }
+    # Ten in the headline and eight here: say where the two went.
+    $quiet = ''; if ([int]$Model.fleet.states.silent -gt 0) { $quiet = ' ' + (L 'fleetDrift.html.sub.notSilent' 'Silent workstations are not counted here.') }
+    [void]$sb.Append("<p class=""sub"">$(& $e (L 'fleetDrift.html.sub.first' 'Order set by Kivigi: first what opens a workstation to an attack, then what makes it worse, then traces and organisation. At equal risk, what affects the most workstations.'))$(& $e $quiet)</p>")
+
+    $ticked = @($top | Where-Object { $_.risk -eq 3 } | ForEach-Object { $_.item })
+    if ($ticked.Count -eq 0) { $ticked = @($top | ForEach-Object { $_.item }) }
+    [void]$sb.Append('<div class="plan"><ol class="rows todo">')
+    foreach ($it in $top) {
+        $n = [int]$it.machinesWithDefect; $all = [int]$it.machinesScanned
+        $cells = ''
+        # Past forty workstations a cell each would be a hairline.
+        if ($all -le 40) { for ($i = 0; $i -lt $all; $i++) { $on = ''; if ($i -lt $n) { $on = ' class="on"' }; $cells += "<i$on></i>" } }
+        else { $cells = "<i class=""on"" style=""flex:$n""></i><i style=""flex:$($all - $n)""></i>" }
+        $cnt = L 'fleetDrift.html.onMachines' '{n} of {total} workstations' @{ n = $n; total = $all }
+        $new = ''; if ([int]$it.worsened -gt 0) { $new = '<span class="nw"> ' + (& $e (L 'fleetDrift.html.newOn' '{n} new' @{ n = [int]$it.worsened })) + '</span>' }
+        $ck = ''; if ($ticked -contains $it.item) { $ck = ' checked' }
+        $name = & $e (Format-FleetTypography $it.action)
+        [void]$sb.Append("<li><input type=""checkbox"" id=""fix-$($it.item)"" data-fix=""$($it.item)"" data-risk=""$($it.risk)""$ck><div><h3><label for=""fix-$($it.item)"">$name</label></h3><p><b class=""k$($it.risk)"">$(& $e (Get-RiskName $it.risk))</b> <span class=""nw ref"">$(& $e (L 'fleetDrift.html.ruleRef' 'ANSSI rule {item}' @{ item = $it.item }))</span> $(Format-MachineNames $it.machines)</p></div><div class=""cnt""><b>$(& $e $cnt)</b>$new<div class=""cells k$($it.risk)"" aria-hidden=""true"">$cells</div></div></li>")
+    }
+    [void]$sb.Append('</ol>')
+
+    # The estimate. The list of each workstation is in the page, by number and
+    # not by name: the script needs the counts, not whose they are.
+    $f = Get-FleetPlanFigure -Model $Model -Rules $ticked
+    $now = Get-FleetPlanFigure -Model $Model
+    $high = @($Model.priorities | Where-Object { $_.risk -eq 3 } | ForEach-Object { $_.item }) -join ' '
+    $data = (@($Model.outlook.machines) | ForEach-Object { "$([int]$_.verified)/$([int]$_.counted)/$(@($_.defects) -join ' ')" }) -join '|'
+    $a = Get-PointCount $now.Score; $b = Get-PointCount $f.Score
+    $pct = ConvertTo-HtmlText (L 'fleetDrift.html.pct' '{n}%')
+    $was = ConvertTo-HtmlText (L 'fleetDrift.html.sim.was' 'today {n}')
+    [void]$sb.Append("<aside class=""sim"" data-m=""$data"" data-high=""$high"" data-pct=""$pct""><h3>$(& $e (L 'fleetDrift.html.sim.title' 'With the ticked corrections'))</h3>")
+    [void]$sb.Append("<div class=""big""><span>$(& $e (L 'fleetDrift.html.sim.score' 'Estimated ANSSI score'))</span><b id=""sim-score"" aria-live=""polite"">$(& $e (Format-Pct $f.Score))</b><small>$($was.Replace('{n}', (& $e (Format-Pct $now.Score))))</small></div>")
+    [void]$sb.Append("<div class=""mk"" aria-hidden=""true""><i class=""g"" style=""width:$a%""></i><i class=""up"" id=""sim-bar"" style=""width:$($b - $a)%""></i></div>")
+    [void]$sb.Append("<dl><div><dt>$(& $e (L 'fleetDrift.html.sim.open' 'Workstations with a high-risk defect'))</dt><dd><b id=""sim-open"">$($f.Open)</b><small>$($was.Replace('{n}', "$($now.Open)"))</small></dd></div>")
+    [void]$sb.Append("<div><dt>$(& $e (L 'fleetDrift.html.sim.work' 'Corrections to make'))</dt><dd><b id=""sim-work"">$($f.Corrections)</b></dd></div><div><dt>$(& $e (L 'fleetDrift.html.sim.machines' 'Workstations to work on'))</dt><dd><b id=""sim-machines"">$($f.Machines)</b></dd></div></dl>")
+    [void]$sb.Append("<div class=""pre js-only"" role=""group"" aria-label=""$(& $e (L 'fleetDrift.html.sim.tick' 'Tick'))""><button type=""button"" data-tick=""3"">$(& $e (L 'fleetDrift.html.sim.high' 'High risks'))</button><button type=""button"" data-tick=""1"">$(& $e (L 'fleetDrift.html.sim.all' 'All'))</button><button type=""button"" data-tick=""9"">$(& $e (L 'fleetDrift.html.sim.none' 'None'))</button></div>")
+    $also = @()
+    foreach ($fw in @('nis2', 'iso27001')) {
+        $o = $Model.outlook.$fw
+        if ($null -ne $o.afterAllCorrections) { $also += (L 'fleetDrift.html.sim.other' '{name} from {a} to {b}' @{ name = (Get-FrameworkName $fw -Short); a = (Format-Pct $o.verified); b = (Format-Pct $o.afterAllCorrections) }) }
+    }
+    $note = L 'fleetDrift.html.sim.note' 'An estimate: each ticked rule is counted as verified at the next scan, and the rest as it is.'
+    if ($also.Count -eq 2) { $note += ' ' + (L 'fleetDrift.html.sim.others' 'With every correction made: {a}, {b}.' @{ a = $also[0]; b = $also[1] }) }
+    [void]$sb.Append("<p>$(& $e $note)</p></aside></div>")
+    $rest = @($Model.priorities).Count - $top.Count
+    if ($rest -gt 0) { [void]$sb.Append("<p class=""note""><a href=""#rules"">$(& $e (L 'fleetDrift.html.restFirst' '{n} other {n|defect is|defects are} in the rule by rule grid.' @{ n = $rest }))</a></p>") }
+    [void]$sb.Append('</section>')
+    return $sb.ToString()
+}
+
+function Format-MachineLinks {
+    # Names that open the workstation in the list below.
+    param([object[]]$Names, [int]$Max = 5)
+    $n = @($Names | ForEach-Object { $t = ConvertTo-HtmlText $_; "<button type=""button"" class=""go"" data-open=""$t"">$t</button>" })
+    if ($n.Count -le $Max) { return ($n -join ', ') }
+    return ((@($n | Select-Object -First $Max) -join ', ') + ' ' + (L 'fleetDrift.html.more' 'and {n} more' @{ n = ($n.Count - $Max) }))
+}
+
+function Get-SignalText {
+    # Title, what was seen, what to do about it. Dates are those of the scans
+    # on either side: the change itself happened somewhere between them.
+    param([Parameter(Mandatory)]$Signal, [Parameter(Mandatory)]$Model)
+    $s = $Signal
+    $what = ''; if (@($s.rules).Count -gt 0) { $what = Get-RuleAction $s.rules[0] }
+    $v = @{ n = [int]$s.count; total = [int]$s.total; rule = ''; rules = (@($s.rules) -join ', '); machine = ''; action = $what; from = ''; to = '' }
+    if (@($s.rules).Count -gt 0) { $v.rule = $s.rules[0] }
+    if (@($s.machines).Count -gt 0) { $v.machine = $s.machines[0] }
+    if ($s.from) { $v.from = Format-Day $s.from }
+    if ($s.to) { $v.to = Format-Day $s.to }
+    switch ($s.kind) {
+        'together' { return @(
+            (L 'fleetDrift.html.sig.together.t' '{n} workstations lost rule {rule} at the same time' @{ n = $v.n; rule = $v.rule }),
+            (L 'fleetDrift.html.sig.together.x' 'Between {from} and {to}.' @{ from = $v.from; to = $v.to }),
+            (L 'fleetDrift.html.sig.together.d' 'One cause may explain them all: a policy, an update or a program installed in those days. Look for it before correcting one by one.')) }
+        'returned' { return @(
+            (L 'fleetDrift.html.sig.returned.t' 'A corrected defect is back: rule {rule}' @{ rule = $v.rule }),
+            (L 'fleetDrift.html.sig.returned.x' 'To do again: {action}.' @{ action = $v.action }),
+            (L 'fleetDrift.html.sig.returned.d' 'Find what undoes the correction, such as a policy or a program, or it will come back again.')) }
+        'slide' { return @(
+            (L 'fleetDrift.html.sig.slide.t' '{machine} gets worse at every scan' @{ machine = $v.machine }),
+            (L 'fleetDrift.html.sig.slide.x' 'Something new at each of its last {n} scans, since {from}: {rules}.' @{ n = $v.n; from = $v.from; rules = $v.rules }),
+            (L 'fleetDrift.html.sig.slide.d' 'See who changes its settings, and how, before correcting: otherwise the next scan may well show one more.')) }
+        'burst' { return @(
+            (L 'fleetDrift.html.sig.burst.t' '{n} rules fell at once on {machine}' @{ n = $v.n; machine = $v.machine }),
+            (L 'fleetDrift.html.sig.burst.x' 'Between {from} and {to}: {rules}.' @{ from = $v.from; to = $v.to; rules = $v.rules }),
+            (L 'fleetDrift.html.sig.burst.d' 'One event may explain them: a reinstallation, a support visit or a new program.')) }
+        'common' { return @(
+            (L 'fleetDrift.html.sig.common.t' '{action}: needed on {n} of {total} workstations' @{ action = $v.action; n = $v.n; total = $v.total }),
+            (L 'fleetDrift.html.sig.common.x' 'The same defect, ANSSI rule {rule}:' @{ rule = $v.rule }),
+            (L 'fleetDrift.html.sig.common.d' 'So common a defect often comes from a shared setting. Check the policy or the update server first: one correction there may be enough.')) }
+        'unread' {
+            return @(
+            (L 'fleetDrift.html.sig.unread.t' '{share} of the score waits for evidence, not for a correction' @{ share = (Format-Pct $Model.outlook.anssi.toComplete) }),
+            (L 'fleetDrift.html.sig.unread.x' 'No workstation shows enough to settle {n|rule|rules} {rules}.' @{ n = $v.n; rules = $v.rules }),
+            (L 'fleetDrift.html.sig.unread.d' 'Run the scans as administrator, then complete by hand what a workstation cannot show. The ANSSI report says what is missing.')) }
+        default { return @(
+            (L 'fleetDrift.html.sig.silent.t' '{n} {n|workstation is|workstations are} out of sight' @{ n = $v.n }),
+            (L 'fleetDrift.html.sig.silent.x' 'No scan for more than {days} days: {n|its|their} state today is not known.' @{ days = [int]$Model.window.silentDays; n = $v.n }),
+            (L 'fleetDrift.html.sig.silent.d' 'Scan {n|it|them}, or mark {n|it|them} as retired if {n|it is|they are} no longer used.' @{ n = $v.n })) }
+    }
+}
+
+function New-FleetSignalHtml {
+    param([Parameter(Mandatory)]$Model, [int]$Max = 6)
+    $e = { param($t) ConvertTo-HtmlText $t }
+    $list = @($Model.signals)
+    if ($list.Count -eq 0) { return '' }
+    # Two of a kind at most, so that one noisy cause does not hide the others,
+    # and of the shared defects only the one with the highest risk.
+    $shared = @($list | Where-Object { $_.kind -eq 'common' } | Sort-Object @{ Expression = { Get-RuleRisk $_.rules[0] }; Descending = $true }, @{ Expression = { $_.count }; Descending = $true } | Select-Object -First 1)
+    $seen = @{}; $pick = @()
+    foreach ($s in $list) {
+        if ($s.kind -eq 'common' -and $s.rules[0] -ne $shared[0].rules[0]) { continue }
+        $seen[$s.kind] = 1 + [int]$seen[$s.kind]; if ($seen[$s.kind] -le 2) { $pick += $s }
+    }
+    $h = "<section id=""signals""><h2>$(& $e (L 'fleetDrift.html.h.signals' 'What the scans reveal'))</h2><p class=""sub"">$(& $e (L 'fleetDrift.html.sub.signals' 'Read across the workstations and over time. What was observed comes first; a likely cause is marked as one to check.'))</p><div class=""sigs"">"
+    foreach ($s in @($pick | Select-Object -First $Max)) {
+        $t = Get-SignalText -Signal $s -Model $Model
+        $tag = ''; if ($s.hypothesis) { $tag = "<em>$(& $e (L 'fleetDrift.html.sig.hypothesis' 'To check'))</em> " }
+        $who = ''; if (@($s.machines).Count -gt 0 -and $s.kind -notin @('slide', 'burst')) { $who = ' ' + (Format-MachineLinks $s.machines) + '.' }
+        elseif (@($s.machines).Count -gt 0) { $who = " <button type=""button"" class=""go js-only"" data-open=""$(& $e $s.machines[0])"">$(& $e (L 'fleetDrift.html.sig.open' 'See the workstation'))</button>" }
+        $h += "<article class=""g-$($s.kind)""><h3>$(& $e $t[0])</h3><p>$(& $e $t[1])$who</p><p class=""do"">$tag$(& $e $t[2])</p></article>"
+    }
+    return ($h + '</div></section>')
+}
+
+function Get-FleetMessage {
+    <#
+    .SYNOPSIS
+        The update for the customer, from the same figures as the page, in
+        words that need no explanation. Plain text, ready to edit.
+    #>
+    param([Parameter(Mandatory)]$Model)
+    $nl = "`n"
+    $out = @((L 'fleetDrift.html.msg.hello' 'Hello,'), '')
+    $out += (L 'fleetDrift.html.msg.intro' 'Here is the security update for your workstations, from {start} to {end}.' @{ start = (Format-Day $Model.window.start); end = (Format-Day $Model.window.end) })
+    $p = $Model.posture.anssi
+    if ($null -ne $p.end) {
+        $t = L 'fleetDrift.html.msg.score' 'Your score against the ANSSI hygiene guide is {score}.' @{ score = (Format-Pct $p.end) }
+        if ($null -ne $p.delta) {
+            $n = Get-PointCount $p.delta
+            $v = @{ n = [math]::Abs($n); m = [int]$p.sameMachines }
+            if ($n -gt 0) { $t += ' ' + (L 'fleetDrift.html.msg.up' 'It rose by {n} {n|point|points} on the {m} {m|workstation|workstations} we can compare.' $v) }
+            elseif ($n -lt 0) { $t += ' ' + (L 'fleetDrift.html.msg.down' 'It fell by {n} {n|point|points} on the {m} {m|workstation|workstations} we can compare.' $v) }
+            else { $t += ' ' + (L 'fleetDrift.html.msg.same' 'It has not changed on the {m} {m|workstation|workstations} we can compare.' @{ m = $v.m }) }
+        }
+        $out += $t
+    }
+    $top = @($Model.priorities)
+    if ($top.Count -gt 0) {
+        $high = @($top | Where-Object { $_.risk -eq 3 })
+        if ($high.Count -eq 0) { $high = $top }
+        $out += ''
+        $out += (L 'fleetDrift.html.msg.plan' 'We suggest starting with:')
+        foreach ($it in @($high | Select-Object -First 5)) {
+            $out += ('- ' + (L 'fleetDrift.html.msg.item' '{action} ({n} {n|workstation|workstations})' @{ action = (Format-FleetTypography $it.action); n = [int]$it.machinesWithDefect }))
+        }
+        $f = Get-FleetPlanFigure -Model $Model -Rules @($high | Select-Object -First 5 | ForEach-Object { $_.item })
+        $now = Get-FleetPlanFigure -Model $Model
+        if ($null -ne $f.Score -and (Get-PointCount $f.Score) -gt (Get-PointCount $now.Score)) {
+            $out += ''
+            $out += (L 'fleetDrift.html.msg.after' 'Once these corrections are made and confirmed by a new scan, we estimate that the score would be about {score}.' @{ score = (Format-Pct $f.Score) })
+        }
+    } elseif (([int]$Model.fleet.inScope - [int]$Model.fleet.states.silent) -gt 0) {
+        $out += (L 'fleetDrift.html.msg.clean' 'No defect was observed on the workstations scanned recently.')
+    }
+    $quiet = @($Model.machines | Where-Object { $_.state -eq 'silent' } | ForEach-Object { $_.label })
+    if ($quiet.Count -gt 0) {
+        $names = @($quiet | Select-Object -First 8) -join ', '
+        if ($quiet.Count -gt 8) { $names += ' ' + (L 'fleetDrift.html.more' 'and {n} more' @{ n = ($quiet.Count - 8) }) }
+        $out += ''
+        $out += (L 'fleetDrift.html.msg.silent' '{n} {n|workstation has|workstations have} not been scanned for more than {days} days: {names}. Please tell us when we can reach {n|it|them}, or whether {n|it is|they are} no longer used.' @{ n = $quiet.Count; days = [int]$Model.window.silentDays; names = $names })
+    }
+    $out += ''
+    $out += (L 'fleetDrift.html.msg.bye' 'Kind regards,')
+    return ($out -join $nl)
+}
+
+function New-FleetMessageHtml {
+    param([Parameter(Mandatory)]$Model)
+    $e = { param($t) ConvertTo-HtmlText $t }
+    $text = Get-FleetMessage -Model $Model
+    $rows = 1; foreach ($l in @($text -split "`n")) { $rows += [math]::Max(1, [math]::Ceiling($l.Length / 120)) }
+    return ("<section id=""send""><h2>$(& $e (L 'fleetDrift.html.h.send' 'The update for your customer'))</h2><p class=""sub"">$(& $e (L 'fleetDrift.html.sub.send' 'Written from the figures on this page. Read it, change what you like, then copy it into your email.'))</p>" +
+        "<textarea id=""msg"" rows=""$rows"" spellcheck=""true"" aria-label=""$(& $e (L 'fleetDrift.html.h.send' 'The update for your customer'))"">$(& $e $text)</textarea>" +
+        "<button type=""button"" class=""btn js-only"" id=""copy"" data-done=""$(& $e (L 'fleetDrift.html.msg.copied' 'Copied'))"">$(& $e (L 'fleetDrift.html.msg.copy' 'Copy the message'))</button></section>")
+}
+
+# ----------------------------------------------------------------------------
 # Page
 # ----------------------------------------------------------------------------
 
@@ -912,7 +1158,8 @@ function ConvertTo-FleetDriftHtml {
     $brand = Get-BrandProfile -ConfigDir $ConfigDir
     $tones = Get-BrandTones $brand.SealColor
     $soft = $tones.On; $lineOn = $tones.On
-    if ($tones.Dark) { $soft = Get-Tone $brand.SealColor 0.86 0.8; $lineOn = Get-Tone $brand.SealColor 0.38 0.9 }
+    $badOn = '#C0272D'
+    if ($tones.Dark) { $badOn = '#FF9A93'; $soft = Get-Tone $brand.SealColor 0.86 0.8; $lineOn = Get-Tone $brand.SealColor 0.38 0.9 }
     $title = L 'fleetDrift.html.title' 'Fleet dashboard'
     $brandName = ConvertTo-HtmlText $brand.ProductName
     $empty = ([int]$Model.fleet.machines -eq 0)
@@ -923,8 +1170,9 @@ function ConvertTo-FleetDriftHtml {
     # --- bar ---
     [void]$sb.Append("<div class=""bar""><div class=""w""><div class=""brand"">$(Get-BrandMark -Brand $brand -Size 32)$brandName</div><nav aria-label=""$(& $e (L 'fleetDrift.html.nav.label' 'Sections'))"">")
     $links = @(
-        @('first', (L 'fleetDrift.html.nav.first' 'Priorities')), @('machines', (L 'fleetDrift.html.nav.machines' 'Workstations')),
-        @('trend', (L 'fleetDrift.html.nav.trend' 'Trend')), @('rules', (L 'fleetDrift.html.nav.rules' 'Rules')), @('changes', (L 'fleetDrift.html.nav.changes' 'Changes')))
+        @('first', (L 'fleetDrift.html.nav.first' 'Action plan')), @('signals', (L 'fleetDrift.html.nav.signals' 'Signals')), @('machines', (L 'fleetDrift.html.nav.machines' 'Workstations')),
+        @('trend', (L 'fleetDrift.html.nav.trend' 'Trend')), @('rules', (L 'fleetDrift.html.nav.rules' 'Rules')), @('changes', (L 'fleetDrift.html.nav.changes' 'Changes')), @('send', (L 'fleetDrift.html.nav.send' 'Message')))
+    if (@($Model.signals).Count -eq 0) { $links = @($links | Where-Object { $_[0] -ne 'signals' }) }
     if ($empty) { $links = @() }
     foreach ($a in $links) {
         [void]$sb.Append("<a href=""#$($a[0])"">$(& $e $a[1])</a>")
@@ -942,22 +1190,37 @@ function ConvertTo-FleetDriftHtml {
     $lead = & $e (@(Get-FleetLocalSummary -Model $Model) -join ' ')
     foreach ($x in @($Model.exposed | Select-Object -First 2)) { $t = & $e $x.label; $lead = $lead.Replace($t, "<span class=""nw"">$t</span>") }
     [void]$sb.Append("<p class=""lead"">$lead</p>")
+    # The next step, in one line, when there is one to take.
+    $high = @($Model.priorities | Where-Object { $_.risk -eq 3 })
+    if ($high.Count -gt 0) {
+        $f = Get-FleetPlanFigure -Model $Model -Rules @($high | ForEach-Object { $_.item })
+        $step = L 'fleetDrift.html.next' 'Start with the {n} high-risk {n|correction|corrections}: the ANSSI score would reach about {score}, and no workstation scanned recently would have a high-risk defect left.' @{ n = $high.Count; score = (Format-Pct $f.Score) }
+        [void]$sb.Append("<p class=""next""><b>$(& $e (L 'fleetDrift.html.nextTitle' 'Next step'))</b>$(& $e $step) <a href=""#first"" class=""js-only"">$(& $e (L 'fleetDrift.html.nextLink' 'See the plan'))</a></p>")
+    }
     $reason = Get-LevelReason -Model $Model
     if ($reason) { [void]$sb.Append("<p class=""lvl""><b class=""$($Model.level)"">$(& $e (Get-LevelName $Model.level))</b><span>$(& $e $reason)</span></p>") }
     [void]$sb.Append('</div><div>')
     # One score speaks for the page, the chosen framework's; the others follow.
-    $fig = @{}
+    $fig = @{}; $bar = @{}
     foreach ($fw in $fws) {
         $p = $Model.posture.$fw
         $same = L 'fleetDrift.html.noCompare' 'Nothing to compare yet'
         if ($null -ne $p.delta) { $same = L 'fleetDrift.html.same' '{delta} on {n} comparable {n|workstation|workstations}' @{ delta = (Format-Delta $p.delta); n = [int]$p.sameMachines } }
         if ($null -ne $p.delta -and (Get-PointCount $p.delta) -eq 0) { $same = L 'fleetDrift.html.sameHeld' 'Unchanged on {n} comparable {n|workstation|workstations}' @{ n = [int]$p.sameMachines } }
-        $fig[$fw] = "<span>$(& $e (Get-FrameworkName $fw))</span><b>$(& $e (Format-Pct $p.end))</b><small>$(& $e $same)</small></div>"
+        $mk = ''
+        $o = $Model.outlook.$fw
+        if ($null -ne $o.verified) {
+            $w = @((Get-PointCount $o.verified), 0, (Get-PointCount $o.defect)); $w[1] = [math]::Max(0, 100 - $w[0] - $w[2])
+            $mk = "<div class=""mk"" aria-hidden=""true""><i class=""g"" style=""flex:$($w[0])""></i><i class=""t"" style=""flex:$($w[1])""></i><i class=""b"" style=""flex:$($w[2])""></i></div>"
+            $mk += "<p class=""mkl"">$(& $e (L 'fleetDrift.html.madeOf' '{a}% verified, {b}% to complete, {c}% in defect' @{ a = $w[0]; b = $w[1]; c = $w[2] }))</p>"
+        }
+        $bar[$fw] = $mk
+        $fig[$fw] = "<span>$(& $e (Get-FrameworkName $fw))</span><b>$(& $e (Format-Pct $p.end))</b><small>$(& $e $same)</small>"
     }
     foreach ($fw in $fws) {
         if ($empty) { break }
-        [void]$sb.Append("<div class=""fw fw-$fw""><div class=""fig main"">$($fig[$fw])")
-        foreach ($o in $fws) { if ($o -ne $fw) { [void]$sb.Append("<div class=""fig"">$($fig[$o])") } }
+        [void]$sb.Append("<div class=""fw fw-$fw""><div class=""fig main"">$($fig[$fw])$($bar[$fw])</div>")
+        foreach ($o in $fws) { if ($o -ne $fw) { [void]$sb.Append("<div class=""fig"">$($fig[$o])</div>") } }
         [void]$sb.Append('</div>')
     }
     [void]$sb.Append('</div></div></header><main class="w">')
@@ -972,43 +1235,8 @@ function ConvertTo-FleetDriftHtml {
     # An empty fleet gets the opening, which says what to do, and the method.
     # "No defect" about nobody would be a claim nothing supports.
     if (-not $empty) {
-    # --- what to correct first ---
-    [void]$sb.Append("<section id=""first""><h2>$(& $e (L 'fleetDrift.html.h.first' 'What to correct first'))</h2>")
-    $top = @($Model.priorities | Select-Object -First 5)
-    $recent = [int]$Model.fleet.inScope - [int]$Model.fleet.states.silent
-    if ($recent -le 0) {
-        [void]$sb.Append("<p class=""empty"">$(& $e (L 'fleetDrift.html.noneRecent' 'No workstation has a recent scan: what to correct today is not known.'))</p>")
-    } elseif ($top.Count -eq 0) {
-        [void]$sb.Append("<p class=""empty"">$(& $e (L 'fleetDrift.html.noDefects' 'No defect was observed on the workstations scanned recently.'))</p>")
-    } else {
-        # Ten in the headline and eight here: say where the two went.
-        $quiet = ''; if ([int]$Model.fleet.states.silent -gt 0) { $quiet = ' ' + (L 'fleetDrift.html.sub.notSilent' 'Silent workstations are not counted here.') }
-        $at = @($Model.exposed | Select-Object -First 3)
-        if ($at.Count -gt 0 -and $recent -gt 1) {
-            [void]$sb.Append("<h3 class=""lead3"">$(& $e (L 'fleetDrift.html.h.exposed' 'The workstations to start with'))</h3><p class=""sub"">$(& $e (L 'fleetDrift.html.sub.exposed' 'The lowest ANSSI scores among those with a high-risk defect.'))</p><div class=""exp"">")
-            foreach ($x in $at) {
-                $d = ''; if ($null -ne $x.delta -and (Get-PointCount $x.delta) -ne 0) { $d = "<small>$(& $e (Format-Delta $x.delta))</small>" }
-                $of = L 'fleetDrift.html.exposedOf' '{total} {total|defect|defects}, {n} at high risk' @{ total = [int]$x.defects; n = [int]$x.highRisk }
-                [void]$sb.Append("<button type=""button"" data-open=""$(& $e $x.label)""><strong>$(& $e $x.label)</strong><b>$(& $e (Format-Pct $x.score))$d</b><span>$(& $e $of)</span></button>")
-            }
-            [void]$sb.Append('</div>')
-        }
-        [void]$sb.Append("<h3 class=""lead3"">$(& $e (L 'fleetDrift.html.h.actions' 'The corrections, by risk'))</h3><p class=""sub"">$(& $e (L 'fleetDrift.html.sub.first' 'Order set by Kivigi: first what opens a workstation to an attack, then what makes it worse, then traces and organisation. At equal risk, what affects the most workstations.'))$(& $e $quiet)</p><ol class=""rows"">")
-        foreach ($it in $top) {
-            $n = [int]$it.machinesWithDefect; $all = [int]$it.machinesScanned
-            $cells = ''
-            # Past forty workstations a cell each would be a hairline.
-            if ($all -le 40) { for ($i = 0; $i -lt $all; $i++) { $on = ''; if ($i -lt $n) { $on = ' class="on"' }; $cells += "<i$on></i>" } }
-            else { $cells = "<i class=""on"" style=""flex:$n""></i><i style=""flex:$($all - $n)""></i>" }
-            $cnt = L 'fleetDrift.html.onMachines' '{n} of {total} workstations' @{ n = $n; total = $all }
-            $new = ''; if ([int]$it.worsened -gt 0) { $new = '<span class="nw"> ' + (& $e (L 'fleetDrift.html.newOn' '{n} new' @{ n = [int]$it.worsened })) + '</span>' }
-            [void]$sb.Append("<li><div><h3>$(& $e (Format-FleetTypography $it.action))</h3><p><b class=""k$($it.risk)"">$(& $e (Get-RiskName $it.risk))</b> <span class=""nw ref"">$(& $e (L 'fleetDrift.html.ruleRef' 'ANSSI rule {item}' @{ item = $it.item }))</span> $(Format-MachineNames $it.machines)</p></div><div class=""cnt""><b>$(& $e $cnt)</b>$new<div class=""cells"" aria-hidden=""true"">$cells</div></div></li>")
-        }
-        [void]$sb.Append('</ol>')
-        $rest = @($Model.priorities).Count - $top.Count
-        if ($rest -gt 0) { [void]$sb.Append("<p class=""note""><a href=""#rules"">$(& $e (L 'fleetDrift.html.restFirst' '{n} other {n|defect is|defects are} in the rule by rule grid.' @{ n = $rest }))</a></p>") }
-    }
-    [void]$sb.Append('</section>')
+    [void]$sb.Append((New-FleetPlanHtml -Model $Model))
+    [void]$sb.Append((New-FleetSignalHtml -Model $Model))
 
     # --- workstations ---
     [void]$sb.Append("<section id=""machines"" class=""pg""><h2>$(& $e (L 'fleetDrift.html.h.machines' 'Workstation by workstation'))</h2>")
@@ -1069,6 +1297,8 @@ function ConvertTo-FleetDriftHtml {
 
     }
 
+    if (-not $empty) { [void]$sb.Append((New-FleetMessageHtml -Model $Model)) }
+
     # --- method ---
     [void]$sb.Append("<section id=""method""><h2>$(& $e (L 'fleetDrift.html.h.method' 'How to read this page'))</h2><div class=""how"">")
     foreach ($t in @(
@@ -1095,7 +1325,7 @@ function ConvertTo-FleetDriftHtml {
     if ($mark) { $icon = 'data:image/svg+xml,' + [uri]::EscapeDataString($mark.Replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')) }
     $tokens = [ordered]@{
         LANG = $script:PageLanguage; TITLE = (& $e ((@($title, "$($Model.client)") | Where-Object { $_ }) -join ', ')); FAVICON = $icon
-        SEAL = $brand.SealColor; ON = $tones.On; ACCENT = $tones.Accent; SOFT = $soft; LINK = $tones.Link; LINE_ON = $lineOn
+        SEAL = $brand.SealColor; ON = $tones.On; ACCENT = $tones.Accent; SOFT = $soft; BAD_ON = $badOn; LINK = $tones.Link; LINE_ON = $lineOn
         PRINT_LEFT = $left; FONTS = (Get-FontFaceCss -FontDir (Join-Path $ProjectRoot 'ASSETS\fonts') -Only @('inter-400-normal', 'inter-500-normal', 'inter-600-normal'))
     }
     foreach ($k in $tokens.Keys) { $tpl = $tpl.Replace('{{' + $k + '}}', [string]$tokens[$k]) }

@@ -1,0 +1,212 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Ousman Dorley. See LICENSE at the repository root.
+<#
+.SYNOPSIS
+    Kivigi - what a fleet history lets one conclude.
+.DESCRIPTION
+    Reads an aggregation (Kivigi-FleetDrift) and answers two questions from
+    the scans alone: no network, no model, and the same answer every time.
+
+      Get-FleetOutlook   what the score is made of, and what it would become
+                         if the defects were found verified at the next scan
+      Get-FleetSignal    what moved together, what keeps slipping, what came
+                         back, what is shared, what was never read
+
+    FACT AND HYPOTHESIS STAY APART
+
+    That two workstations lost the same rule between the same dates is a
+    fact. That one cause explains both is a hypothesis, and the signal says
+    so (Hypothesis). Dates come from scans, so a change is only known to lie
+    between two of them.
+
+    Everything here speaks in machine ids; the caller gives them names.
+#>
+
+Set-StrictMode -Version 1.0
+
+$here = Split-Path -Parent $PSCommandPath
+Import-Module (Join-Path $here 'Kivigi-FleetDrift.psm1') -DisableNameChecking
+Import-Module (Join-Path (Join-Path (Split-Path -Parent $here) 'Compliance') 'Kivigi-CrossReference.psm1') -DisableNameChecking
+
+function Get-CurrentRows {
+    # The machines whose state today is known: active, scanned recently.
+    param($Aggregation)
+    return @($Aggregation.Machines | Where-Object { $_.Drift.Status -eq 'active' -and $_.Drift.State -ne 'silent' -and $null -ne $_.Drift.Latest })
+}
+
+function Get-StateShare {
+    # One snapshot, one framework: shares found good, in defect, and the rest.
+    param([hashtable]$States, [string]$Framework)
+    $good = 0; $bad = 0; $ranked = 0
+    foreach ($k in $States.Keys) {
+        $r = Get-FleetStateRank -Framework $Framework -State "$($States[$k])"
+        if ($null -eq $r) { continue }
+        $ranked++
+        if ($r -eq 0) { $good++ }
+        elseif ("$($States[$k])" -in @('defect', 'issue')) { $bad++ }
+    }
+    return @{ Good = $good; Bad = $bad; Ranked = $ranked }
+}
+
+function Get-FleetOutlook {
+    <#
+    .SYNOPSIS
+        What the fleet score is made of, and where the corrections lead.
+    .DESCRIPTION
+        After is an estimate: every ANSSI rule in defect counted as verified,
+        everything else as it is. NIS2 and ISO follow through the same
+        cross-reference as their scores, so they need -Set.
+    .OUTPUTS
+        Machines: Id, Good, Ranked, Defects (rule ids) for each current one.
+        Frameworks: per framework Good, Todo, Bad (shares, averaged like the
+        score) and After ($null when it cannot be worked out).
+    #>
+    param([Parameter(Mandatory)]$Aggregation, [hashtable]$Set)
+    $rows = @(Get-CurrentRows $Aggregation)
+    $machines = @()
+    foreach ($r in $rows) {
+        $st = $r.Drift.Latest.Snapshot['anssi']
+        $sh = Get-StateShare -States $st -Framework 'anssi'
+        $machines += [PSCustomObject]@{ Id = $r.Id; Good = $sh.Good; Ranked = $sh.Ranked; Defects = @($st.Keys | Where-Object { $st[$_] -eq 'defect' } | Sort-Object) }
+    }
+    $out = @{}
+    foreach ($fw in @(Get-FleetFrameworkIds)) {
+        $g = @(); $b = @(); $a = @()
+        foreach ($r in $rows) {
+            $snap = $r.Drift.Latest.Snapshot
+            $sh = Get-StateShare -States $snap[$fw] -Framework $fw
+            if ($sh.Ranked -eq 0) { continue }
+            $g += [double]$sh.Good / $sh.Ranked; $b += [double]$sh.Bad / $sh.Ranked
+            if ($fw -eq 'anssi') { $a += [double]($sh.Good + $sh.Bad) / $sh.Ranked; continue }
+            if ($null -eq $Set -or -not $Set.Frameworks.ContainsKey($fw)) { continue }
+            $fixed = @{}
+            foreach ($k in $snap['anssi'].Keys) { $fixed[$k] = $snap['anssi'][$k]; if ($fixed[$k] -eq 'defect') { $fixed[$k] = 'ok' } }
+            $then = @{}
+            foreach ($c in @((Get-FrameworkPosture -Verdicts $fixed -FrameworkId $fw -Set $Set).Controls)) { $then["$($c.Id)"] = "$($c.State)" }
+            $sh = Get-StateShare -States $then -Framework $fw
+            if ($sh.Ranked -gt 0) { $a += [double]$sh.Good / $sh.Ranked }
+        }
+        $good = $null; $bad = $null; $todo = $null; $after = $null
+        if ($g.Count -gt 0) {
+            $good = ($g | Measure-Object -Average).Average; $bad = ($b | Measure-Object -Average).Average
+            $todo = [math]::Max(0.0, 1.0 - $good - $bad)
+        }
+        if ($a.Count -gt 0) { $after = ($a | Measure-Object -Average).Average }
+        $out[$fw] = [PSCustomObject]@{ Good = $good; Todo = $todo; Bad = $bad; After = $after }
+    }
+    return [PSCustomObject]@{ Machines = $machines; Frameworks = $out }
+}
+
+function Get-MachineFalls {
+    # Each time an ANSSI rule got worse between two scans in a row and has not
+    # recovered since. Step counts back from the last scan: 1 is the last move.
+    param($Row)
+    $d = $Row.Drift
+    if ($null -eq $d.Baseline -or $null -eq $d.Latest) { return @() }
+    $scans = @($Row.Scans | Where-Object { $_.ScanUtc -ge $d.Baseline.ScanUtc -and $_.ScanUtc -le $d.Latest.ScanUtc } | Sort-Object ScanUtc)
+    $now = $d.Latest.Snapshot['anssi']
+    $out = @()
+    for ($i = 1; $i -lt $scans.Count; $i++) {
+        $p = $scans[$i - 1].Snapshot['anssi']; $c = $scans[$i].Snapshot['anssi']
+        foreach ($k in @($c.Keys | Sort-Object)) {
+            if (-not $p.ContainsKey($k)) { continue }
+            $a = Get-FleetStateRank -Framework 'anssi' -State "$($p[$k])"
+            $b = Get-FleetStateRank -Framework 'anssi' -State "$($c[$k])"
+            if ($null -eq $a -or $null -eq $b -or $b -le $a) { continue }
+            $n = $null; if ($now.ContainsKey($k)) { $n = Get-FleetStateRank -Framework 'anssi' -State "$($now[$k])" }
+            if ($null -eq $n -or $n -lt $b) { continue }
+            $out += [PSCustomObject]@{ Id = $Row.Id; Rule = $k; From = $scans[$i - 1].ScanUtc; To = $scans[$i].ScanUtc; Step = ($scans.Count - $i) }
+        }
+    }
+    return $out
+}
+
+function New-Signal {
+    param([string]$Kind, [string[]]$Machines = @(), [string[]]$Rules = @(), [int]$Count = 0, [int]$Total = 0, $From = $null, $To = $null, [bool]$Hypothesis = $false)
+    return [PSCustomObject]@{ Kind = $Kind; Machines = @($Machines); Rules = @($Rules); Count = $Count; Total = $Total; From = $From; To = $To; Hypothesis = $Hypothesis }
+}
+
+function Get-FleetSignal {
+    <#
+    .SYNOPSIS
+        What the history shows that no single scan does, most telling first.
+    .OUTPUTS
+        Kind, Machines (ids), Rules, Count, Total, From, To, Hypothesis:
+          together  one rule lost on several machines between the same dates
+          slide     a machine with something worse at each of its last scans
+          burst     three rules or more lost at once on one machine
+          returned  a defect that was gone, and is back
+          common    one defect on half of the machines or more
+          unread    rules not fully read on any machine
+          silent    machines whose state today is not known
+    #>
+    param([Parameter(Mandatory)]$Aggregation)
+    $rows = @(Get-CurrentRows $Aggregation)
+    $out = @()
+    $falls = @{}
+    foreach ($r in $rows) { $falls[$r.Id] = @(Get-MachineFalls $r) }
+    $all = @($falls.Values | ForEach-Object { $_ })
+
+    foreach ($g in @($all | Group-Object Rule | Sort-Object Name)) {
+        # The moment shared by the most machines; each counted once.
+        $best = @()
+        foreach ($at in @($g.Group | ForEach-Object { $_.From } | Sort-Object -Unique)) {
+            $hit = @($g.Group | Where-Object { $_.From -le $at -and $_.To -gt $at })
+            if (@($hit | ForEach-Object { $_.Id } | Sort-Object -Unique).Count -gt @($best | ForEach-Object { $_.Id } | Sort-Object -Unique).Count) { $best = $hit }
+        }
+        $ids = @($best | ForEach-Object { $_.Id } | Sort-Object -Unique)
+        if ($ids.Count -lt 2) { continue }
+        $from = @($best | ForEach-Object { $_.From } | Sort-Object)[-1]
+        $to = @($best | ForEach-Object { $_.To } | Sort-Object)[0]
+        $out += New-Signal -Kind 'together' -Machines $ids -Rules @($g.Name) -Count $ids.Count -From $from -To $to -Hypothesis $true
+    }
+    foreach ($r in $rows) {
+        $f = @($falls[$r.Id])
+        $n = 0
+        while (@($f | Where-Object { $_.Step -eq ($n + 1) }).Count -gt 0) { $n++ }
+        if ($n -ge 2) {
+            $mine = @($f | Where-Object { $_.Step -le $n } | Sort-Object Step -Descending)
+            $out += New-Signal -Kind 'slide' -Machines @($r.Id) -Rules @($mine | ForEach-Object { $_.Rule }) -Count $n -From $mine[0].From -To $r.Drift.Latest.ScanUtc
+        }
+        foreach ($g in @($f | Group-Object Step)) {
+            if ($g.Count -lt 3) { continue }
+            $out += New-Signal -Kind 'burst' -Machines @($r.Id) -Rules @($g.Group | ForEach-Object { $_.Rule }) -Count $g.Count -From $g.Group[0].From -To $g.Group[0].To -Hypothesis $true
+        }
+    }
+    $back = @{}
+    foreach ($r in $rows) {
+        $now = $r.Drift.Latest.Snapshot['anssi']
+        $past = @($r.Scans | Where-Object { $_.ScanUtc -le $r.Drift.Latest.ScanUtc } | Sort-Object ScanUtc)
+        foreach ($k in @($now.Keys | Where-Object { $now[$_] -eq 'defect' })) {
+            # Still back after further scans; a return before the period is old news.
+            $was = $false; $gone = $false; $since = $null
+            foreach ($s in $past) {
+                $v = ''; if ($s.Snapshot['anssi'].ContainsKey($k)) { $v = "$($s.Snapshot['anssi'][$k])" }
+                if ($v -eq 'defect') { if ($gone) { $since = $s.ScanUtc }; $was = $true; $gone = $false } elseif ($was -and $v -eq 'ok') { $gone = $true }
+            }
+            if ($null -ne $since -and $since -ge $Aggregation.WindowStart) { if (-not $back.ContainsKey($k)) { $back[$k] = @() }; $back[$k] += $r.Id }
+        }
+    }
+    foreach ($k in @($back.Keys | Sort-Object)) { $out += New-Signal -Kind 'returned' -Machines $back[$k] -Rules @($k) -Count $back[$k].Count }
+
+    $n = $rows.Count
+    $rules = @{}
+    foreach ($r in $rows) { foreach ($k in $r.Drift.Latest.Snapshot['anssi'].Keys) { $rules[$k] = $true } }
+    $never = @()
+    foreach ($k in @($rules.Keys | Sort-Object)) {
+        $with = @($rows | Where-Object { $_.Drift.Latest.Snapshot['anssi'][$k] -eq 'defect' })
+        if ($with.Count -ge 3 -and ($with.Count * 2) -ge $n) { $out += New-Signal -Kind 'common' -Machines @($with | ForEach-Object { $_.Id }) -Rules @($k) -Count $with.Count -Total $n -Hypothesis $true }
+        if (@($rows | Where-Object { "$($_.Drift.Latest.Snapshot['anssi'][$k])" -in @('partial', 'gap', 'blind') }).Count -eq $n) { $never += $k }
+    }
+    if ($n -ge 2 -and $never.Count -gt 0) { $out += New-Signal -Kind 'unread' -Rules $never -Count $never.Count -Total $n }
+
+    $quiet = @($Aggregation.Machines | Where-Object { $_.Drift.Status -eq 'active' -and $_.Drift.State -eq 'silent' })
+    if ($quiet.Count -gt 0) { $out += New-Signal -Kind 'silent' -Machines @($quiet | ForEach-Object { $_.Id }) -Count $quiet.Count -Total ([int]$Aggregation.InScope) }
+
+    $order = @('together', 'returned', 'slide', 'burst', 'common', 'unread', 'silent')
+    $i = 0
+    return @($out | ForEach-Object { [PSCustomObject]@{ S = $_; A = [array]::IndexOf($order, $_.Kind); B = $i++ } } |
+        Sort-Object A, @{ Expression = { $_.S.Count }; Descending = $true }, B | ForEach-Object { $_.S })
+}
+
+Export-ModuleMember -Function Get-FleetOutlook, Get-FleetSignal

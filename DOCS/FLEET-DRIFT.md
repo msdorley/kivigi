@@ -83,16 +83,21 @@ logo and colour come from `CONFIG\brand.json`, as in the ANSSI report.
 ## What is on the page
 
 1. **The opening:** how many workstations are getting worse, which ones to
-   start with, one main score with the two others beside it, the level and why.
-2. **What to correct first:** the workstations with the lowest scores among
-   those with a high-risk defect, then the corrections by risk.
-3. **Workstation by workstation:** score at the start and at the end of the
+   start with, the next step, one main score and what it is made of, with the
+   two others beside it, the level and why.
+2. **The action plan:** the corrections by risk, as a list to tick. Beside it,
+   the ANSSI score to expect, and the workstations that would still have a
+   high-risk defect.
+3. **What the scans reveal:** what no single report shows (see below).
+4. **Workstation by workstation:** score at the start and at the end of the
    period. Search, filter by state, sort, export to CSV, and open a row for its
    defects and changes.
-4. **The fleet over time.**
-5. **Rule by rule:** each rule on each workstation, with the four states of the
+5. **The fleet over time.**
+6. **Rule by rule:** each rule on each workstation, with the four states of the
    ANSSI report. A cell opens the workstation.
-6. **What got worse over the period,** and how to read the page.
+7. **What got worse over the period.**
+8. **The update for your customer:** a short message written from the same
+   figures, to edit and copy. It is not in the PDF.
 
 The ANSSI, NIS2 and ISO 27001 buttons switch the scores, the list of
 workstations and the changes. The PDF leads with ANSSI and lists the NIS2 and
@@ -110,6 +115,28 @@ The ranking is Kivigi's own: the ANSSI guide gives its rules no order of urgency
 
 At equal risk, the defect on the most workstations comes first. Silent
 workstations are not counted, because their state today is not known.
+
+### What is estimated, and what is observed
+
+The score to expect is an estimate: each ticked rule is counted as verified on
+the workstations where it is in defect, and everything else stays as it is. The
+average is then made the same way as the score. Only a new scan can confirm it.
+
+The signals come from the scans alone, with no AI and nothing sent anywhere:
+
+| Signal | When it appears |
+|---|---|
+| Lost at the same time | One rule got worse on two workstations or more, between dates that overlap, and is still worse |
+| Back again | A defect was found verified, then came back during the period, and is still there |
+| Worse at every scan | Something new at each of the last two scans or more, not corrected since |
+| Fell at once | Three rules or more got worse between the same two scans of one workstation |
+| Needed on most | The same defect on at least three workstations, and half of those scanned recently |
+| Waits for evidence | A rule that no workstation shows in full |
+| Out of sight | Silent workstations |
+
+A scan gives a date, not the moment of a change: the page says "between" two
+dates. A likely cause is marked "To check". Six signals at most are shown, two
+of a kind; `fleet-drift.json` has them all.
 
 ## Reading it
 
