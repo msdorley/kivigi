@@ -7,7 +7,7 @@
     down what it says. Starts no tool.
 .PARAMETER Steps
     One after the other, separated by |:
-      page:tools, client:Name, ...   what a button does (its Tag)
+      page:tools, client:Name, ...   what a button does (its Tag), such as part:C:
       type:text                      what is typed in the open dialog
       size:1093x614                  size of the window
       view:1920x1040                 size of the page, even larger than this screen
@@ -102,6 +102,7 @@ $ready = {
                     $a.Window.UpdateLayout()
                     $global:KwNotes[$rest] = [ordered]@{
                         Head = $a.Ui.Head.Text; Hero = $a.Ui.HeroTitle.Text; Button = "$($a.Ui.HeroButton.Tag)"; Ring = $a.Ui.RingCount.Text; Said = $a.Ui.ToastText.Text; Drawn = [object[]]@(Get-ShownText $a.Ui.SceneFront); Todo = [object[]]@($a.Ui.Todo.Children | Where-Object { $_ -is [System.Windows.Controls.Button] } | ForEach-Object { "$($_.Tag)" })
+                        Part = $a.Part; Parts = [object[]]@($a.Spot.Keys | Where-Object { $a.Spot[$_].Name.Count -gt 0 } | ForEach-Object { "part:$_" }); Pins = [object[]]@($a.Advice | Where-Object { $_.Part } | ForEach-Object { "$($_.Part) $($_.Number)" })
                         Text = [object[]]@(Get-ShownText $a.Ui.Root); Culture = [System.Globalization.CultureInfo]::CurrentCulture.Name; Bars = [object[]]@($a.Gauge.Values | ForEach-Object { [math]::Round($_.Full.ActualWidth / [math]::Max(1, $_.Full.ActualWidth + $_.Rest.ActualWidth), 2) }); Started = [object[]]@($a.Started)
                         Wide = ($a.Ui.PageHome.ActualWidth -gt $a.Ui.Scroll.ViewportWidth -or $a.Ui.PageStep.ActualWidth -gt $a.Ui.Scroll.ViewportWidth)
                     }

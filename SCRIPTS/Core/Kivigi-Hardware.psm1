@@ -81,7 +81,10 @@ function ConvertTo-HardwareRecord {
     $cpu = $null
     if ($s.Processor) {
         $name = ("$(@($s.Processor)[0].Name)" -replace '\((R|TM)\)', '' -replace '^\s*\d+\w\w Gen\s+', '' -replace '\s+(w/|with)\s+Radeon.*$', '' -replace '\s+\d+-Core Processor\b.*$', '' -replace '\s+CPU\b', '' -replace '\s+@.*$', '' -replace '\s{2,}', ' ').Trim()
-        $cpu = @{ name = $name; cores = [int](@($s.Processor) | Measure-Object -Property NumberOfCores -Sum).Sum }
+        $cpu = @{ name = $name; cores = [int](@($s.Processor) | Measure-Object -Property NumberOfCores -Sum).Sum; threads = $null; ghz = $null }
+        $n = 0; foreach ($x in @($s.Processor)) { $n += [int]$x.NumberOfLogicalProcessors }
+        if ($n) { $cpu.threads = $n }
+        if (@($s.Processor)[0].MaxClockSpeed) { $cpu.ghz = [math]::Round([double]@($s.Processor)[0].MaxClockSpeed / 1000, 1) }
     }
     $memory = $null
     $total = 0
@@ -90,7 +93,9 @@ function ConvertTo-HardwareRecord {
     if ($total) {
         $free = $null
         if ($s.System) { $free = [math]::Round([double]@($s.System)[0].FreePhysicalMemory / 1MB, 1) }
-        $memory = @{ total = [int][math]::Round($total / 1GB); free = $free }
+        # Each module: its size in GB, and the speed it runs at.
+        $bars = @($s.Memory | Where-Object { $_ -and $_.Capacity } | ForEach-Object { @{ size = [int][math]::Round([double]$_.Capacity / 1GB); speed = [int]$(if ($_.ConfiguredClockSpeed) { $_.ConfiguredClockSpeed } else { $_.Speed }) } })
+        $memory = @{ total = [int][math]::Round($total / 1GB); free = $free; modules = [object[]]$bars }
     }
 
     # What BitLocker says, by letter. Its list can leave the letter out: the
