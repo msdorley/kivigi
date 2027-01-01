@@ -57,17 +57,20 @@ function Get-FleetOutlook {
         everything else as it is. NIS2 and ISO follow through the same
         cross-reference as their scores, so they need -Set.
     .OUTPUTS
-        Machines: Id, Good, Ranked, Defects (rule ids) for each current one.
+        Machines: Id, Good, Ranked, Defects (rule ids) for each current one, and
+        Controls: for NIS2 and ISO, Good, Ranked and Waiting, the rules to
+        correct together for one more control to be clear.
         Frameworks: per framework Good, Todo, Bad (shares, averaged like the
         score) and After ($null when it cannot be worked out).
     #>
     param([Parameter(Mandatory)]$Aggregation, [hashtable]$Set)
     $rows = @(Get-CurrentRows $Aggregation)
-    $machines = @()
+    $machines = @(); $controls = @{}
     foreach ($r in $rows) {
+        $controls[$r.Id] = @{}
         $st = $r.Drift.Latest.Snapshot['anssi']
         $sh = Get-StateShare -States $st -Framework 'anssi'
-        $machines += [PSCustomObject]@{ Id = $r.Id; Good = $sh.Good; Ranked = $sh.Ranked; Defects = @($st.Keys | Where-Object { $st[$_] -eq 'defect' } | Sort-Object) }
+        $machines += [PSCustomObject]@{ Id = $r.Id; Good = $sh.Good; Ranked = $sh.Ranked; Defects = @($st.Keys | Where-Object { $st[$_] -eq 'defect' } | Sort-Object); Controls = $controls[$r.Id] }
     }
     $out = @{}
     foreach ($fw in @(Get-FleetFrameworkIds)) {
@@ -79,12 +82,17 @@ function Get-FleetOutlook {
             $g += [double]$sh.Good / $sh.Ranked; $b += [double]$sh.Bad / $sh.Ranked
             if ($fw -eq 'anssi') { $a += [double]($sh.Good + $sh.Bad) / $sh.Ranked; continue }
             if ($null -eq $Set -or -not $Set.Frameworks.ContainsKey($fw)) { continue }
-            $fixed = @{}
-            foreach ($k in $snap['anssi'].Keys) { $fixed[$k] = $snap['anssi'][$k]; if ($fixed[$k] -eq 'defect') { $fixed[$k] = 'ok' } }
-            $then = @{}
-            foreach ($c in @((Get-FrameworkPosture -Verdicts $fixed -FrameworkId $fw -Set $Set).Controls)) { $then["$($c.Id)"] = "$($c.State)" }
-            $sh = Get-StateShare -States $then -Framework $fw
-            if ($sh.Ranked -gt 0) { $a += [double]$sh.Good / $sh.Ranked }
+            # A control in defect becomes clear once all its defects are
+            # corrected, unless another of its rules is incomplete.
+            $v = $snap['anssi']; $wait = @()
+            foreach ($c in @((Get-FrameworkPosture -Verdicts $v -FrameworkId $fw -Set $Set).Controls)) {
+                if ("$($c.State)" -ne 'issue') { continue }
+                $j = @($c.JudgedRules)
+                if (@($j | Where-Object { $v[$_] -in @('gap', 'partial') }).Count -gt 0) { continue }
+                $wait += (@($j | Where-Object { $v[$_] -eq 'defect' }) -join ' ')
+            }
+            $controls[$r.Id][$fw] = [PSCustomObject]@{ Good = $sh.Good; Ranked = $sh.Ranked; Waiting = $wait }
+            $a += [double]($sh.Good + $wait.Count) / $sh.Ranked
         }
         $good = $null; $bad = $null; $todo = $null; $after = $null
         if ($g.Count -gt 0) {
@@ -136,12 +144,14 @@ function Get-FleetSignal {
           slide     a machine with something worse at each of its last scans
           burst     three rules or more lost at once on one machine
           returned  a defect that was gone, and is back
+          few       a few machines that hold most of the defects
           common    one defect on half of the machines or more
           unread    rules not fully read on any machine
           silent    machines whose state today is not known
         Trace is what a drawing of it needs:
           together  Id, From, To: between which scans each machine lost the rule
           slide     At, Rules: what each scan added
+          few       Id, Defects: every current machine, the most first
           returned  At, State: the rule on the first machine, scan by scan
     #>
     param([Parameter(Mandatory)]$Aggregation)
@@ -201,6 +211,19 @@ function Get-FleetSignal {
     }
 
     $n = $rows.Count
+    # Few machines, most of the defects: 60% of them or more on 40% of the
+    # machines or fewer. A tie at the edge would make the choice arbitrary.
+    $load = @($rows | ForEach-Object { $s = $_.Drift.Latest.Snapshot['anssi']; [PSCustomObject]@{ Id = $_.Id; Defects = @($s.Keys | Where-Object { $s[$_] -eq 'defect' }).Count } } | Sort-Object @{ Expression = { $_.Defects }; Descending = $true }, Id)
+    $sum = 0; foreach ($m in $load) { $sum += $m.Defects }
+    if ($n -ge 5 -and $sum -ge 5) {
+        $held = 0
+        for ($i = 0; ($i + 1) * 5 -le $n * 2; $i++) {
+            $held += $load[$i].Defects
+            if ($held * 5 -lt $sum * 3 -or $load[$i].Defects -eq $load[$i + 1].Defects) { continue }
+            $out += New-Signal -Kind 'few' -Machines @($load | Select-Object -First ($i + 1) | ForEach-Object { $_.Id }) -Count ($i + 1) -Total $n -Trace $load
+            break
+        }
+    }
     $rules = @{}
     foreach ($r in $rows) { foreach ($k in $r.Drift.Latest.Snapshot['anssi'].Keys) { $rules[$k] = $true } }
     $never = @()
@@ -214,7 +237,7 @@ function Get-FleetSignal {
     $quiet = @($Aggregation.Machines | Where-Object { $_.Drift.Status -eq 'active' -and $_.Drift.State -eq 'silent' })
     if ($quiet.Count -gt 0) { $out += New-Signal -Kind 'silent' -Machines @($quiet | ForEach-Object { $_.Id }) -Count $quiet.Count -Total ([int]$Aggregation.InScope) }
 
-    $order = @('together', 'returned', 'slide', 'burst', 'common', 'unread', 'silent')
+    $order = @('together', 'returned', 'slide', 'burst', 'few', 'common', 'unread', 'silent')
     $i = 0
     return @($out | ForEach-Object { [PSCustomObject]@{ S = $_; A = [array]::IndexOf($order, $_.Kind); B = $i++ } } |
         Sort-Object A, @{ Expression = { $_.S.Count }; Descending = $true }, B | ForEach-Object { $_.S })

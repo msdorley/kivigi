@@ -4673,8 +4673,8 @@
         "signals": "Ce que les relevés révèlent",
         "send": "Le point pour votre client",
         "aiSummary": "Synthèse rédigée",
-        "machines": "Poste par poste",
         "posture": "Le parc dans le temps",
+        "machines": "Poste par poste",
         "heatmap": "Règle par règle, sur tout le parc",
         "worsened": "Ce qui a reculé sur la période",
         "method": "Comment lire cette page"
@@ -4729,6 +4729,11 @@
       },
       "onMachines": "{n} {n|poste|postes} sur {total}",
       "newOn": "dont {n} {n|nouveau|nouveaux}",
+      "copy": {
+        "line": "{action} ({rule}, {risk}) : {names}",
+        "score": "Score ANSSI estimé : {score} (aujourd'hui {now})",
+        "plan": "Copier le plan"
+      },
       "sim": {
         "was": "aujourd'hui {n}",
         "title": "Avec les corrections cochées",
@@ -4740,9 +4745,24 @@
         "high": "Risques élevés",
         "all": "Tout",
         "none": "Rien",
-        "other": "{name} de {a} à {b}",
         "note": "Estimation : chaque règle cochée est comptée comme vérifiée au prochain relevé, le reste sans changement.",
-        "others": "Avec toutes les corrections : {a}, {b}."
+        "xref": "NIS2 et ISO 27001 suivent par la correspondance Kivigi."
+      },
+      "msg": {
+        "copied": "Copié",
+        "hello": "Bonjour,",
+        "intro": "Voici le point sur la sécurité de vos postes, du {start} au {end}.",
+        "score": "Votre score au regard du guide d'hygiène de l'ANSSI est de {score}.",
+        "up": "Il a gagné {n} {n|point|points} sur {m} {m|poste|postes} que nous pouvons comparer.",
+        "down": "Il a perdu {n} {n|point|points} sur {m} {m|poste|postes} que nous pouvons comparer.",
+        "same": "Il n'a pas changé sur {m} {m|poste|postes} que nous pouvons comparer.",
+        "plan": "Nous vous proposons de commencer par :",
+        "item": "{action} ({n} {n|poste|postes})",
+        "after": "Une fois ces corrections faites et confirmées par un nouveau relevé, nous estimons que le score serait d'environ {score}.",
+        "clean": "Aucun écart n'a été constaté sur les postes relevés récemment.",
+        "silent": "{n} {n|poste n'a|postes n'ont} pas été {n|relevé|relevés} depuis plus de {days} jours : {names}. Dites-nous quand nous pouvons y accéder, ou {n|s'il ne sert|s'ils ne servent} plus.",
+        "bye": "Cordialement,",
+        "copy": "Copier le message"
       },
       "restFirst": "{n} {n|autre écart figure|autres écarts figurent} dans la grille règle par règle.",
       "more": "et {n} de plus",
@@ -4772,6 +4792,11 @@
           "x": "Le même écart, règle ANSSI {rule} :",
           "d": "Un écart aussi répandu vient souvent d'un réglage partagé. Vérifiez d'abord la stratégie ou le serveur de mises à jour : une seule correction peut suffire."
         },
+        "few": {
+          "t": "{n} {n|poste porte|postes portent} {share} des écarts",
+          "x": "{held} écarts sur {all}, sur {n} des {total} postes relevés récemment :",
+          "d": "Commencez par eux : c'est là qu'une intervention corrige le plus."
+        },
         "unread": {
           "t": "{share} du score attend une preuve, pas une correction",
           "x": "Aucun poste n'en montre assez pour trancher {n|la règle|les règles} {rules}.",
@@ -4785,25 +4810,12 @@
         "hypothesis": "À vérifier",
         "open": "Voir le poste"
       },
-      "msg": {
-        "hello": "Bonjour,",
-        "intro": "Voici le point sur la sécurité de vos postes, du {start} au {end}.",
-        "score": "Votre score au regard du guide d'hygiène de l'ANSSI est de {score}.",
-        "up": "Il a gagné {n} {n|point|points} sur {m} {m|poste|postes} que nous pouvons comparer.",
-        "down": "Il a perdu {n} {n|point|points} sur {m} {m|poste|postes} que nous pouvons comparer.",
-        "same": "Il n'a pas changé sur {m} {m|poste|postes} que nous pouvons comparer.",
-        "plan": "Nous vous proposons de commencer par :",
-        "item": "{action} ({n} {n|poste|postes})",
-        "after": "Une fois ces corrections faites et confirmées par un nouveau relevé, nous estimons que le score serait d'environ {score}.",
-        "clean": "Aucun écart n'a été constaté sur les postes relevés récemment.",
-        "silent": "{n} {n|poste n'a|postes n'ont} pas été {n|relevé|relevés} depuis plus de {days} jours : {names}. Dites-nous quand nous pouvons y accéder, ou {n|s'il ne sert|s'ils ne servent} plus.",
-        "bye": "Cordialement,",
-        "copied": "Copié",
-        "copy": "Copier le message"
-      },
       "anonymized": "Version anonymisée",
       "window": "Du {start} au {end}",
       "print": "Imprimer",
+      "note": {
+        "posture": "Score moyen des postes ayant un relevé récent à chaque date. La courbe bouge aussi quand un poste rejoint le parc ou devient silencieux ; pas l'évolution affichée en haut de page."
+      },
       "find": "Chercher un poste",
       "sort": {
         "label": "Trier par",
@@ -4816,9 +4828,6 @@
       "shown": "{n} sur {total} affichés",
       "csv": "Exporter vers Excel",
       "noMatch": "Aucun poste ne correspond.",
-      "note": {
-        "posture": "Score moyen des postes ayant un relevé récent à chaque date. La courbe bouge aussi quand un poste rejoint le parc ou devient silencieux ; pas l'évolution affichée en haut de page."
-      },
       "nothingWorsened": "Rien n'a reculé sur la période.",
       "worseOn": "En recul sur {n} {n|poste|postes}",
       "restWorse": "Et {n} de plus, sur moins de postes.",

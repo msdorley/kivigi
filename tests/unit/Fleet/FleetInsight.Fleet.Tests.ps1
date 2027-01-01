@@ -70,6 +70,22 @@ Describe 'The estimate' -Tag 'Fast' {
         }
     }
 
+    It 'gives the same NIS2 and ISO scores as a new scan, with only some corrections ticked' {
+        $set = Import-FleetFrameworkSet -ConfigDir (Join-Path $script:RepoRoot 'CONFIG')
+        $mk = { param([string[]]$Fixed)
+            $rules = @(1..42 | ForEach-Object { $c = 'ok'; if ("R$_" -in @('R8', 'R9', 'R21', 'R34', 'R36')) { $c = 'defect' }; if ($_ -in @(4, 17)) { $c = 'partial' }; if ($Fixed -contains "R$_") { $c = 'ok' }; [PSCustomObject]@{ Id = "R$_"; FindingClass = $c } })
+            $rep = [PSCustomObject]@{ ModuleDetails = @([PSCustomObject]@{ Rules = $rules }) }
+            $agg = New-FleetAggregation -WindowStart $script:T0 -WindowEnd $script:T0.AddDays(60) -Machines @([PSCustomObject]@{ Id = 'A'; Label = 'A'; Status = 'active'
+                Scans = @([PSCustomObject]@{ ScanUtc = $script:T0.AddDays(50); Snapshot = (Get-ScanSnapshot -ReportData $rep -Set $set) }) })
+            return (New-FleetDriftModel -Aggregation $agg -Set $set).Model }
+        $today = & $mk @()
+        foreach ($ticked in @(@('R8', 'R9'), @('R34'), @('R8', 'R9', 'R21', 'R34', 'R36'))) {
+            $f = InModuleScope Kivigi-FleetDashboard -Parameters @{ m = $today; r = $ticked } { param($m, $r) Get-FleetPlanFigure -Model $m -Rules $r }
+            $real = & $mk $ticked
+            foreach ($fw in @('nis2', 'iso27001')) { [math]::Round($f.Other[$fw], 6) | Should -Be ([math]::Round($real.outlook.$fw.verified, 6)) -Because "$fw, $ticked" }
+        }
+    }
+
     It 'prints on the page the figures of the ticked corrections' {
         $m = (New-FleetDriftModel -Aggregation $script:Agg).Model
         $html = ConvertTo-FleetDriftHtml -Model $m
@@ -133,6 +149,20 @@ Describe 'The signals' -Tag 'Fast' {
         (Get-Kind $pcs 'common')[0].Total | Should -Be 4
         (Get-Kind $pcs 'unread')[0].Rules | Should -Be @('R4')
         (Get-Kind $pcs 'silent')[0].Machines | Should -Be @('OLD')
+    }
+
+    It 'sees a few workstations that hold most of the defects, and not a tie' {
+        $mk = { param([int[]]$Counts) $i = 0; foreach ($c in $Counts) { $i++; $st = @(1..8 | ForEach-Object { $v = 'ok'; if ($_ -le $c) { $v = 'defect' }; "R${_}:$v" }); New-Pc "P$i" ([ordered]@{ 50 = ($st -join ' ') }) } }
+        $s = @(Get-Kind (& $mk @(6, 5, 1, 1, 0)) 'few')
+        $s.Count | Should -Be 1
+        $s[0].Machines | Should -Be @('P1', 'P2')
+        @($s[0].Trace).Count | Should -Be 5
+        @(Get-Kind (& $mk @(3, 3, 3, 1, 0)) 'few').Count | Should -Be 0
+        @(Get-Kind (& $mk @(2, 2, 2, 2, 2)) 'few').Count | Should -Be 0
+        @(Get-Kind (& $mk @(6, 5, 0, 0)) 'few').Count | Should -Be 0
+        $html = ConvertTo-FleetDriftHtml -Model (New-FleetDriftModel -Aggregation (Get-Agg (& $mk @(6, 5, 1, 1, 0)))).Model
+        $html | Should -Match '2 workstations hold 85% of the defects'
+        $html | Should -Match 'data-line="[^"]+\(R1, [^"]+\): P1, P2, P3, P4"'
     }
 
     It 'says nothing of an empty fleet, and draws every kind without an error' {

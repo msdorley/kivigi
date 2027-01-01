@@ -89,8 +89,10 @@ logo and colour come from `CONFIG\brand.json`, as in the ANSSI report.
    its state. Up to ten workstations have a tile, the ones to look at first; the
    others are small squares with their score.
 2. **The action plan:** the corrections by risk, as a list to tick, with a
-   column for each workstation (a bar beyond twelve). Beside it, the ANSSI score
-   to expect, and the workstations that would still have a high-risk defect.
+   column for each workstation (a bar beyond twelve). Beside it, the ANSSI, NIS2
+   and ISO 27001 scores to expect, and the workstations that would still have a
+   high-risk defect. A button copies the ticked corrections as text, for a
+   ticket.
 3. **What the scans reveal:** what no single report shows, each with a small
    drawing made from the scans (see below).
 4. **The fleet over time.**
@@ -124,7 +126,9 @@ workstations are not counted, because their state today is not known.
 
 The score to expect is an estimate: each ticked rule is counted as verified on
 the workstations where it is in defect, and everything else stays as it is. The
-average is then made the same way as the score. Only a new scan can confirm it.
+average is then made the same way as the score. A NIS2 or ISO 27001 point follows
+through the cross-reference: it counts once all its defects are corrected, and not
+while another of its rules is incomplete. Only a new scan can confirm it.
 
 The signals come from the scans alone, with no AI and nothing sent anywhere:
 
@@ -134,6 +138,7 @@ The signals come from the scans alone, with no AI and nothing sent anywhere:
 | Back again | A defect was found verified, then came back during the period, and is still there |
 | Worse at every scan | Something new at each of the last two scans or more, not corrected since |
 | Fell at once | Three rules or more got worse between the same two scans of one workstation |
+| A few hold most | At least 60% of the defects on at most 40% of the workstations scanned recently, from five workstations and five defects |
 | Needed on most | The same defect on at least three workstations, and half of those scanned recently |
 | Waits for evidence | A rule that no workstation shows in full |
 | Out of sight | Silent workstations |

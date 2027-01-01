@@ -26,11 +26,12 @@ only lists additions is a marketing document.
 ### Added
 
 - The fleet dashboard draws conclusions, from the scans alone:
-  - an action plan to tick, with the ANSSI score to expect and the workstations
-    that would still have a high-risk defect, marked as an estimate;
+  - an action plan to tick, with the ANSSI, NIS2 and ISO 27001 scores to expect
+    and the workstations that would still have a high-risk defect, marked as an
+    estimate, and a button to copy it as text;
   - signals that no single report shows: a rule lost on several workstations at
     the same time, a defect that came back, a workstation that gets worse at
-    every scan, a defect shared by most, rules no scan can settle;
+    every scan, a few workstations with most of the defects, a defect shared by most, rules no scan can settle;
   - what the score is made of: verified, to complete, in defect;
   - an update for the customer, ready to edit and copy.
 - `fleet-drift.json` (schema 1.2) gains `outlook` and `signals`, and the scores

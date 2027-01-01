@@ -507,7 +507,9 @@ function New-FleetDriftModel {
         $f = $look.Frameworks[$fw]
         $outlook[$fw] = [PSCustomObject]@{ verified = $f.Good; toComplete = $f.Todo; defect = $f.Bad; afterAllCorrections = $f.After }
     }
-    $outlook['machines'] = @($look.Machines | ForEach-Object { [PSCustomObject]@{ label = $labels[$_.Id]; verified = [int]$_.Good; counted = [int]$_.Ranked; defects = @($_.Defects) } } | Sort-Object label)
+    $outlook['machines'] = @($look.Machines | ForEach-Object { [PSCustomObject]@{ label = $labels[$_.Id]; verified = [int]$_.Good; counted = [int]$_.Ranked; defects = @($_.Defects); controls = $(
+        $c = [ordered]@{}; foreach ($fw in @('nis2', 'iso27001')) { if ($_.Controls.ContainsKey($fw)) { $q = $_.Controls[$fw]; $c[$fw] = [PSCustomObject]@{ verified = [int]$q.Good; counted = [int]$q.Ranked; waiting = @($q.Waiting) } } }
+        [PSCustomObject]$c) } } | Sort-Object label)
     $signals = @(Get-FleetSignal -Aggregation $Aggregation | ForEach-Object {
         $f = $null; $t = $null
         if ($_.From) { $f = $_.From.ToString('yyyy-MM-ddTHH:mm:ssZ', $script:Invariant) }
@@ -1178,7 +1180,18 @@ function Get-FleetPlanFigure {
         $visits += $fix.Count; if ($fix.Count -gt 0) { $touched++ }
     }
     $score = $null; if ($n -gt 0) { $score = $sum / $n }
-    return [PSCustomObject]@{ Score = $score; Open = $open; Corrections = $visits; Machines = $touched }
+    # A control of NIS2 or ISO follows when all the rules it waits for are ticked.
+    $other = @{}
+    foreach ($fw in @('nis2', 'iso27001')) {
+        $s = 0.0; $k = 0
+        foreach ($m in @($Model.outlook.machines)) {
+            if ($m.controls.PSObject.Properties.Name -notcontains $fw) { continue }
+            $c = $m.controls.$fw; $k++
+            $s += ([double]$c.verified + @($c.waiting | Where-Object { @($_ -split ' ' | Where-Object { $Rules -notcontains $_ }).Count -eq 0 }).Count) / [double]$c.counted
+        }
+        if ($k -gt 0) { $other[$fw] = $s / $k }
+    }
+    return [PSCustomObject]@{ Score = $score; Open = $open; Corrections = $visits; Machines = $touched; Other = $other }
 }
 
 function Get-RiskWord {
@@ -1248,7 +1261,9 @@ function New-FleetPlanHtml {
         $new = ''; if ([int]$it.worsened -gt 0) { $new = ', ' + (L 'fleetDrift.html.newOn' '{n} new' @{ n = [int]$it.worsened }) }
         $ck = ''; $on = ''; if ($ticked -contains $it.item) { $ck = ' checked'; $on = ' class="on"' }
         $name = & $e (Format-FleetTypography $it.action)
-        [void]$sb.Append("<tr$on><th scope=""row""><div><input type=""checkbox"" id=""fix-$($it.item)"" data-fix=""$($it.item)"" data-risk=""$($it.risk)""$ck><label for=""fix-$($it.item)"">$name<small>$(& $e $it.item), $(& $e ($cnt + $new))</small></label></div></th><td class=""c1""><span class=""chip r$($it.risk)"" title=""$(& $e (Get-RiskName $it.risk))"">$(& $e (Get-RiskWord $it.risk))</span></td>")
+        # The line of this correction in the plan one copies.
+        $line = L 'fleetDrift.html.copy.line' '{action} ({rule}, {risk}): {names}' @{ action = (Format-FleetTypography $it.action); rule = $it.item; risk = (Get-RiskName $it.risk).ToLowerInvariant(); names = (@($it.machines) -join ', ') }
+        [void]$sb.Append("<tr$on><th scope=""row""><div><input type=""checkbox"" data-line=""$(& $e $line)"" id=""fix-$($it.item)"" data-fix=""$($it.item)"" data-risk=""$($it.risk)""$ck><label for=""fix-$($it.item)"">$name<small>$(& $e $it.item), $(& $e ($cnt + $new))</small></label></div></th><td class=""c1""><span class=""chip r$($it.risk)"" title=""$(& $e (Get-RiskName $it.risk))"">$(& $e (Get-RiskWord $it.risk))</span></td>")
         if ($grid) {
             foreach ($c in $cols) {
                 if (@($it.machines) -contains $c) { [void]$sb.Append("<td><span class=""dt k$($it.risk)"">$tick<span class=""vh"">$(& $e (Get-CellName 'defect'))</span></span></td>") }
@@ -1270,20 +1285,30 @@ function New-FleetPlanHtml {
     $a = Get-PointCount $now.Score; $b = Get-PointCount $f.Score
     $pct = ConvertTo-HtmlText (L 'fleetDrift.html.pct' '{n}%')
     $was = ConvertTo-HtmlText (L 'fleetDrift.html.sim.was' 'today {n}')
-    [void]$sb.Append("<aside class=""card sim"" data-m=""$data"" data-high=""$high"" data-pct=""$pct""><h3>$(& $e (L 'fleetDrift.html.sim.title' 'With the ticked corrections'))</h3>")
+    $more = ''
+    foreach ($fw in @('nis2', 'iso27001')) {
+        if (-not $f.Other.ContainsKey($fw)) { continue }
+        $more += " data-$fw=""" + ((@($Model.outlook.machines) | Where-Object { $_.controls.PSObject.Properties.Name -contains $fw } | ForEach-Object { $c = $_.controls.$fw; "$([int]$c.verified)/$([int]$c.counted)/$(@($c.waiting) -join ',')" }) -join '|') + '"'
+    }
+    $who = ''; if ($Model.client) { $who = " - $($Model.client)" }
+    $top1 = (L 'fleetDrift.html.h.first' 'The action plan') + $who + ', ' + (Format-Day $Model.window.end)
+    $last = L 'fleetDrift.html.copy.score' 'Estimated ANSSI score: {score} (today {now})' @{ now = (Format-Pct $now.Score) }
+    $more += " data-head=""$(& $e $top1)"" data-foot=""$(& $e $last)"""
+    [void]$sb.Append("<aside class=""card sim""$more data-m=""$data"" data-high=""$high"" data-pct=""$pct""><h3>$(& $e (L 'fleetDrift.html.sim.title' 'With the ticked corrections'))</h3>")
     $arc = 'M30.3 156A92 92 0 1 1 189.7 156'
     [void]$sb.Append("<div class=""gauge""><svg viewBox=""0 0 220 172"" aria-hidden=""true""><path class=""g0"" d=""$arc""/><path class=""g1"" id=""sim-bar"" pathLength=""100"" stroke-dasharray=""$b 200"" d=""$arc""/><path class=""g2"" pathLength=""100"" stroke-dasharray=""$a 200"" d=""$arc""/></svg>")
     [void]$sb.Append("<p><b id=""sim-score"" aria-live=""polite"">$(& $e (Format-Pct $f.Score))</b><span>$(& $e (L 'fleetDrift.html.sim.score' 'Estimated ANSSI score'))</span><small>$($was.Replace('{n}', (& $e (Format-Pct $now.Score))))</small></p></div>")
+    if ($f.Other.Count -gt 0) {
+        [void]$sb.Append('<div class="fo">')
+        foreach ($fw in @('nis2', 'iso27001')) { if ($f.Other.ContainsKey($fw)) { [void]$sb.Append("<p>$(& $e (Get-FrameworkName $fw -Short))<b id=""sim-$fw"">$(& $e (Format-Pct $f.Other[$fw]))</b><small>$($was.Replace('{n}', (& $e (Format-Pct $now.Other[$fw]))))</small></p>") } }
+        [void]$sb.Append('</div>')
+    }
     [void]$sb.Append("<dl><div><dt>$(& $e (L 'fleetDrift.html.sim.open' 'Workstations with a high-risk defect'))</dt><dd><b id=""sim-open"">$($f.Open)</b><small>$($was.Replace('{n}', "$($now.Open)"))</small></dd></div>")
     [void]$sb.Append("<div><dt>$(& $e (L 'fleetDrift.html.sim.work' 'Corrections to make'))</dt><dd><b id=""sim-work"">$($f.Corrections)</b></dd></div><div><dt>$(& $e (L 'fleetDrift.html.sim.machines' 'Workstations to work on'))</dt><dd><b id=""sim-machines"">$($f.Machines)</b></dd></div></dl>")
     [void]$sb.Append("<div class=""pre js-only"" role=""group"" aria-label=""$(& $e (L 'fleetDrift.html.sim.tick' 'Tick'))""><button type=""button"" data-tick=""3"">$(& $e (L 'fleetDrift.html.sim.high' 'High risks'))</button><button type=""button"" data-tick=""1"">$(& $e (L 'fleetDrift.html.sim.all' 'All'))</button><button type=""button"" data-tick=""9"">$(& $e (L 'fleetDrift.html.sim.none' 'None'))</button></div>")
-    $also = @()
-    foreach ($fw in @('nis2', 'iso27001')) {
-        $o = $Model.outlook.$fw
-        if ($null -ne $o.afterAllCorrections) { $also += (L 'fleetDrift.html.sim.other' '{name} from {a} to {b}' @{ name = (Get-FrameworkName $fw -Short); a = (Format-Pct $o.verified); b = (Format-Pct $o.afterAllCorrections) }) }
-    }
+    [void]$sb.Append("<button type=""button"" class=""btn js-only"" id=""copyplan"" data-done=""$(& $e (L 'fleetDrift.html.msg.copied' 'Copied'))"">$(& $e (L 'fleetDrift.html.copy.plan' 'Copy the plan'))</button>")
     $note = L 'fleetDrift.html.sim.note' 'An estimate: each ticked rule is counted as verified at the next scan, and the rest as it is.'
-    if ($also.Count -eq 2) { $note += ' ' + (L 'fleetDrift.html.sim.others' 'With every correction made: {a}, {b}.' @{ a = $also[0]; b = $also[1] }) }
+    if ($f.Other.Count -gt 0) { $note += ' ' + (L 'fleetDrift.html.sim.xref' 'NIS2 and ISO 27001 follow through the Kivigi cross-reference.') }
     [void]$sb.Append("<p>$(& $e $note)</p></aside></div>")
     $rest = @($Model.priorities).Count - $top.Count
     if ($rest -gt 0) { [void]$sb.Append("<p class=""note""><a href=""#rules"">$(& $e (L 'fleetDrift.html.restFirst' '{n} other {n|defect is|defects are} in the rule by rule grid.' @{ n = $rest }))</a></p>") }
@@ -1336,6 +1361,13 @@ function Get-SignalText {
             (L 'fleetDrift.html.sig.common.t' '{action}: needed on {n} of {total} workstations' @{ action = $v.action; n = $v.n; total = $v.total }),
             (L 'fleetDrift.html.sig.common.x' 'The same defect, ANSSI rule {rule}:' @{ rule = $v.rule }),
             (L 'fleetDrift.html.sig.common.d' 'So common a defect often comes from a shared setting. Check the policy or the update server first: one correction there may be enough.')) }
+        'few' {
+            $all = 0; $held = 0
+            foreach ($t in @($s.trace)) { $all += [int]$t.defects; if (@($s.machines) -contains $t.machine) { $held += [int]$t.defects } }
+            return @(
+            (L 'fleetDrift.html.sig.few.t' '{n} {n|workstation holds|workstations hold} {share} of the defects' @{ n = $v.n; share = (Format-Pct ($held / [math]::Max(1, $all))) }),
+            (L 'fleetDrift.html.sig.few.x' '{held} defects of {all}, on {n} of the {total} workstations scanned recently:' @{ held = $held; all = $all; n = $v.n; total = $v.total }),
+            (L 'fleetDrift.html.sig.few.d' 'Begin with them: that is where one visit corrects the most.')) }
         'unread' {
             return @(
             (L 'fleetDrift.html.sig.unread.t' '{share} of the score waits for evidence, not for a correction' @{ share = (Format-Pct $Model.outlook.anssi.toComplete) }),
@@ -1414,6 +1446,16 @@ function New-SignalSvg {
                 $per = [math]::Ceiling([math]::Sqrt($names.Count * 2.4)); $w = [math]::Min(26.0, 340.0 / $per)
                 while ([math]::Ceiling($names.Count / $per) * $w -gt 150) { $per++; $w = [math]::Min(26.0, 340.0 / $per) }
                 for ($i = 0; $i -lt $names.Count; $i++) { $c = 'bl0'; if ($i -lt $who.Count) { $c = 'rd' }; $g += & $box (($i % $per) * $w) (4 + [math]::Floor($i / $per) * $w) ($w - 4) ($w - 4) $c 3 }
+            }
+        }
+        'few' {
+            # A bar for each workstation, as tall as its defects.
+            $t = @($s.trace | Select-Object -First 40); $w = 340.0 / $t.Count; $max = [math]::Max(1, [int]$t[0].defects)
+            for ($i = 0; $i -lt $t.Count; $i++) {
+                $d = [int]$t[$i].defects; $q = [math]::Min(34.0, $w * 0.8); $x = ($i + 0.5) * $w; $bar = [math]::Max(3.0, 104.0 * $d / $max)
+                $c = 'bl'; if (@($s.machines) -contains $t[$i].machine) { $c = 'rd' }
+                $g += & $box ($x - $q / 2) (130 - $bar) $q $bar $c ([math]::Min(6, $q / 4))
+                if ($t.Count -le 12) { $g += (& $cap $x (122 - $bar) "$d" 'middle' 'ink') + (& $cap $x 149 (Get-ShortName $t[$i].machine)) }
             }
         }
         'silent' {
@@ -1497,8 +1539,8 @@ function New-FleetSignalHtml {
     }
     $h = "<section id=""signals"" class=""pg""><h2>$(& $e (L 'fleetDrift.html.h.signals' 'What the scans reveal'))</h2><p class=""sub"">$(& $e (L 'fleetDrift.html.sub.signals' 'Read across the workstations and over time. What was observed comes first; a likely cause is marked as one to check.'))</p>"
     $pick = @($pick | Select-Object -First $Max)
-    # Rows that come out full: in pairs with the picture beside the text, or in threes.
-    $fit = 'sigs'; if ($pick.Count -in @(1, 2, 4)) { $fit = 'sigs two' }
+    # Rows that come out full: in pairs with the picture beside the text, in threes, or three then two.
+    $fit = 'sigs'; if ($pick.Count -in @(1, 2, 4)) { $fit = 'sigs two' } elseif ($pick.Count -eq 5) { $fit = 'sigs five' }
     $h += "<div class=""$fit"">"
     foreach ($s in $pick) {
         $t = Get-SignalText -Signal $s -Model $Model

@@ -4673,8 +4673,8 @@
         "signals": "What the scans reveal",
         "send": "The update for your customer",
         "aiSummary": "Written summary",
-        "machines": "Workstation by workstation",
         "posture": "The fleet over time",
+        "machines": "Workstation by workstation",
         "heatmap": "Rule by rule, across the fleet",
         "worsened": "What got worse over the period",
         "method": "How to read this page"
@@ -4729,6 +4729,11 @@
       },
       "onMachines": "{n} of {total} workstations",
       "newOn": "{n} new",
+      "copy": {
+        "line": "{action} ({rule}, {risk}): {names}",
+        "score": "Estimated ANSSI score: {score} (today {now})",
+        "plan": "Copy the plan"
+      },
       "sim": {
         "was": "today {n}",
         "title": "With the ticked corrections",
@@ -4740,9 +4745,24 @@
         "high": "High risks",
         "all": "All",
         "none": "None",
-        "other": "{name} from {a} to {b}",
         "note": "An estimate: each ticked rule is counted as verified at the next scan, and the rest as it is.",
-        "others": "With every correction made: {a}, {b}."
+        "xref": "NIS2 and ISO 27001 follow through the Kivigi cross-reference."
+      },
+      "msg": {
+        "copied": "Copied",
+        "hello": "Hello,",
+        "intro": "Here is the security update for your workstations, from {start} to {end}.",
+        "score": "Your score against the ANSSI hygiene guide is {score}.",
+        "up": "It rose by {n} {n|point|points} on the {m} {m|workstation|workstations} we can compare.",
+        "down": "It fell by {n} {n|point|points} on the {m} {m|workstation|workstations} we can compare.",
+        "same": "It has not changed on the {m} {m|workstation|workstations} we can compare.",
+        "plan": "We suggest starting with:",
+        "item": "{action} ({n} {n|workstation|workstations})",
+        "after": "Once these corrections are made and confirmed by a new scan, we estimate that the score would be about {score}.",
+        "clean": "No defect was observed on the workstations scanned recently.",
+        "silent": "{n} {n|workstation has|workstations have} not been scanned for more than {days} days: {names}. Please tell us when we can reach {n|it|them}, or whether {n|it is|they are} no longer used.",
+        "bye": "Kind regards,",
+        "copy": "Copy the message"
       },
       "restFirst": "{n} other {n|defect is|defects are} in the rule by rule grid.",
       "more": "and {n} more",
@@ -4772,6 +4792,11 @@
           "x": "The same defect, ANSSI rule {rule}:",
           "d": "So common a defect often comes from a shared setting. Check the policy or the update server first: one correction there may be enough."
         },
+        "few": {
+          "t": "{n} {n|workstation holds|workstations hold} {share} of the defects",
+          "x": "{held} defects of {all}, on {n} of the {total} workstations scanned recently:",
+          "d": "Begin with them: that is where one visit corrects the most."
+        },
         "unread": {
           "t": "{share} of the score waits for evidence, not for a correction",
           "x": "No workstation shows enough to settle {n|rule|rules} {rules}.",
@@ -4785,25 +4810,12 @@
         "hypothesis": "To check",
         "open": "See the workstation"
       },
-      "msg": {
-        "hello": "Hello,",
-        "intro": "Here is the security update for your workstations, from {start} to {end}.",
-        "score": "Your score against the ANSSI hygiene guide is {score}.",
-        "up": "It rose by {n} {n|point|points} on the {m} {m|workstation|workstations} we can compare.",
-        "down": "It fell by {n} {n|point|points} on the {m} {m|workstation|workstations} we can compare.",
-        "same": "It has not changed on the {m} {m|workstation|workstations} we can compare.",
-        "plan": "We suggest starting with:",
-        "item": "{action} ({n} {n|workstation|workstations})",
-        "after": "Once these corrections are made and confirmed by a new scan, we estimate that the score would be about {score}.",
-        "clean": "No defect was observed on the workstations scanned recently.",
-        "silent": "{n} {n|workstation has|workstations have} not been scanned for more than {days} days: {names}. Please tell us when we can reach {n|it|them}, or whether {n|it is|they are} no longer used.",
-        "bye": "Kind regards,",
-        "copied": "Copied",
-        "copy": "Copy the message"
-      },
       "anonymized": "Anonymised version",
       "window": "{start} to {end}",
       "print": "Print",
+      "note": {
+        "posture": "Average score of the workstations with a recent scan on each date. The line also moves when a workstation joins or goes silent; the change at the top of the page does not."
+      },
       "find": "Find a workstation",
       "sort": {
         "label": "Sort by",
@@ -4816,9 +4828,6 @@
       "shown": "{n} of {total} shown",
       "csv": "Export for Excel",
       "noMatch": "No workstation matches.",
-      "note": {
-        "posture": "Average score of the workstations with a recent scan on each date. The line also moves when a workstation joins or goes silent; the change at the top of the page does not."
-      },
       "nothingWorsened": "Nothing got worse over the period.",
       "worseOn": "Worse on {n} {n|workstation|workstations}",
       "restWorse": "And {n} more, on fewer workstations.",
