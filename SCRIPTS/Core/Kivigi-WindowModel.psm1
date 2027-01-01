@@ -20,6 +20,7 @@
 Set-StrictMode -Version 1.0
 
 Import-Module (Join-Path (Split-Path -Parent $PSScriptRoot) 'Fleet\Kivigi-FleetStore.psm1') -DisableNameChecking -ErrorAction Stop
+Import-Module (Join-Path $PSScriptRoot 'Kivigi-Hardware.psm1') -DisableNameChecking -ErrorAction Stop
 
 $script:Invariant   = [System.Globalization.CultureInfo]::InvariantCulture
 $script:ChoiceFile  = 'window.json'
@@ -396,7 +397,7 @@ function Get-WindowScanList {
         try { $d = Read-ReportData -Path $f.Path } catch { continue }
         $v = Get-WindowVerdict -Data $d
         $scans += [PSCustomObject]@{
-            At = $f.Utc.ToLocalTime(); Verdicts = $v; ReportId = "$($d.Report.Id)"
+            At = $f.Utc.ToLocalTime(); Verdicts = $v; ReportId = "$($d.Report.Id)"; Path = $f.Path
             Corrections = [object[]]@(Get-WindowCorrection -Data $d -Verdicts $v)
             Defects = ($v.ToCharArray() | Where-Object { $_ -eq 'd' } | Measure-Object).Count
             Read    = ($v.ToCharArray() | Where-Object { 'opd'.IndexOf($_) -ge 0 } | Measure-Object).Count
@@ -600,14 +601,14 @@ function Get-WindowState {
         # Unreadable records must not hide the PC; the window says it instead.
         try { $Changes = @(Get-WindowChange -ReportsDir $ReportsDir) } catch { $Changes = @(); $warning = $_.Exception.Message }
     }
-    $files = @()
-    if ($list.Scans.Count -gt 0) { $files = @(Get-WindowReportFile -ReportsDir $ReportsDir -ReportId $list.Scans[-1].ReportId) }
+    $files = @(); $hardware = $null
+    if ($list.Scans.Count -gt 0) { $hardware = Read-HardwareRecord -ScanPath $list.Scans[-1].Path; $files = @(Get-WindowReportFile -ReportsDir $ReportsDir -ReportId $list.Scans[-1].ReportId) }
     return [PSCustomObject]@{
         Fact = $Fact; Client = $client; HasClient = $has; Known = $known
         Clients = $clients; Suggestion = $suggestion
         Scans = $list.Scans; ScanCount = $list.Count; Trend = (Get-WindowTrend -Scans $list.Scans)
         Next = (Get-WindowNextStep -IsAdmin $Fact.IsAdmin -HasClient $has -Scans $list.Scans -Changes $Changes -Now $Now)
-        Files = [object[]]$files; Warning = $warning
+        Files = [object[]]$files; Warning = $warning; Hardware = $hardware
     }
 }
 

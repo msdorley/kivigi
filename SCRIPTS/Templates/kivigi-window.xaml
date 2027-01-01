@@ -35,6 +35,9 @@
     <Geometry x:Key="i-x">M18 6 6 18 M6 6 18 18</Geometry>
     <Geometry x:Key="i-zap">M15.91 4 C16.15 3.34 15.89 2.61 15.3 2.23 C14.71 1.86 13.94 1.94 13.44 2.44 L4.44 11.44 C4.01 11.87 3.88 12.51 4.11 13.07 C4.35 13.63 4.89 14 5.5 14 L9.5 14 C9.66 14 9.82 14.08 9.91 14.21 C10 14.34 10.03 14.51 9.97 14.67 L8.09 20 C7.85 20.66 8.11 21.39 8.7 21.77 C9.29 22.14 10.07 22.06 10.56 21.56 L19.56 12.56 C19.99 12.13 20.12 11.49 19.89 10.93 C19.65 10.37 19.11 10 18.5 10 H14.5 C14.34 10 14.19 9.92 14.09 9.79 C14 9.66 13.98 9.49 14.03 9.33 L15.91 4 Z</Geometry>
     <Geometry x:Key="i-folder-open">M6 14 7.5 11.1 C7.83 10.44 8.5 10.02 9.24 10 H20 C20.62 10 21.2 10.28 21.58 10.77 C21.96 11.26 22.09 11.9 21.94 12.5 L20.4 18.5 C20.17 19.39 19.37 20.01 18.45 20 H4 C2.9 20 2 19.1 2 18 V5 C2 3.9 2.9 3 4 3 H7.9 C8.58 2.99 9.22 3.33 9.59 3.9 L10.4 5.1 C10.77 5.66 11.4 6 12.07 6 H18 C19.1 6 20 6.9 20 8 V10</Geometry>
+    <Geometry x:Key="i-printer">M6 18 H4 C2.9 18 2 17.1 2 16 V11 C2 9.9 2.9 9 4 9 H20 C21.1 9 22 9.9 22 11 V16 C22 17.1 21.1 18 20 18 H18 M6 9 V3 C6 2.45 6.45 2 7 2 H17 C17.55 2 18 2.45 18 3 V9 M7 14 H17 C17.55 14 18 14.45 18 15 V21 C18 21.55 17.55 22 17 22 H7 C6.45 22 6 21.55 6 21 V15 C6 14.45 6.45 14 7 14 Z</Geometry>
+    <Geometry x:Key="i-cpu">M12 20 V22 M12 2 V4 M17 20 V22 M17 2 V4 M2 12 H4 M2 17 H4 M2 7 H4 M20 12 H22 M20 17 H22 M20 7 H22 M7 20 V22 M7 2 V4 M6 4 H18 C19.1 4 20 4.9 20 6 V18 C20 19.1 19.1 20 18 20 H6 C4.9 20 4 19.1 4 18 V6 C4 4.9 4.9 4 6 4 Z M9 8 H15 C15.55 8 16 8.45 16 9 V15 C16 15.55 15.55 16 15 16 H9 C8.45 16 8 15.55 8 15 V9 C8 8.45 8.45 8 9 8 Z</Geometry>
+    <Geometry x:Key="i-memory-stick">M12 12 V10 M12 18 V16 M16 12 V10 M16 18 V16 M2 11 H3.5 M20 18 V16 M20.5 11 H22 M4 18 V16 M8 12 V10 M8 18 V16 M4 6 H20 C21.1 6 22 6.9 22 8 V14 C22 15.1 21.1 16 20 16 H4 C2.9 16 2 15.1 2 14 V8 C2 6.9 2.9 6 4 6 Z</Geometry>
     <Style TargetType="Thumb">
       <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Thumb">
         <Border Background="Transparent"><Border x:Name="B" Width="6" CornerRadius="3" Background="#A9B8CC"/></Border>
@@ -293,7 +296,7 @@
           </Grid>
 
           <Grid x:Name="PageHome" Grid.Row="1">
-            <Grid.RowDefinitions><RowDefinition x:Name="HeroRow" MaxHeight="460"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <Grid.RowDefinitions><RowDefinition x:Name="HeroRow" MaxHeight="460"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
             <Grid MinHeight="290">
               <Border Background="#17365D" CornerRadius="16"><Border.Effect><DropShadowEffect BlurRadius="26" ShadowDepth="8" Direction="270" Opacity="0.28" Color="#173658"/></Border.Effect></Border>
               <Grid Margin="30,24">
@@ -322,7 +325,23 @@
                 <StackPanel x:Name="Rules" Grid.Column="2" VerticalAlignment="Center"/>
               </Grid>
             </Grid>
-            <Grid Grid.Row="1" Margin="0,16,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="3*"/><ColumnDefinition Width="16"/><ColumnDefinition x:Name="ListColumn" Width="0"/><ColumnDefinition x:Name="ListGap" Width="0"/><ColumnDefinition Width="2*"/></Grid.ColumnDefinitions>
+            <ContentControl Style="{StaticResource Card}" Grid.Row="1" Margin="0,16,0,0" Padding="20,15">
+              <StackPanel>
+                <DockPanel>
+                  <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"><Ellipse x:Name="LiveDot" Width="8" Height="8" Fill="#14A37F" VerticalAlignment="Center" Margin="0,1,7,0"/><TextBlock x:Name="LiveText" Foreground="#56647A" FontSize="13"/></StackPanel>
+                  <TextBlock x:Name="LiveTitle" Style="{StaticResource H2}"/>
+                </DockPanel>
+                <StackPanel x:Name="Advice" Margin="0,6,0,0" AutomationProperties.LiveSetting="Polite"/>
+                <Grid Margin="0,12,0,0"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition x:Name="PcColumn" Width="150"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                  <Rectangle x:Name="Cable" Grid.ColumnSpan="3" Height="2" Fill="#C3D0E2" VerticalAlignment="Center" Margin="40,0,40,24"/>
+                  <UniformGrid x:Name="Inside" VerticalAlignment="Center"/>
+                  <StackPanel x:Name="PcPicture" Grid.Column="1" VerticalAlignment="Center"/>
+                  <UniformGrid x:Name="Outside" Grid.Column="2" VerticalAlignment="Center"/>
+                </Grid>
+                <TextBlock x:Name="ThenText" Foreground="#56647A" FontSize="13" TextWrapping="Wrap" Margin="0,10,0,0"/>
+              </StackPanel>
+            </ContentControl>
+            <Grid Grid.Row="2" Margin="0,16,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="3*"/><ColumnDefinition Width="16"/><ColumnDefinition x:Name="ListColumn" Width="0"/><ColumnDefinition x:Name="ListGap" Width="0"/><ColumnDefinition Width="2*"/></Grid.ColumnDefinitions>
               <ContentControl Style="{StaticResource Card}"><StackPanel><TextBlock x:Name="PastTitle" Style="{StaticResource H2}"/><TextBlock x:Name="PastNone" Margin="0,10,0,0" TextWrapping="Wrap"/>
                 <Grid x:Name="PastBox" Margin="0,12,0,0"><Rectangle Height="2" Fill="#E2E8F1" VerticalAlignment="Top" Margin="60,41,60,0"/><UniformGrid x:Name="Past" Rows="1"/></Grid><UniformGrid x:Name="FirstScan" Rows="1" Margin="0,18,0,0"/></StackPanel></ContentControl>
               <ContentControl x:Name="ListCard" Style="{StaticResource Card}" Grid.Column="2" Visibility="Collapsed"><StackPanel><TextBlock x:Name="ListTitle" Style="{StaticResource H2}"/><StackPanel x:Name="List" Margin="0,8,0,0"/></StackPanel></ContentControl>
