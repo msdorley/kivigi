@@ -4519,6 +4519,18 @@
   "fleetDrift": {
     "textsIncomplete": "The texts in CONFIG\\lang do not match this version: the dashboard is in English. Copy the whole Kivigi folder again.",
     "banner": "KIVIGI -- FLEET DASHBOARD",
+    "live": {
+      "alone": "-Live does not go with -Anonymize, -Narrate or -SummaryFile. Nothing was built.",
+      "ask": "Follow this fleet live? The page then updates by itself when a scan is filed, while this window stays open.",
+      "prompt": "Live view [y/N]",
+      "already": "Another Kivigi window already follows this fleet: its page is opened, nothing else is started.",
+      "on": "Live view: {path}",
+      "how": "The page follows this history: it changes when the scan of a workstation is filed. Nothing watches the workstations.",
+      "stop": "Keep this window open. Press Q to stop.",
+      "drawn": "{time}  The history changed: page updated.",
+      "failed": "Page not updated, tried again shortly: {error}",
+      "off": "Live view stopped. The page stays as it was last drawn."
+    },
     "ask": {
       "title": "Which fleet?",
       "shared": "(no customer named)",
@@ -4667,6 +4679,33 @@
         "change": "Change",
         "rules": "ANSSI rules"
       },
+      "replay": {
+        "lost": "{pc}: new defect, {rules}",
+        "fixed": "{pc}: corrected, {rules}",
+        "first": "{pc}: first scan",
+        "none": "Scans with no defect that appears or is corrected.",
+        "score": "ANSSI score of the fleet {score}",
+        "moved": "from {a} to {b}",
+        "stop": "Back to today",
+        "play": "Replay the period",
+        "date": "Date of the scans shown",
+        "today": "Today",
+        "hint": "See each workstation as it was, scan after scan."
+      },
+      "live": {
+        "newLost": "New defect: {rules}",
+        "newFixed": "Corrected: {rules}",
+        "newFirst": "First scan",
+        "newSame": "No defect appeared or was corrected",
+        "read": "History read at {time}. A workstation changes here when its next scan arrives.",
+        "off": "Last read at {time}. The Kivigi window that feeds this page is closed.",
+        "lost": "This browser does not follow the live view: reload the page to see new scans.",
+        "paused": "Paused",
+        "on": "Live",
+        "go": "A new scan has arrived: update the page",
+        "fresh": "What just changed",
+        "seen": "Seen"
+      },
       "h": {
         "fleet": "The fleet, workstation by workstation",
         "first": "The action plan",
@@ -4702,6 +4741,14 @@
       "noDefects": "No defect was observed on the workstations scanned recently.",
       "nextLink": "See the plan",
       "nextTitle": "Next step",
+      "fix": {
+        "restart": "Restart needed",
+        "noRestart": "No restart",
+        "before": "What the defect exposes",
+        "after": "What the correction changes",
+        "see": "See what it changes",
+        "paper": "The first corrections in pictures"
+      },
       "riskWord": {
         "high": "High",
         "medium": "Medium",
@@ -4729,6 +4776,7 @@
       },
       "onMachines": "{n} of {total} workstations",
       "newOn": "{n} new",
+      "worth": "+{n} {n|pt|pts}",
       "copy": {
         "line": "{action} ({rule}, {risk}): {names}",
         "score": "Estimated ANSSI score: {score} (today {now})",
@@ -4791,6 +4839,11 @@
           "t": "{action}: needed on {n} of {total} workstations",
           "x": "The same defect, ANSSI rule {rule}:",
           "d": "So common a defect often comes from a shared setting. Check the policy or the update server first: one correction there may be enough."
+        },
+        "chain": {
+          "t": "{machine}: {n} defects open the way to one another",
+          "then": "then",
+          "d": "Nothing shows that it was used. Correcting one link is enough to break the chain. The first: {action}."
         },
         "few": {
           "t": "{n} {n|workstation holds|workstations hold} {share} of the defects",

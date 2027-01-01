@@ -165,6 +165,23 @@ Describe 'The signals' -Tag 'Fast' {
         $html | Should -Match 'data-line="[^"]+\(R1, [^"]+\): P1, P2, P3, P4"'
     }
 
+    It 'sees defects that open the way to one another on one workstation, the longest chain once' {
+        $s = @(Get-Kind @((New-Pc 'A' ([ordered]@{ 50 = 'R15:defect R29:defect R11:defect' })), (New-Pc 'B' ([ordered]@{ 50 = 'R15:defect R29:ok R11:defect' }))) 'chain')
+        $s.Count | Should -Be 1
+        $s[0].Machines | Should -Be @('A')
+        $s[0].Rules | Should -Be @('R15', 'R29', 'R11')
+        $s[0].Hypothesis | Should -BeTrue
+        # Spread over two workstations, they do not add up.
+        @(Get-Kind @((New-Pc 'A' ([ordered]@{ 50 = 'R8:defect R9:ok' })), (New-Pc 'B' ([ordered]@{ 50 = 'R8:ok R9:defect' }))) 'chain').Count | Should -Be 0
+    }
+
+    It 'keeps the order of a chain on the page, and says that nothing proves it was used' {
+        $html = ConvertTo-FleetDriftHtml -Model (New-FleetDriftModel -Aggregation (Get-Agg @((New-Pc 'A' ([ordered]@{ 50 = 'R12:defect R29:defect R11:defect' }))))).Model
+        $one = [regex]::Match($html, '<article class="card g-chain">.*?</article>').Value
+        @([regex]::Matches($one, '>(R\d+)</text>') | ForEach-Object { $_.Groups[1].Value }) | Should -Be @('R12', 'R29', 'R11')
+        $one | Should -Match 'Nothing shows that it was used'
+    }
+
     It 'says nothing of an empty fleet, and draws every kind without an error' {
         @(Get-FleetSignal -Aggregation (Get-Agg @())).Count | Should -Be 0
         $pcs = @(
@@ -173,7 +190,7 @@ Describe 'The signals' -Tag 'Fast' {
             (New-Pc 'PC-C' ([ordered]@{ 50 = 'R8:defect R9:ok R12:ok R14:ok R4:partial' })),
             (New-Pc 'PC-OLD' ([ordered]@{ 2 = 'R8:ok' })))
         $m = (New-FleetDriftModel -Aggregation (Get-Agg $pcs)).Model
-        @($m.signals | ForEach-Object { $_.kind } | Sort-Object -Unique) | Should -Be @('burst', 'common', 'returned', 'silent', 'slide', 'together', 'unread')
+        @($m.signals | ForEach-Object { $_.kind } | Sort-Object -Unique) | Should -Be @('burst', 'chain', 'common', 'returned', 'silent', 'slide', 'together', 'unread')
         $html = ConvertTo-FleetDriftHtml -Model $m
         $shown = [regex]::Matches($html, '<article class="card g-(\w+)">.*?</article>')
         $shown.Count | Should -Be 6
@@ -213,6 +230,33 @@ Describe 'The fleet at a glance' -Tag 'Fast' {
         [regex]::Matches($small, '<span class="dt k3">').Count | Should -Be 12
         $large | Should -Match '<table class="bars">'
         $large | Should -Match 'class="bar1 k3"[^>]*><i style="flex:13"></i><u style="flex:0">'
+    }
+
+    It 'says beside each correction what it brings alone, as the estimate counts it' {
+        # 33% today; 67% with the only defect corrected.
+        Get-Page 2 'R8:defect R34:ok R4:partial' | Should -Match 'R8, 2 of 2 workstations[^<]*, \+33\.3 pts</small>'
+    }
+
+    It 'pictures the defect and its correction when the rule has a card, and only then' {
+        # The words come from the bundle; R4 has no card there.
+        Set-FleetDashboardLookup -Lookup { param($k, $d) if ($k -like 'report.anssi.measures.R8.*') { return 'words' } return $d }
+        try { $html = Get-Page 2 'R8:defect R34:ok R4:defect' } finally { Set-FleetDashboardLookup -Lookup $null }
+        [regex]::Matches($html, '<tr class="wy" id="why-R8">').Count | Should -Be 1
+        $row = [regex]::Match($html, '<tr class="wy" id="why-R8">.*?</tr>').Value
+        $row | Should -Match 'What the defect exposes.*What the correction changes'
+        [regex]::Matches($row, '<i class="nd"><svg [^>]*><').Count | Should -Be 4
+        $html | Should -Not -Match 'id="why-R4"'
+    }
+
+    It 'carries every scan for the replay, 42 states each' {
+        $m = [regex]::Match((Get-Page 2), 'id="fleet" data-h="([^"]*)"')
+        $h = [System.Net.WebUtility]::HtmlDecode($m.Groups[1].Value) | ConvertFrom-Json
+        @($h.pcs).Count | Should -Be 2
+        @($h.pcs[0].h).Count | Should -Be 2
+        foreach ($s in $h.pcs[0].h) { $s.r.Length | Should -Be 42 }
+        $h.pcs[0].h[0].r[7] | Should -Be 'o'
+        $h.pcs[0].h[1].r[7] | Should -Be 'd'
+        $h.pcs[0].h[1].r[3] | Should -Be 'p'
     }
 
     It 'names the next step from the plan, and a clean fleet has none' {

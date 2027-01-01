@@ -80,6 +80,26 @@ Each run writes three files:
 The page follows the console language, and `-Language fr|en` overrides it. Name,
 logo and colour come from `CONFIG\brand.json`, as in the ANSSI report.
 
+### The live view
+
+```powershell
+.\SCRIPTS\Fleet\Invoke-FleetDrift.ps1 -Client "Cabinet Exemple" -Live -OpenReport
+```
+
+Option **R** of the launcher offers it too. While the Kivigi window stays open,
+the page updates itself a few seconds after a scan is filed in that history: a
+report made on the same PC, or on another one that writes to the same shared
+folder. It keeps your ticks and your place, and a panel says what the scan
+changed on which workstation. **Q** stops it, and the page then says so.
+
+- It follows the history, not the workstations. A setting changed on a PC
+  appears once that PC is scanned again.
+- It writes `dashboards\live\fleet-drift.html` and, beside it, `fleet-live.html`:
+  a number, a time and nothing else. The page looks at that file every four
+  seconds. There is no server, no open port and nothing leaves the folder.
+- It has no PDF and no JSON, and does not go with `-Anonymize`, `-Narrate` or
+  `-SummaryFile`. Build a normal dashboard for a file to send.
+
 ## What is on the page
 
 1. **The overview:** how many workstations are getting worse and which way the
@@ -87,12 +107,15 @@ logo and colour come from `CONFIG\brand.json`, as in the ANSSI report.
    the next step, and a tile for each workstation. The ring of a tile has 42
    segments, one for each ANSSI rule, always in the same place, in the colour of
    its state. Up to ten workstations have a tile, the ones to look at first; the
-   others are small squares with their score.
+   others are small squares with their score. **Replay the period** shows the
+   tiles as they were at each date, with the defects that appeared or were
+   corrected.
 2. **The action plan:** the corrections by risk, as a list to tick, with a
    column for each workstation (a bar beyond twelve). Beside it, the ANSSI, NIS2
    and ISO 27001 scores to expect, and the workstations that would still have a
    high-risk defect. A button copies the ticked corrections as text, for a
-   ticket.
+   ticket. Each line says the points it brings alone, and opens on a picture of
+   what the defect exposes and what the correction changes.
 3. **What the scans reveal:** what no single report shows, each with a small
    drawing made from the scans (see below).
 4. **The fleet over time.**
@@ -134,6 +157,7 @@ The signals come from the scans alone, with no AI and nothing sent anywhere:
 
 | Signal | When it appears |
 |---|---|
+| Defects that open the way to one another | On one workstation, all the links of a chain from Kivigi's own list are in defect: R15 or R12, then R29, then R11; R8 then R9; R21 then R10. It says what is possible, not that it happened |
 | Lost at the same time | One rule got worse on two workstations or more, between dates that overlap, and is still worse |
 | Back again | A defect was found verified, then came back during the period, and is still there |
 | Worse at every scan | Something new at each of the last two scans or more, not corrected since |

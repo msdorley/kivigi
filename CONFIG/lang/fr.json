@@ -4519,6 +4519,18 @@
   "fleetDrift": {
     "textsIncomplete": "Les textes de CONFIG\\lang ne correspondent pas à cette version : le tableau de bord est en anglais. Recopiez tout le dossier Kivigi.",
     "banner": "KIVIGI -- TABLEAU DE BORD DU PARC",
+    "live": {
+      "alone": "-Live ne va pas avec -Anonymize, -Narrate ou -SummaryFile. Rien n'a été généré.",
+      "ask": "Suivre ce parc en direct ? La page se met alors à jour seule quand un relevé est enregistré, tant que cette fenêtre reste ouverte.",
+      "prompt": "Vue en direct [o/N]",
+      "already": "Une autre fenêtre Kivigi suit déjà ce parc : sa page est ouverte, rien d'autre n'est lancé.",
+      "on": "Vue en direct : {path}",
+      "how": "La page suit cet historique : elle change quand le relevé d'un poste est enregistré. Les postes ne sont pas surveillés.",
+      "stop": "Gardez cette fenêtre ouverte. Appuyez sur Q pour arrêter.",
+      "drawn": "{time}  L'historique a changé : page mise à jour.",
+      "failed": "Page non mise à jour, nouvel essai dans un instant : {error}",
+      "off": "Vue en direct arrêtée. La page reste telle que dessinée en dernier."
+    },
     "ask": {
       "title": "Quel parc ?",
       "shared": "(sans client indiqué)",
@@ -4667,6 +4679,33 @@
         "change": "Évolution",
         "rules": "Règles ANSSI"
       },
+      "replay": {
+        "lost": "{pc} : nouvel écart, {rules}",
+        "fixed": "{pc} : écart corrigé, {rules}",
+        "first": "{pc} : premier relevé",
+        "none": "Relevés sans écart apparu ni corrigé.",
+        "score": "Score ANSSI du parc : {score}",
+        "moved": "de {a} à {b}",
+        "stop": "Revenir à aujourd'hui",
+        "play": "Rejouer la période",
+        "date": "Date des relevés affichés",
+        "today": "Aujourd'hui",
+        "hint": "Revoyez chaque poste tel qu'il était, relevé après relevé."
+      },
+      "live": {
+        "newLost": "Nouvel écart : {rules}",
+        "newFixed": "Corrigé : {rules}",
+        "newFirst": "Premier relevé",
+        "newSame": "Aucun écart apparu ni corrigé",
+        "read": "Historique relu à {time}. Un poste change ici quand son prochain relevé arrive.",
+        "off": "Dernière lecture à {time}. La fenêtre Kivigi qui alimente cette page est fermée.",
+        "lost": "Ce navigateur ne suit pas la vue en direct : rechargez la page pour voir les nouveaux relevés.",
+        "paused": "En pause",
+        "on": "En direct",
+        "go": "Un nouveau relevé est arrivé : actualiser la page",
+        "fresh": "Ce qui vient de changer",
+        "seen": "J'ai vu"
+      },
       "h": {
         "fleet": "Le parc, poste par poste",
         "first": "Le plan d'action",
@@ -4702,6 +4741,14 @@
       "noDefects": "Aucun écart n'a été constaté sur les postes relevés récemment.",
       "nextLink": "Voir le plan",
       "nextTitle": "Prochaine étape",
+      "fix": {
+        "restart": "Redémarrage nécessaire",
+        "noRestart": "Sans redémarrage",
+        "before": "Ce que l'écart expose",
+        "after": "Ce que change la correction",
+        "see": "Voir ce qu'elle change",
+        "paper": "Les premières corrections en images"
+      },
       "riskWord": {
         "high": "Élevé",
         "medium": "Moyen",
@@ -4729,6 +4776,7 @@
       },
       "onMachines": "{n} {n|poste|postes} sur {total}",
       "newOn": "dont {n} {n|nouveau|nouveaux}",
+      "worth": "+{n} {n|pt|pts}",
       "copy": {
         "line": "{action} ({rule}, {risk}) : {names}",
         "score": "Score ANSSI estimé : {score} (aujourd'hui {now})",
@@ -4791,6 +4839,11 @@
           "t": "{action} : nécessaire sur {n} postes sur {total}",
           "x": "Le même écart, règle ANSSI {rule} :",
           "d": "Un écart aussi répandu vient souvent d'un réglage partagé. Vérifiez d'abord la stratégie ou le serveur de mises à jour : une seule correction peut suffire."
+        },
+        "chain": {
+          "t": "{machine} : {n} écarts s'enchaînent",
+          "then": "puis",
+          "d": "Rien ne montre que cela a servi. Corriger un seul maillon suffit à rompre la chaîne. Le premier : {action}."
         },
         "few": {
           "t": "{n} {n|poste porte|postes portent} {share} des écarts",

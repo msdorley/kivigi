@@ -38,6 +38,7 @@ $script:Invariant   = [System.Globalization.CultureInfo]::InvariantCulture
 
 $script:PageLanguage = 'en'
 $script:FleetFrameworks = @('anssi', 'nis2', 'iso27001')
+$script:CardPictures = $null
 $script:StateOrder = @('regressing', 'improving', 'stable', 'baseline', 'silent', 'paused', 'decommissioned')
 
 # Brand, fonts, content policy and PDF come from the report: one identity for
@@ -312,6 +313,22 @@ function Get-MachineDefectList {
     })
 }
 
+function Get-StateLine {
+    # The 42 ANSSI rules of one scan in 42 letters, R1 first: o verified,
+    # p to complete, d defect, - out of scope or not read.
+    param($States)
+    $t = New-Object System.Text.StringBuilder
+    for ($i = 1; $i -le 42; $i++) {
+        switch ("$($States["R$i"])") {
+            'ok' { [void]$t.Append('o') }
+            'defect' { [void]$t.Append('d') }
+            { $_ -in @('partial', 'gap', 'blind') } { [void]$t.Append('p') }
+            default { [void]$t.Append('-') }
+        }
+    }
+    return $t.ToString()
+}
+
 function Get-MachineHistory {
     # The scores of each scan the period compares, oldest first.
     param([Parameter(Mandatory)]$Row)
@@ -321,6 +338,7 @@ function Get-MachineHistory {
     return @($Row.Scans | Where-Object { $_.ScanUtc -ge $from -and $_.ScanUtc -le $d.Latest.ScanUtc } | Sort-Object ScanUtc | ForEach-Object {
         $h = [ordered]@{ at = $_.ScanUtc.ToString('yyyy-MM-ddTHH:mm:ssZ', $script:Invariant) }
         foreach ($fw in $script:FleetFrameworks) { $h[$fw] = (Get-SnapshotScore -Snapshot $_.Snapshot -Framework $fw).Score }
+        $h['states'] = Get-StateLine -States $_.Snapshot['anssi']
         [PSCustomObject]$h
     })
 }
@@ -515,7 +533,7 @@ function New-FleetDriftModel {
         if ($_.From) { $f = $_.From.ToString('yyyy-MM-ddTHH:mm:ssZ', $script:Invariant) }
         if ($_.To)   { $t = $_.To.ToString('yyyy-MM-ddTHH:mm:ssZ', $script:Invariant) }
         [PSCustomObject]@{ kind = $_.Kind; hypothesis = $_.Hypothesis; count = $_.Count; total = $_.Total; from = $f; to = $t
-            rules = @($_.Rules | Sort-Object { Get-ItemOrder $_ }); machines = @($_.Machines | ForEach-Object { $labels[$_] } | Sort-Object)
+            rules = @($(if ($_.Kind -eq 'chain') { $_.Rules } else { $_.Rules | Sort-Object { Get-ItemOrder $_ } })); machines = @($_.Machines | ForEach-Object { $labels[$_] } | Sort-Object)
             trace = @($_.Trace | ForEach-Object {
                 $o = [ordered]@{}
                 # A machine is its label here too, never its id.
@@ -950,6 +968,7 @@ $script:Icons = @{
     shield = '<path d="M20 13c0 5-3.5 7.5-8 9-4.5-1.5-8-4-8-9V5l8-3 8 3z"/>'
     down   = '<path d="m22 17-8.5-8.5-5 5L2 7"/><path d="M16 17h6v-6"/>'
     mail   = '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>'
+    chev   = '<path d="m6 9 6 6 6-6"/>'
     arrow  = '<path d="M5 12h14m-6-6 6 6-6 6"/>'
     hidden = '<path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 22 12a13 13 0 0 1-2 3M6.5 6.6A13 13 0 0 0 2 12s3.5 7 10 7a10 10 0 0 0 5-1.4"/>'
     check  = '<path d="M4 12l6 6L20 6"/>'
@@ -1018,6 +1037,36 @@ function Get-TileOrder {
     return @($Model.machines | Where-Object { $_.status -eq 'active' } | Sort-Object @{ Expression = { $o[$_.state] } }, @{ Expression = { if ($null -eq $_.scores.anssi.latest) { 2 } else { $_.scores.anssi.latest } } }, @{ Expression = { $_.label } })
 }
 
+function Get-FleetReplayJson {
+    <#
+    .SYNOPSIS
+        The scans of each workstation, for the replay and for the live view to
+        tell what changed: date, ANSSI score and the 42 states of each.
+    #>
+    param([Parameter(Mandatory)]$Model)
+    $names = [ordered]@{}
+    foreach ($m in @($Model.machines)) {
+        foreach ($h in @($m.history)) { for ($i = 0; $i -lt 42; $i++) { if ("$($h.states)"[$i] -eq 'd') { $names["R$($i + 1)"] = '' } } }
+    }
+    foreach ($k in @($names.Keys)) { $t = Get-CardText $k 'card.b'; if (-not $t) { $t = Format-FleetTypography (Get-RuleAction $k) }; $names[$k] = $t }
+    $list = @($Model.machines | Where-Object { $_.status -eq 'active' } | ForEach-Object {
+        $v = @($_.history | Select-Object -Last 12 | ForEach-Object { [PSCustomObject]@{ d = "$($_.at)"; s = $(if ($null -eq $_.anssi) { $null } else { Get-PointCount $_.anssi }); r = $_.states } })
+        [PSCustomObject]@{ n = $_.label; h = $v }
+    })
+    $days = @($Model.series.anssi | Where-Object { $null -ne $_.score } | ForEach-Object { [PSCustomObject]@{ d = "$($_.at)"; s = (Get-PointCount $_.score) } })
+    return ([PSCustomObject]@{
+        silent = [int]$Model.window.silentDays; rules = [PSCustomObject]$names; pcs = $list; days = $days
+        t = [PSCustomObject]@{
+            lost = (L 'fleetDrift.html.replay.lost' '{pc}: new defect, {rules}'); fixed = (L 'fleetDrift.html.replay.fixed' '{pc}: corrected, {rules}')
+            first = (L 'fleetDrift.html.replay.first' '{pc}: first scan')
+            newLost = (L 'fleetDrift.html.live.newLost' 'New defect: {rules}'); newFixed = (L 'fleetDrift.html.live.newFixed' 'Corrected: {rules}')
+            newFirst = (L 'fleetDrift.html.live.newFirst' 'First scan'); newSame = (L 'fleetDrift.html.live.newSame' 'No defect appeared or was corrected')
+            none = (L 'fleetDrift.html.replay.none' 'Scans with no defect that appears or is corrected.'); score = (L 'fleetDrift.html.replay.score' 'ANSSI score of the fleet {score}')
+            moved = (L 'fleetDrift.html.replay.moved' 'from {a} to {b}')
+        }
+    } | ConvertTo-Json -Depth 6 -Compress)
+}
+
 function New-FleetTilesHtml {
     <#
     .SYNOPSIS
@@ -1029,9 +1078,15 @@ function New-FleetTilesHtml {
     $all = @(Get-TileOrder -Model $Model)
     if ($all.Count -eq 0) { return '' }
     $sb = New-Object System.Text.StringBuilder
-    [void]$sb.Append("<section class=""card fleet"" id=""fleet""><header><h2>$(& $e (L 'fleetDrift.html.h.fleet' 'The fleet, workstation by workstation'))</h2><div class=""leg"">")
+    $data = & $e (Get-FleetReplayJson -Model $Model)
+    [void]$sb.Append("<section class=""card fleet"" id=""fleet"" data-h=""$data""><header><h2>$(& $e (L 'fleetDrift.html.h.fleet' 'The fleet, workstation by workstation'))</h2><div class=""leg"">")
     foreach ($k in @(@('ro', 'ok'), @('rp', 'partial'), @('rd', 'defect'))) { [void]$sb.Append("<span><i class=""$($k[0])""></i>$(& $e (Get-CellName $k[1]))</span>") }
-    [void]$sb.Append("</div></header><ul class=""pcs"">")
+    [void]$sb.Append('</div></header>')
+    $dates = @($all | Select-Object -First $Max | ForEach-Object { @($_.history) } | ForEach-Object { "$($_.at)".Substring(0, 10) } | Sort-Object -Unique)
+    if ($dates.Count -ge 2) {
+        [void]$sb.Append("<div class=""rw js-only""><button type=""button"" class=""btn"" id=""rplay"" data-stop=""$(& $e (L 'fleetDrift.html.replay.stop' 'Back to today'))"">$(& $e (L 'fleetDrift.html.replay.play' 'Replay the period'))</button><input type=""range"" id=""rat"" min=""0"" max=""$($dates.Count - 1)"" value=""$($dates.Count - 1)"" step=""1"" aria-label=""$(& $e (L 'fleetDrift.html.replay.date' 'Date of the scans shown'))""><b id=""rday"">$(& $e (L 'fleetDrift.html.replay.today' 'Today'))</b><p id=""rsay"" aria-live=""polite"">$(& $e (L 'fleetDrift.html.replay.hint' 'See each workstation as it was, scan after scan.'))</p></div>")
+    }
+    [void]$sb.Append('<ul class="pcs">')
     foreach ($m in @($all | Select-Object -First $Max)) {
         $name = & $e $m.label
         $quiet = $m.state -eq 'silent'
@@ -1194,6 +1249,53 @@ function Get-FleetPlanFigure {
     return [PSCustomObject]@{ Score = $score; Open = $open; Corrections = $visits; Machines = $touched; Other = $other }
 }
 
+function Get-CardPictures {
+    # The pictures of the command guide, read once.
+    if ($null -eq $script:CardPictures) {
+        $script:CardPictures = [PSCustomObject]@{ cards = $null; icons = $null }
+        $p = Join-Path $ProjectRoot 'CONFIG\command-cards.json'
+        if (Test-Path -LiteralPath $p) { $script:CardPictures = Get-Content -LiteralPath $p -Raw -Encoding UTF8 | ConvertFrom-Json }
+    }
+    return $script:CardPictures
+}
+
+function Get-CardText {
+    # A text of the rule's card in the command guide, '' when it has none.
+    param([string]$Rule, [string]$Name)
+    $t = Get-FleetText -Key "report.anssi.measures.$Rule.defect.$Name" -Default $script:NoText
+    if ($t -ceq $script:NoText) { return '' }
+    return (Format-FleetTypography $t)
+}
+
+function New-PairHtml {
+    # Two things and the link between them, open or cut.
+    param($Pair, [bool]$Cut)
+    $icons = (Get-CardPictures).icons
+    $draw = { param($n, $w) "<svg viewBox=""0 0 24 24"" width=""$w"" height=""$w"" fill=""none"" stroke=""currentColor"" stroke-width=""1.6"" stroke-linecap=""round"" stroke-linejoin=""round"" aria-hidden=""true"">$($icons.$n)</svg>" }
+    $x = ''; $c = 'ln'; if ($Cut) { $c = 'ln cut'; $x = "<svg viewBox=""0 0 24 24"" width=""13"" height=""13"" fill=""none"" stroke=""currentColor"" stroke-width=""3.4"" stroke-linecap=""round"" aria-hidden=""true""><path d=""M5 5l14 14M19 5 5 19""/></svg>" }
+    return "<div class=""pr""><i class=""nd"">$(& $draw "$($Pair[0])" 30)</i><i class=""$c"">$x</i><i class=""nd"">$(& $draw "$($Pair[1])" 30)</i></div>"
+}
+
+function New-CorrectionPicture {
+    <#
+    .SYNOPSIS
+        What a defect exposes and what its correction changes: the picture and
+        the words of the command guide. '' for a rule without a card.
+    #>
+    param([Parameter(Mandatory)][string]$Rule)
+    $e = { param($t) ConvertTo-HtmlText $t }
+    $all = (Get-CardPictures).cards
+    $s = $null; if ($null -ne $all -and $all.PSObject.Properties.Name -contains "$Rule.defect") { $s = $all."$Rule.defect" }
+    $b = Get-CardText $Rule 'card.b'; $g = Get-CardText $Rule 'card.g'
+    if ($null -eq $s -or -not $b -or -not $g) { return '' }
+    $facts = @(Get-CardText $Rule 'who'; Get-CardText $Rule 'eff')
+    if ($s.restart) { $facts += (L 'fleetDrift.html.fix.restart' 'Restart needed') } else { $facts += (L 'fleetDrift.html.fix.noRestart' 'No restart') }
+    $facts += (Get-CardText $Rule 'card.rev')
+    $h = "<div class=""ba""><div class=""be""><h4>$(& $e (L 'fleetDrift.html.fix.before' 'What the defect exposes'))</h4>$(New-PairHtml $s.before $false)<p><b>$(& $e $b)</b>$(& $e (Get-CardText $Rule 'card.bt'))</p></div>"
+    $h += "<div class=""af""><h4>$(& $e (L 'fleetDrift.html.fix.after' 'What the correction changes'))</h4>$(New-PairHtml $s.after ([bool]$s.cut))<p><b>$(& $e $g)</b>$(& $e (Get-CardText $Rule 'card.gt'))</p></div></div>"
+    return ($h + '<p class="fx">' + ((@($facts | Where-Object { $_ }) | ForEach-Object { '<span>' + (& $e $_) + '</span>' }) -join '') + '</p>')
+}
+
 function Get-RiskWord {
     param([int]$Risk)
     switch ($Risk) {
@@ -1255,15 +1357,24 @@ function New-FleetPlanHtml {
         foreach ($c in $cols) { [void]$sb.Append("<th scope=""col"" title=""$(& $e $c)""><span>$((& $e $c.Substring($cut)) -replace '-(?=[^-]*$)', $split)</span></th>") }
     } else { [void]$sb.Append("<th scope=""col"" class=""c2"">$(& $e (L 'fleetDrift.html.nav.machines' 'Workstations'))</th>") }
     [void]$sb.Append('</tr></thead><tbody>')
+    $span = 3; if ($grid) { $span = 2 + $cols.Count }
+    $base = (Get-FleetPlanFigure -Model $Model).Score
+    $culture = $script:Invariant; if ($script:PageLanguage -eq 'fr') { $culture = [System.Globalization.CultureInfo]::GetCultureInfo('fr-FR') }
+    $paper = ''; $drawn = 0
     foreach ($it in $top) {
         $n = [int]$it.machinesWithDefect; $all = [int]$it.machinesScanned
         $cnt = L 'fleetDrift.html.onMachines' '{n} of {total} workstations' @{ n = $n; total = $all }
         $new = ''; if ([int]$it.worsened -gt 0) { $new = ', ' + (L 'fleetDrift.html.newOn' '{n} new' @{ n = [int]$it.worsened }) }
+        # What this correction alone brings to the score.
+        $worth = ''; $gain = ''
+        if ($null -ne $base) { $gain = [math]::Round(100 * ((Get-FleetPlanFigure -Model $Model -Rules @($it.item)).Score - $base), 1); if ($gain -ge 0.1) { $worth = ', ' + (L 'fleetDrift.html.worth' '+{n} {n|pt|pts}' @{ n = $gain.ToString('0.#', $culture) }) } }
+        $pic = New-CorrectionPicture -Rule $it.item; $more = ''
+        if ($pic) { $more = "<button type=""button"" class=""ey js-only"" aria-expanded=""false"" aria-controls=""why-$($it.item)"" title=""$(& $e (L 'fleetDrift.html.fix.see' 'See what it changes'))""><span class=""vh"">$(& $e (L 'fleetDrift.html.fix.see' 'See what it changes'))</span>$(Get-DashIcon 'chev' 16 '2.2')</button>" }
         $ck = ''; $on = ''; if ($ticked -contains $it.item) { $ck = ' checked'; $on = ' class="on"' }
         $name = & $e (Format-FleetTypography $it.action)
         # The line of this correction in the plan one copies.
         $line = L 'fleetDrift.html.copy.line' '{action} ({rule}, {risk}): {names}' @{ action = (Format-FleetTypography $it.action); rule = $it.item; risk = (Get-RiskName $it.risk).ToLowerInvariant(); names = (@($it.machines) -join ', ') }
-        [void]$sb.Append("<tr$on><th scope=""row""><div><input type=""checkbox"" data-line=""$(& $e $line)"" id=""fix-$($it.item)"" data-fix=""$($it.item)"" data-risk=""$($it.risk)""$ck><label for=""fix-$($it.item)"">$name<small>$(& $e $it.item), $(& $e ($cnt + $new))</small></label></div></th><td class=""c1""><span class=""chip r$($it.risk)"" title=""$(& $e (Get-RiskName $it.risk))"">$(& $e (Get-RiskWord $it.risk))</span></td>")
+        [void]$sb.Append("<tr$on><th scope=""row""><div><input type=""checkbox"" data-line=""$(& $e $line)"" id=""fix-$($it.item)"" data-fix=""$($it.item)"" data-risk=""$($it.risk)""$ck><label for=""fix-$($it.item)"">$name<small>$(& $e $it.item), $(& $e ($cnt + $new + $worth))</small></label>$more</div></th><td class=""c1""><span class=""chip r$($it.risk)"" title=""$(& $e (Get-RiskName $it.risk))"">$(& $e (Get-RiskWord $it.risk))</span></td>")
         if ($grid) {
             foreach ($c in $cols) {
                 if (@($it.machines) -contains $c) { [void]$sb.Append("<td><span class=""dt k$($it.risk)"">$tick<span class=""vh"">$(& $e (Get-CellName 'defect'))</span></span></td>") }
@@ -1273,6 +1384,10 @@ function New-FleetPlanHtml {
             [void]$sb.Append("<td class=""c2""><div class=""bar1 k$($it.risk)"" aria-hidden=""true""><i style=""flex:$n""></i><u style=""flex:$($all - $n)""></u></div><p>$(Format-MachineNames $it.machines -Max 4)</p></td>")
         }
         [void]$sb.Append('</tr>')
+        if ($pic) {
+            [void]$sb.Append("<tr class=""wy"" id=""why-$($it.item)""><td class=""wd"" colspan=""$span"">$pic</td></tr>")
+            if ($drawn -lt 4) { $drawn++; $paper += "<article><h3><span class=""rid"">$(& $e $it.item)</span> $name</h3>$pic</article>" }
+        }
     }
     [void]$sb.Append('</tbody></table></div>')
 
@@ -1310,6 +1425,8 @@ function New-FleetPlanHtml {
     $note = L 'fleetDrift.html.sim.note' 'An estimate: each ticked rule is counted as verified at the next scan, and the rest as it is.'
     if ($f.Other.Count -gt 0) { $note += ' ' + (L 'fleetDrift.html.sim.xref' 'NIS2 and ISO 27001 follow through the Kivigi cross-reference.') }
     [void]$sb.Append("<p>$(& $e $note)</p></aside></div>")
+    # On paper nothing opens: the first corrections are drawn below the plan.
+    if ($paper) { [void]$sb.Append("<div class=""paper""><h3 class=""oh"">$(& $e (L 'fleetDrift.html.fix.paper' 'The first corrections in pictures'))</h3><div class=""pp"">$paper</div></div>") }
     $rest = @($Model.priorities).Count - $top.Count
     if ($rest -gt 0) { [void]$sb.Append("<p class=""note""><a href=""#rules"">$(& $e (L 'fleetDrift.html.restFirst' '{n} other {n|defect is|defects are} in the rule by rule grid.' @{ n = $rest }))</a></p>") }
     [void]$sb.Append('</section>')
@@ -1361,6 +1478,13 @@ function Get-SignalText {
             (L 'fleetDrift.html.sig.common.t' '{action}: needed on {n} of {total} workstations' @{ action = $v.action; n = $v.n; total = $v.total }),
             (L 'fleetDrift.html.sig.common.x' 'The same defect, ANSSI rule {rule}:' @{ rule = $v.rule }),
             (L 'fleetDrift.html.sig.common.d' 'So common a defect often comes from a shared setting. Check the policy or the update server first: one correction there may be enough.')) }
+        'chain' {
+            $said = @($s.rules | ForEach-Object { Get-CardText $_ 'card.b' } | Where-Object { $_ })
+            $fix = @($s.rules | ForEach-Object { Get-RuleAction $_ }) | Select-Object -First 1
+            return @(
+            (L 'fleetDrift.html.sig.chain.t' '{machine}: {n} defects open the way to one another' @{ machine = $v.machine; n = $v.n }),
+            (($said -join (', ' + (L 'fleetDrift.html.sig.chain.then' 'then') + ' ')) + '.'),
+            (L 'fleetDrift.html.sig.chain.d' 'Nothing shows that it was used. Correcting one link is enough to break the chain. The first: {action}.' @{ action = $fix })) }
         'few' {
             $all = 0; $held = 0
             foreach ($t in @($s.trace)) { $all += [int]$t.defects; if (@($s.machines) -contains $t.machine) { $held += [int]$t.defects } }
@@ -1446,6 +1570,17 @@ function New-SignalSvg {
                 $per = [math]::Ceiling([math]::Sqrt($names.Count * 2.4)); $w = [math]::Min(26.0, 340.0 / $per)
                 while ([math]::Ceiling($names.Count / $per) * $w -gt 150) { $per++; $w = [math]::Min(26.0, 340.0 / $per) }
                 for ($i = 0; $i -lt $names.Count; $i++) { $c = 'bl0'; if ($i -lt $who.Count) { $c = 'rd' }; $g += & $box (($i % $per) * $w) (4 + [math]::Floor($i / $per) * $w) ($w - 4) ($w - 4) $c 3 }
+            }
+        }
+        'chain' {
+            # The links, each with the picture of its card.
+            $icons = (Get-CardPictures).icons; $cards = (Get-CardPictures).cards
+            $k = $s.rules.Count; $w = 340.0 / $k; $tall = 128
+            for ($i = 0; $i -lt $k; $i++) {
+                $x = ($i + 0.5) * $w; $icon = 'bug'
+                if ($null -ne $cards -and $cards.PSObject.Properties.Name -contains "$($s.rules[$i]).defect") { $icon = $cards."$($s.rules[$i]).defect".icon }
+                if ($i -lt $k - 1) { $a = $x + 34; $b = $x + $w - 34; $g += "<path class=""l1 lw"" d=""M$(Format-Num $a) 50H$(Format-Num $b)m-9 -8 9 8-9 8""/>" }
+                $g += "<circle class=""bad0"" cx=""$(Format-Num $x)"" cy=""50"" r=""32""/><svg x=""$(Format-Num ($x - 16))"" y=""34"" width=""32"" height=""32"" viewBox=""0 0 24 24"" class=""pi"">$($icons.$icon)</svg>" + (& $cap $x 106 $s.rules[$i] 'middle' 'ink b')
             }
         }
         'few' {
@@ -1545,7 +1680,7 @@ function New-FleetSignalHtml {
     foreach ($s in $pick) {
         $t = Get-SignalText -Signal $s -Model $Model
         $tag = ''; if ($s.hypothesis) { $tag = "<em>$(& $e (L 'fleetDrift.html.sig.hypothesis' 'To check'))</em> " }
-        $who = ''; if (@($s.machines).Count -gt 0 -and $s.kind -notin @('slide', 'burst')) { $who = ' ' + (Format-MachineLinks $s.machines) + '.' }
+        $who = ''; if (@($s.machines).Count -gt 0 -and $s.kind -notin @('slide', 'burst', 'chain')) { $who = ' ' + (Format-MachineLinks $s.machines) + '.' }
         elseif (@($s.machines).Count -gt 0) { $who = " <button type=""button"" class=""go js-only"" data-open=""$(& $e $s.machines[0])"">$(& $e (L 'fleetDrift.html.sig.open' 'See the workstation'))</button>" }
         $h += "<article class=""card g-$($s.kind)""><h3>$(& $e $t[0])</h3><p>$(& $e $t[1])$who</p>$(New-SignalSvg -Signal $s -Model $Model)<p class=""do"">$tag$(& $e $t[2])</p></article>"
     }
@@ -1640,7 +1775,9 @@ function ConvertTo-FleetDriftHtml {
         [string]$Language = 'en',
         [string]$AiSummary = '',
         [string]$AiNote = '',
-        [string]$ConfigDir = ''
+        [string]$ConfigDir = '',
+        # Above 0: a page of the live view, drawn for the nth time.
+        [int]$LiveRevision = 0
     )
     $script:PageLanguage = 'en'; if ($Language -eq 'fr') { $script:PageLanguage = 'fr' }
     if (-not $ConfigDir) { $ConfigDir = Join-Path $ProjectRoot 'CONFIG' }
@@ -1677,6 +1814,16 @@ function ConvertTo-FleetDriftHtml {
     foreach ($fw in $fws) { $seg += "<button type=""button"" data-setfw=""$fw"" aria-pressed=""$(([string]($fw -eq 'anssi')).ToLowerInvariant())"">$(Get-FrameworkName $fw -Short)</button>" }
     $seg += '</div>'
     [void]$sb.Append("<div class=""pb""><div class=""brand"">$(Get-BrandMark -Brand $brand -Size 30)$brandName</div><span>$who<br>$(& $e $when)</span></div>")
+    if ($LiveRevision -gt 0) {
+        $say = [ordered]@{
+            read = (L 'fleetDrift.html.live.read' 'History read at {time}. A workstation changes here when its next scan arrives.')
+            off  = (L 'fleetDrift.html.live.off' 'Last read at {time}. The Kivigi window that feeds this page is closed.')
+            lost = (L 'fleetDrift.html.live.lost' 'This browser does not follow the live view: reload the page to see new scans.')
+        }
+        $attr = ''; foreach ($k in $say.Keys) { $attr += " data-$k=""$(& $e $say[$k])""" }
+        [void]$sb.Append("<div class=""lvs js-only"" id=""live"" data-rev=""$LiveRevision""$attr><b><i></i><span data-off=""$(& $e (L 'fleetDrift.html.live.paused' 'Paused'))"">$(& $e (L 'fleetDrift.html.live.on' 'Live'))</span></b><span id=""lsay""></span><button type=""button"" class=""btn"" id=""lgo"" hidden>$(& $e (L 'fleetDrift.html.live.go' 'A new scan has arrived: update the page'))</button></div>")
+        [void]$sb.Append("<section class=""card fresh js-only"" id=""fresh"" hidden><h2>$(& $e (L 'fleetDrift.html.live.fresh' 'What just changed'))</h2><ul></ul><button type=""button"" class=""btn"" id=""fok"">$(& $e (L 'fleetDrift.html.live.seen' 'Seen'))</button></section>")
+    }
     $worse = ''; if ([int]$Model.fleet.states.regressing -gt 0) { $worse = ' class="bad"' }
     [void]$sb.Append("<header class=""hd""><h1><span$worse>$(& $e (Get-FleetHeadline -Model $Model))</span>")
     $move = $Model.posture.anssi.delta
@@ -1798,7 +1945,29 @@ function ConvertTo-FleetDriftHtml {
     }
     foreach ($k in $tokens.Keys) { $tpl = $tpl.Replace('{{' + $k + '}}', [string]$tokens[$k]) }
     # The body goes in last: a name that looks like a token stays a name.
-    return (Set-ContentPolicy $tpl).Replace('{{BODY}}', $sb.ToString())
+    $page = Set-ContentPolicy $tpl
+    # The live view looks at one small file beside it, and at nothing else.
+    if ($LiveRevision -gt 0) { $page = $page.Replace("default-src 'none'", "default-src 'none'; frame-src 'self' file:") }
+    return $page.Replace('{{BODY}}', $sb.ToString())
+}
+
+function Get-FleetLiveState {
+    <#
+    .SYNOPSIS
+        The small file the live page looks at: which drawing is the last one,
+        and when the history was last read. It names nobody.
+    .DESCRIPTION
+        A page opened from a folder may not read another file, but it may show
+        one in a frame, and that one may speak to it. So there is no server, no
+        open port, and nothing leaves the folder.
+    #>
+    param([Parameter(Mandatory)][int]$Revision, [Parameter(Mandatory)][datetime]$ReadUtc, [switch]$Stopped)
+    $on = '1'; if ($Stopped) { $on = '0' }
+    $js = "parent.postMessage(document.documentElement.getAttribute('data-v'),'*');"
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    $hash = [Convert]::ToBase64String($sha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($js)))
+    $v = "$Revision|$($ReadUtc.ToString('yyyy-MM-ddTHH:mm:ssZ', $script:Invariant))|$on"
+    return "<!DOCTYPE html><html lang=""en"" data-v=""$v""><head><meta charset=""utf-8""><meta http-equiv=""Content-Security-Policy"" content=""default-src 'none'; script-src 'sha256-$hash'""><title>Kivigi</title></head><body><script>$js</script></body></html>"
 }
 
 function ConvertTo-FleetDriftPdf {
@@ -1817,4 +1986,4 @@ function ConvertTo-FleetDriftPdf {
 
 Export-ModuleMember -Function Set-FleetDashboardLookup, Get-FleetTextFault, New-FleetDriftModel, ConvertTo-FleetDriftHtml, ConvertTo-FleetDriftPdf,
     New-FleetLineSvg, New-FleetMatrixHtml, New-FleetTilesHtml, Get-FleetLocalSummary, Get-FleetSeverityLevel,
-    Get-AnonLabel
+    Get-FleetLiveState, Get-AnonLabel

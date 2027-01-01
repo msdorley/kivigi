@@ -61,10 +61,20 @@
     Write the HTML and the JSON only.
 .PARAMETER OpenReport
     Open the dashboard when it is written.
+.PARAMETER Live
+    Keep one page current while this window stays open: it is drawn again each
+    time a scan is filed in the history, and shows what that scan changed. The
+    workstations themselves are not watched. Writes <Store>\dashboards\live, no
+    PDF and no JSON. Not with -Anonymize, -Narrate or -SummaryFile.
+.PARAMETER AskLive
+    Ask whether to follow the fleet live. Used by the launcher.
+.PARAMETER LiveSeconds
+    Stop the live view by itself after this long. Default 0: until Q is pressed.
 .EXAMPLE
     .\Invoke-FleetDrift.ps1
     .\Invoke-FleetDrift.ps1 -Client 'Cabinet Exemple' -OpenReport
     .\Invoke-FleetDrift.ps1 -Import E:\collected -Days 180 -OpenReport
+    .\Invoke-FleetDrift.ps1 -Client 'Cabinet Exemple' -Live -OpenReport
     .\Invoke-FleetDrift.ps1 -Anonymize -Language fr
     .\Invoke-FleetDrift.ps1 -Machine WS-0142 -SetStatus decommissioned
 #>
@@ -87,7 +97,10 @@ param(
     [string]$SummaryFile = '',
     [switch]$NoPdf,
     [switch]$OpenReport,
-    [switch]$PassThru
+    [switch]$PassThru,
+    [switch]$Live,
+    [switch]$AskLive,
+    [ValidateRange(0, 86400)][int]$LiveSeconds = 0
 )
 
 $ErrorActionPreference = 'Stop'
@@ -182,6 +195,11 @@ Write-Host ('=' * $W) -ForegroundColor Cyan
 Write-Host ('  ' + (L 'fleetDrift.banner' 'KIVIGI -- FLEET DASHBOARD')) -ForegroundColor White
 Write-Host ('=' * $W) -ForegroundColor Cyan
 
+if ($Live -and ($Anonymize -or $Narrate -or $SummaryFile)) {
+    Write-Host ('  [X] ' + (L 'fleetDrift.live.alone' '-Live does not go with -Anonymize, -Narrate or -SummaryFile. Nothing was built.')) -ForegroundColor Red
+    exit 2
+}
+
 # ==============================================================
 # WHICH FLEET -- one history per customer
 # ==============================================================
@@ -263,6 +281,13 @@ if ($Import.Count -gt 0) {
     Write-Host ('  [OK] ' + (L 'fleetDrift.import.done' 'Import: {added} new scan(s), {known} already filed, {skipped} file(s) skipped (not report data).' @{ added = $added; known = $known; skipped = $skipped })) -ForegroundColor Green
 }
 
+if ($AskLive -and -not $Live) {
+    Write-Host ('  ' + (L 'fleetDrift.live.ask' 'Follow this fleet live? The page then updates by itself when a scan is filed, while this window stays open.')) -ForegroundColor White
+    try { $answer = "$(Read-Host ('  ' + (L 'fleetDrift.live.prompt' 'Live view [y/N]')))".Trim() } catch { $answer = '' }
+    if ($answer -match '^(y|yes|o|oui)$') { $Live = $true }
+    Write-Host ''
+}
+
 # ==============================================================
 # LOAD AND AGGREGATE
 # ==============================================================
@@ -272,31 +297,51 @@ $windowEnd = [datetime]::UtcNow
 if ($PSBoundParameters.ContainsKey('AsOf')) { $windowEnd = $AsOf.ToUniversalTime() }
 $windowStart = $windowEnd.AddDays(-$Days)
 
-$machines = @()
-$scanTotal = 0
-foreach ($m in @((Get-FleetManifest -Root $Store).machines)) {
-    $scans = @()
-    foreach ($s in @(Get-FleetScans -Root $Store -MachineId $m.id)) {
-        try {
-            $scans += [PSCustomObject]@{ ScanUtc = $s.ScanUtc; Snapshot = (Get-ScanSnapshot -ReportData $s.Data -Set $set) }
-        } catch {
-            Write-Host ('  [WARN] ' + (L 'fleetDrift.scanUnreadable' 'Scan not readable, left out: {path}' @{ path = $s.Path })) -ForegroundColor Yellow
+function Read-FleetMachineSet {
+    # Every machine of the history with its scans, as the aggregation wants them.
+    $list = @()
+    foreach ($m in @((Get-FleetManifest -Root $Store).machines)) {
+        $scans = @()
+        foreach ($s in @(Get-FleetScans -Root $Store -MachineId $m.id)) {
+            try {
+                $scans += [PSCustomObject]@{ ScanUtc = $s.ScanUtc; Snapshot = (Get-ScanSnapshot -ReportData $s.Data -Set $set) }
+            } catch {
+                Write-Host ('  [WARN] ' + (L 'fleetDrift.scanUnreadable' 'Scan not readable, left out: {path}' @{ path = $s.Path })) -ForegroundColor Yellow
+            }
         }
+        $list += [PSCustomObject]@{ Id = "$($m.id)"; Label = "$($m.hostname)"; Status = "$($m.status)"; Scans = $scans }
     }
-    $scanTotal += $scans.Count
-    $machines += [PSCustomObject]@{ Id = "$($m.id)"; Label = "$($m.hostname)"; Status = "$($m.status)"; Scans = $scans }
+    return $list
 }
+
+function New-FleetPage {
+    # The model and the page drawn from it. Above 0, -Revision draws the live view.
+    param([object[]]$Machines, [datetime]$End, [int]$Revision = 0)
+    $agg = New-FleetAggregation -Machines $Machines -WindowStart $End.AddDays(-$Days) -WindowEnd $End -SilentDays $SilentDays
+    $generated = [datetime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ', [System.Globalization.CultureInfo]::InvariantCulture)
+    for ($try = 1; $try -le 2; $try++) {
+        $built = New-FleetDriftModel -Client $Client -Aggregation $agg -Set $set -Anonymize:$Anonymize -GeneratedAtUtc $generated -ProductVersion $productVersion
+        $page = ConvertTo-FleetDriftHtml -Model $built.Model -Language $script:reportLanguage -ConfigDir $configDir -LiveRevision $Revision
+        # Both bundles can be older than the program. Then the page just drawn is
+        # discarded, and drawn again in English only.
+        $faults = @(Get-FleetTextFault)
+        if ($faults.Count -eq 0 -or $try -eq 2) { break }
+        Use-EnglishOnly -Keys $faults
+    }
+    return [PSCustomObject]@{ Model = $built.Model; Mapping = $built.Mapping; Html = $page }
+}
+
+$productVersion = ''
+try { $productVersion = 'v' + (Get-Content (Join-Path $configDir 'version.json') -Raw -Encoding UTF8 | ConvertFrom-Json).product } catch { }
+$stamp = Get-FleetStoreStamp -Root $Store
+$machines = @(Read-FleetMachineSet)
+$scanTotal = 0; foreach ($m in $machines) { $scanTotal += @($m.Scans).Count }
 Write-Host ('  ' + (L 'fleetDrift.loaded' 'Machines      : {machines} ({scans} scan(s) on file)' @{ machines = $machines.Count; scans = $scanTotal }))
 Write-Host ('  ' + (L 'fleetDrift.window' 'Window        : {start} to {end}' @{
     start = $windowStart.ToString('yyyy-MM-dd', [System.Globalization.CultureInfo]::InvariantCulture)
     end = $windowEnd.ToString('yyyy-MM-dd', [System.Globalization.CultureInfo]::InvariantCulture) }))
 Write-Host ('-' * $W) -ForegroundColor DarkGray
 
-$agg = New-FleetAggregation -Machines $machines -WindowStart $windowStart -WindowEnd $windowEnd -SilentDays $SilentDays
-
-$productVersion = ''
-try { $productVersion = 'v' + (Get-Content (Join-Path $configDir 'version.json') -Raw -Encoding UTF8 | ConvertFrom-Json).product } catch { }
-$generated = [datetime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ', [System.Globalization.CultureInfo]::InvariantCulture)
 if (-not $Client) {
     $clients = @(Get-FleetClientNames -Root $Store)
     if ($clients.Count -eq 1) { $Client = $clients[0] }
@@ -304,18 +349,69 @@ if (-not $Client) {
         Write-Host ('  [WARN] ' + (L 'fleetDrift.severalClients' 'This history holds scans of {n} customers. Use -Client to keep each one on its own dashboard.' @{ n = $clients.Count })) -ForegroundColor Yellow
     }
 }
-$built = New-FleetDriftModel -Client $Client -Aggregation $agg -Set $set -Anonymize:$Anonymize -GeneratedAtUtc $generated -ProductVersion $productVersion
-$model = $built.Model
-$html = ConvertTo-FleetDriftHtml -Model $model -Language $reportLanguage -ConfigDir $configDir
-# Both bundles can be older than the program. Then the page just drawn is
-# discarded, and drawn again in English only.
-$faults = @(Get-FleetTextFault)
-if ($faults.Count -gt 0) {
-    Use-EnglishOnly -Keys $faults
-    $built = New-FleetDriftModel -Client $Client -Aggregation $agg -Set $set -Anonymize:$Anonymize -GeneratedAtUtc $generated -ProductVersion $productVersion
-    $model = $built.Model
-    $html = ConvertTo-FleetDriftHtml -Model $model -Language $reportLanguage -ConfigDir $configDir
+
+# ==============================================================
+# LIVE VIEW -- one page, drawn again when a scan is filed
+# ==============================================================
+# Two files in <Store>\dashboards\live: the page, and a small one that says which
+# drawing is the last. The page looks at it every few seconds. No server, no
+# port: both stay in the folder, and so does everything they say.
+if ($Live) {
+    $liveDir = Join-Path (Join-Path $Store 'dashboards') 'live'
+    if ($OutputDir) { $liveDir = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDir) }
+    if (-not (Test-Path -LiteralPath $liveDir)) { New-Item -ItemType Directory -Path $liveDir -Force | Out-Null }
+    $livePage = Join-Path $liveDir 'fleet-drift.html'
+    $liveState = Join-Path $liveDir 'fleet-live.html'
+    $utf8 = New-Object System.Text.UTF8Encoding($false)
+    if ((Test-Path -LiteralPath $liveState) -and ([datetime]::UtcNow - (Get-Item -LiteralPath $liveState).LastWriteTimeUtc).TotalSeconds -lt 20 -and [System.IO.File]::ReadAllText($liveState) -match 'data-v="[^"]*\|1"') {
+        Write-Host ('  [!] ' + (L 'fleetDrift.live.already' 'Another Kivigi window already follows this fleet: its page is opened, nothing else is started.')) -ForegroundColor Yellow
+        if ($OpenReport) { try { Start-Process -FilePath $livePage } catch { } }
+        exit 0
+    }
+    # Numbered by the clock, so that a page left open also notices a restart.
+    $revision = { [int]([datetime]::UtcNow - [datetime]::new(2026, 1, 1, 0, 0, 0, [System.DateTimeKind]::Utc)).TotalSeconds }
+    $say = { param([switch]$Off) try { [System.IO.File]::WriteAllText($liveState, (Get-FleetLiveState -Revision $rev -ReadUtc $read -Stopped:$Off), $utf8) } catch { Write-Verbose "State not written: $($_.Exception.Message)" } }
+    $rev = & $revision; $read = [datetime]::UtcNow; $day = (Get-Date).Date
+    $page = New-FleetPage -Machines $machines -End $windowEnd -Revision $rev
+    [System.IO.File]::WriteAllText($livePage, $page.Html, $utf8)
+    & $say
+    Write-Host ('  [OK] ' + (L 'fleetDrift.live.on' 'Live view: {path}' @{ path = $livePage })) -ForegroundColor Green
+    Write-Host ('  ' + (L 'fleetDrift.live.how' 'The page follows this history: it changes when the scan of a workstation is filed. Nothing watches the workstations.'))
+    Write-Host ('  ' + (L 'fleetDrift.live.stop' 'Keep this window open. Press Q to stop.')) -ForegroundColor White
+    if ($OpenReport) { try { Start-Process -FilePath $livePage } catch { } }
+    $started = [datetime]::UtcNow; $seen = $stamp; $told = $started
+    try {
+        while ($LiveSeconds -eq 0 -or ([datetime]::UtcNow - $started).TotalSeconds -lt $LiveSeconds) {
+            Start-Sleep -Milliseconds 1500
+            $key = ''; try { while ([Console]::KeyAvailable) { $key = [Console]::ReadKey($true).Key } } catch { $key = '' }
+            if ("$key" -eq 'Q') { break }
+            try { $now = Get-FleetStoreStamp -Root $Store; $read = [datetime]::UtcNow } catch { continue }
+            # Drawn once the files have stopped moving: a scan is two files. Also
+            # at midnight, since the age of the scans is part of the page.
+            $moved = ($now -ne $stamp) -or ((Get-Date).Date -ne $day)
+            if ($moved -and $now -eq $seen) {
+                try {
+                    $machines = @(Read-FleetMachineSet)
+                    $end = $windowEnd; if (-not $PSBoundParameters.ContainsKey('AsOf')) { $end = [datetime]::UtcNow }
+                    $next = & $revision
+                    $page = New-FleetPage -Machines $machines -End $end -Revision $next
+                    [System.IO.File]::WriteAllText($livePage, $page.Html, $utf8)
+                    $rev = $next; $stamp = $now; $day = (Get-Date).Date; $told = [datetime]::MinValue
+                    Write-Host ('  [OK] ' + (L 'fleetDrift.live.drawn' '{time}  The history changed: page updated.' @{ time = (Get-Date).ToString('HH:mm:ss') })) -ForegroundColor Green
+                } catch { Write-Host ('  [WARN] ' + (L 'fleetDrift.live.failed' 'Page not updated, tried again shortly: {error}' @{ error = $_.Exception.Message })) -ForegroundColor Yellow }
+            }
+            $seen = $now
+            if (([datetime]::UtcNow - $told).TotalSeconds -ge 6) { & $say; $told = [datetime]::UtcNow }
+        }
+    } finally { & $say -Off }
+    Write-Host ('  ' + (L 'fleetDrift.live.off' 'Live view stopped. The page stays as it was last drawn.'))
+    if ($PassThru) { return [PSCustomObject]@{ HtmlPath = $livePage; StatePath = $liveState; Model = $page.Model } }
+    exit 0
 }
+
+$built = New-FleetPage -Machines $machines -End $windowEnd
+$model = $built.Model
+$html = $built.Html
 
 # ==============================================================
 # NARRATIVE (opt-in, 8.2c)

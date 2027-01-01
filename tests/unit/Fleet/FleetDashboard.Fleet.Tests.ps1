@@ -356,6 +356,43 @@ Describe 'Invoke-FleetDrift end to end (6.3-SC-1)' -Tag 'Slow' {
         (Get-Content -LiteralPath (Join-Path $anonOut 'fleet-drift.json') -Raw) | Should -Not -Match 'DEMO-'
     }
 
+    It 'follows the history: a scan filed while it runs is drawn, and the stop is said' {
+        $live = Join-Path $script:Work 'livestore'
+        Copy-Item -LiteralPath $script:Store -Destination $live -Recurse
+        # Filed by another window, as the ANSSI report does.
+        $src = Get-ChildItem -LiteralPath (Join-Path $live 'machines') -Recurse -File -Filter '*.json' | Select-Object -First 1
+        $scan = Get-Content -LiteralPath $src.FullName -Raw -Encoding UTF8 | ConvertFrom-Json
+        $scan.Report.GeneratedAt = '2026-07-19T10:12:00+02:00'
+        $new = Join-Path $script:Work 'new.json'
+        [System.IO.File]::WriteAllText($new, ($scan | ConvertTo-Json -Depth 20))
+        $job = Start-Job -ScriptBlock { param($mod, $root, $file, $state)
+            for ($i = 0; $i -lt 240 -and -not (Test-Path -LiteralPath $state); $i++) { Start-Sleep -Milliseconds 250 }
+            [System.IO.File]::ReadAllText($state)
+            Start-Sleep -Seconds 2
+            Import-Module $mod -DisableNameChecking; $null = Add-FleetScan -Root $root -Path $file
+        } -ArgumentList (Join-Path $script:RepoRoot 'SCRIPTS\Fleet\Kivigi-FleetStore.psm1'), $live, $new, (Join-Path $live 'dashboards\live\fleet-live.html').Replace('\', [System.IO.Path]::DirectorySeparatorChar)
+        try {
+            $r = & $script:Tool -Store $live -AsOf ([datetime]'2026-07-20') -Live -LiveSeconds 25 -Language en -PassThru 6>$null
+            $first = "$(Receive-Job -Job $job -Wait)"
+        } finally { Remove-Job -Job $job -Force }
+        $last = [System.IO.File]::ReadAllText($r.StatePath)
+        $a = [regex]::Match($first, 'data-v="(\d+)\|[^|]+\|1"').Groups[1].Value
+        $b = [regex]::Match($last, 'data-v="(\d+)\|[^|]+\|0"').Groups[1].Value
+        [int]$b | Should -BeGreaterThan ([int]$a)
+        $page = [System.IO.File]::ReadAllText($r.HtmlPath)
+        $page | Should -Match "id=`"live`" data-rev=`"$b`""
+        $page | Should -Match '2026-07-19T'
+        $page | Should -Match "frame-src 'self' file:"
+        # The small file names nobody.
+        $last | Should -Not -Match 'DEMO-'
+    }
+
+    It 'has no live part, and allows no frame, outside the live view' {
+        $page = [System.IO.File]::ReadAllText((Join-Path $script:Out 'fleet-drift.html'))
+        $page | Should -Not -Match 'id="live"'
+        $page | Should -Not -Match 'frame-src'
+    }
+
     It 'an operator summary is shown on the page and kept (6.3-R9)' {
         $txt = Join-Path $script:Work 'summary.txt'
         [System.IO.File]::WriteAllText($txt, 'Operator wrote this summary for the board.')

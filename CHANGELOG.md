@@ -32,8 +32,18 @@ only lists additions is a marketing document.
   - signals that no single report shows: a rule lost on several workstations at
     the same time, a defect that came back, a workstation that gets worse at
     every scan, a few workstations with most of the defects, a defect shared by most, rules no scan can settle;
+  - defects that open the way to one another on one workstation, as a
+    hypothesis;
   - what the score is made of: verified, to complete, in defect;
   - an update for the customer, ready to edit and copy.
+- Each correction of the action plan says the points it brings alone, and opens
+  on a picture of what the defect exposes and what the correction changes, with
+  who, how long, restart and undo. The first ones are in the PDF.
+- The fleet can be replayed on the page, scan after scan, up to today.
+- `Invoke-FleetDrift.ps1 -Live`, also offered by launcher option R: one page that
+  updates itself when a scan is filed, and shows what that scan changed. It uses
+  two local files, with no server and no open port, and does not watch the
+  workstations.
 - `fleet-drift.json` (schema 1.2) gains `outlook` and `signals`, and the scores
   at each scan and the state of each rule for each workstation.
 

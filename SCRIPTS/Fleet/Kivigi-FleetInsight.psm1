@@ -129,6 +129,17 @@ function Get-MachineFalls {
     return $out
 }
 
+# Defects that open the way to one another, as Kivigi reads the rules: an entry,
+# then what it leads to. Each rule here is a defect the collector observes, so a
+# chain says what is possible on that workstation, not that it happened.
+#   R12 opens by itself, R15 a USB stick starts a program, R29 a program gets
+#   every right unasked, R11 passwords readable in memory with those rights
+#   R8 a session without a name, R9 shares open to everyone
+#   R21 passwords caught on the network, R10 passwords easy to guess
+$script:Chains = @(
+    @('R15', 'R29', 'R11'), @('R12', 'R29', 'R11'), @('R15', 'R29'), @('R12', 'R29'), @('R8', 'R9'), @('R21', 'R10'), @('R29', 'R11')
+)
+
 function New-Signal {
     param([string]$Kind, [string[]]$Machines = @(), [string[]]$Rules = @(), [int]$Count = 0, [int]$Total = 0, $From = $null, $To = $null, [bool]$Hypothesis = $false, [object[]]$Trace = @())
     return [PSCustomObject]@{ Kind = $Kind; Machines = @($Machines); Rules = @($Rules); Count = $Count; Total = $Total; From = $From; To = $To; Hypothesis = $Hypothesis; Trace = @($Trace) }
@@ -140,6 +151,7 @@ function Get-FleetSignal {
         What the history shows that no single scan does, most telling first.
     .OUTPUTS
         Kind, Machines (ids), Rules, Count, Total, From, To, Hypothesis:
+          chain     defects that open the way to one another on one machine
           together  one rule lost on several machines between the same dates
           slide     a machine with something worse at each of its last scans
           burst     three rules or more lost at once on one machine
@@ -210,6 +222,16 @@ function Get-FleetSignal {
         $out += New-Signal -Kind 'returned' -Machines $back[$k] -Rules @($k) -Count $back[$k].Count -Trace $trace
     }
 
+    # One chain for each machine, the longest; the longest first.
+    foreach ($r in $rows) {
+        $s = $r.Drift.Latest.Snapshot['anssi']
+        foreach ($c in $script:Chains) {
+            if (@($c | Where-Object { $s[$_] -ne 'defect' }).Count -gt 0) { continue }
+            $out += New-Signal -Kind 'chain' -Machines @($r.Id) -Rules $c -Count $c.Count -Hypothesis $true
+            break
+        }
+    }
+
     $n = $rows.Count
     # Few machines, most of the defects: 60% of them or more on 40% of the
     # machines or fewer. A tie at the edge would make the choice arbitrary.
@@ -237,7 +259,7 @@ function Get-FleetSignal {
     $quiet = @($Aggregation.Machines | Where-Object { $_.Drift.Status -eq 'active' -and $_.Drift.State -eq 'silent' })
     if ($quiet.Count -gt 0) { $out += New-Signal -Kind 'silent' -Machines @($quiet | ForEach-Object { $_.Id }) -Count $quiet.Count -Total ([int]$Aggregation.InScope) }
 
-    $order = @('together', 'returned', 'slide', 'burst', 'few', 'common', 'unread', 'silent')
+    $order = @('chain', 'together', 'returned', 'slide', 'burst', 'few', 'common', 'unread', 'silent')
     $i = 0
     return @($out | ForEach-Object { [PSCustomObject]@{ S = $_; A = [array]::IndexOf($order, $_.Kind); B = $i++ } } |
         Sort-Object A, @{ Expression = { $_.S.Count }; Descending = $true }, B | ForEach-Object { $_.S })

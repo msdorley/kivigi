@@ -283,6 +283,23 @@ function Get-FleetScans {
     return $out
 }
 
+function Get-FleetStoreStamp {
+    <#
+    .SYNOPSIS
+        A text that changes when a scan is filed or a status is set. Reads
+        names and sizes only, so it is cheap to ask for again and again.
+    #>
+    param([Parameter(Mandatory)][string]$Root)
+    $out = @()
+    $p = Join-Path $Root $script:ManifestName
+    if (Test-Path -LiteralPath $p) { $i = Get-Item -LiteralPath $p; $out += "$($i.Length) $($i.LastWriteTimeUtc.Ticks)" }
+    $dir = Join-Path $Root 'machines'
+    if (Test-Path -LiteralPath $dir) {
+        $out += @(Get-ChildItem -LiteralPath $dir -Recurse -File -Filter '*.json' | Sort-Object FullName | ForEach-Object { "$($_.Directory.Parent.Name) $($_.Name) $($_.Length)" })
+    }
+    return ($out -join '|')
+}
+
 function Get-FleetStoreFolderName {
     <#
     .SYNOPSIS
@@ -342,6 +359,6 @@ function Get-FleetStoreList {
     return @($out | Sort-Object @{ Expression = { $_.LastSeen }; Descending = $true }, @{ Expression = { $_.Path } })
 }
 
-Export-ModuleMember -Function Initialize-FleetStore, Get-FleetStoreFolderName, Get-FleetClientNames, Get-FleetStoreList, Get-FleetSalt, Get-FleetManifest,
+Export-ModuleMember -Function Initialize-FleetStore, Get-FleetStoreFolderName, Get-FleetStoreStamp, Get-FleetClientNames, Get-FleetStoreList, Get-FleetSalt, Get-FleetManifest,
     Get-MachineIdHash, Add-FleetScan, Set-FleetMachineStatus, Get-FleetScans,
     ConvertTo-FleetUtc, Format-FleetStamp, ConvertFrom-FleetStamp, Read-ReportData
