@@ -134,10 +134,14 @@ function ConvertTo-HardwareRecord {
     }
     $shares = @($s.Shares | Where-Object { $_ -and $_.Path } | ForEach-Object { @{ letter = "$($_.Letter):".ToUpperInvariant(); path = "$($_.Path)" } })
 
+    # A list stays a list, and what was not read a true null: Windows PowerShell
+    # writes the empty result of an "if" as {}, which would read as "nothing there".
+    if ($null -ne $disks) { $disks = [object[]]@($disks) }
+    if ($null -ne $screens) { $screens = [object[]]@($screens) }
+    if ($null -ne $printers) { $printers = [object[]]@($printers) }
     return ([ordered]@{
         schemaVersion = '1.0'; at = $At.ToString('o'); processor = $cpu; memory = $memory
-        disks = $(if ($null -ne $disks) { , [object[]]$disks }); screens = $(if ($null -ne $screens) { , [object[]]$screens })
-        printers = $(if ($null -ne $printers) { , [object[]]$printers }); shares = [object[]]$shares
+        disks = $disks; screens = $screens; printers = $printers; shares = [object[]]$shares
     } | ConvertTo-Json -Depth 6 | ConvertFrom-Json)
 }
 

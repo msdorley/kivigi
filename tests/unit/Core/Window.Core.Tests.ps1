@@ -133,7 +133,7 @@ Describe 'The Kivigi window (Windows)' -Tag 'Slow' -Skip:(-not $script:OnWindows
         Get-Words $n.first | Should -Match 'Ouvrir le rapport|Ouvrir sa fiche'
         foreach ($p in @('wall', 'big', 'small')) {
             Get-Words $n.$p | Should -Match '.cart 3 sur 4'
-            Get-Words $n.$p | Should -Match 'Le r.seau atteint directement le poste\.'
+            Get-Words $n.$p | Should -Match 'Pare-feu coup.\.'; Get-Words $n.$p | Should -Match 'Le r.seau atteint directement le poste'
             Get-Words $n.$p | Should -Match '2 profils de pare-feu sur 3 actifs'
             Get-Words $n.$p | Should -Match 'Pare-feu actif partout'
             Get-Words $n.$p | Should -Match 'Corriger avec AutoFix'

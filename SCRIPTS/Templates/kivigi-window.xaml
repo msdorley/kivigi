@@ -295,7 +295,7 @@
             <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition x:Name="PanelColumn" Width="400"/></Grid.ColumnDefinitions>
             <Grid x:Name="Stage" ClipToBounds="True">
               <Grid.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Offset="0" Color="#F9FBFD"/><GradientStop Offset="0.55" Color="#EAF0F7"/><GradientStop Offset="1" Color="#DAE4F0"/></LinearGradientBrush></Grid.Background>
-              <Grid x:Name="StageHome">
+              <Grid x:Name="StageHome" VerticalAlignment="Top" Height="{Binding MinHeight, ElementName=Scene}">
                 <Canvas x:Name="SceneBack"/>
                 <Canvas><Canvas x:Name="Glass" Width="410" Height="250" Visibility="Collapsed">
                   <Grid x:Name="RingBox" Width="190" Height="190"><Viewbox><Canvas x:Name="Ring" Width="200" Height="200"/></Viewbox><TextBlock x:Name="RingCount" FontSize="54" FontFamily="{DynamicResource Semi}" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/></Grid>
@@ -307,7 +307,7 @@
                 <Border x:Name="Strip" VerticalAlignment="Bottom" Margin="28,0,28,24" Height="76" Background="#FFFFFF" CornerRadius="16" Padding="22,0"><Border.Effect><DropShadowEffect BlurRadius="24" ShadowDepth="6" Direction="270" Opacity="0.12" Color="#173658"/></Border.Effect>
                   <DockPanel><Button x:Name="MoreButton" DockPanel.Dock="Right" Style="{StaticResource Link}" Tag="down" VerticalAlignment="Center" Margin="14,0,4,0"/><StackPanel x:Name="StripItems" Orientation="Horizontal" VerticalAlignment="Center"/></DockPanel></Border>
               </Grid>
-              <Grid x:Name="StageFix" Visibility="Collapsed">
+              <Grid x:Name="StageFix" VerticalAlignment="Top" Height="{Binding MinHeight, ElementName=Scene}" Visibility="Collapsed">
                 <Canvas x:Name="FixArt"/>
                 <StackPanel x:Name="FixTitles" VerticalAlignment="Top" Margin="32,26,32,0"/>
                 <Grid x:Name="FixTabs" VerticalAlignment="Bottom" Margin="28,0,28,24"/>

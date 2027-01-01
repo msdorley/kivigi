@@ -149,7 +149,7 @@ function New-Label {
     if ($Mark) { [void]$s.Children.Add((New-Text $Mark '#0B6B52' 12.5 'Semi' '0,0,0,1' -OneLine)) }
     [void]$s.Children.Add((New-Text $Title '#0F1E36' 15 'Semi' -OneLine))
     if ($Gauge) {
-        $line = New-Gauge -Key "s:$Gauge" -Words (New-Text '' '#56647A' 13 -OneLine) -Free $Free -Total $Total
+        $line = New-Gauge -Key "s:$Gauge" -Words (New-Text '' '#56647A' 13) -Free $Free -Total $Total
         $line.Margin = '0,7,0,5'; $line.Width = [math]::Min($Width, 190); $line.HorizontalAlignment = 'Left'
         [void]$s.Children.Add($line); [void]$s.Children.Add($App.Gauge["s:$Gauge"].Text)
     }
@@ -256,7 +256,7 @@ function Show-Strip {
     $ui.MoreButton.Measure((New-Object System.Windows.Size(400, 100))); $left = $Room - 44 - $ui.MoreButton.DesiredSize.Width
     foreach ($e in $items) {
         $e.Measure((New-Object System.Windows.Size(600, 76))); $left -= $e.DesiredSize.Width
-        if ($left -lt -20) { break }
+        if ($left -lt 0) { break }
         [void]$ui.StripItems.Children.Add($e)
     }
 }
@@ -266,7 +266,7 @@ function Show-Scene {
     # for 1372 x 874, drawn to fit; the words keep their size. Too small for
     # the words: the PC alone, and its drives in the bar below.
     param([object[]]$Fresh = @())
-    $w = $ui.Stage.ActualWidth; $h = [math]::Max($ui.Stage.ActualHeight, $ui.Scene.MinHeight)
+    $w = $ui.Stage.ActualWidth; $h = $ui.Scene.MinHeight
     if ($w -le 50 -or $h -le 50 -or $null -eq $App.State) { return }
     $back = $ui.SceneBack; $front = $ui.SceneFront; $rec = $App.Hardware
     $back.Children.Clear(); $front.Children.Clear()
@@ -401,7 +401,7 @@ function Show-Todo {
         $r = New-Object System.Windows.Controls.Border; $r.Width = 42; $r.Height = 26; $r.CornerRadius = 7; $r.Background = Get-Brush '#D93A40'; $r.Margin = '0,1,14,0'; $r.VerticalAlignment = 'Top'
         $t = New-Text "R$($x.Rule)" '#FFFFFF' 13 'Semi' -Center; $t.VerticalAlignment = 'Center'; $r.Child = $t
         $s = New-Object System.Windows.Controls.StackPanel
-        [void]$s.Children.Add((New-Text $m.Before '#FFFFFF' 14.5 'Semi' -OneLine)); [void]$s.Children.Add((New-Text $note '#A9C1E2' 13 'Body' '0,2,0,0' -OneLine))
+        [void]$s.Children.Add((New-Text $m.Before '#FFFFFF' 14.5 'Semi')); [void]$s.Children.Add((New-Text $note '#A9C1E2' 13 'Body' '0,2,0,0'))
         $i = New-Icon 'chevron-right' '#8FB0DA' 16; [System.Windows.Controls.DockPanel]::SetDock($i, 'Right')
         [void]$d.Children.Add($r); [void]$d.Children.Add($i); [void]$d.Children.Add($s); $b.Content = $d; [void]$ui.Todo.Children.Add($b)
     }
@@ -459,7 +459,7 @@ function Add-Case {
     if ($Good) {
         $t = New-Object System.Windows.Shapes.Path; $t.Data = [System.Windows.Media.Geometry]::Parse('M0 9 7 16 21 2'); $t.Stroke = Get-Brush '#FFFFFF'; $t.StrokeThickness = 4
         $t.StrokeStartLineCap = 'Round'; $t.StrokeEndLineCap = 'Round'; $t.StrokeLineJoin = 'Round'; $t.HorizontalAlignment = 'Center'; $t.VerticalAlignment = 'Center'; $b.Child = $t
-    } else { $b.Child = New-Icon 'x' '#FFFFFF' 30 }
+    } else { $b.Child = New-Icon 'x' '#FFFFFF' 34 }
     [void]$g.Children.Add($b)
     $g.RenderTransform = Get-GlassTransform $X $Y $Scale $Laptop; [void]$Canvas.Children.Add($g)
     if ($Rule -eq 17) {
@@ -470,7 +470,7 @@ function Add-Case {
 
 function Show-FixScene {
     # The chosen defect: the PC as the scan found it, and as it will be.
-    $w = $ui.Stage.ActualWidth; $h = [math]::Max($ui.Stage.ActualHeight, $ui.Scene.MinHeight)
+    $w = $ui.Stage.ActualWidth; $h = $ui.Scene.MinHeight
     $all = @(Get-DefectRule)
     if ($w -le 50 -or $h -le 50 -or $all.Count -eq 0) { return }
     if ($all -notcontains $App.Rule) { $App.Rule = $all[0] }
@@ -483,7 +483,7 @@ function Show-FixScene {
     $chip = New-Object System.Windows.Controls.Border; $chip.Background = Get-Brush '#D93A40'; $chip.CornerRadius = 7; $chip.Padding = '10,3'; $chip.Margin = '0,0,12,0'; $chip.Child = New-Text "R$n" '#FFFFFF' 14 'Semi'
     $place = New-Text (L 'window.fix.place' 'Defect {at} of {count}' @{ at = ($at + 1); count = $all.Count }) '#56647A' 14.5; $place.VerticalAlignment = 'Center'
     [void]$row.Children.Add($chip); [void]$row.Children.Add($place); [void]$ui.FixTitles.Children.Add($row)
-    $title = New-Text "$($m.Risk.TrimEnd('.'))." '#0F1E36' ([math]::Max([double]26, [math]::Min([double]42, $w / 30))) 'Semi' '0,10,0,0'
+    $title = New-Text "$($m.Before.TrimEnd('.'))." '#0F1E36' ([math]::Max([double]26, [math]::Min([double]42, $w / 30))) 'Semi' '0,10,0,0'
     [System.Windows.Automation.AutomationProperties]::SetLiveSetting($title, 'Polite'); [void]$ui.FixTitles.Children.Add($title)
     if ($found) { $t = New-Text $found '#3B4A60' 16 'Body' '0,9,0,0'; $t.LineHeight = 23; $t.MaxWidth = 900; $t.HorizontalAlignment = 'Left'; [void]$ui.FixTitles.Children.Add($t) }
     $ui.FixTitles.Measure((New-Object System.Windows.Size($w, 1000)))
@@ -496,7 +496,7 @@ function Show-FixScene {
         $s = New-Object System.Windows.Controls.StackPanel; $s.Width = $capW
         $color = if ($good) { '#0B6B52' } else { '#B3261E' }
         [void]$s.Children.Add((New-Text $(if ($good) { L 'window.fix.then' 'After the correction' } else { L 'window.fix.now' 'At the last scan' }) $color 13.5 'Semi' -Center))
-        [void]$s.Children.Add((New-Text $(if ($good) { $m.After } else { $m.Before }) '#0F1E36' 16 'Semi' '0,2,0,0' -Center))
+        [void]$s.Children.Add((New-Text $(if ($good) { $m.After } else { $m.Risk }) '#0F1E36' 16 'Semi' '0,2,0,0' -Center))
         if ($good -and $m.Gain) { [void]$s.Children.Add((New-Text $m.Gain '#56647A' 13.5 'Body' '0,2,0,0' -Center)) }
         $s.Measure((New-Object System.Windows.Size($capW, 400))); $s
     }
@@ -535,29 +535,34 @@ function Show-FixScene {
         & $add $r $d '1*' "R$r. $name" $on
     }
     if ($cut) { $i = New-Icon 'chevron-right' '#1A6BBC' 20; $i.HorizontalAlignment = 'Center'; & $add $all[($at + 1) % $all.Count] $i '54' (L 'window.fix.next' 'Next defect') $false }
-    Show-FixPanel $n $m $found
+    Show-FixPanel $n $m
 }
 
 function Show-FixPanel {
-    # How: see, agree, prove. Then the tool that does it.
-    param([int]$Rule, $Measure, [string]$Found)
+    # The tool that corrects it, how, and what proves it.
+    param([int]$Rule, $Measure)
     $p = $ui.FixPanel; $p.Children.Clear(); $m = $Measure; $c = Get-Correction
     $fix = @($c.Auto | Where-Object { $_.Rule -eq $Rule }); $card = $c.Cards.ContainsKey($Rule)
     $report = @($App.State.Files | Where-Object { $_.Kind -eq 'pdf' -or $_.Kind -eq 'html' })
     [void]$p.Children.Add((New-Text (L 'window.fix.kicker' 'The correction') '#8FC0F7' 14 'Semi'))
-    [void]$p.Children.Add((New-Text "$($m.Title.TrimEnd('.'))." '#FFFFFF' 29 'Semi' '0,7,0,20'))
+    [void]$p.Children.Add((New-Text "$($m.Title.TrimEnd('.'))." '#FFFFFF' 29 'Semi' '0,7,0,18'))
+    $go = if ($fix.Count -gt 0) { @('tool:A', (L 'window.fix.go.auto' 'Correct with AutoFix')) } elseif ($card) { @("guide:$Rule", (L 'window.fix.go.guide' 'Open its command card')) }
+        elseif ($report.Count -gt 0) { @("open:$($report[0].Path)", (L 'window.fix.go.report' 'Open the report')) } else { @('page:prove', (L 'window.next.report.button' 'See the files')) }
+    $b = New-Object System.Windows.Controls.Button; $b.Style = $win.FindResource('Hero'); $b.Tag = $go[0]; $b.HorizontalContentAlignment = 'Stretch'; $b.Padding = '20,14'; $b.Margin = '0,0,0,24'
+    [System.Windows.Automation.AutomationProperties]::SetName($b, $go[1])
+    $d = New-Object System.Windows.Controls.DockPanel; $i = New-Icon 'arrow-right' '#0F1E36' 19; [System.Windows.Controls.DockPanel]::SetDock($i, 'Right'); [void]$d.Children.Add($i)
+    [void]$d.Children.Add((New-Text $go[1] '#0F1E36' 15 'Semi')); $b.Content = $d; [void]$p.Children.Add($b)
     $how = if ($fix.Count -gt 0) { L 'window.fix.step.auto' 'In AutoFix, choose {ids}. It asks before each change: without your yes, nothing changes.' @{ ids = ($fix[0].Fixes -join ', ') } }
         elseif ($card) { (L 'window.fix.step.guide' 'AutoFix has no correction here. The command guide gives the commands, one after the other.') + " $($m.Act)" }
         else { "$($m.Act)" }
     $check = (@($m.Check, (L 'window.fix.step.scan' 'Only a new scan confirms the correction.')) | Where-Object { $_ }) -join ' '
     $steps = @(
-        @((L 'window.fix.step.see' 'See'), $(if ($Found) { $Found } else { $m.Before })),
         @($(if ($fix.Count -gt 0) { L 'window.fix.step.agree' 'Agree' } else { L 'window.fix.step.do' 'Correct' }), $how),
         @((L 'window.prove.head' 'Prove'), $check))
-    for ($i = 0; $i -lt 3; $i++) {
+    for ($i = 0; $i -lt 2; $i++) {
         $g = New-Object System.Windows.Controls.Grid
         foreach ($x in @('32', '1*')) { $d = New-Object System.Windows.Controls.ColumnDefinition; $d.Width = Get-Length $x; $g.ColumnDefinitions.Add($d) }
-        if ($i -lt 2) { $l = New-Object System.Windows.Shapes.Rectangle; $l.Width = 2; $l.Fill = Get-Brush '#33558A'; $l.Margin = '0,32,0,0'; $l.HorizontalAlignment = 'Center'; [void]$g.Children.Add($l) }
+        if ($i -lt 1) { $l = New-Object System.Windows.Shapes.Rectangle; $l.Width = 2; $l.Fill = Get-Brush '#33558A'; $l.Margin = '0,32,0,0'; $l.HorizontalAlignment = 'Center'; [void]$g.Children.Add($l) }
         $b = New-Object System.Windows.Controls.Border; $b.Width = 32; $b.Height = 32; $b.CornerRadius = 16; $b.BorderBrush = Get-Brush '#5BA4F0'; $b.BorderThickness = 2; $b.VerticalAlignment = 'Top'
         $t = New-Text "$($i + 1)" '#FFFFFF' 14 'Semi' -Center; $t.VerticalAlignment = 'Center'; $b.Child = $t; [void]$g.Children.Add($b)
         $s = New-Object System.Windows.Controls.StackPanel; $s.Margin = '14,5,0,18'; [System.Windows.Controls.Grid]::SetColumn($s, 1)
@@ -572,12 +577,6 @@ function Show-FixPanel {
         [void]$s.Children.Add((New-Text $x[0] '#A9C1E2' 13)); [void]$s.Children.Add((New-Text $x[1] '#FFFFFF' 15 'Semi' '0,1,0,0')); [void]$facts.Children.Add($s)
     }
     [void]$p.Children.Add($facts)
-    $go = if ($fix.Count -gt 0) { @('tool:A', (L 'window.fix.go.auto' 'Correct with AutoFix')) } elseif ($card) { @("guide:$Rule", (L 'window.fix.go.guide' 'Open its command card')) }
-        elseif ($report.Count -gt 0) { @("open:$($report[0].Path)", (L 'window.fix.go.report' 'Open the report')) } else { @('page:prove', (L 'window.next.report.button' 'See the files')) }
-    $b = New-Object System.Windows.Controls.Button; $b.Style = $win.FindResource('Hero'); $b.Tag = $go[0]; $b.HorizontalContentAlignment = 'Stretch'; $b.Padding = '20,14'
-    [System.Windows.Automation.AutomationProperties]::SetName($b, $go[1])
-    $d = New-Object System.Windows.Controls.DockPanel; $i = New-Icon 'arrow-right' '#0F1E36' 19; [System.Windows.Controls.DockPanel]::SetDock($i, 'Right'); [void]$d.Children.Add($i)
-    [void]$d.Children.Add((New-Text $go[1] '#0F1E36' 15 'Semi')); $b.Content = $d; [void]$p.Children.Add($b)
     if ($m.Care) { $t = New-Text $m.Care '#C5D5EA' 13.5 'Body' '0,18,0,0'; $t.LineHeight = 20; [void]$p.Children.Add($t) }
     $l = New-Object System.Windows.Controls.Button; $l.Style = $win.FindResource('LinkOnDark'); $l.Tag = 'down'; $l.Content = L 'window.fix.all' 'All corrections and tools'; $l.HorizontalAlignment = 'Left'; $l.Margin = '6,16,0,0'
     [void]$p.Children.Add($l)
