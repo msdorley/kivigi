@@ -28,6 +28,16 @@ close it. **Ctrl+K** finds a tool by its name, **F5** reads the PC again, and on
 the *All tools* page the keys below work too. The customer you choose for a PC is
 kept in `REPORTS\window.json`, and the next scan is filed under that name.
 
+A PC that was scanned before is recognised without a question. For a new one, the
+window suggests a customer when Windows names a company: its domain, its Microsoft
+Entra organisation, or the organisation registered in Windows. It says which of
+them it found, and files nothing until you click. Names any PC may carry, such as
+`WORKGROUP` or the maker's, are ignored, and so is a work account added to a
+personal PC. The clue is kept in `REPORTS\window.json` to suggest the same customer
+on its next PC. It is not sent anywhere and is not copied into a report.
+
+A copy that is not a published release says *test copy* beside the version.
+
 The black menu opens by itself where the window cannot: in WinPE, or on a PC
 whose company policy limits PowerShell. To ask for it:
 

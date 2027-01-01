@@ -210,8 +210,8 @@
       <Setter Property="FontSize" Value="15"/><Setter Property="Foreground" Value="#0F1E36"/><Setter Property="Padding" Value="9,9"/>
       <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TextBox">
         <Border x:Name="B" Background="#FFFFFF" BorderBrush="#8FA0B6" BorderThickness="1.5" CornerRadius="8">
-          <Grid><TextBlock x:Name="Hint" Text="{TemplateBinding Tag}" Foreground="#56647A" Margin="12,9" Visibility="Collapsed" IsHitTestVisible="False"/>
-            <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}"/></Grid></Border>
+          <Grid><TextBlock x:Name="Hint" Text="{TemplateBinding Tag}" Foreground="#56647A" Margin="12,9" VerticalAlignment="Center" Visibility="Collapsed" IsHitTestVisible="False"/>
+            <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center"/></Grid></Border>
         <ControlTemplate.Triggers><Trigger Property="Text" Value=""><Setter TargetName="Hint" Property="Visibility" Value="Visible"/></Trigger>
           <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="#1A6BBC"/><Setter TargetName="B" Property="BorderThickness" Value="2"/></Trigger></ControlTemplate.Triggers>
       </ControlTemplate></Setter.Value></Setter>
