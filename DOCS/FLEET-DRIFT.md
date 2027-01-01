@@ -80,19 +80,59 @@ Each run writes three files:
 The page follows the console language, and `-Language fr|en` overrides it. Name,
 logo and colour come from `CONFIG\brand.json`, as in the ANSSI report.
 
+### The live view
+
+```powershell
+.\SCRIPTS\Fleet\Invoke-FleetDrift.ps1 -Client "Cabinet Exemple" -Live -OpenReport
+```
+
+Option **R** of the launcher offers it too. While the Kivigi window stays open,
+the page updates itself a few seconds after a scan is filed in that history: a
+report made on the same PC, or on another one that writes to the same shared
+folder. It keeps your ticks and your place, and a panel says what the scan
+changed on which workstation. **Q** stops it, and the page then says so.
+
+- It follows the history, not the workstations. A setting changed on a PC
+  appears once that PC is scanned again.
+- It writes `dashboards\live\fleet-drift.html` and, beside it, `fleet-live.html`:
+  a number, a time and nothing else. The page looks at that file every four
+  seconds. There is no server, no open port and nothing leaves the folder.
+- It has no PDF and no JSON, and does not go with `-Anonymize`, `-Narrate` or
+  `-SummaryFile`. Build a normal dashboard for a file to send.
+
 ## What is on the page
 
-1. **The opening:** how many workstations are getting worse, which ones to
-   start with, one main score with the two others beside it, the level and why.
-2. **What to correct first:** the workstations with the lowest scores among
-   those with a high-risk defect, then the corrections by risk.
-3. **Workstation by workstation:** score at the start and at the end of the
+1. **The overview:** how many workstations are getting worse and which way the
+   score goes, one main score with its curve and where the plan would take it,
+   the next step, and a tile for each workstation. The ring of a tile has 42
+   segments, one for each ANSSI rule, always in the same place, in the colour of
+   its state. Up to ten workstations have a tile, the ones to look at first; the
+   others are small squares with their score. **Replay the period** shows the
+   tiles as they were at each date, with the defects that appeared or were
+   corrected.
+2. **The action plan:** the corrections by risk, as a list to tick, with a
+   column for each workstation (a bar beyond twelve). Beside it, the ANSSI, NIS2
+   and ISO 27001 scores to expect, and the workstations that would still have a
+   high-risk defect. A button copies the ticked corrections as text, for a
+   ticket. Each line says the points it brings alone, and opens on a picture of
+   what the defect exposes and what the correction changes.
+3. **What the scans reveal:** what no single report shows, each with a small
+   drawing made from the scans (see below).
+4. **The fleet over time:** the scores, and under each date the defects that
+   appeared, those corrected and the workstations counted. Beside it, **Why the
+   score moved**: the part of each workstation in the change shown at the top of
+   the page, which compares only the workstations seen at both ends.
+5. **Workstation by workstation:** score at the start and at the end of the
    period. Search, filter by state, sort, export to CSV, and open a row for its
    defects and changes.
-4. **The fleet over time.**
-5. **Rule by rule:** each rule on each workstation, with the four states of the
-   ANSSI report. A cell opens the workstation.
-6. **What got worse over the period,** and how to read the page.
+6. **Rule by rule:** each rule on each workstation, with the four states of the
+   ANSSI report. The rules in defect come first, by risk, with the number of
+   workstations concerned; a box shows the others. A cell opens the workstation.
+7. **What got worse over the period:** the defect in plain words, its risk, and
+   the two scans between which it appeared on each workstation.
+8. **The update for your customer:** a short email written from the same
+   figures. Change the text in place, then copy it with its layout into your
+   mail program. It is not in the PDF, and nothing is sent from the page.
 
 The ANSSI, NIS2 and ISO 27001 buttons switch the scores, the list of
 workstations and the changes. The PDF leads with ANSSI and lists the NIS2 and
@@ -110,6 +150,35 @@ The ranking is Kivigi's own: the ANSSI guide gives its rules no order of urgency
 
 At equal risk, the defect on the most workstations comes first. Silent
 workstations are not counted, because their state today is not known.
+
+### What is estimated, and what is observed
+
+The score to expect is an estimate: each ticked rule is counted as the next scan
+can show it once corrected, and everything else stays as it is. For R9, R11, R12,
+R15, R17 and R21 one scan cannot show the whole rule: the defect goes, the rule
+stays to complete, and the plan says "0 pts". The average is then made
+the same way as the score. A NIS2 or ISO 27001 point follows
+through the cross-reference: it counts once all its defects are corrected, and not
+while one of its rules is, or stays, incomplete. Only a new scan can confirm it.
+
+The signals come from the scans alone, with no AI and nothing sent anywhere:
+
+| Signal | When it appears |
+|---|---|
+| Defects that open the way to one another | On one workstation, all the links of a chain from Kivigi's own list are in defect: R15 or R12, then R29, then R11; R8 then R9; R21 then R10. It says what is possible, not that it happened |
+| Lost at the same time | One rule got worse on two workstations or more, between dates that overlap, and is still worse |
+| Back again | A defect was found verified, then came back during the period, and is still there |
+| Worse at every scan | Something new at each of the last two scans or more, not corrected since |
+| Fell at once | Three rules or more got worse between the same two scans of one workstation |
+| A few hold most | At least 60% of the defects on at most 40% of the workstations scanned recently, from five workstations and five defects |
+| Needed on most | The same defect on at least three workstations, and half of those scanned recently |
+| Waits for evidence | A rule that no workstation shows in full |
+| Out of sight | Silent workstations |
+
+A scan gives a date, not the moment of a change: the page says "between" two
+dates. A likely cause is marked "To check". Six signals at most are shown, two
+of a kind; `fleet-drift.json` has them all, with the scans behind each
+(`trace`).
 
 ## Reading it
 

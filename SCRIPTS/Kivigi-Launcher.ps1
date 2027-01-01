@@ -803,7 +803,7 @@ while ($true) {
         'H' { Invoke-FieldScript 'Compliance\Invoke-ANSSIReport.ps1'    (L 'launcher.menu.anssi'      'ANSSI Report (42 hygiene rules, HTML and PDF)') @{ AskClient = $true } }
         'D' { Invoke-FieldScript 'Core\Invoke-Dashboard.ps1'            (L 'launcher.menu.dashboard'  'Build HTML Dashboard (single-file report from latest snapshots)') @{ OpenDashboard = $true } }
         'F' { Invoke-FieldScript 'Core\Invoke-FleetReport.ps1'          (L 'launcher.menu.fleet'      'Fleet Report (multi-host rollup of last 90 days)') }
-        'R' { Invoke-FieldScript 'Fleet\Invoke-FleetDrift.ps1'          (L 'launcher.menu.fleetdrift' 'Fleet dashboard (every workstation, over time)') @{ OpenReport = $true; AskClient = $true } }
+        'R' { Invoke-FieldScript 'Fleet\Invoke-FleetDrift.ps1'          (L 'launcher.menu.fleetdrift' 'Fleet dashboard (every workstation, over time)') @{ OpenReport = $true; AskClient = $true; AskLive = $true } }
         'P' { Invoke-FieldScript 'Core\Invoke-Playbook.ps1'             (L 'launcher.menu.playbook'   'Run Playbook (hardware-audit, security-hardening, etc.)') }
         'A' { Invoke-FieldScript 'Core\Invoke-AutoFix.ps1'              (L 'launcher.menu.autofix'    'AutoFix (guided remediation)') }
         'N' { Invoke-FieldScript 'Core\Invoke-AutoFixPlan.ps1'          (L 'launcher.menu.autofixplan' 'AutoFix Plan-Before-Execute (AI risk analysis per fix, full audit trail)') }

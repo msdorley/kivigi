@@ -70,6 +70,7 @@ BeforeAll {
         'Fleet\Kivigi-FleetStore.psm1',
         'Fleet\Kivigi-FleetDrift.psm1',
         'Fleet\Kivigi-FleetDashboard.psm1',
+        'Fleet\Kivigi-FleetInsight.psm1',
         'Fleet\Kivigi-FleetNarration.psm1'
     )
 
@@ -409,6 +410,7 @@ Describe 'A3 - StrictMode contract (production allowlist)' -Tag 'Slow' {
         @{ File = 'Fleet\Kivigi-FleetStore.psm1' }
         @{ File = 'Fleet\Kivigi-FleetDrift.psm1' }
         @{ File = 'Fleet\Kivigi-FleetDashboard.psm1' }
+        @{ File = 'Fleet\Kivigi-FleetInsight.psm1' }
         @{ File = 'Fleet\Kivigi-FleetNarration.psm1' }
     ) {
         $full = Join-Path $script:ScriptsRoot $File

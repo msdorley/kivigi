@@ -253,8 +253,10 @@ and live in `CONFIG/command-cards.json`. The cover of the guide carries the one
 large drawing: a screen, the three kinds of command, and a tick on a shield. It is
 the only shield that is not the icon of a rule.
 
-The fleet dashboard uses the same seal colour, type and four states, and no
-cards: rows on one grid, one line between them. Each state keeps its sign (a cross,
+The fleet dashboard uses the same seal colour, type and four states, on white
+cards over a pale blue ground. One panel only has the seal colour, the next
+step. The ring of 42 segments, one for each rule, stands for a workstation: each
+segment keeps its place, so two workstations compare at a glance. Each state keeps its sign (a cross,
 a dash, a dot, an empty cell), so the grid reads without colour. Flat opaque
 colours only: Acrobat can drop what a gradient or a transparency touches.
 

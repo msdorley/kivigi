@@ -4517,7 +4517,20 @@
     }
   },
   "fleetDrift": {
+    "textsIncomplete": "Les textes de CONFIG\\lang ne correspondent pas à cette version : le tableau de bord est en anglais. Recopiez tout le dossier Kivigi.",
     "banner": "KIVIGI -- TABLEAU DE BORD DU PARC",
+    "live": {
+      "alone": "-Live ne va pas avec -Anonymize, -Narrate ou -SummaryFile. Rien n'a été généré.",
+      "ask": "Suivre ce parc en direct ? La page se met alors à jour seule quand un relevé est enregistré, tant que cette fenêtre reste ouverte.",
+      "prompt": "Vue en direct [o/N]",
+      "already": "Une autre fenêtre Kivigi suit déjà ce parc : sa page est ouverte, rien d'autre n'est lancé.",
+      "on": "Vue en direct : {path}",
+      "how": "La page suit cet historique : elle change quand le relevé d'un poste est enregistré. Les postes ne sont pas surveillés.",
+      "stop": "Gardez cette fenêtre ouverte. Appuyez sur Q pour arrêter.",
+      "drawn": "{time}  L'historique a changé : page mise à jour.",
+      "failed": "Page non mise à jour, nouvel essai dans un instant : {error}",
+      "off": "Vue en direct arrêtée. La page reste telle que dessinée en dernier."
+    },
     "ask": {
       "title": "Quel parc ?",
       "shared": "(sans client indiqué)",
@@ -4604,13 +4617,19 @@
         "scanned": "{n} {n|poste|postes}",
         "heatEmpty": "Rien à afficher : aucune règle lue sur ces postes n'est en écart ni à compléter.",
         "heatTitle": "Dernier état de chaque règle ANSSI sur chaque poste",
-        "heatCapped": "Les {shown} premiers postes sur {total} sont affichés ; la liste complète figure dans fleet-drift.json."
+        "heatCapped": "Les {shown} premiers postes sur {total} sont affichés ; la liste complète figure dans fleet-drift.json.",
+        "plan": "Avec le plan",
+        "allDone": "Tout corrigé",
+        "days": "{n} derniers jours"
       },
       "headline": {
         "worse": "{n} {n|poste|postes} sur {total} {n|recule|reculent}.",
         "silent": "Aucun relevé récent pour ce parc.",
         "first": "Le premier relevé du parc est fait.",
-        "steady": "Aucun poste ne recule."
+        "steady": "Aucun poste ne recule.",
+        "up": "Le score ANSSI monte.",
+        "down": "Le score ANSSI baisse.",
+        "held": "Le score ANSSI se maintient."
       },
       "summary": {
         "empty": "L'historique du parc est vide. Lancez un rapport ANSSI sur chaque poste, ou importez des fichiers report-data.json, puis générez à nouveau ce tableau de bord.",
@@ -4629,6 +4648,41 @@
         "advisory": "Certains constats sont nouveaux, mais les plus graves touchent moins de 10 % des postes.",
         "informational": "Aucun constat ne s'est aggravé sur la période."
       },
+      "lane": {
+        "new": "Nouveaux écarts",
+        "fixed": "Écarts corrigés",
+        "pcs": "Postes comptés",
+        "all": "{n} en tout"
+      },
+      "why": {
+        "points": "{s}{n} {n|pt|pts}",
+        "title": "Pourquoi le score a bougé",
+        "lead": "{delta} sur les {n} {n|poste vu|postes vus} au début et à la fin. La part de chacun :",
+        "better": "{n} {n|règle|règles} en progrès",
+        "rest": "Les {n} autres : {delta}.",
+        "flat": "{n} {n|poste garde|postes gardent} le même score qu'au début."
+      },
+      "noCompare": "Pas encore de comparaison possible",
+      "more": "et {n} de plus",
+      "col": {
+        "risk": "Risque",
+        "rule": "Règle",
+        "fix": "Correction",
+        "machine": "Poste",
+        "state": "État",
+        "lastScan": "Dernier relevé",
+        "points": "évolution, points",
+        "worse": "Règles en recul",
+        "better": "Règles en progrès",
+        "score": "Score",
+        "change": "Évolution",
+        "rules": "Règles ANSSI"
+      },
+      "loss": {
+        "what": "Ce que montre le relevé",
+        "when": "Apparu entre deux relevés",
+        "who": "Vu la première fois"
+      },
       "then": "puis",
       "unchanged": "Inchangé",
       "worse": "{n} en recul",
@@ -4644,60 +4698,206 @@
         "id": "Identifiant {id}."
       },
       "matrix": {
-        "only": "Seulement les règles en écart"
+        "rest": "Afficher aussi {n} {n|règle|règles} sans écart",
+        "count": "En écart"
       },
-      "col": {
-        "rule": "Règle",
-        "machine": "Poste",
-        "state": "État",
-        "lastScan": "Dernier relevé",
-        "points": "évolution, points",
-        "worse": "Règles en recul",
-        "better": "Règles en progrès",
-        "score": "Score",
-        "change": "Évolution",
-        "rules": "Règles ANSSI"
+      "replay": {
+        "lost": "{pc} : nouvel écart, {rules}",
+        "fixed": "{pc} : écart corrigé, {rules}",
+        "first": "{pc} : premier relevé",
+        "none": "Relevés sans écart apparu ni corrigé.",
+        "score": "Score ANSSI du parc : {score}",
+        "moved": "de {a} à {b}",
+        "stop": "Revenir à aujourd'hui",
+        "play": "Rejouer la période",
+        "date": "Date des relevés affichés",
+        "today": "Aujourd'hui",
+        "hint": "Revoyez chaque poste tel qu'il était, relevé après relevé."
       },
-      "more": "et {n} de plus",
-      "nav": {
-        "label": "Sections",
-        "first": "Priorités",
-        "machines": "Postes",
-        "trend": "Évolution",
-        "rules": "Règles",
-        "changes": "Reculs"
+      "live": {
+        "newLost": "Nouvel écart : {rules}",
+        "newFixed": "Corrigé : {rules}",
+        "newFirst": "Premier relevé",
+        "newSame": "Aucun écart apparu ni corrigé",
+        "read": "Historique relu à {time}. Un poste change ici quand son prochain relevé arrive.",
+        "off": "Dernière lecture à {time}. La fenêtre Kivigi qui alimente cette page est fermée.",
+        "lost": "Ce navigateur ne suit pas la vue en direct : rechargez la page pour voir les nouveaux relevés.",
+        "paused": "En pause",
+        "on": "En direct",
+        "go": "Un nouveau relevé est arrivé : actualiser la page",
+        "fresh": "Ce qui vient de changer",
+        "seen": "J'ai vu"
       },
-      "print": "Imprimer",
-      "window": "Du {start} au {end}",
-      "anonymized": "Version anonymisée",
-      "noCompare": "Pas encore de comparaison possible",
-      "same": "{delta} sur {n} {n|poste comparable|postes comparables}",
       "h": {
+        "fleet": "Le parc, poste par poste",
+        "first": "Le plan d'action",
+        "signals": "Ce que les relevés révèlent",
+        "send": "Le point pour votre client",
         "aiSummary": "Synthèse rédigée",
-        "first": "À corriger en premier",
-        "exposed": "Les postes à traiter en premier",
-        "actions": "Les corrections, par risque",
-        "machines": "Poste par poste",
         "posture": "Le parc dans le temps",
+        "machines": "Poste par poste",
         "heatmap": "Règle par règle, sur tout le parc",
         "worsened": "Ce qui a reculé sur la période",
         "method": "Comment lire cette page"
       },
+      "tile": {
+        "none": "Aucun écart",
+        "silent": "Dernier relevé : {date}",
+        "high": "{n} {n|écart|écarts}, {h} à risque élevé",
+        "defects": "{n} {n|écart|écarts}",
+        "rest": "Les autres postes"
+      },
+      "sameHeld": "Inchangé sur {n} {n|poste comparable|postes comparables}",
+      "same": "{delta} sur {n} {n|poste comparable|postes comparables}",
+      "madeOf": "{a} % vérifié, {b} % à compléter, {c} % en écart",
+      "next": {
+        "scan": "Relevez à nouveau les postes",
+        "high": "{n} {n|correction|corrections} pour sortir du risque élevé",
+        "highText": "Sur {m} {m|poste|postes}. Le score ANSSI passerait à environ {score}, selon notre estimation.",
+        "highSame": "Sur {m} {m|poste|postes}. Le risque baisse ; le score ANSSI reste à peu près le même.",
+        "calm": "Aucun écart à risque élevé aujourd'hui",
+        "calmText": "{n} {n|règle est|règles sont} encore en écart, à un risque moindre.",
+        "clean": "Rien à corriger aujourd'hui"
+      },
       "noneRecent": "Aucun poste n'a de relevé récent : ce qu'il faut corriger aujourd'hui n'est pas connu.",
       "noDefects": "Aucun écart n'a été constaté sur les postes relevés récemment.",
+      "nextLink": "Voir le plan",
+      "nextTitle": "Prochaine étape",
+      "fix": {
+        "restart": "Redémarrage nécessaire",
+        "noRestart": "Sans redémarrage",
+        "before": "Ce que l'écart expose",
+        "after": "Ce que change la correction",
+        "see": "Voir ce qu'elle change",
+        "paper": "Les premières corrections en images"
+      },
+      "riskWord": {
+        "high": "Élevé",
+        "medium": "Moyen",
+        "low": "Limité"
+      },
       "sub": {
         "notSilent": "Les postes silencieux ne sont pas comptés ici.",
-        "exposed": "Les scores les plus bas parmi ceux qui ont un écart à risque élevé.",
         "first": "Ordre établi par Kivigi : d'abord ce qui ouvre un poste à une attaque, puis ce qui l'aggrave, puis les traces et l'organisation. À risque égal, ce qui touche le plus de postes.",
+        "signals": "Lu d'un poste à l'autre et dans le temps. Ce qui a été observé vient d'abord ; une cause probable est signalée comme à vérifier.",
+        "send": "Rédigé à partir des chiffres de cette page. Relisez, modifiez ce que vous voulez, puis copiez-le dans votre courriel.",
         "machines": "Le cercle vide est le score au début de la période, le cercle plein celui du dernier relevé. Un poste recule dès qu'une règle recule, même si son score tient.",
         "rules": "État au dernier relevé. Les règles vérifiées sur tous les postes, ou qu'aucun poste ne peut montrer, ne figurent pas ici.",
         "worsened": "Entre les deux relevés comparés de chaque poste, postes silencieux compris."
       },
-      "exposedOf": "{total} {total|écart|écarts}, dont {n} à risque élevé",
+      "nav": {
+        "machines": "Postes",
+        "top": "Vue d'ensemble",
+        "first": "Plan d'action",
+        "signals": "Signaux",
+        "trend": "Évolution",
+        "rules": "Règles",
+        "changes": "Reculs",
+        "send": "Message client",
+        "label": "Sections"
+      },
       "onMachines": "{n} {n|poste|postes} sur {total}",
       "newOn": "dont {n} {n|nouveau|nouveaux}",
-      "ruleRef": "Règle ANSSI {item}",
+      "worth": "+{n} {n|pt|pts}",
+      "worthNone": "0 pt",
+      "copy": {
+        "line": "{action} ({rule}, {risk}) : {names}",
+        "score": "Score ANSSI estimé : {score} (aujourd'hui {now})",
+        "plan": "Copier le plan"
+      },
+      "sim": {
+        "was": "aujourd'hui {n}",
+        "title": "Avec les corrections cochées",
+        "score": "Score ANSSI estimé",
+        "open": "Postes avec un écart à risque élevé",
+        "work": "Corrections à faire",
+        "machines": "Postes où intervenir",
+        "tick": "Cocher",
+        "high": "Risques élevés",
+        "all": "Tout",
+        "none": "Rien",
+        "note": "Estimation : une règle cochée compte comme vérifiée si un relevé peut le montrer. Sinon l'écart disparaît, mais la règle reste à compléter et le score ne bouge pas.",
+        "xref": "NIS2 et ISO 27001 suivent par la correspondance Kivigi."
+      },
+      "msg": {
+        "copied": "Copié",
+        "hello": "Bonjour,",
+        "intro": "Voici le point sur la sécurité de vos postes, du {start} au {end}.",
+        "score": "Votre score au regard du guide d'hygiène de l'ANSSI est de {score}.",
+        "up": "Il a gagné {n} {n|point|points} sur {m} {m|poste|postes} que nous pouvons comparer.",
+        "down": "Il a perdu {n} {n|point|points} sur {m} {m|poste|postes} que nous pouvons comparer.",
+        "same": "Il n'a pas changé sur {m} {m|poste|postes} que nous pouvons comparer.",
+        "plan": "Nous vous proposons de commencer par :",
+        "item": "{action} ({n} {n|poste|postes})",
+        "after": "Une fois ces corrections faites et confirmées par un nouveau relevé, nous estimons que le score serait d'environ {score}.",
+        "clean": "Aucun écart n'a été constaté sur les postes relevés récemment.",
+        "silent": "{n} {n|poste n'a|postes n'ont} pas été {n|relevé|relevés} depuis plus de {days} jours : {names}. Dites-nous quand nous pouvons y accéder, ou {n|s'il ne sert|s'ils ne servent} plus.",
+        "bye": "Cordialement,",
+        "today": "score ANSSI aujourd'hui",
+        "then": "estimés, une fois corrigé",
+        "someone": "Votre client",
+        "subject": "Sécurité de vos postes : le point au {date}",
+        "copy": "Copier le message",
+        "note": "Copié avec sa mise en page. Rien n'est envoyé d'ici.",
+        "to": "À",
+        "re": "Objet"
+      },
       "restFirst": "{n} {n|autre écart figure|autres écarts figurent} dans la grille règle par règle.",
+      "sig": {
+        "together": {
+          "t": "{n} postes ont perdu la règle {rule} en même temps",
+          "x": "Entre le {from} et le {to}.",
+          "d": "Une même cause peut tout expliquer : une stratégie, une mise à jour ou un logiciel installé ces jours-là. Cherchez-la avant de corriger poste par poste."
+        },
+        "returned": {
+          "t": "Un écart corrigé est revenu : règle {rule}",
+          "x": "À refaire : {action}.",
+          "d": "Trouvez ce qui défait la correction, par exemple une stratégie ou un logiciel, sinon l'écart reviendra encore."
+        },
+        "slide": {
+          "t": "{machine} recule à chaque relevé",
+          "x": "Du nouveau à chacun de ses {n} derniers relevés, depuis le {from} : {rules}.",
+          "d": "Voyez qui modifie ses réglages, et comment, avant de corriger : sinon le prochain relevé risque de montrer un écart de plus."
+        },
+        "burst": {
+          "t": "{n} règles ont reculé d'un coup sur {machine}",
+          "x": "Entre le {from} et le {to} : {rules}.",
+          "d": "Un seul événement peut les expliquer : une réinstallation, une intervention ou un nouveau logiciel."
+        },
+        "common": {
+          "t": "{action} : nécessaire sur {n} postes sur {total}",
+          "x": "Le même écart, règle ANSSI {rule} :",
+          "d": "Un écart aussi répandu vient souvent d'un réglage partagé. Vérifiez d'abord la stratégie ou le serveur de mises à jour : une seule correction peut suffire."
+        },
+        "chain": {
+          "t": "{machine} : {n} écarts s'enchaînent",
+          "then": "puis",
+          "d": "Rien ne montre que cela a servi. Corriger un seul maillon suffit à rompre la chaîne. Le premier : {action}."
+        },
+        "few": {
+          "t": "{n} {n|poste porte|postes portent} {share} des écarts",
+          "x": "{held} écarts sur {all}, sur {n} des {total} postes relevés récemment :",
+          "d": "Commencez par eux : c'est là qu'une intervention corrige le plus."
+        },
+        "unread": {
+          "t": "{share} du score attend une preuve, pas une correction",
+          "x": "Aucun poste n'en montre assez pour trancher {n|la règle|les règles} {rules}.",
+          "d": "Lancez les relevés en administrateur, puis complétez à la main ce qu'un poste ne peut pas montrer. Le rapport ANSSI indique ce qui manque."
+        },
+        "silent": {
+          "t": "{n} {n|poste est|postes sont} hors de vue",
+          "x": "Aucun relevé depuis plus de {days} jours : {n|son|leur} état actuel n'est pas connu.",
+          "d": "Relevez-{n|le|les}, ou marquez-{n|le comme retiré s'il ne sert|les comme retirés s'ils ne servent} plus."
+        },
+        "hypothesis": "À vérifier",
+        "open": "Voir le poste"
+      },
+      "anonymized": "Version anonymisée",
+      "window": "Du {start} au {end}",
+      "print": "Imprimer",
+      "note": {
+        "posture": "Score moyen des postes ayant un relevé récent à chaque date. La courbe bouge aussi quand un poste rejoint le parc ou devient silencieux ; pas l'évolution affichée en haut de page."
+      },
       "find": "Chercher un poste",
       "sort": {
         "label": "Trier par",
@@ -4709,9 +4909,7 @@
       },
       "shown": "{n} sur {total} affichés",
       "csv": "Exporter vers Excel",
-      "note": {
-        "posture": "Score moyen des postes ayant un relevé récent à chaque date. La courbe bouge aussi quand un poste rejoint le parc ou devient silencieux ; pas l'évolution affichée en haut de page."
-      },
+      "noMatch": "Aucun poste ne correspond.",
       "nothingWorsened": "Rien n'a reculé sur la période.",
       "worseOn": "En recul sur {n} {n|poste|postes}",
       "restWorse": "Et {n} de plus, sur moins de postes.",
