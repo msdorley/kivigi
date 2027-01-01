@@ -4865,7 +4865,7 @@
         "notSilent": "Les postes silencieux ne sont pas comptés ici.",
         "first": "Ordre établi par Kivigi : d'abord ce qui ouvre un poste à une attaque, puis ce qui l'aggrave, puis les traces et l'organisation. À risque égal, ce qui touche le plus de postes.",
         "signals": "Lu d'un poste à l'autre et dans le temps. Ce qui a été observé vient d'abord ; une cause probable est signalée comme à vérifier.",
-        "send": "Rédigé à partir des chiffres de cette page. Relisez, modifiez ce que vous voulez, puis copiez-le dans votre courriel.",
+        "send": "Rédigé à partir des chiffres de cette page. Relisez, modifiez ce que vous voulez, puis copiez-le dans votre courriel. Il ne figure pas dans le PDF, c'est voulu.",
         "machines": "Le cercle vide est le score au début de la période, le cercle plein celui du dernier relevé. Un poste recule dès qu'une règle recule, même si son score tient.",
         "rules": "État au dernier relevé. Les règles vérifiées sur tous les postes, ou qu'aucun poste ne peut montrer, ne figurent pas ici.",
         "worsened": "Entre les deux relevés comparés de chaque poste, postes silencieux compris."

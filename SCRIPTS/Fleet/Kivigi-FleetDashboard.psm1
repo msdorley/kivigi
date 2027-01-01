@@ -1980,7 +1980,7 @@ function New-FleetMessageHtml {
     }
     $to = L 'fleetDrift.html.msg.someone' 'Your customer'; if ($Model.client) { $to = "$($Model.client)" }
     $subject = L 'fleetDrift.html.msg.subject' 'The security of your workstations, as of {date}' @{ date = (Format-Day $Model.window.end) }
-    return ("<section id=""send""><div class=""mw""><div class=""mi""><h2>$(& $e (L 'fleetDrift.html.h.send' 'The update for your customer'))</h2><p class=""sub"">$(& $e (L 'fleetDrift.html.sub.send' 'Written from the figures on this page. Read it, change what you like, then copy it into your email.'))</p>" +
+    return ("<section id=""send""><div class=""mw""><div class=""mi""><h2>$(& $e (L 'fleetDrift.html.h.send' 'The update for your customer'))</h2><p class=""sub"">$(& $e (L 'fleetDrift.html.sub.send' 'Written from the figures on this page. Read it, change what you like, then copy it into your email. It is left out of the PDF on purpose.'))</p>" +
         "<button type=""button"" class=""btn js-only"" id=""copy"" data-done=""$(& $e (L 'fleetDrift.html.msg.copied' 'Copied'))"">$(& $e (L 'fleetDrift.html.msg.copy' 'Copy the message'))</button><p class=""note"">$(& $e (L 'fleetDrift.html.msg.note' 'Copied with its layout. Nothing is sent from here.'))</p></div>" +
         "<div class=""card mail""><dl><div><dt>$(& $e (L 'fleetDrift.html.msg.to' 'To'))</dt><dd>$(& $e $to)</dd></div><div><dt>$(& $e (L 'fleetDrift.html.msg.re' 'Subject'))</dt><dd><b>$(& $e $subject)</b></dd></div></dl>" +
         "<div id=""msg"" role=""textbox"" aria-multiline=""true"" aria-label=""$(& $e (L 'fleetDrift.html.h.send' 'The update for your customer'))"">$body</div></div></div></section>")

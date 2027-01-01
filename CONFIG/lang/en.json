@@ -4865,7 +4865,7 @@
         "notSilent": "Silent workstations are not counted here.",
         "first": "Order set by Kivigi: first what opens a workstation to an attack, then what makes it worse, then traces and organisation. At equal risk, what affects the most workstations.",
         "signals": "Read across the workstations and over time. What was observed comes first; a likely cause is marked as one to check.",
-        "send": "Written from the figures on this page. Read it, change what you like, then copy it into your email.",
+        "send": "Written from the figures on this page. Read it, change what you like, then copy it into your email. It is left out of the PDF on purpose.",
         "machines": "The hollow circle is the score at the start of the period, the solid one the score at the last scan. A workstation is getting worse as soon as one rule does, even if its score holds.",
         "rules": "State at the last scan. Rules verified on every workstation, or that no workstation can show, are left out.",
         "worsened": "Between the two scans compared on each workstation, silent ones included."

@@ -97,6 +97,11 @@ Describe 'The page is self-contained (6.3-R6, R11)' -Tag 'Fast' {
         $urls | Should -Be @('http://www.w3.org/2000/svg')
     }
 
+    It 'says that the message for the customer is left out of the PDF, and leaves it out' {
+        $script:Page | Should -Match '(?s)<section id="send">.{0,700}left out of the PDF on purpose'
+        $script:Page | Should -Match '#send\{display:none!important\}'
+    }
+
     It 'draws its chart as inline SVG, with no gradient Acrobat could drop' {
         $script:Page | Should -Match '<svg[^>]*class="[^"]*\btrend\b'
         $script:Page | Should -Not -Match '(?i)gradient'

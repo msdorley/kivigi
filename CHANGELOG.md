@@ -47,6 +47,8 @@ only lists additions is a marketing document.
 - `-AsOf` with a date alone now covers that whole day, scans included.
 - The message for the customer said "estimés, une fois corrigé" under the
   expected score; it now says "score estimé après ces corrections".
+- The dashboard now says that the message for the customer is left out of the PDF
+  on purpose.
 - **The AutoFix rollback script did not restore the PC.** It wrote the same
   standard values on every PC, whatever was there before. It is replaced by the
   record above. Do not rely on `Rollback_*.ps1` files AutoFix wrote earlier;
