@@ -43,6 +43,7 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
 $coreDir    = Join-Path $Root 'SCRIPTS\Core'
 $reportsDir = Join-Path $Root 'REPORTS'   # where every tool writes
 $progressFile = Join-Path $reportsDir 'window-scan.json'
+$faultLog   = Join-Path $(if ($OutputRoot) { $OutputRoot } else { $Root }) 'LOGS\window.log'
 $modelPath  = Join-Path $coreDir 'Kivigi-WindowModel.psm1'
 Import-Module $modelPath -DisableNameChecking
 Import-Module (Join-Path $coreDir 'Kivigi-Hardware.psm1') -DisableNameChecking
@@ -66,7 +67,7 @@ $App = @{
     Dialog = ''; Started = @(); ReadAt = [datetime]::MinValue; Back = $null; Window = $null; WhyOpen = $false; Failure = ''
     Wide = $false; Tall = $false; Huge = $false; Layout = ''; MiniRing = 84; Rule = 0; Plugged = @{}; Drawn = $false
     Note = $null; Progress = $null; BusySince = [datetime]::MinValue; LookAt = [datetime]::MinValue; Admin = $null
-    Live = $null; LiveSpace = $null; LiveKey = ''; LiveAt = [datetime]::MinValue; FullAt = [datetime]::MinValue; Hardware = $null; HardwareAt = $null; Gauge = @{}; Seen = $null
+    Live = $null; LiveSpace = $null; LiveKey = ''; LiveAt = [datetime]::MinValue; FullAt = [datetime]::MinValue; Hardware = $null; HardwareAt = $null; Gauge = @{}; Seen = $null; Faults = @{}
 }
 
 # ============================================================
@@ -105,7 +106,7 @@ $win.SetResourceReference([System.Windows.Controls.Control]::FontFamilyProperty,
 $brushes = @{}
 function Get-Brush {
     param([string]$Hex)
-    if (-not $brushes[$Hex]) { $b = (New-Object System.Windows.Media.BrushConverter).ConvertFromString($Hex); $b.Freeze(); $brushes[$Hex] = $b }
+    if (-not $brushes[$Hex]) { $b = (New-Object System.Windows.Media.BrushConverter).ConvertFromInvariantString($Hex); $b.Freeze(); $brushes[$Hex] = $b }
     return $brushes[$Hex]
 }
 
@@ -365,7 +366,12 @@ function New-Card {
     return $c
 }
 
-function Get-Length { param([string]$Text) return [System.Windows.GridLength](New-Object System.Windows.GridLengthConverter).ConvertFromString($Text) }
+function Get-Length {
+    # '16' or '1*'. Invariant: ConvertFromString reads numbers in the language of
+    # the PC, and a French Windows refuses the point of 0.43.
+    param([string]$Text)
+    return [System.Windows.GridLength](New-Object System.Windows.GridLengthConverter).ConvertFromInvariantString($Text)
+}
 
 function New-Columns {
     # One stack of cards for each list given.
@@ -392,6 +398,34 @@ $toastTimer.Add_Tick({ $toastTimer.Stop(); $ui.Toast.Visibility = 'Collapsed' })
 function Show-Toast {
     param([string]$Text)
     $ui.ToastText.Text = $Text; $ui.Toast.Visibility = 'Visible'; $toastTimer.Stop(); $toastTimer.Start()
+}
+
+# ============================================================
+# WHEN SOMETHING FAILS
+# ============================================================
+function Write-Fault {
+    # The technical detail goes to the log. Returns where to find it, in words.
+    param([string]$Place, $Record)
+    try {
+        $null = New-Item -ItemType Directory -Path (Split-Path -Parent $faultLog) -Force
+        $line = '{0} [{1}] {2} | {3}' -f (Get-Date).ToString('yyyy-MM-dd HH:mm:ss', [System.Globalization.CultureInfo]::InvariantCulture), $Place, $Record.Exception.Message, ("$($Record.ScriptStackTrace)" -replace '\s*[\r\n]+\s*', ' < ')
+        [System.IO.File]::AppendAllText($faultLog, "$line`r`n", (New-Object System.Text.UTF8Encoding($true)))
+        return (L 'window.fault.log' 'The detail is in {file}.' @{ file = 'LOGS\window.log' })
+    } catch { return (L 'window.fault.nolog' 'The detail could not be written to the stick: {error}' @{ error = $Record.Exception.Message }) }
+}
+
+function Invoke-Part {
+    # Draws one part of a page. If it fails, the others are still drawn: the
+    # fault is said once in plain words, and -PartElse stands in its place.
+    param([string]$PartName, [scriptblock]$PartDo, [scriptblock]$PartElse)
+    try { return (& $PartDo) } catch {
+        $fault = "$PartName $($_.Exception.Message)"
+        if (-not $App.Faults.ContainsKey($fault)) {
+            $App.Faults[$fault] = $true
+            Show-Toast ((L 'window.fault.part' 'Part of this page could not be shown. The rest works.') + ' ' + (Write-Fault $PartName $_))
+        }
+    }
+    if ($PartElse) { return (& $PartElse) }
 }
 
 function Get-ClueText {
@@ -646,8 +680,8 @@ function Set-Gauge {
     foreach ($g in @($App.Gauge[$Key], $App.Gauge["s:$Key"])) {
         if ($null -eq $g) { continue }
         $g.Text.Text = L 'window.live.free' '{free} free of {total}' @{ free = (Format-Size $Free); total = (Format-Size $Total) }
-        $g.Full.Width = Get-Length "$(([math]::Max($used, 0.001)).ToString([System.Globalization.CultureInfo]::InvariantCulture))*"
-        $g.Rest.Width = Get-Length "$(([math]::Max(1 - $used, 0.001)).ToString([System.Globalization.CultureInfo]::InvariantCulture))*"
+        $g.Full.Width = New-Object System.Windows.GridLength([math]::Max([double]0.001, $used), [System.Windows.GridUnitType]::Star)
+        $g.Rest.Width = New-Object System.Windows.GridLength([math]::Max([double]0.001, 1 - $used), [System.Windows.GridUnitType]::Star)
         $g.Bar.Background = Get-Brush $(if ($used -gt 0.9) { '#E5484D' } else { '#1A6BBC' })
     }
 }
@@ -774,35 +808,45 @@ function Show-Live {
     foreach ($k in @($App.Plugged.Keys)) { if (@($h.disks | Where-Object { $_ -and $_.outside -and "$($_.model)" -eq $k }).Count -eq 0) { $App.Plugged.Remove($k) } }
 
     # Inside.
-    $none = L 'window.fact.unknown' 'not read'
+    $none = L 'window.fact.unknown' 'not read'; $broken = L 'window.fact.broken' 'could not be shown'
     $in = @(); $out = @()
-    if ($null -ne $h.processor) { $in += New-Tile -Icon 'cpu' -Title $h.processor.name -Note (L 'window.live.cores' '{count} {count|core|cores}' @{ count = [int]$h.processor.cores }) }
-    else { $in += New-Tile -Icon 'cpu' -Title (L 'window.live.processor' 'Processor') -Note $none }
-    if ($null -ne $h.memory) {
-        $g = @(); if ($null -ne $h.memory.free) { $g = @(@{ Key = 'memory'; Name = ''; Free = $h.memory.free; Total = $h.memory.total }) }
-        $in += New-Tile -Icon 'memory-stick' -Title (L 'window.live.memory' 'Memory, {size}' @{ size = (Format-Size $h.memory.total) }) -Gauges $g
-    } else { $in += New-Tile -Icon 'memory-stick' -Title (L 'window.live.memory.name' 'Memory') -Note $none }
+    $in += @(Invoke-Part 'processor' {
+        if ($null -ne $h.processor) { New-Tile -Icon 'cpu' -Title $h.processor.name -Note (L 'window.live.cores' '{count} {count|core|cores}' @{ count = [int]$h.processor.cores }) }
+        else { New-Tile -Icon 'cpu' -Title (L 'window.live.processor' 'Processor') -Note $none }
+    } { New-Tile -Icon 'cpu' -Title (L 'window.live.processor' 'Processor') -Note $broken })
+    $in += @(Invoke-Part 'memory' {
+        if ($null -ne $h.memory) {
+            $g = @(); if ($null -ne $h.memory.free) { $g = @(@{ Key = 'memory'; Name = ''; Free = $h.memory.free; Total = $h.memory.total }) }
+            New-Tile -Icon 'memory-stick' -Title (L 'window.live.memory' 'Memory, {size}' @{ size = (Format-Size $h.memory.total) }) -Gauges $g
+        } else { New-Tile -Icon 'memory-stick' -Title (L 'window.live.memory.name' 'Memory') -Note $none }
+    } { New-Tile -Icon 'memory-stick' -Title (L 'window.live.memory.name' 'Memory') -Note $broken })
     if ($null -eq $h.disks) { $in += New-Tile -Icon 'hard-drive' -Title (L 'window.live.disks' 'Disks') -Note $none }
-    foreach ($d in @($h.disks | Where-Object { $_ -and -not $_.outside })) { $in += New-DiskTile $d $diff.Added $fresh }
+    foreach ($d in @($h.disks | Where-Object { $_ -and -not $_.outside })) { $in += @(Invoke-Part 'internal disk' { New-DiskTile $d $diff.Added $fresh } { New-Tile -Icon 'hard-drive' -Title "$($d.model)" -Note $broken }) }
 
     # Connected.
-    foreach ($d in @($h.disks | Where-Object { $_ -and $_.outside })) { $out += New-DiskTile $d $diff.Added $fresh }
+    foreach ($d in @($h.disks | Where-Object { $_ -and $_.outside })) { $out += @(Invoke-Part 'external drive' { New-DiskTile $d $diff.Added $fresh } { New-Tile -Icon 'usb' -Title "$($d.model)" -Note $broken }) }
     if ($null -eq $h.disks) { $out += New-Tile -Icon 'usb' -Title (L 'window.live.external' 'External drives') -Note $none }
     elseif (@($h.disks | Where-Object { $_.outside }).Count -eq 0) { $out += New-Tile -Icon 'usb' -Title (L 'window.live.nousb' 'No external drive') -Note (L 'window.live.nousb.note' 'One plugged in now would show here') }
-    if ($null -eq $h.screens) { $out += New-Tile -Icon 'monitor' -Title (L 'window.live.screens' 'Screens') -Note $none }
-    else {
-        $names = @(Get-ScreenName @($h.screens | Where-Object { $_ }))
-        if ($names.Count -eq 1) { $out += New-Tile -Icon 'monitor' -Title $names[0] -Note (L 'window.live.screen' 'Screen') }
-        elseif ($names.Count -gt 1) { $out += New-Tile -Icon 'monitor' -Title (L 'window.live.screen.count' '{count} screens' @{ count = $names.Count }) -Note ($names -join ', ') }
-    }
-    if ($null -eq $h.printers) { $out += New-Tile -Icon 'printer' -Title (L 'window.live.printers' 'Printers') -Note $none }
-    else {
-        $names = @($h.printers | Where-Object { $_ } | ForEach-Object { $_.name })
-        if ($names.Count -eq 1) { $out += New-Tile -Icon 'printer' -Title $names[0] -Note $(if ($h.printers[0].default) { L 'window.live.printer.default' 'Default printer' } else { L 'window.live.printer' 'Printer' }) }
-        elseif ($names.Count -gt 1) { $out += New-Tile -Icon 'printer' -Title (L 'window.live.printer.count' '{count} printers' @{ count = $names.Count }) -Note ($names -join ', ') }
-    }
-    $shares = @($h.shares | Where-Object { $_ })
-    if ($shares.Count -gt 0) { $out += New-Tile -Icon 'network' -Title (L 'window.live.shares' '{count} network {count|drive|drives}' @{ count = $shares.Count }) -Note (@($shares | ForEach-Object { "$($_.letter) $($_.path)" }) -join ', ') }
+    $out += @(Invoke-Part 'screens' {
+        if ($null -eq $h.screens) { New-Tile -Icon 'monitor' -Title (L 'window.live.screens' 'Screens') -Note $none }
+        else {
+            $names = @(Get-ScreenName @($h.screens | Where-Object { $_ }))
+            if ($names.Count -eq 1) { New-Tile -Icon 'monitor' -Title $names[0] -Note (L 'window.live.screen' 'Screen') }
+            elseif ($names.Count -gt 1) { New-Tile -Icon 'monitor' -Title (L 'window.live.screen.count' '{count} screens' @{ count = $names.Count }) -Note ($names -join ', ') }
+        }
+    } { New-Tile -Icon 'monitor' -Title (L 'window.live.screens' 'Screens') -Note $broken })
+    $out += @(Invoke-Part 'printers' {
+        if ($null -eq $h.printers) { New-Tile -Icon 'printer' -Title (L 'window.live.printers' 'Printers') -Note $none }
+        else {
+            $names = @($h.printers | Where-Object { $_ } | ForEach-Object { $_.name })
+            if ($names.Count -eq 1) { New-Tile -Icon 'printer' -Title $names[0] -Note $(if ($h.printers[0].default) { L 'window.live.printer.default' 'Default printer' } else { L 'window.live.printer' 'Printer' }) }
+            elseif ($names.Count -gt 1) { New-Tile -Icon 'printer' -Title (L 'window.live.printer.count' '{count} printers' @{ count = $names.Count }) -Note ($names -join ', ') }
+        }
+    } { New-Tile -Icon 'printer' -Title (L 'window.live.printers' 'Printers') -Note $broken })
+    $out += @(Invoke-Part 'network drives' {
+        $shares = @($h.shares | Where-Object { $_ })
+        if ($shares.Count -gt 0) { New-Tile -Icon 'network' -Title (L 'window.live.shares' '{count} network {count|drive|drives}' @{ count = $shares.Count }) -Note (@($shares | ForEach-Object { "$($_.letter) $($_.path)" }) -join ', ') }
+    })
     foreach ($x in @(@($ui.Inside, $in), @($ui.Outside, $out))) {
         $n = @($x[1]).Count
         $columns = if (-not $App.Wide) { 1 } elseif ($n -in @(1, 2, 4)) { [math]::Min(2, $n) } elseif ($App.Huge) { 3 } else { 2 }
@@ -830,23 +874,27 @@ function Show-Live {
     if ($App.State.Fact.Model) { [void]$ui.PcPicture.Children.Add((New-Text $App.State.Fact.Model '#56647A' 12 'Body' '4,0' -Center)) }
 
     # What is worth a sentence. Nothing to say: nothing said.
-    $most = if ($App.Tall) { 3 } else { 2 }
-    foreach ($a in @(Get-HardwareAdvice -Now $h -Before $then | Select-Object -First $most)) {
-        $row = New-Object System.Windows.Controls.DockPanel; $row.Margin = '0,9,0,0'
-        $color = switch ($a.Kind) { 'fault' { '#FF8A82' } 'full' { '#FF8A82' } 'own' { '#F5B74E' } 'open' { '#F5B74E' } default { '#75BAFF' } }
-        $dot = New-Object System.Windows.Shapes.Ellipse; $dot.Width = 9; $dot.Height = 9; $dot.Fill = Get-Brush $color; $dot.Margin = '1,5,9,0'; $dot.VerticalAlignment = 'Top'
-        [void]$row.Children.Add($dot); [void]$row.Children.Add((New-Text (Get-AdviceText $a) '#C5D5EA' 14)); [void]$ui.Advice.Children.Add($row)
+    Invoke-Part 'advice' {
+        $most = if ($App.Tall) { 3 } else { 2 }
+        foreach ($a in @(Get-HardwareAdvice -Now $h -Before $then | Select-Object -First $most)) {
+            $row = New-Object System.Windows.Controls.DockPanel; $row.Margin = '0,9,0,0'
+            $color = switch ($a.Kind) { 'fault' { '#FF8A82' } 'full' { '#FF8A82' } 'own' { '#F5B74E' } 'open' { '#F5B74E' } default { '#75BAFF' } }
+            $dot = New-Object System.Windows.Shapes.Ellipse; $dot.Width = 9; $dot.Height = 9; $dot.Fill = Get-Brush $color; $dot.Margin = '1,5,9,0'; $dot.VerticalAlignment = 'Top'
+            [void]$row.Children.Add($dot); [void]$row.Children.Add((New-Text (Get-AdviceText $a) '#C5D5EA' 14)); [void]$ui.Advice.Children.Add($row)
+        }
     }
 
     # What the last scan saw, apart from what is there now.
     $ui.ThenText.Visibility = 'Collapsed'
-    if (@($App.State.Scans).Count -gt 0) {
-        $date = Format-Day $App.State.Scans[-1].At
-        $ui.ThenText.Text = if ($null -eq $then -or $null -eq $then.disks) { L 'window.then.none' 'The scan of {date} did not record the drives. The next one will.' @{ date = $date } }
-            else { L 'window.then.seen' 'At the scan of {date}: {inside} internal {inside|disk|disks}, {outside} external {outside|drive|drives}.' @{ date = $date; inside = @($then.disks | Where-Object { -not $_.outside }).Count; outside = @($then.disks | Where-Object { $_.outside -and -not $_.own }).Count } }
-        $ui.ThenText.Visibility = 'Visible'
+    Invoke-Part 'last scan' {
+        if (@($App.State.Scans).Count -gt 0) {
+            $date = Format-Day $App.State.Scans[-1].At
+            $ui.ThenText.Text = if ($null -eq $then -or $null -eq $then.disks) { L 'window.then.none' 'The scan of {date} did not record the drives. The next one will.' @{ date = $date } }
+                else { L 'window.then.seen' 'At the scan of {date}: {inside} internal {inside|disk|disks}, {outside} external {outside|drive|drives}.' @{ date = $date; inside = @($then.disks | Where-Object { -not $_.outside }).Count; outside = @($then.disks | Where-Object { $_.outside -and -not $_.own }).Count } }
+            $ui.ThenText.Visibility = 'Visible'
+        }
     }
-    Show-Scene -Fresh $fresh
+    Invoke-Part 'drawing' { Show-Scene -Fresh $fresh }
     Show-LiveTime
 }
 
@@ -883,8 +931,14 @@ function Watch-Hardware {
     if ($null -ne $job) {
         if (-not $job.Handle.IsCompleted) { return }
         $App.Live = $null; $App.LiveAt = Get-Date
-        try { $got = @($job.Shell.EndInvoke($job.Handle))[-1] } catch { Write-Verbose "$_"; return } finally { $job.Shell.Dispose() }
-        if ($null -eq $got) { return }
+        $got = $null
+        try { $got = @($job.Shell.EndInvoke($job.Handle))[-1] } catch {
+            if (-not $App.Faults.ContainsKey('reading')) { $App.Faults['reading'] = $true; $null = Write-Fault 'reading this PC' $_ }
+        } finally { $job.Shell.Dispose() }
+        if ($null -eq $got) {
+            if ($null -eq $App.Hardware) { $ui.LiveText.Text = L 'window.live.failed' 'This PC could not be read. Trying again...' }
+            return
+        }
         if ($null -ne $got.Record) { $App.LiveKey = $got.Pulse.Key; $App.FullAt = Get-Date; Set-Hardware $got.Record } else { Set-Pulse $got.Pulse }
         return
     }
@@ -1330,7 +1384,7 @@ function Invoke-Safely {
     # One failed click is said, and the window stays. It must not close on the
     # technician in the middle of a visit.
     param([scriptblock]$Do)
-    try { & $Do } catch { Show-Toast (L 'window.error' 'That did not work: {error}' @{ error = $_.Exception.Message }) }
+    try { & $Do } catch { Show-Toast ((L 'window.error' 'That did not work.') + ' ' + (Write-Fault 'action' $_)) }
 }
 
 function Watch-Elevate {
@@ -1469,7 +1523,7 @@ $clock.Add_Tick({
     } catch {
         # The first reading decides whether the window can be used at all.
         if (-not $App.Ready) { $App.Failure = $_.Exception.Message; $win.Close() }
-        else { Show-Toast (L 'window.error' 'That did not work: {error}' @{ error = $_.Exception.Message }) }
+        else { $failed = $_; Invoke-Part 'page' { throw $failed } }
     }
 })
 $App.LastTool = ''

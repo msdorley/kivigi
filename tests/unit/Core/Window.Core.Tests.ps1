@@ -9,10 +9,15 @@
     than on Windows there is no such window, and these tests are skipped.
 #>
 
-BeforeDiscovery { $script:OnWindows = [Environment]::OSVersion.Platform -eq 'Win32NT' }
+BeforeDiscovery {
+    $script:OnWindows = [Environment]::OSVersion.Platform -eq 'Win32NT'
+    # How Windows writes numbers: 0.43 in the United States, 0,43 in France.
+    $script:Cultures = @(@{ Culture = 'en-US' }, @{ Culture = 'fr-FR' })
+}
 
-Describe 'The Kivigi window (Windows)' -Tag 'Slow' -Skip:(-not $script:OnWindows) {
+Describe 'The Kivigi window (Windows), numbers as in <Culture>' -Tag 'Slow' -Skip:(-not $script:OnWindows) -ForEach $script:Cultures {
     BeforeAll {
+        $script:Culture = $Culture
         $script:RepoRoot = Split-Path (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent) -Parent
         Import-Module (Join-Path $script:RepoRoot 'SCRIPTS\Fleet\Kivigi-FleetStore.psm1') -DisableNameChecking
         $script:Stick = Join-Path ([System.IO.Path]::GetTempPath()) ('kv window ' + [guid]::NewGuid().ToString('N').Substring(0, 6))
@@ -56,10 +61,11 @@ Describe 'The Kivigi window (Windows)' -Tag 'Slow' -Skip:(-not $script:OnWindows
         Add-TestScan 'Garage Exemple'  'PC-ATELIER-1' 'SN-4' 30 '---po-pppoppoopop-popp------opop-ppo-o---p'
 
         function Open-Window {
-            param([string]$Steps, [string]$Language = 'en', [string]$Name = 'PC-VENTES-03', [string]$Serial = 'SN-1', [switch]$NotAdmin, [string]$Domain = '', [switch]$Live)
+            param([string]$Steps, [string]$Language = 'en', [string]$Name = 'PC-VENTES-03', [string]$Serial = 'SN-1', [switch]$NotAdmin, [string]$Domain = '', [switch]$Live, [switch]$Faulty)
             $out = Join-Path $script:Stick 'notes.json'
-            if (Test-Path -LiteralPath $out) { Remove-Item -LiteralPath $out }
-            $a = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $script:RepoRoot 'tests\Open-TestWindow.ps1'), '-Root', $script:Stick, '-Steps', $Steps, '-Out', $out, '-Language', $Language, '-Hostname', $Name, '-Serial', $Serial)
+            $log = Join-Path $script:Stick 'LOGS\window.log'
+            foreach ($f in @($out, $log)) { if (Test-Path -LiteralPath $f) { Remove-Item -LiteralPath $f } }
+            $a = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $script:RepoRoot 'tests\Open-TestWindow.ps1'), '-Root', $script:Stick, '-Steps', $Steps, '-Out', $out, '-Language', $Language, '-Hostname', $Name, '-Serial', $Serial, '-Culture', $script:Culture)
             if ($NotAdmin) { $a += '-NotAdmin' }
             if ($Live) { $a += '-Live' }
             if ($Domain) { $a += @('-Domain', $Domain) }
@@ -69,6 +75,9 @@ Describe 'The Kivigi window (Windows)' -Tag 'Slow' -Skip:(-not $script:OnWindows
             if (-not (Test-Path -LiteralPath $out)) { throw "The window wrote nothing. $text" }
             $n = Get-Content -LiteralPath $out -Raw -Encoding UTF8 | ConvertFrom-Json
             if (@($n.PSObject.Properties.Name) -contains 'error') { throw $n.error }
+            # The window hides a fault from nobody: none is allowed here, on any page.
+            if (-not $Faulty -and (Test-Path -LiteralPath $log)) { throw (Get-Content -LiteralPath $log -Raw -Encoding UTF8) }
+            foreach ($p in $n.PSObject.Properties) { $p.Value.Culture | Should -Be $script:Culture }
             return $n
         }
         function Get-Words { param($Note) return (@($Note.Text) -join "`n") }
@@ -122,6 +131,8 @@ Describe 'The Kivigi window (Windows)' -Tag 'Slow' -Skip:(-not $script:OnWindows
         $w = Get-Words $n.before
         foreach ($x in @('Intel Core i5-1340P', 'Samsung PM9A1', '212 Go libres sur 477 Go', 'Le support de Kivigi', '2 .crans', 'HP LaserJet M404', 'En direct, lu . \d\d:\d\d:\d\d', 'WD Elements .tait l. au relev.', '1 disque interne, 1 support externe\.')) { $w | Should -Match $x }
         $w | Should -Not -Match 'Seagate'
+        # The bars say what the words say: 9.4 of 16, 212.4 of 476.9, 41.8 of 57.3.
+        foreach ($b in @(0.41, 0.55, 0.27)) { @($n.before.Bars) | Should -Contain $b }
         foreach ($p in @('plugged', 'big')) { Get-Words $n.$p | Should -Match 'Branch. . \d\d:\d\d'; Get-Words $n.$p | Should -Match 'Seagate Portable \(F:\) n.est pas chiffr'; Get-Words $n.$p | Should -Match 'Nouveau depuis le relev' }
         Get-Words $n.out | Should -Not -Match 'Seagate'
         foreach ($p in $n.PSObject.Properties) { $p.Value.Wide | Should -BeFalse -Because "$($p.Name) must fit in the window"; Get-Words $p.Value | Should -Not -Match '\{\w+[}|]' }
@@ -145,6 +156,15 @@ Describe 'The Kivigi window (Windows)' -Tag 'Slow' -Skip:(-not $script:OnWindows
         foreach ($p in $n.PSObject.Properties) { $p.Value.Wide | Should -BeFalse -Because "$($p.Name) must fit in the window"; Get-Words $p.Value | Should -Not -Match '\{\w+[}|]|report\.anssi' }
         # No defect: the tools, as before.
         Get-Words (Open-Window -Name 'PC-DIRECTION' -Serial 'SN-3' -Steps 'page:fix|say:a').a | Should -Not -Match 'Defect \d'
+    }
+
+    It 'keeps the rest of the page when one part cannot be drawn, and says so in plain words' {
+        $n = Open-Window -Language 'fr' -Steps 'view:1920x1040|spoil:processor|say:spoiled|shot:54-panne' -Faulty
+        $w = Get-Words $n.spoiled
+        $w | Should -Match "Processeur\n(impossible . afficher)"
+        foreach ($x in @('212 Go libres sur 477 Go', '41,8 Go libres sur 57,3 Go', 'HP LaserJet M404', 'En direct, lu . \d\d:\d\d:\d\d', 'Une partie de cette page n.a pas pu s.afficher\. Le reste fonctionne\.', 'LOGS\\window\.log')) { $w | Should -Match $x }
+        $w | Should -Not -Match 'many|Int32|Exception'
+        Get-Content -LiteralPath (Join-Path $script:Stick 'LOGS\window.log') -Raw -Encoding UTF8 | Should -Match '\[processor.*many'
     }
 
     It 'reads the PC it runs on by itself' {

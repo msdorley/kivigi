@@ -35,6 +35,16 @@ BeforeAll {
     $script:Now = [datetime]'2026-07-13T10:00:00'
 }
 
+Describe 'Numbers in the code of the window' -Tag 'Fast' {
+    It 'are never read in the language of the PC (<_>)' -ForEach @('Kivigi-Window.ps1', 'Kivigi-WindowScene.ps1', 'Kivigi-WindowModel.psm1', 'Kivigi-Hardware.psm1') {
+        # ConvertFromString refuses 0.43 on a French Windows, where it is 0,43.
+        $code = [System.IO.File]::ReadAllText((Join-Path (Split-Path (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent) -Parent) "SCRIPTS/Core/$_"))
+        $code | Should -Not -Match '\.ConvertFromString\('
+        $code | Should -Not -Match '\[(double|decimal|single|datetime)\]::(Try)?Parse\([^,)]*\)'
+        $code | Should -Not -Match "\.ToString\('0[.#0]*'\)"
+    }
+}
+
 Describe 'Customer names (window)' -Tag 'Fast' {
     It 'never turns "<Text>" into a customer' -ForEach @(
         @{ Text = 'r' }, @{ Text = 'H' }, @{ Text = '' }, @{ Text = '  ' }, @{ Text = 'ab' }, @{ Text = '...' }, @{ Text = '-abc' }, @{ Text = '1 2' }, @{ Text = '"""' }

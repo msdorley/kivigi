@@ -369,7 +369,7 @@
         </StackPanel>
       </ScrollViewer>
 
-      <Border x:Name="Toast" Grid.ColumnSpan="2" Background="#0F1E36" CornerRadius="10" Padding="18,10" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="40,0,40,22" Visibility="Collapsed"><TextBlock x:Name="ToastText" Foreground="#FFFFFF" TextWrapping="Wrap" TextAlignment="Center" AutomationProperties.LiveSetting="Assertive"/></Border>
+      <Border x:Name="Toast" Grid.ColumnSpan="2" Background="#0F1E36" CornerRadius="10" Padding="18,10" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="40,0,40,118" Visibility="Collapsed"><TextBlock x:Name="ToastText" Foreground="#FFFFFF" TextWrapping="Wrap" TextAlignment="Center" AutomationProperties.LiveSetting="Assertive"/></Border>
     </Grid>
 
     <Grid x:Name="Veil" Grid.Row="1" Background="#800F1E36" Visibility="Collapsed" KeyboardNavigation.TabNavigation="Cycle" FocusManager.IsFocusScope="True">

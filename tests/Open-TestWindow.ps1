@@ -18,6 +18,10 @@
       scan:done|failed|stopped       the scan ends that way
       plug:USB name                  an external drive is plugged in
       unplug:USB name                and taken out
+      spoil:processor                an answer of Windows that cannot be drawn
+.PARAMETER Culture
+    The language Windows writes numbers and dates in, such as fr-FR. Apart from
+    -Language, the language of the texts: a French PC has both.
 .PARAMETER Live
     Reads the hardware of the PC the test runs on, instead of a made-up one.
 .PARAMETER Out
@@ -25,9 +29,12 @@
 #>
 param(
     [Parameter(Mandatory)][string]$Root, [Parameter(Mandatory)][string]$Steps, [Parameter(Mandatory)][string]$Out,
-    [string]$Language = 'en', [string]$Hostname = 'PC-VENTES-03', [string]$Serial = 'SN-1', [switch]$NotAdmin, [string]$Domain = '', [string]$Pictures = '', [switch]$Live
+    [string]$Language = 'en', [string]$Hostname = 'PC-VENTES-03', [string]$Serial = 'SN-1', [switch]$NotAdmin, [string]$Domain = '', [string]$Pictures = '', [switch]$Live, [string]$Culture = 'en-US'
 )
 $ErrorActionPreference = 'Stop'
+# This thread, and the ones the window starts to read the PC.
+$c = [System.Globalization.CultureInfo]::GetCultureInfo($Culture)
+[System.Globalization.CultureInfo]::DefaultThreadCurrentCulture = $c; [System.Threading.Thread]::CurrentThread.CurrentCulture = $c
 Import-Module (Join-Path $Root 'SCRIPTS\Core\Kivigi-Locale.psm1') -DisableNameChecking
 $null = Initialize-Locale -Language $Language -ConfigDir (Join-Path $Root 'CONFIG')
 $fact = [PSCustomObject]@{
@@ -85,7 +92,7 @@ $ready = {
                     $a.Window.UpdateLayout()
                     $global:KwNotes[$rest] = [ordered]@{
                         Head = $a.Ui.Head.Text; Hero = $a.Ui.HeroTitle.Text; Button = "$($a.Ui.HeroButton.Tag)"; Ring = $a.Ui.RingCount.Text
-                        Text = [object[]]@(Get-ShownText $a.Ui.Root); Started = [object[]]@($a.Started)
+                        Text = [object[]]@(Get-ShownText $a.Ui.Root); Culture = [System.Globalization.CultureInfo]::CurrentCulture.Name; Bars = [object[]]@($a.Gauge.Values | ForEach-Object { [math]::Round($_.Full.ActualWidth / [math]::Max(1, $_.Full.ActualWidth + $_.Rest.ActualWidth), 2) }); Started = [object[]]@($a.Started)
                         Wide = ($a.Ui.PageHome.ActualWidth -gt $a.Ui.Scroll.ViewportWidth -or $a.Ui.PageStep.ActualWidth -gt $a.Ui.Scroll.ViewportWidth)
                     }
                 }
@@ -106,6 +113,10 @@ $ready = {
                     if ($verb -eq 'plug') { $r.disks = [object[]](@($r.disks) + ([PSCustomObject](& $global:KwDisk $rest 931.5 '' $true 'F:' 388.1 'off' $false))) }
                     else { $r.disks = [object[]]@($r.disks | Where-Object { $_.model -ne $rest }) }
                     $global:KwHardware = $r; & $a.Plug $r; $global:KwPause = 5
+                }
+                'spoil' {
+                    $r = $global:KwHardware | ConvertTo-Json -Depth 6 | ConvertFrom-Json; $r.processor.cores = 'many'
+                    & $a.Plug $r; $global:KwPause = 5
                 }
                 'scan' {
                     # What Invoke-ANSSIReport.ps1 writes, without a scan.
