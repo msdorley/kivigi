@@ -1,0 +1,31 @@
+﻿Pester v5.7.1
+
+Starting discovery in 5 files.
+Discovery found 255 tests in 425ms.
+Filter 'FullName' set to ('*follows the scan*', '*42 blocks*', '*step by step*').
+Filters selected 6 tests to run.
+Running tests.
+
+Running tests from 'D:\a\kivigi\kivigi\tests\unit\Core\Window.Core.Tests.ps1'
+Describing The Kivigi window (Windows), numbers as in en-US
+  [+] shows the scan step by step, and says how it ended
+ 43.91s (43.88s|33ms)
+  [+] follows the scan on its own screen: what is read, then the 42 rules
+ 36.22s (36.21s|1ms)
+  [+] shows the result as 42 blocks, and opens the rule that is chosen
+ 46.14s (46.14s|1ms)
+
+Describing The Kivigi window (Windows), numbers as in fr-FR
+  [+] shows the scan step by step, and says how it ended
+ 42.59s (42.58s|9ms)
+  [+] follows the scan on its own screen: what is read, then the 42 rules
+ 36.63s (36.63s|1ms)
+  [+] shows the result as 42 blocks, and opens the rule that is chosen
+ 46s (46s|1ms)
+Tests completed in 253.51s
+Tests Passed: 6, 
+Failed: 0, 
+Skipped: 0, 
+Inconclusive: 0, 
+
+NotRun: 249
