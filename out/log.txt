@@ -1,0 +1,80 @@
+﻿Pester v5.7.1
+
+Starting discovery in 5 files.
+Discovery found 244 tests in 843ms.
+Filter 'FullName' set to ('*part of the PC*', '*rules by theme*', '*keeps the rest*', '*reads the PC*', '*draws the 
+PC*', '*shows both disks*', '*defect before and after*').
+Filters selected 14 tests to run.
+Running tests.
+
+Running tests from 'D:\a\kivigi\kivigi\tests\unit\Core\Window.Core.Tests.ps1'
+Describing The Kivigi window (Windows), numbers as in en-US
+  [+] shows the rules by theme and the defects by name at every size
+ 54.45s (54.4s|43ms)
+::error::[-] draws the PC with its drives, and keeps what is there now apart from the last scan 20.85s (20.85s|3ms)
+::group::Message
+Expected 0.41 to be found in collection @(0, 0, 0), but it was not found.
+at foreach ($b in @(0.41, 0.55, 0.27)) { @($n.before.Bars) | Should -Contain $b }, 
+D:\a\kivigi\kivigi\tests\unit\Core\Window.Core.Tests.ps1:137
+at <ScriptBlock>, D:\a\kivigi\kivigi\tests\unit\Core\Window.Core.Tests.ps1:137
+::endgroup::
+  [+] shows both disks and says what to do first, as on a PC with little room
+ 69.46s (69.46s|2ms)
+::error::[-] opens a part of the PC from the drawing: what it is, how it is, what to do 52.41s (52.41s|2ms)
+::group::Message
+Expected strings to be the same, but they were different.
+Expected length: 0
+Actual length:   2
+Strings differ at index 0.
+Expected: ''
+But was:  'D:'
+^
+at $n.back.Hero | Should -Match 'Choisissez'; $n.back.Part | Should -Be ''; $n.gone.Part | Should -Be '', 
+D:\a\kivigi\kivigi\tests\unit\Core\Window.Core.Tests.ps1:192
+at <ScriptBlock>, D:\a\kivigi\kivigi\tests\unit\Core\Window.Core.Tests.ps1:192
+::endgroup::
+  [+] shows each defect before and after its correction, and what does it
+ 24.17s (24.17s|2ms)
+  [+] keeps the rest of the page when one part cannot be drawn, and says so in plain words
+ 14.47s (14.47s|3ms)
+  [+] reads the PC it runs on by itself
+ 19.22s (19.21s|2ms)
+
+Describing The Kivigi window (Windows), numbers as in fr-FR
+  [+] shows the rules by theme and the defects by name at every size
+ 49.15s (49.14s|4ms)
+::error::[-] draws the PC with its drives, and keeps what is there now apart from the last scan 20.13s (20.13s|2ms)
+::group::Message
+Expected 0.41 to be found in collection @(0, 0, 0), but it was not found.
+at foreach ($b in @(0.41, 0.55, 0.27)) { @($n.before.Bars) | Should -Contain $b }, 
+D:\a\kivigi\kivigi\tests\unit\Core\Window.Core.Tests.ps1:137
+at <ScriptBlock>, D:\a\kivigi\kivigi\tests\unit\Core\Window.Core.Tests.ps1:137
+::endgroup::
+  [+] shows both disks and says what to do first, as on a PC with little room
+ 65.03s (65.03s|2ms)
+::error::[-] opens a part of the PC from the drawing: what it is, how it is, what to do 50.9s (50.9s|2ms)
+::group::Message
+Expected strings to be the same, but they were different.
+Expected length: 0
+Actual length:   2
+Strings differ at index 0.
+Expected: ''
+But was:  'D:'
+^
+at $n.back.Hero | Should -Match 'Choisissez'; $n.back.Part | Should -Be ''; $n.gone.Part | Should -Be '', 
+D:\a\kivigi\kivigi\tests\unit\Core\Window.Core.Tests.ps1:192
+at <ScriptBlock>, D:\a\kivigi\kivigi\tests\unit\Core\Window.Core.Tests.ps1:192
+::endgroup::
+  [+] shows each defect before and after its correction, and what does it
+ 23.62s (23.62s|2ms)
+  [+] keeps the rest of the page when one part cannot be drawn, and says so in plain words
+ 14.09s (14.08s|1ms)
+  [+] reads the PC it runs on by itself
+ 19.58s (19.58s|2ms)
+Tests completed in 500.73s
+Tests Passed: 10, 
+Failed: 4, 
+Skipped: 0, 
+Inconclusive: 0, 
+
+NotRun: 230
