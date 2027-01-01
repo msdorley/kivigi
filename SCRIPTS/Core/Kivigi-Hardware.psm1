@@ -111,7 +111,7 @@ function ConvertTo-HardwareRecord {
             $outside = [int]$d.BusType -in @(4, 7, 12)
             @{
                 model = ("$($d.FriendlyName)" -replace '\s{2,}', ' ').Trim(); size = (& $gb $d.Size); kind = $kind; outside = $outside; health = $health
-                own = ($OwnLetter -and $letters -contains $OwnLetter); system = [bool]$d.IsBoot
+                own = [bool]($outside -and $OwnLetter -and $letters -contains $OwnLetter); system = [bool]$d.IsBoot
                 volumes = [object[]]@($letters | Where-Object { $volumes.ContainsKey($_) } | ForEach-Object { $volumes[$_] })
             }
         })

@@ -5320,7 +5320,7 @@
     "live.crypt.locked": "Encrypted and locked",
     "live.crypt.unread": "Encryption not read",
     "live.own": "The Kivigi drive",
-    "live.new": "New since the last scan",
+    "live.new": "New since the scan",
     "live.kind.outside": "External",
     "live.health.good": "healthy",
     "live.health.warning": "Windows warns about it",

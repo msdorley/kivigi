@@ -690,7 +690,7 @@ function New-DiskTile {
     foreach ($x in @('on', 'locked', 'unread', 'off')) { if (@($v | Where-Object { $_.encryption -eq $x }).Count -gt 0) { $lock = $x } }
     $mark = ''
     if ($Disk.own) { $mark = L 'window.live.own' 'The Kivigi drive' }
-    elseif ($Added -contains $Disk) { $mark = L 'window.live.new' 'New since the last scan' }
+    elseif ($Added -contains $Disk) { $mark = L 'window.live.new' 'New since the scan' }
     $kind = if ($Disk.outside) { L 'window.live.kind.outside' 'External' } else { $Disk.kind }
     $health = switch ($Disk.health) {
         'good'    { L 'window.live.health.good' 'healthy' }
@@ -768,8 +768,19 @@ function Show-Live {
     if ($shares.Count -gt 0) { $out += New-Tile -Icon 'network' -Title (L 'window.live.shares' '{count} network {count|drive|drives}' @{ count = $shares.Count }) -Note (@($shares | ForEach-Object { "$($_.letter) $($_.path)" }) -join ', ') }
     foreach ($x in @(@($ui.Inside, $in), @($ui.Outside, $out))) {
         $n = @($x[1]).Count
-        $x[0].Columns = if (-not $App.Wide) { 1 } elseif ($n -in @(1, 2, 4)) { [math]::Min(2, $n) } elseif ($App.Huge) { 3 } else { 2 }
-        foreach ($e in $x[1]) { [void]$x[0].Children.Add($e) }
+        $columns = if (-not $App.Wide) { 1 } elseif ($n -in @(1, 2, 4)) { [math]::Min(2, $n) } elseif ($App.Huge) { 3 } else { 2 }
+        # Each tile keeps its own height and goes to the column with the most room.
+        $x[0].ColumnDefinitions.Clear(); $stacks = @(); $heights = @()
+        for ($i = 0; $i -lt $columns; $i++) {
+            $x[0].ColumnDefinitions.Add((New-Object System.Windows.Controls.ColumnDefinition))
+            $s = New-Object System.Windows.Controls.StackPanel; $s.VerticalAlignment = 'Center'; [System.Windows.Controls.Grid]::SetColumn($s, $i)
+            [void]$x[0].Children.Add($s); $stacks += $s; $heights += [double]0
+        }
+        foreach ($e in $x[1]) {
+            $to = 0; for ($i = 1; $i -lt $columns; $i++) { if ($heights[$i] -lt $heights[$to]) { $to = $i } }
+            $e.Measure((New-Object System.Windows.Size(240, 1000))); $heights[$to] += $e.DesiredSize.Height
+            [void]$stacks[$to].Children.Add($e)
+        }
     }
 
     # The PC in the middle: a laptop when it has a screen of its own.

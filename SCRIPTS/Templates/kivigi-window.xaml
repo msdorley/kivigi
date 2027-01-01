@@ -334,9 +334,9 @@
                 <StackPanel x:Name="Advice" Margin="0,6,0,0" AutomationProperties.LiveSetting="Polite"/>
                 <Grid Margin="0,12,0,0"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition x:Name="PcColumn" Width="150"/><ColumnDefinition/></Grid.ColumnDefinitions>
                   <Rectangle x:Name="Cable" Grid.ColumnSpan="3" Height="2" Fill="#C3D0E2" VerticalAlignment="Center" Margin="40,0,40,24"/>
-                  <UniformGrid x:Name="Inside" VerticalAlignment="Center"/>
+                  <Grid x:Name="Inside" VerticalAlignment="Center"/>
                   <StackPanel x:Name="PcPicture" Grid.Column="1" VerticalAlignment="Center"/>
-                  <UniformGrid x:Name="Outside" Grid.Column="2" VerticalAlignment="Center"/>
+                  <Grid x:Name="Outside" Grid.Column="2" VerticalAlignment="Center"/>
                 </Grid>
                 <TextBlock x:Name="ThenText" Foreground="#56647A" FontSize="13" TextWrapping="Wrap" Margin="0,10,0,0"/>
               </StackPanel>
