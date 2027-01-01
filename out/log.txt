@@ -1,0 +1,256 @@
+﻿Pester v5.7.1
+
+Starting discovery in 5 files.
+Discovery found 231 tests in 378ms.
+Filter 'FullName' set to ('*keeps the rest*', '*reads the PC*', '*draws the PC*', '*shows both disks*', '*defect 
+before and after*').
+Filters selected 10 tests to run.
+Running tests.
+
+Running tests from 'D:\a\kivigi\kivigi\tests\unit\Core\Window.Core.Tests.ps1'
+Describing The Kivigi window (Windows), numbers as in en-US
+  [+] draws the PC with its drives, and keeps what is there now apart from the last scan
+ 16.59s (16.55s|32ms)
+::error::[-] shows both disks and says what to do first, as on a PC with little room 13.12s (13.12s|2ms)
+::group::Message
+Expected regular expression 'Peu de place sur Acer \(C:\)' to match 'Kivigi
+test
+copie de test
+Chercher un outil
+Ctrl K
+PC-PORTABLE-01
+Cabinet Exemple
+Accueil
+Diagnostiquer
+Corriger
+Prouver
+Outils
+3
+Poste reconnu : 1 relevé sur la clé. Cabinet Exemple.
+PC-PORTABLE-01 : 3 écarts au 31 décembre.
+En direct, lu à 20:42:22
+Tous les détails
+GIGASTONE (E:)
+Branché à 20:42
+Acer (C:)
+52,4 Go libres sur 476 Go
++3
+Prochaine étape
+Corrigez 3 écarts.
+AutoFix n’a pas de correction pour: règles 9, 10 et 15. Le guide des commandes donne les étapes, règle par règle. 
+Relevez ensuite.
+Ouvrir le guide des commandes
+Pourquoi cette étape ?
+Dans cet ordre
+1
+GIGASTONE (E:) est branché, et ici une clé USB peut lancer un programme
+Il n’est pas chiffré : qui l’a eu en main a pu y mettre un programme.
+R15 : Guide des commandes, environ 30 min
+2
+Un mot de passe deviné ouvre les dossiers partagés
+Mots de passe trop faciles à deviner (R10), « Tout le monde » a accès au partage (R9). Corriger un seul de ces écarts 
+rompt la chaîne.
+R10 : Guide des commandes, environ 30 min
+Voir 1 de plus
+Ce poste et ce qui y est branché
+Intel Core i7-13620H
+10 cœurs
+Mémoire, 64 Go
+43,7 Go libres sur 64 Go
+Acer (C:)
+NVMe HFS512GEJ9X125N
+SSD NVMe, 476 Go, sain
+52,4 Go libres sur 476 Go
+Chiffré
+PISO (D:)
+ST2000LM015
+HDD, 1,8 To, sain
+464 Go libres sur 1,8 To
+Non chiffré
+PC-PORTABLE-01
+Exemple 14
+GIGASTONE (E:)
+USB DISK 3.0
+Externe, 117 Go, sain
+80 Go libres sur 117 Go
+Non chiffré
+Écran intégré
+Écran
+HP LaserJet M404
+Imprimante par défaut
+Le relevé du 31 décembre n’a pas enregistré les supports. Le prochain le fera.
+Ce poste, relevé après relevé
+3
+31 décembre
+3 écarts
+Ce que le dernier relevé a trouvé
+R9
+Attribuer les bons droits sur les ressources sensibles du système d'information
+R10
+Définir et vérifier des règles de choix et de dimensionnement des mots de passe
+R15
+Se protéger des menaces relatives à l'utilisation de supports amovibles
+Les 42 règles de l’ANSSI, par thème
+Sensibiliser et former
+Connaître le système d'information
+Authentifier et contrôler les accès
+Sécuriser les postes
+Sécuriser le réseau
+Sécuriser l'administration
+Gérer le nomadisme
+Maintenir le système d'information à jour
+Superviser, auditer, réagir
+Pour aller plus loin
+3 écarts
+8 vérifiées
+14 à compléter
+16 non visibles depuis un poste
+1 non lue
+Copier la fiche
+Ce poste
+Windows
+11 Pro
+Adresse
+192.168.1.43
+Droits
+Administrateur
+GIGASTONE (E:) est branché. Sur ce poste, une clé USB peut lancer un programme: corrigez la règle 15 avant de vous en 
+servir.', but it did not match.
+at foreach ($x in @('Acer \(C:\)', 'PISO \(D:\)', 'ST2000LM015', 'Peu de place sur Acer \(C:\)', 'PISO \(D:\) a 464 Go 
+libres, mais n.est pas chiffr', 'Un mot de passe devin. ouvre les dossiers partag')) { $w | Should -Match $x }, 
+D:\a\kivigi\kivigi\tests\unit\Core\Window.Core.Tests.ps1:151
+at <ScriptBlock>, D:\a\kivigi\kivigi\tests\unit\Core\Window.Core.Tests.ps1:151
+::endgroup::
+  [+] shows each defect before and after its correction, and what does it
+ 16.9s (16.9s|1ms)
+  [+] keeps the rest of the page when one part cannot be drawn, and says so in plain words
+ 8.94s (8.94s|2ms)
+  [+] reads the PC it runs on by itself
+ 17.2s (17.2s|1ms)
+
+Describing The Kivigi window (Windows), numbers as in fr-FR
+  [+] draws the PC with its drives, and keeps what is there now apart from the last scan
+ 13.16s (13.16s|2ms)
+::error::[-] shows both disks and says what to do first, as on a PC with little room 13.87s (13.86s|1ms)
+::group::Message
+Expected regular expression 'Peu de place sur Acer \(C:\)' to match 'Kivigi
+test
+copie de test
+Chercher un outil
+Ctrl K
+PC-PORTABLE-01
+Cabinet Exemple
+Accueil
+Diagnostiquer
+Corriger
+Prouver
+Outils
+3
+Poste reconnu : 1 relevé sur la clé. Cabinet Exemple.
+PC-PORTABLE-01 : 3 écarts au 31 décembre.
+En direct, lu à 20:43:32
+Tous les détails
+GIGASTONE (E:)
+Branché à 20:43
+Acer (C:)
+52,4 Go libres sur 476 Go
++3
+Prochaine étape
+Corrigez 3 écarts.
+AutoFix n’a pas de correction pour: règles 9, 10 et 15. Le guide des commandes donne les étapes, règle par règle. 
+Relevez ensuite.
+Ouvrir le guide des commandes
+Pourquoi cette étape ?
+Dans cet ordre
+1
+GIGASTONE (E:) est branché, et ici une clé USB peut lancer un programme
+Il n’est pas chiffré : qui l’a eu en main a pu y mettre un programme.
+R15 : Guide des commandes, environ 30 min
+2
+Un mot de passe deviné ouvre les dossiers partagés
+Mots de passe trop faciles à deviner (R10), « Tout le monde » a accès au partage (R9). Corriger un seul de ces écarts 
+rompt la chaîne.
+R10 : Guide des commandes, environ 30 min
+Voir 1 de plus
+Ce poste et ce qui y est branché
+Intel Core i7-13620H
+10 cœurs
+Mémoire, 64 Go
+43,7 Go libres sur 64 Go
+Acer (C:)
+NVMe HFS512GEJ9X125N
+SSD NVMe, 476 Go, sain
+52,4 Go libres sur 476 Go
+Chiffré
+PISO (D:)
+ST2000LM015
+HDD, 1,8 To, sain
+464 Go libres sur 1,8 To
+Non chiffré
+PC-PORTABLE-01
+Exemple 14
+GIGASTONE (E:)
+USB DISK 3.0
+Externe, 117 Go, sain
+80 Go libres sur 117 Go
+Non chiffré
+Écran intégré
+Écran
+HP LaserJet M404
+Imprimante par défaut
+Le relevé du 31 décembre n’a pas enregistré les supports. Le prochain le fera.
+Ce poste, relevé après relevé
+3
+31 décembre
+3 écarts
+Ce que le dernier relevé a trouvé
+R9
+Attribuer les bons droits sur les ressources sensibles du système d'information
+R10
+Définir et vérifier des règles de choix et de dimensionnement des mots de passe
+R15
+Se protéger des menaces relatives à l'utilisation de supports amovibles
+Les 42 règles de l’ANSSI, par thème
+Sensibiliser et former
+Connaître le système d'information
+Authentifier et contrôler les accès
+Sécuriser les postes
+Sécuriser le réseau
+Sécuriser l'administration
+Gérer le nomadisme
+Maintenir le système d'information à jour
+Superviser, auditer, réagir
+Pour aller plus loin
+3 écarts
+8 vérifiées
+14 à compléter
+16 non visibles depuis un poste
+1 non lue
+Copier la fiche
+Ce poste
+Windows
+11 Pro
+Adresse
+192.168.1.43
+Droits
+Administrateur
+GIGASTONE (E:) est branché. Sur ce poste, une clé USB peut lancer un programme: corrigez la règle 15 avant de vous en 
+servir.', but it did not match.
+at foreach ($x in @('Acer \(C:\)', 'PISO \(D:\)', 'ST2000LM015', 'Peu de place sur Acer \(C:\)', 'PISO \(D:\) a 464 Go 
+libres, mais n.est pas chiffr', 'Un mot de passe devin. ouvre les dossiers partag')) { $w | Should -Match $x }, 
+D:\a\kivigi\kivigi\tests\unit\Core\Window.Core.Tests.ps1:151
+at <ScriptBlock>, D:\a\kivigi\kivigi\tests\unit\Core\Window.Core.Tests.ps1:151
+::endgroup::
+  [+] shows each defect before and after its correction, and what does it
+ 17.92s (17.92s|1ms)
+  [+] keeps the rest of the page when one part cannot be drawn, and says so in plain words
+ 9.45s (9.45s|1ms)
+  [+] reads the PC it runs on by itself
+ 17.22s (17.22s|1ms)
+Tests completed in 146.8s
+Tests Passed: 8, 
+Failed: 2, 
+Skipped: 0, 
+Inconclusive: 0, 
+
+NotRun: 221
