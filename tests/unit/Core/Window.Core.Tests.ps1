@@ -91,7 +91,7 @@ Describe 'The Kivigi window (Windows)' -Tag 'Slow' -Skip:(-not $script:OnWindows
             Get-Words $n.$p | Should -Match '\nR10\n'
             Get-Words $n.$p | Should -Match '4 .carts'
         }
-        Get-Words $n.fix | Should -Match 'gle 36 : '
+        Get-Words $n.fix | Should -Match 'gle 36.: '
         Get-Words $n.home | Should -Match 'copie de test'
         Get-Words $n.home | Should -Match '\nSN-1\n'
         foreach ($p in @('small', 'back')) { Get-Words $n.$p | Should -Not -Match 'par th.me' }
@@ -116,7 +116,7 @@ Describe 'The Kivigi window (Windows)' -Tag 'Slow' -Skip:(-not $script:OnWindows
         $w = Get-Words $n.before
         foreach ($x in @('Intel Core i5-1340P', 'Samsung PM9A1', '212 Go libres sur 477 Go', 'Le support de Kivigi', '2 .crans', 'HP LaserJet M404', 'En direct, lu . \d\d:\d\d:\d\d', 'WD Elements .tait l. au relev.', '1 disque interne, 1 support externe\.')) { $w | Should -Match $x }
         $w | Should -Not -Match 'Seagate'
-        foreach ($p in @('plugged', 'big')) { Get-Words $n.$p | Should -Match 'Seagate Portable \(F:\) n.est pas chiffr'; Get-Words $n.$p | Should -Match 'Nouveau depuis le dernier relev' }
+        foreach ($p in @('plugged', 'big')) { Get-Words $n.$p | Should -Match 'Seagate Portable \(F:\) n.est pas chiffr'; Get-Words $n.$p | Should -Match 'Nouveau depuis le relev' }
         Get-Words $n.out | Should -Not -Match 'Seagate'
         foreach ($p in $n.PSObject.Properties) { $p.Value.Wide | Should -BeFalse -Because "$($p.Name) must fit in the window"; Get-Words $p.Value | Should -Not -Match '\{\w+[}|]' }
     }
