@@ -153,7 +153,7 @@ function New-Label {
     if ($Mark) { [void]$s.Children.Add((New-Text $Mark '#0B6B52' 12.5 'Semi' '0,0,0,1' -OneLine)) }
     # The numbers of the list of what to do stand before the name of the part.
     $d = New-Object System.Windows.Controls.DockPanel
-    foreach ($x in @($Points | Where-Object { $_ } | Select-Object -First 3)) { $b = New-Badge $x 20; $b.Margin = '0,0,6,0'; $b.VerticalAlignment = 'Center'; [System.Windows.Controls.DockPanel]::SetDock($b, 'Left'); [void]$d.Children.Add($b) }
+    if ($Points.Count -gt 0 -and $Width -ge 150) { $b = New-BadgeRow $Points 20; $b.Margin = '0,0,6,0'; [void]$d.Children.Add($b) }
     [void]$d.Children.Add((New-Text $Title '#0F1E36' 15 'Semi' -OneLine)); [void]$s.Children.Add($d)
     if ($Sub) { [void]$s.Children.Add((New-Text $Sub '#56647A' 12.5 -OneLine)) }
     if ($Gauge) {
@@ -235,7 +235,7 @@ function Show-Strip {
         param($Key, $Icon, $Title, $Note)
         $p = New-Object System.Windows.Controls.StackPanel; $p.Orientation = 'Horizontal'
         $i = New-Icon $Icon '#1A6BBC' 20; $i.Margin = '0,0,10,0'; [void]$p.Children.Add($i)
-        foreach ($x in @(Get-PartPoint $Key | Select-Object -First 2)) { $b = New-Badge $x 20; $b.Margin = '0,0,7,0'; $b.VerticalAlignment = 'Center'; [void]$p.Children.Add($b) }
+        $n = @(Get-PartPoint $Key); if ($n.Count -gt 0) { $b = New-BadgeRow $n 20; $b.Margin = '0,0,7,0'; [void]$p.Children.Add($b) }
         $t = New-Object System.Windows.Controls.StackPanel; $t.VerticalAlignment = 'Center'; $t.MaxWidth = 190
         [void]$t.Children.Add((New-Text $Title '#0F1E36' 13.5 'Medium' -OneLine)); if ($Note) { [void]$t.Children.Add((New-Text $Note '#56647A' 12.5 -OneLine)) }
         [void]$p.Children.Add($t)
@@ -293,7 +293,7 @@ function Show-Scene {
     $w = $ui.Stage.ActualWidth; $h = $ui.Scene.MinHeight
     if ($w -le 50 -or $h -le 50 -or $null -eq $App.State) { return }
     $back = $ui.SceneBack; $front = $ui.SceneFront; $rec = $App.Hardware; $App.Spot = @{}
-    $held = Get-HeldPart
+    $held = Get-HeldPart; $pins = New-Object System.Windows.Controls.Canvas; $pins.IsHitTestVisible = $false   # above everything drawn
     $back.Children.Clear(); $front.Children.Clear()
     foreach ($k in @($App.Gauge.Keys | Where-Object { "$_" -like 's:*' })) { $App.Gauge.Remove($k) }
     $laptop = Test-Laptop; $pc = if ($laptop) { 'laptop' } else { 'desktop' }
@@ -311,6 +311,7 @@ function Show-Scene {
         [void](Add-Art $back $pc $x $y $s); $ui.Glass.Visibility = 'Visible'
         $ui.Glass.RenderTransform = Get-GlassTransform $x $y $s $laptop; Show-Glass $false
         Add-Spot $back 'pc' $lid (L 'window.pc' 'This PC') ($x + $art[$pc][0] * $s) ($y + $art[$pc][1] * $s) $s
+        Add-Pin $pins (Get-PartPoint 'pc') ($x + 340 * $s) ($y - 74 * $s); [void]$front.Children.Add($pins)
         Set-HeldPart $held
         return
     }
@@ -361,7 +362,7 @@ function Show-Scene {
     [void](Add-Art $back $pc $x $y $s)
     $ui.Glass.Visibility = 'Visible'; $ui.Glass.RenderTransform = Get-GlassTransform $x $y $s $laptop; Show-Glass ($s -ge 0.74)
     Add-Spot $back 'pc' $lid (L 'window.pc' 'This PC') ($x + $art[$pc][0] * $s) ($y + $art[$pc][1] * $s) $s
-    Add-Pin $front (Get-PartPoint 'pc') ($x + 340 * $s) ($y - 74 * $s)
+    Add-Pin $pins (Get-PartPoint 'pc') ($x + 340 * $s) ($y - 74 * $s)
 
     foreach ($d in $drives) {
         Add-Shade $front ($d.X + 20 * $k) ($d.Y + 76 * $k) (230 * $k) (74 * $k) '#0F2746' 0.24
@@ -371,7 +372,7 @@ function Show-Scene {
         $kk = $k; $ex = $d.X; $ey = $d.Y; if ($App.Part -eq $key) { $kk = 1.16 * $k; $ex -= 5 * $k; $ey -= 16 * $k }
         $halo = @($parts); $parts += Add-Art $front $d.Kind $ex $ey $kk
         $b = $art[$d.Kind]; Add-Spot $front $key $(if ($d.Kind -eq 'stick') { 'M6.7,21 9,18 27,8 33,6.5 39,8.5 107,47.5 133,72 133,80 115,90 84,79.5 77,77.5 9.6,38.5 6.7,35.7Z' } else { 'M6.2,46 11,41 67,9 77,6 87,9 162,52 167,57 167,79 162,84 106,116 96,119 86,116 11,73 6.2,68Z' }) (Get-DiskName $d.Disk) ($ex + $b[0] * $kk) ($ey + $b[1] * $kk) $kk
-        Add-Pin $front (Get-PartPoint $key) ($ex + $(if ($d.Kind -eq 'stick') { 30 } else { 20 }) * $kk) ($ey + $(if ($d.Kind -eq 'stick') { 2 } else { 0 }) * $kk)
+        Add-Pin $pins (Get-PartPoint $key) ($ex + $(if ($d.Kind -eq 'stick') { 30 } else { 20 }) * $kk) ($ey + $(if ($d.Kind -eq 'stick') { 2 } else { 0 }) * $kk)
         if ($d.Disk.own -and $d.Kind -eq 'stick') { $p = Get-Spot 46 17 14.5; Add-TopText $front 'K' ($ex + $p[0] * $kk) ($ey + $p[1] * $kk) $kk 14 '#FFFFFF' }
         if ($d.Fresh) {
             foreach ($e in $d.Cable) { Start-Fade $e 250 500 }
@@ -382,7 +383,7 @@ function Show-Scene {
     if ($null -ne $rec -and $null -eq $slot.Right) { [void](Add-Art $front 'empty' $rx $ry $k) }
 
     # Names and figures, each tied to its part.
-    $tag = New-Object System.Windows.Controls.Canvas; [void]$front.Children.Add($tag)
+    $tag = New-Object System.Windows.Controls.Canvas; [void]$front.Children.Add($tag); [void]$front.Children.Add($pins)
     $rightX = $dx + 1072 * $k; $rightW = [math]::Min([double]230, $w - $rightX - 14); $leftW = [math]::Max(110, [math]::Min([double]220, $lx - $left - 40 * $k))
     $none = L 'window.fact.unknown' 'not read'; $broken = L 'window.fact.broken' 'could not be shown'
     $lead = {
@@ -461,7 +462,7 @@ function Show-Scene {
     if ($first -and $null -ne $rec) {
         # Once, when the window opens: the parts come out of the PC.
         $App.Drawn = $true
-        Start-Slide $board 0 (-262 * $s) 900; Start-Fade $tag 800 500
+        Start-Slide $board 0 (-262 * $s) 900; Start-Fade $tag 800 500; Start-Fade $pins 1100 400
         foreach ($g in $guides) { Start-Fade $g 700 }
     }
     $App.Lift = ''; Set-HeldPart $held

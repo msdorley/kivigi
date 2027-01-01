@@ -103,7 +103,7 @@ $ready = {
                     $global:KwNotes[$rest] = [ordered]@{
                         Head = $a.Ui.Head.Text; Hero = $a.Ui.HeroTitle.Text; Button = "$($a.Ui.HeroButton.Tag)"; Ring = $a.Ui.RingCount.Text; Said = $a.Ui.ToastText.Text; Drawn = [object[]]@(Get-ShownText $a.Ui.SceneFront); Todo = [object[]]@($a.Ui.Todo.Children | Where-Object { $_ -is [System.Windows.Controls.Button] } | ForEach-Object { "$($_.Tag)" })
                         Part = $a.Part; Parts = [object[]]@($a.Spot.Keys | Where-Object { $a.Spot[$_].Name.Count -gt 0 } | ForEach-Object { "part:$_" }); Pins = [object[]]@($a.Advice | Where-Object { $_.Part } | ForEach-Object { "$($_.Part) $($_.Number)" })
-                        Text = [object[]]@(Get-ShownText $a.Ui.Root); Culture = [System.Globalization.CultureInfo]::CurrentCulture.Name; Bars = [object[]]@($a.Gauge.Values | ForEach-Object { [math]::Round($_.Full.ActualWidth / [math]::Max(1, $_.Full.ActualWidth + $_.Rest.ActualWidth), 2) }); Started = [object[]]@($a.Started)
+                        Text = [object[]]@(Get-ShownText $a.Ui.Root); Culture = [System.Globalization.CultureInfo]::CurrentCulture.Name; Bars = [object[]]@($a.Gauge.Values | Where-Object { $_.Bar } | ForEach-Object { [math]::Round($_.Full.ActualWidth / [math]::Max(1, $_.Full.ActualWidth + $_.Rest.ActualWidth), 2) }); Started = [object[]]@($a.Started)
                         Wide = ($a.Ui.PageHome.ActualWidth -gt $a.Ui.Scroll.ViewportWidth -or $a.Ui.PageStep.ActualWidth -gt $a.Ui.Scroll.ViewportWidth)
                     }
                 }

@@ -5568,6 +5568,7 @@
     "part.fine": "Nothing to handle here",
     "part.memory.do": "Close what you do not need. The Task Manager of Windows shows what uses it.",
     "part.then": "On {date}: {free} free",
+    "part.open": "Whoever takes this disk out of the PC can read it.",
     "part.see": "See",
     "first.title": "What the first scan brings",
     "first.judge": "The 42 ANSSI rules, one verdict each",
