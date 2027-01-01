@@ -139,9 +139,9 @@ BeforeDiscovery {
            CheckDefaults = $true; CheckOrphans = $true; MinCalls = 80 }
         @{ Name = 'ANSSI report'; Prefix = 'anssiReport.'; Scripts = @('SCRIPTS\Compliance\Invoke-ANSSIReport.ps1');
            CheckDefaults = $true; CheckOrphans = $true; MinCalls = 20 }
-        # The window: its XAML holds no text, so every word is in this script.
+        # The window: its XAML holds no text, so every word is in its two scripts.
         # Body, Medium and Semi name its fonts.
-        @{ Name = 'window'; Prefix = 'window.'; Scripts = @('SCRIPTS\Core\Kivigi-Window.ps1');
+        @{ Name = 'window'; Prefix = 'window.'; Scripts = @('SCRIPTS\Core\Kivigi-Window.ps1', 'SCRIPTS\Core\Kivigi-WindowScene.ps1');
            CheckDefaults = $true; CheckOrphans = $true; MinCalls = 120; Output = @('Show-Toast', 'New-Text', 'New-Notice', 'New-Card', 'New-RowButton');
            Keep = @('Body', 'Medium', 'Semi') }
         # The launcher's [T] menu, dot-sourced into the launcher: its lookup is TL

@@ -46,7 +46,8 @@ $global:KwHardware = [PSCustomObject]@{
     screens = [object[]]@(@{ name = ''; inside = $true }, @{ name = 'DELL P2422H'; inside = $false }); printers = [object[]]@(@{ name = 'HP LaserJet M404'; default = $true })
     shares = [object[]]@(@{ letter = 'S:'; path = '\\serveur\commun' })
 }
-$global:KwNotes = [ordered]@{}; $global:KwQueue = New-Object System.Collections.Queue; $global:KwPictures = $Pictures; $global:KwWait = 0; $global:KwEnding = $false; $global:KwPause = 0
+$global:KwNotes = [ordered]@{}; $global:KwQueue = New-Object System.Collections.Queue; $global:KwPictures = $Pictures; $global:KwWait = 0; $global:KwEnding = $false
+$global:KwPause = $(if ($Pictures) { 8 } else { 0 })   # the first drawing comes in gently
 foreach ($s in $Steps.Split('|')) { $global:KwQueue.Enqueue($s.Trim()) }
 
 function global:Get-ShownText {

@@ -29,9 +29,16 @@ Describe 'The Kivigi window (Windows)' -Tag 'Slow' -Skip:(-not $script:OnWindows
             param([string]$Client, [string]$Name, [string]$Serial, [int]$DaysAgo, [string]$Letters)
             $at = (Get-Date).Date.AddDays(-$DaysAgo).AddHours(10)
             $i = 0
+            # What a scan in French writes for these rules.
+            $said = @{
+                10 = 'Politique locale insuffisante : longueur minimale de 0 caract\u00E8re, pas de verrouillage apr\u00E8s des \u00E9checs.'
+                14 = "Socle incomplet. \u00C0 traiter : pare-feu inactif sur un profil, protection en temps r\u00E9el coup\u00E9e."
+                17 = '2 profils de pare-feu sur 3 actifs. Le pare-feu doit \u00EAtre actif sur tous les profils.'
+                36 = "Les \u00E9checs d'ouverture de session ne sont pas audit\u00E9s."
+            }
             $rules = @(foreach ($c in $Letters.ToCharArray()) {
                 $i++
-                switch ("$c") { 'o' { @{ Id = "R$i"; Status = 'cv'; FindingClass = 'ok' } } 'd' { @{ Id = "R$i"; Status = 'pv'; FindingClass = 'defect' } } 'p' { @{ Id = "R$i"; Status = 'pv'; FindingClass = 'gap' } } default { @{ Id = "R$i"; Status = 'hp'; FindingClass = 'hp' } } }
+                switch ("$c") { 'o' { @{ Id = "R$i"; Status = 'cv'; FindingClass = 'ok' } } 'd' { @{ Id = "R$i"; Status = 'pv'; FindingClass = 'defect'; Detail = [regex]::Unescape("$($said[$i])") } } 'p' { @{ Id = "R$i"; Status = 'pv'; FindingClass = 'gap' } } default { @{ Id = "R$i"; Status = 'hp'; FindingClass = 'hp' } } }
             })
             $id = "KVG-$($at.ToString('yyyyMMdd'))-$Name-001"
             $f = Join-Path $script:Stick 'scan.json'
@@ -84,9 +91,9 @@ Describe 'The Kivigi window (Windows)' -Tag 'Slow' -Skip:(-not $script:OnWindows
         (@($n.PSObject.Properties.Value | ForEach-Object { $_.Text }) -join "`n") | Should -Not -Match '\{\w+[}|]|\b(scan|scans|defects?|customer|report)\b'
     }
 
-    It 'fills a large window with the rules by theme and the defects by name, and keeps the small page as it was' {
+    It 'shows the rules by theme and the defects by name at every size' {
         $n = Open-Window -Language 'fr' -Steps 'say:small|view:1920x1040|say:home|shot:30-grand|page:read|shot:31-grand-lire|page:fix|say:fix|shot:32-grand-corriger|page:prove|shot:33-grand-prouver|page:tools|say:tools|shot:34-grand-outils|page:home|view:1536x824|say:middle|shot:35-moyen|view:2560x1400|say:huge|shot:36-tres-grand|view:1100x700|say:back'
-        foreach ($p in @('home', 'middle', 'huge')) {
+        foreach ($p in @('small', 'home', 'middle', 'huge', 'back')) {
             Get-Words $n.$p | Should -Match 'par th.me'
             Get-Words $n.$p | Should -Match '\nR10\n'
             Get-Words $n.$p | Should -Match '4 .carts'
@@ -94,7 +101,6 @@ Describe 'The Kivigi window (Windows)' -Tag 'Slow' -Skip:(-not $script:OnWindows
         Get-Words $n.fix | Should -Match 'gle 36.: '
         Get-Words $n.home | Should -Match 'copie de test'
         Get-Words $n.home | Should -Match '\nSN-1\n'
-        foreach ($p in @('small', 'back')) { Get-Words $n.$p | Should -Not -Match 'par th.me' }
         foreach ($p in $n.PSObject.Properties) { $p.Value.Wide | Should -BeFalse -Because "$($p.Name) must fit in the window" }
         $n = Open-Window -Language 'fr' -Name 'PC-NOUVEAU' -Serial 'SN-9' -Steps 'view:1920x1040|say:new|shot:37-grand-nouveau|page:read|say:read'
         Get-Words $n.new | Should -Match '42 non lues'
@@ -116,9 +122,26 @@ Describe 'The Kivigi window (Windows)' -Tag 'Slow' -Skip:(-not $script:OnWindows
         $w = Get-Words $n.before
         foreach ($x in @('Intel Core i5-1340P', 'Samsung PM9A1', '212 Go libres sur 477 Go', 'Le support de Kivigi', '2 .crans', 'HP LaserJet M404', 'En direct, lu . \d\d:\d\d:\d\d', 'WD Elements .tait l. au relev.', '1 disque interne, 1 support externe\.')) { $w | Should -Match $x }
         $w | Should -Not -Match 'Seagate'
-        foreach ($p in @('plugged', 'big')) { Get-Words $n.$p | Should -Match 'Seagate Portable \(F:\) n.est pas chiffr'; Get-Words $n.$p | Should -Match 'Nouveau depuis le relev' }
+        foreach ($p in @('plugged', 'big')) { Get-Words $n.$p | Should -Match 'Branch. . \d\d:\d\d'; Get-Words $n.$p | Should -Match 'Seagate Portable \(F:\) n.est pas chiffr'; Get-Words $n.$p | Should -Match 'Nouveau depuis le relev' }
         Get-Words $n.out | Should -Not -Match 'Seagate'
         foreach ($p in $n.PSObject.Properties) { $p.Value.Wide | Should -BeFalse -Because "$($p.Name) must fit in the window"; Get-Words $p.Value | Should -Not -Match '\{\w+[}|]' }
+    }
+
+    It 'shows each defect before and after its correction, and what does it' {
+        $n = Open-Window -Language 'fr' -Steps 'page:fix|say:first|shot:60-corriger|rule:17|say:wall|shot:61-pare-feu|rule:14|shot:62-socle|view:1920x1040|rule:17|say:big|shot:63-pare-feu-grand|view:1000x600|say:small|shot:64-petit|down|shot:65-petit-bas'
+        Get-Words $n.first | Should -Match '.cart 1 sur 4'
+        Get-Words $n.first | Should -Match 'Ouvrir le rapport|Ouvrir sa fiche'
+        foreach ($p in @('wall', 'big', 'small')) {
+            Get-Words $n.$p | Should -Match '.cart 3 sur 4'
+            Get-Words $n.$p | Should -Match 'Le r.seau atteint directement le poste\.'
+            Get-Words $n.$p | Should -Match '2 profils de pare-feu sur 3 actifs'
+            Get-Words $n.$p | Should -Match 'Pare-feu actif partout'
+            Get-Words $n.$p | Should -Match 'Corriger avec AutoFix'
+            Get-Words $n.$p | Should -Match 'Seul un nouveau relev. confirme'
+        }
+        foreach ($p in $n.PSObject.Properties) { $p.Value.Wide | Should -BeFalse -Because "$($p.Name) must fit in the window"; Get-Words $p.Value | Should -Not -Match '\{\w+[}|]|report\.anssi' }
+        # No defect: the tools, as before.
+        Get-Words (Open-Window -Name 'PC-DIRECTION' -Serial 'SN-3' -Steps 'page:fix|say:a').a | Should -Not -Match 'Defect \d'
     }
 
     It 'reads the PC it runs on by itself' {
