@@ -52,6 +52,8 @@ function Get-HardwareSource {
         Drives     = (Get-HardwarePart 'Win32_DiskDrive')
         Links      = (Get-HardwarePart 'Win32_LogicalDiskToPartition')
         Volumes    = (Get-HardwarePart 'Win32_LogicalDisk')
+        Sectors    = (Get-HardwarePart 'Win32_DiskPartition')
+        Mounts     = (Get-HardwarePart 'Win32_Volume')
         Encryption = (Get-HardwarePart 'Win32_EncryptableVolume' 'root\cimv2\Security\MicrosoftVolumeEncryption')
         Screens    = (Get-HardwarePart 'WmiMonitorID' 'root\wmi' 'Active = TRUE')
         Outputs    = (Get-HardwarePart 'WmiMonitorConnectionParams' 'root\wmi' 'Active = TRUE')
@@ -91,19 +93,34 @@ function ConvertTo-HardwareRecord {
         $memory = @{ total = [int][math]::Round($total / 1GB); free = $free }
     }
 
+    # What BitLocker says, by letter. Its list can leave the letter out: the
+    # volume is then found by its identifier.
+    $letterOf = @{}
+    foreach ($m in @($s.Mounts | Where-Object { $_ -and $_.DriveLetter })) { $letterOf["$($m.DeviceID)"] = "$($m.DriveLetter)" }
     $crypt = @{}
-    foreach ($v in @($s.Encryption | Where-Object { $_ })) { if ($v.DriveLetter) { $crypt["$($v.DriveLetter)"] = [int]$v.ProtectionStatus } }
+    foreach ($v in @($s.Encryption | Where-Object { $_ })) {
+        $letter = "$($v.DriveLetter)"; if (-not $letter) { $letter = "$($letterOf["$($v.DeviceID)"])" }
+        if (-not $letter) { continue }
+        # 0 protection off, 1 on, 2 locked. Off is not the same as not encrypted:
+        # the key may lie in the clear beside the data (1), or the disk be on
+        # its way (2, 4). No answer is not "off".
+        $crypt[$letter] = switch ("$($v.ProtectionStatus)") {
+            '0' { switch ("$($v.ConversionStatus)") { '1' { 'paused' } '2' { 'busy' } '4' { 'busy' } default { 'off' } } }
+            '1' { 'on' } '2' { 'locked' } default { 'unread' }
+        }
+    }
     $boot = ''
     if ($s.System) { $boot = "$(@($s.System)[0].SystemDrive)" }
     if (-not $boot) { $boot = 'C:' }
     $volumes = [ordered]@{}
     foreach ($v in @($s.Volumes | Where-Object { $_ })) {
-        # 0 off, 1 on, 2 locked: what Windows answers. Anything else was not read.
-        $state = 'unread'
-        if ($crypt.ContainsKey("$($v.DeviceID)")) { $state = switch ($crypt["$($v.DeviceID)"]) { 0 { 'off' } 1 { 'on' } 2 { 'locked' } default { 'unread' } } }
+        $state = 'unread'; $why = ''
+        if ($crypt.ContainsKey("$($v.DeviceID)")) { $state = $crypt["$($v.DeviceID)"] }
+        # Why it is not known: no answer at all, or this volume is not in it.
+        if ($state -eq 'unread') { $why = if ($null -eq $s.Encryption) { 'refused' } else { 'unlisted' } }
         $size = $null; $free = $null
         if ($v.Size) { $size = & $gb $v.Size; $free = & $gb $v.FreeSpace }
-        $volumes["$($v.DeviceID)"] = @{ letter = "$($v.DeviceID)"; label = "$($v.VolumeName)"; size = $size; free = $free; encryption = $state; kind = [int]$v.DriveType; system = ("$($v.DeviceID)" -eq $boot) }
+        $volumes["$($v.DeviceID)"] = @{ letter = "$($v.DeviceID)"; label = "$($v.VolumeName)"; size = $size; free = $free; encryption = $state; why = $why; kind = [int]$v.DriveType; system = ("$($v.DeviceID)" -eq $boot) }
     }
 
     # Which letters stand on which disk, from the two lists of Windows.
@@ -113,6 +130,13 @@ function ConvertTo-HardwareRecord {
         $letter = "$($l.Dependent.DeviceID)"
         if ($letter -and -not $on.ContainsKey($letter) -and "$($l.Antecedent.DeviceID)" -match '#(\d+)') { $on[$letter] = [int]$Matches[1] }
     }
+
+    # A dynamic disk: BitLocker asks for a basic one, so the volume is not in
+    # its list. The identifiers are the same in every language, the words are not.
+    $dynamic = @{}
+    foreach ($p in @($s.Partitions | Where-Object { $_ })) { if ("$($p.GptType)" -match '5808C8AA-7E8F-42E0-85D2-E1E90434CFB3|AF9B60A0-1431-4F62-BC68-3311714A69AD' -or "$($p.MbrType)" -eq '66') { $dynamic[[int]$p.DiskNumber] = $true } }
+    foreach ($p in @($s.Sectors | Where-Object { $_ })) { if ("$($p.Type)" -match 'Logical Disk Manager|Gestionnaire de disque') { $dynamic[[int]$p.DiskIndex] = $true } }
+    foreach ($v in $volumes.Values) { if ($v.why -eq 'unlisted' -and $on.ContainsKey($v.letter) -and $dynamic.ContainsKey($on[$v.letter])) { $v.why = 'dynamic' } }
 
     $disks = $null; $seen = @{}
     $entry = {
