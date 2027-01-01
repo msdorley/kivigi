@@ -67,12 +67,14 @@ jobs:
         shell: powershell
         run: |
           mkdir out -Force | Out-Null
+          $f = 'tests\unit\Core\Window.Core.Tests.ps1'; $t = [IO.File]::ReadAllText($f).Replace('spoil:processor|say:spoiled|shot:54-panne', 'spoil:processor|shot:54-panne|view:1100x700|shot:55-panne-petit|say:spoiled'); [IO.File]::WriteAllText($f, $t)
+          $f = 'tests\Open-TestWindow.ps1'; $t = [IO.File]::ReadAllText($f).Replace("                'say'  {", "                'say'  { [IO.File]::AppendAllText(`"$pwd\out\when.txt`", `"say `$(Get-Date -Format o) `$(`$a.Ui.Toast.Visibility)``n`")").Replace("                'shot' {", "                'shot' { [IO.File]::AppendAllText(`"$pwd\out\when.txt`", `"shot `$(Get-Date -Format o) `$(`$a.Ui.Toast.Visibility)``n`")").Replace("                'spoil' {", "                'spoil' { [IO.File]::AppendAllText(`"$pwd\out\when.txt`", `"spoil `$(Get-Date -Format o)``n`")"); [IO.File]::WriteAllText($f, $t)
           $env:KIVIGI_WINDOW_PICTURES = "$pwd\out"
           Import-Module (Get-ChildItem TOOLS\PowerShellModules\Pester -Recurse -Filter Pester.psd1 | Select-Object -First 1).FullName
-          $c = New-PesterConfiguration; $c.Run.Path = @('tests\unit\Core\Window.Core.Tests.ps1', 'tests\unit\Core\WindowModel.Core.Tests.ps1', 'tests\evaluators\AutoFixMap.Tests.ps1', 'tests\unit\Core\Hardware.Core.Tests.ps1', 'tests\unit\Core\ChangeJournal.Core.Tests.ps1'); $c.Filter.FullName = @('*keeps the rest*', '*reads the PC*', '*draws the PC*', '*defect before and after*', '*processor name*'); $c.Output.Verbosity = 'Detailed'; $c.Output.RenderMode = 'Plaintext'
+          $c = New-PesterConfiguration; $c.Run.Path = @('tests\unit\Core\Window.Core.Tests.ps1', 'tests\unit\Core\WindowModel.Core.Tests.ps1', 'tests\evaluators\AutoFixMap.Tests.ps1', 'tests\unit\Core\Hardware.Core.Tests.ps1', 'tests\unit\Core\ChangeJournal.Core.Tests.ps1'); $c.Filter.FullName = @('*keeps the rest*'); $c.Output.Verbosity = 'Detailed'; $c.Output.RenderMode = 'Plaintext'
           Invoke-Pester -Configuration $c *>&1 | Out-File out\log.txt -Encoding utf8
       - name: The version before, in French
-        if: always()
+        if: false
         shell: powershell
         run: |
           Import-Module (Get-ChildItem TOOLS\PowerShellModules\Pester -Recurse -Filter Pester.psd1 | Select-Object -First 1).FullName

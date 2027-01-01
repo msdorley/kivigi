@@ -1,7 +1,0 @@
-{
-  "type": "error",
-  "error": {
-    "type": "not_found_error",
-    "message": "model: claude-opus-4-8"
-  }
-}
