@@ -28,6 +28,12 @@ only lists additions is a marketing document.
   Entra organisation or the organisation registered in Windows, and says which.
   It never chooses by itself: a wrong customer would mix two histories.
 - On a large screen the window adds the 42 rules by theme and the defects by name.
+- **The window follows the scan**: its five steps, the time so far, then how it
+  ended, with the log when it failed or was closed. The console of a scan stays
+  minimised, and the one the window was started from is given back.
+- **The window says who corrects what.** It sends a defect to AutoFix only when
+  AutoFix has a correction that ends it, and to its card in the command guide
+  otherwise. A test proves each correction on the code that judges the rules.
 - **The black menu stays**, and opens by itself where a window cannot: in WinPE,
   or where a company policy limits PowerShell. `-Console` asks for it, and
   `-Tool <key>` runs one tool of the menu and ends.
@@ -48,11 +54,15 @@ only lists additions is a marketing document.
 
 ### Changed
 
+- AutoFix shows its fixes in the language of the console. Its points are named for
+  what they are, its own weights and not the ANSSI score.
 - AutoFix names the fixes that cannot be undone before you confirm. It no longer
   calls all the SAFE fixes "fully reversible", which was not true of eight of them.
 
 ### Fixed
 
+- On Windows PowerShell, AutoFix showed all its fixes under an empty "[]" and its
+  menu "by domain" offered one nameless domain that held them all.
 - A text with a count of zero showed its raw form, such as
   `{count} {count|defect|defects}`.
 - Where a company policy limits PowerShell, the launcher filled the screen with

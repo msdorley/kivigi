@@ -13,6 +13,8 @@
       view:1920x1040                 size of the page, even larger than this screen
       say:name                       note every text shown now
       shot:name                      picture in -Pictures, when given
+      scan:running                   the scan says it is at its third step
+      scan:done|failed|stopped       the scan ends that way
 .PARAMETER Out
     JSON file with the notes, by name.
 #>
@@ -29,7 +31,7 @@ $fact = [PSCustomObject]@{
 }
 Import-Module (Join-Path $Root 'SCRIPTS\Core\Kivigi-WindowModel.psm1') -DisableNameChecking
 $fact.Clues = [object[]]@(ConvertTo-WindowClue -Domain $Domain)
-$global:KwNotes = [ordered]@{}; $global:KwQueue = New-Object System.Collections.Queue; $global:KwPictures = $Pictures; $global:KwWait = 0
+$global:KwNotes = [ordered]@{}; $global:KwQueue = New-Object System.Collections.Queue; $global:KwPictures = $Pictures; $global:KwWait = 0; $global:KwEnding = $false; $global:KwPause = 0
 foreach ($s in $Steps.Split('|')) { $global:KwQueue.Enqueue($s.Trim()) }
 
 function global:Get-ShownText {
@@ -48,9 +50,10 @@ $ready = {
     $t.Add_Tick({
         $a = $global:KwApp
         try {
+            if ($global:KwPause -gt 0) { $global:KwPause--; return }
             # A reading in progress ends first.
-            if ($null -ne $a.Job -and $global:KwWait++ -lt 80) { return }
-            $global:KwWait = 0
+            if (($null -ne $a.Job -or ($global:KwEnding -and $a.BusyTool)) -and $global:KwWait++ -lt 80) { return }
+            $global:KwWait = 0; $global:KwEnding = $false
             if ($global:KwQueue.Count -eq 0) { $this.Stop(); $a.Window.Close(); return }
             $step = $global:KwQueue.Dequeue(); $verb, $rest = $step.Split([char[]]':', 2)
             switch ($verb) {
@@ -80,6 +83,19 @@ $ready = {
                         $png.Frames.Add([System.Windows.Media.Imaging.BitmapFrame]::Create($bmp))
                         $f = [System.IO.File]::Create((Join-Path $global:KwPictures "$rest.png")); try { $png.Save($f) } finally { $f.Close() }
                     }
+                }
+                'scan' {
+                    # What Invoke-ANSSIReport.ps1 writes, without a scan.
+                    $now = Get-Date; $ended = $rest -ne 'running'
+                    $gone = Start-Process -FilePath 'cmd.exe' -ArgumentList '/c exit' -WindowStyle Hidden -PassThru; $gone.WaitForExit()
+                    $states = if ($rest -eq 'done') { @('done', 'done', 'done', 'done', 'done') } elseif ($rest -eq 'failed') { @('done', 'failed', 'done', 'failed', 'waiting') } else { @('done', 'done', 'running', 'waiting', 'waiting') }
+                    $i = 0; $log = Join-Path $Root 'REPORTS\scan-test.log'; Set-Content -LiteralPath $log -Value 'test'
+                    @{
+                        hostname = [Environment]::MachineName; process = $(if ($ended) { $gone.Id } else { $PID }); startedAt = $now.AddSeconds(-95).ToString('o')
+                        endedAt = $(if ($rest -in @('done', 'failed')) { $now.ToString('o') } else { '' }); state = $(if ($rest -eq 'stopped') { 'running' } else { $rest }); log = $log
+                        steps = @(foreach ($id in @('security', 'health', 'network', 'rules', 'report')) { @{ id = $id; state = $states[$i++]; at = ''; seconds = 41 } })
+                    } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $Root 'REPORTS\window-scan.json') -Encoding UTF8
+                    if ($ended) { $a.Busy = $gone; $global:KwEnding = $true } else { $global:KwEnding = $false; $a.LookAt = [datetime]::MinValue; $global:KwPause = 6 }
                 }
                 default { & $a.Act $step }
             }

@@ -1128,6 +1128,113 @@
     }
   },
   "autoFix": {
+    "fix": {
+      "SEC-001": {
+        "name": "Disable Guest Account",
+        "desc": "Guest account allows unauthorized access."
+      },
+      "SEC-002": {
+        "name": "Disable SMBv1 Protocol",
+        "desc": "SMBv1 is the WannaCry/EternalBlue attack vector."
+      },
+      "SEC-003": {
+        "name": "Enable Defender Real-Time Protection",
+        "desc": "Core antimalware engine must be active."
+      },
+      "SEC-004": {
+        "name": "Update Defender Signatures",
+        "desc": "Outdated signatures miss new threats."
+      },
+      "SEC-005": {
+        "name": "Enable Script Block Logging",
+        "desc": "Logs all PowerShell script content for forensics."
+      },
+      "SEC-006": {
+        "name": "Disable Auto-Logon",
+        "desc": "Auto-logon bypasses authentication."
+      },
+      "SEC-007": {
+        "name": "Stop Remote Registry Service",
+        "desc": "Allows remote registry modification."
+      },
+      "SEC-008": {
+        "name": "Enable Network Protection",
+        "desc": "Blocks connections to malicious domains."
+      },
+      "SEC-009": {
+        "name": "Enable Controlled Folder Access",
+        "desc": "Ransomware protection for user folders."
+      },
+      "SEC-010": {
+        "name": "Enable PUA Protection",
+        "desc": "Blocks potentially unwanted applications."
+      },
+      "SEC-011": {
+        "name": "Enable LSA Protection (RunAsPPL)",
+        "desc": "Protects LSASS from credential dumping (Mimikatz)."
+      },
+      "SEC-012": {
+        "name": "Enable HVCI (Memory Integrity)",
+        "desc": "Hypervisor-enforced code integrity. May cause driver issues."
+      },
+      "SEC-013": {
+        "name": "Remove PowerShell v2 (Downgrade Attack)",
+        "desc": "PS v2 bypasses AMSI and Script Block Logging."
+      },
+      "SEC-014": {
+        "name": "ASR: Block LSASS Credential Theft",
+        "desc": "Blocks credential stealing from LSASS."
+      },
+      "SEC-015": {
+        "name": "ASR: Ransomware Protection",
+        "desc": "Advanced protection against ransomware."
+      },
+      "SEC-016": {
+        "name": "ASR: Block Office Child Processes",
+        "desc": "Prevents Office from spawning malicious child processes."
+      },
+      "SEC-017": {
+        "name": "Enable Logon Auditing",
+        "desc": "Audit login attempts for security monitoring."
+      },
+      "NET-001": {
+        "name": "Set Network to Private Profile",
+        "desc": "Allows discovery and sharing. Only on a network you trust."
+      },
+      "NET-002": {
+        "name": "Flush DNS Cache",
+        "desc": "Clear stale DNS entries."
+      },
+      "NET-003": {
+        "name": "Enable All Firewall Profiles",
+        "desc": "Firewall must be enabled on all profiles."
+      },
+      "NET-004": {
+        "name": "Sync System Clock (NTP)",
+        "desc": "Clock skew breaks authentication tokens."
+      },
+      "NET-005": {
+        "name": "Reset Winsock Catalog",
+        "desc": "Fixes corrupted network stack. Requires reboot."
+      },
+      "HW-001": {
+        "name": "Clear Temp Files",
+        "desc": "Remove temporary files to free disk space."
+      },
+      "HW-002": {
+        "name": "Clear Windows Update Cache",
+        "desc": "Frees space used by old update downloads."
+      },
+      "HW-003": {
+        "name": "Clear Browser Caches",
+        "desc": "Frees disk space from browser caches."
+      },
+      "ID-001": {
+        "name": "NTP Sync for Token Validation",
+        "desc": "Azure AD tokens require accurate system clock."
+      }
+    },
+    "rebootTag": "[REBOOT]",
     "notRecorded": "NOT APPLIED: the previous state could not be recorded. {message}",
     "recordIncomplete": "[WARN] The record could not be completed: {message}",
     "cannotBeUndone": "These fixes cannot be undone:",
@@ -1163,8 +1270,8 @@
     "fixCount": "({count} fix(es))",
     "hostTech": "Host     : {hostname} | Tech: {techName}",
     "idsToFix": "IDs to fix",
-    "impactGradePointsGained": "Impact   : +{impactApplied} grade points gained",
-    "impactGradePointsIf": "IMPACT:   +{totalImpact} grade points if all fixed",
+    "impactGradePointsGained": "Weight   : {impactApplied} AutoFix points applied (not the ANSSI score)",
+    "impactGradePointsIf": "WEIGHT:   {totalImpact} AutoFix points if all fixed (not the ANSSI score)",
     "impactReboot": "Impact: +{impact}pts | Reboot: {reboot}",
     "invalidChoiceUse": "Invalid choice. Use 1-7.",
     "issuesSafeModeratePts": "[{i}] {name} ({count} issues, {dsafe} safe + {dmod} moderate, +{dimp}pts)",
@@ -2273,7 +2380,8 @@
     "window": {
       "language": "The Kivigi window cannot open: a company policy limits PowerShell on this PC. Here is the black menu, with the same tools. Some readings may be missing.",
       "cannot": "The Kivigi window cannot open on this PC. Here is the black menu, with the same tools.",
-      "open": "The Kivigi window is open. Leave this console open until you close it.",
+      "opening": "Opening the Kivigi window...",
+      "open": "The Kivigi window is open. You can close this console.",
       "failed": "The Kivigi window stopped ({error}). Here is the black menu, with the same tools."
     },
     "banner": {
@@ -5132,6 +5240,23 @@
     "suggest.seen": "Another PC of this customer has the same clue.",
     "suggest.name": "This customer is already on the stick.",
     "suggest.new": "This would be a new customer.",
+    "and": "and",
+    "rulelist": "{count|rule|rules} {list}",
+    "next.defects": "Correct {count} {count|defect|defects}.",
+    "next.defects.auto": "AutoFix can correct {rules}. Nothing changes without your agreement.",
+    "next.defects.both": "{fix} with AutoFix ({rules}), {hand} with the command guide ({others}). Nothing changes without your agreement.",
+    "next.defects.button": "Open guided correction",
+    "next.defects.see": "See the corrections",
+    "next.defects.hand": "AutoFix has no correction for {rules}. The command guide gives the steps, rule by rule. Then scan again.",
+    "next.defects.guide": "Open the command guide",
+    "next.defects.report": "AutoFix has no correction for {rules}. The report says what to do.",
+    "next.report.button": "See the files",
+    "fix.rule": "Rule {number}: {name}",
+    "fix.auto": "{count} {count|defect|defects} with AutoFix",
+    "fix.pick": "In AutoFix, choose {ids}",
+    "fix.hand": "{count} {count|defect|defects} by hand: AutoFix has no correction",
+    "fix.card": "Opens its card in the command guide",
+    "fix.report": "The report says what to do",
     "next.scan.button": "Scan this PC",
     "next.admin": "Reopen as administrator.",
     "next.admin.text": "Without these rights, encryption, accounts and audit settings cannot be read. Their rules would stay unread.",
@@ -5149,12 +5274,8 @@
     "next.old.text": "The last scan is {count} days old. Nothing is changed during a scan.",
     "next.changed": "Scan again to confirm.",
     "next.changed.text": "AutoFix changed this PC after the last scan. Only a new scan says whether the corrections hold.",
-    "next.defects": "Correct {count} {count|defect|defects}.",
-    "next.defects.text": "AutoFix offers the corrections it knows. Nothing changes without your agreement.",
-    "next.defects.button": "Open guided correction",
     "next.report": "Hand over the report.",
     "next.reread.text": "The corrections were read again. {count} {count|defect remains|defects remain}, to be handled with the command guide.",
-    "next.report.button": "See the files",
     "next.clean.text": "The last scan found no defect on this PC.",
     "client.none": "No customer chosen",
     "client.without": "Without a customer",
@@ -5167,9 +5288,19 @@
     "sub.none": "{client}. No scan of this PC on the stick.",
     "sub.known": "PC recognised: {count} {count|scan|scans} on the stick. {client}.",
     "sub.warning": "The AutoFix records could not be read: {error}",
+    "time.seconds": "{s} s",
+    "time.minutes": "{m} min {s} s",
+    "step.security": "Security",
+    "step.health": "Health of the PC",
+    "step.network": "Network",
+    "step.rules": "The 42 ANSSI rules",
+    "step.report": "Report",
+    "busy.scan.text": "Running for {time}. Nothing is changed on this PC.",
+    "step.done": "done in {time}",
+    "step.failed": "no result",
+    "step.running": "in progress",
     "busy": "In progress",
     "busy.scan": "Kivigi is reading this PC.",
-    "busy.scan.text": "It takes a few minutes and changes nothing. Follow it in the other window; the result will show here.",
     "busy.tool": "{tool} is open.",
     "busy.tool.text": "Go on in the other window. This one reads the PC again when you close it.",
     "next": "Next step",
@@ -5216,7 +5347,9 @@
     "read.main": "The full scan",
     "read.tools": "One reading at a time",
     "fix.head": "Correct",
+    "fix.other": "AutoFix: also maintenance and extra hardening",
     "fix.tools": "Corrections",
+    "fix.extra": "AutoFix may also offer to clean files or harden Windows. Those corrections do not change the defects above.",
     "fix.note": "AutoFix keeps the previous setting on the stick, so most changes can be undone. Scan again afterwards: only a new scan confirms a correction.",
     "prove.head": "Prove",
     "prove.none": "No report of the last scan on the stick.",
@@ -5245,6 +5378,11 @@
     "find": "Find a tool",
     "find.hint": "Name of the tool, or its key",
     "busy.wait": "{tool} is still open. Finish it in the other window first.",
+    "note.nostart": "{tool} did not start: {error}",
+    "note.done": "Scan finished at {at}, in {time}.",
+    "note.failed": "The scan failed at {at}: no new report was written. Nothing was changed on this PC.",
+    "note.stopped": "The scan was stopped before the end, so it has no result. Nothing was changed on this PC. You can start it again.",
+    "elevate.wait": "Kivigi is opening again with administrator rights...",
     "elevate.no": "Windows did not give administrator rights. Kivigi stays open without them.",
     "sheet.name": "Name: {value}",
     "sheet.model": "Model: {value}",
@@ -5255,6 +5393,8 @@
     "sheet.copied": "Copied: name, model, serial number, BIOS, Windows and address.",
     "file.gone": "This file is no longer on the stick.",
     "error": "That did not work: {error}",
+    "elevate.failed": "The window with administrator rights did not open. This one stays open.",
+    "note.log": "Open the log",
     "test": "test copy",
     "test.note": "This copy is not a published release. It may contain changes made after the version shown.",
     "nav.home": "Home",
@@ -5272,6 +5412,6 @@
     "cap.min": "Minimise",
     "cap.max": "Maximise",
     "loading": "Reading this PC...",
-    "scan.nothing": "The scan stopped without a result. The logs say why."
+    "scan.nothing": "The scan finished, but its result is not in the history of this customer."
   }
 }

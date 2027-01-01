@@ -152,8 +152,37 @@ Describe 'This PC on the stick (window)' -Tag 'Fast' {
     It 'lists the files of the last scan only, and takes the guide for a guide' {
         foreach ($n in @('KVG-1-PC-001.pdf', 'KVG-1-PC-001.html', 'KVG-1-PC-001-guide.pdf', 'KVG-1-PC-001-guide.html', 'KVG-1-PC-001-commandes.txt', 'KVG-1-PC-0012.pdf', 'KVG-2-PC-001.pdf')) { Set-Content -LiteralPath (Join-Path $script:Reports $n) -Value 'x' }
         $f = @(Get-WindowReportFile -ReportsDir $script:Reports -ReportId 'KVG-1-PC-001')
-        (@($f | Sort-Object Kind | ForEach-Object { "$($_.Kind)=$($_.Name)" }) -join ' ') | Should -Be 'commands=KVG-1-PC-001-commandes.txt guide=KVG-1-PC-001-guide.pdf html=KVG-1-PC-001.html pdf=KVG-1-PC-001.pdf'
+        (@($f | Sort-Object Kind | ForEach-Object { "$($_.Kind)=$($_.Name)" }) -join ' ') | Should -Be 'cards=KVG-1-PC-001-guide.html commands=KVG-1-PC-001-commandes.txt guide=KVG-1-PC-001-guide.pdf html=KVG-1-PC-001.html pdf=KVG-1-PC-001.pdf'
         @(Get-WindowReportFile -ReportsDir $script:Reports -ReportId '..\x').Count | Should -Be 0
+    }
+}
+
+Describe 'A scan in progress (window)' -Tag 'Fast' {
+    BeforeAll {
+        $script:File = Join-Path ([System.IO.Path]::GetTempPath()) ('kvp-' + [guid]::NewGuid().ToString('N') + '.json')
+        function Set-TestProgress {
+            param([string]$State, [int]$Id = $PID, [datetime]$At = (Get-Date), [string]$Name = 'PC-A')
+            @{ hostname = $Name; process = $Id; startedAt = $At.ToString('o'); endedAt = ''; state = $State; log = 'x'; steps = @(@{ id = 'security'; state = 'running'; seconds = 0 }) } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $script:File -Encoding UTF8
+        }
+    }
+    AfterAll { Remove-Item -LiteralPath $script:File -ErrorAction SilentlyContinue }
+    It 'tells a scan that runs from one that was closed' {
+        Set-TestProgress 'running'
+        (Get-WindowProgress -Path $script:File -Hostname 'PC-A').State | Should -Be 'running'
+        Set-TestProgress 'running' -Id 999999
+        (Get-WindowProgress -Path $script:File -Hostname 'PC-A').State | Should -Be 'stopped'
+        # The same number, given since to another program.
+        Set-TestProgress 'running' -At (Get-Date).AddDays(-30)
+        (Get-WindowProgress -Path $script:File -Hostname 'PC-A').State | Should -Be 'stopped'
+        Set-TestProgress 'failed' -Id 999999
+        (Get-WindowProgress -Path $script:File -Hostname 'PC-A').State | Should -Be 'failed'
+    }
+    It 'reads nothing from another PC, an absent file or half a file' {
+        Set-TestProgress 'running'
+        Get-WindowProgress -Path $script:File -Hostname 'PC-B' | Should -BeNullOrEmpty
+        Set-Content -LiteralPath $script:File -Value '{ "hostname": "PC-A", "sta'
+        Get-WindowProgress -Path $script:File -Hostname 'PC-A' | Should -BeNullOrEmpty
+        Get-WindowProgress -Path "$($script:File).none" -Hostname 'PC-A' | Should -BeNullOrEmpty
     }
 }
 

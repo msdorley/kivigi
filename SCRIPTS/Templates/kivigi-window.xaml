@@ -299,10 +299,15 @@
               <Grid Margin="30,24">
                 <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition x:Name="RingColumn" Width="290"/><ColumnDefinition x:Name="RulesColumn" Width="0"/></Grid.ColumnDefinitions>
                 <StackPanel x:Name="Hero" VerticalAlignment="Center">
+                  <Border x:Name="Note" Background="#1E4270" CornerRadius="10" Padding="13,9" Margin="0,0,0,18" HorizontalAlignment="Left" Visibility="Collapsed"><DockPanel>
+                    <Ellipse x:Name="NoteDot" Width="10" Height="10" Margin="0,5,10,0" VerticalAlignment="Top"/>
+                    <StackPanel><TextBlock x:Name="NoteText" Foreground="#FFFFFF" TextWrapping="Wrap" MaxWidth="480" AutomationProperties.LiveSetting="Assertive"/><Button x:Name="NoteLog" Style="{StaticResource LinkOnDark}" HorizontalAlignment="Left" Margin="0,5,0,0" Visibility="Collapsed"/></StackPanel>
+                  </DockPanel></Border>
                   <TextBlock x:Name="HeroKicker" Foreground="#75BAFF" FontFamily="{DynamicResource Semi}"/>
                   <TextBlock x:Name="HeroTitle" Foreground="#FFFFFF" FontSize="34" FontFamily="{DynamicResource Semi}" TextWrapping="Wrap" Margin="0,5,0,8" AutomationProperties.LiveSetting="Polite"/>
                   <TextBlock x:Name="HeroText" Foreground="#CADBED" FontSize="15" LineHeight="23" TextWrapping="Wrap" MaxWidth="460" HorizontalAlignment="Left"/>
                   <ProgressBar x:Name="HeroBusy" IsIndeterminate="True" Height="4" Width="260" HorizontalAlignment="Left" Margin="0,20,0,0" Background="#2B4D74" Foreground="#75BAFF" BorderThickness="0" Visibility="Collapsed"/>
+                  <StackPanel x:Name="HeroSteps" Margin="0,14,0,0" Visibility="Collapsed"/>
                   <WrapPanel x:Name="HeroAct" Margin="0,22,0,0">
                     <Button x:Name="HeroButton" Style="{StaticResource Hero}" Margin="0,0,24,0"><StackPanel Orientation="Horizontal"><TextBlock x:Name="HeroButtonText"/><Viewbox Width="18" Height="18" Margin="9,1,0,0"><Canvas Width="24" Height="24"><Path Data="{StaticResource i-arrow-right}" Stroke="#0F1E36" StrokeThickness="2"/></Canvas></Viewbox></StackPanel></Button>
                     <Button x:Name="OtherButton" Style="{StaticResource LinkOnDark}" Tag="client" VerticalAlignment="Center" Margin="0,8,24,8" Visibility="Collapsed"/>
