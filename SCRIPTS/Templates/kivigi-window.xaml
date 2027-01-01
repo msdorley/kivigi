@@ -305,6 +305,7 @@
                   <ProgressBar x:Name="HeroBusy" IsIndeterminate="True" Height="4" Width="260" HorizontalAlignment="Left" Margin="0,20,0,0" Background="#2B4D74" Foreground="#75BAFF" BorderThickness="0" Visibility="Collapsed"/>
                   <WrapPanel x:Name="HeroAct" Margin="0,22,0,0">
                     <Button x:Name="HeroButton" Style="{StaticResource Hero}" Margin="0,0,24,0"><StackPanel Orientation="Horizontal"><TextBlock x:Name="HeroButtonText"/><Viewbox Width="18" Height="18" Margin="9,1,0,0"><Canvas Width="24" Height="24"><Path Data="{StaticResource i-arrow-right}" Stroke="#0F1E36" StrokeThickness="2"/></Canvas></Viewbox></StackPanel></Button>
+                    <Button x:Name="OtherButton" Style="{StaticResource LinkOnDark}" Tag="client" VerticalAlignment="Center" Margin="0,8,24,8" Visibility="Collapsed"/>
                     <Button x:Name="WhyButton" Style="{StaticResource LinkOnDark}" Tag="why" VerticalAlignment="Center" Margin="0,8"/>
                   </WrapPanel>
                   <Border x:Name="Why" Background="#1E4270" CornerRadius="11" Padding="15,11" Margin="0,16,0,0" MaxWidth="470" HorizontalAlignment="Left" Visibility="Collapsed"><StackPanel x:Name="WhyList"/></Border>

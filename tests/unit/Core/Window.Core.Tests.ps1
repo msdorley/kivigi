@@ -49,11 +49,12 @@ Describe 'The Kivigi window (Windows)' -Tag 'Slow' -Skip:(-not $script:OnWindows
         Add-TestScan 'Garage Exemple'  'PC-ATELIER-1' 'SN-4' 30 '---po-pppoppoopop-popp------opop-ppo-o---p'
 
         function Open-Window {
-            param([string]$Steps, [string]$Language = 'en', [string]$Name = 'PC-VENTES-03', [string]$Serial = 'SN-1', [switch]$NotAdmin)
+            param([string]$Steps, [string]$Language = 'en', [string]$Name = 'PC-VENTES-03', [string]$Serial = 'SN-1', [switch]$NotAdmin, [string]$Domain = '')
             $out = Join-Path $script:Stick 'notes.json'
             if (Test-Path -LiteralPath $out) { Remove-Item -LiteralPath $out }
             $a = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $script:RepoRoot 'tests\Open-TestWindow.ps1'), '-Root', $script:Stick, '-Steps', $Steps, '-Out', $out, '-Language', $Language, '-Hostname', $Name, '-Serial', $Serial)
             if ($NotAdmin) { $a += '-NotAdmin' }
+            if ($Domain) { $a += @('-Domain', $Domain) }
             if ($script:Pictures) { $a += @('-Pictures', $script:Pictures) }
             $ErrorActionPreference = 'Continue'
             $text = & powershell.exe $a 2>&1 | Out-String
@@ -109,6 +110,17 @@ Describe 'The Kivigi window (Windows)' -Tag 'Slow' -Skip:(-not $script:OnWindows
         Get-Words $n.stray | Should -Not -Match 'Create the customer'
         Get-Words $n.zz    | Should -Match 'cannot become a customer'
         Get-Words $n.typed | Should -Match 'Create the customer "Menuiserie Exemple"'
+        Test-Path -LiteralPath (Join-Path $script:Reports 'window.json') | Should -BeFalse
+    }
+
+    It 'suggests the customer it reads in Windows, and waits for a click' {
+        $n = Open-Window -Language 'fr' -Name 'PC-NEUF' -Serial 'SN-8' -Domain 'garage-exemple.local' -Steps 'say:home|shot:15-suggestion|client|say:list|shot:16-suggestion-liste|close|view:1920x1040|shot:39-grand-suggestion'
+        $n.home.Hero   | Should -Match '^Est-ce Garage Exemple'
+        $n.home.Button | Should -Be 'client:Garage Exemple'
+        Get-Words $n.home | Should -Match 'domaine garage-exemple\.local'
+        Get-Words $n.home | Should -Match 'Aucun client choisi'
+        Get-Words $n.list | Should -Match 'Suggestion'
+        Get-Words (Open-Window -Name 'PC-NEUF' -Serial 'SN-8' -Steps 'say:home').home | Should -Match 'Windows does not say which company'
         Test-Path -LiteralPath (Join-Path $script:Reports 'window.json') | Should -BeFalse
     }
 

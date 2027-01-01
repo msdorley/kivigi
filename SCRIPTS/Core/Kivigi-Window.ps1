@@ -73,7 +73,7 @@ $ui = @{}
 foreach ($n in @('Root', 'Version', 'Who', 'WhoClient', 'WhoPc', 'WhoChange', 'NavHome', 'NavHomeTitle', 'NavRead', 'NavReadTitle', 'NavReadNote',
         'NavFix', 'NavFixTitle', 'NavFixNote', 'NavProve', 'NavProveTitle', 'NavProveNote', 'NavTools', 'NavToolsTitle', 'DotRead', 'NumRead', 'DotFix', 'NumFix',
         'DotProve', 'NumProve', 'CapMin', 'CapMax', 'CapClose', 'Scroll', 'Head', 'Sub', 'FindTool', 'FindText', 'PageHome', 'PageStep', 'HeroKicker', 'HeroTitle', 'HeroText',
-        'HeroBusy', 'HeroAct', 'HeroButton', 'HeroButtonText', 'WhyButton', 'Why', 'WhyList', 'Ring', 'RingCount', 'RingText', 'PastTitle', 'PastNone',
+        'HeroBusy', 'HeroAct', 'HeroButton', 'HeroButtonText', 'OtherButton', 'WhyButton', 'Why', 'WhyList', 'Ring', 'RingCount', 'RingText', 'PastTitle', 'PastNone',
         'PastBox', 'Past', 'CopySheet', 'PcTitle', 'PcFacts', 'Toast', 'ToastText', 'Veil', 'Dialog', 'DialogTitle', 'DialogText', 'DialogInput',
         'DialogFoot', 'NoClient', 'DialogClose', 'DialogList', 'Body', 'Test', 'TestText', 'HeroRow', 'RingColumn', 'RulesColumn', 'RingBox',
         'Rules', 'ListColumn', 'ListGap', 'ListCard', 'ListTitle', 'List', 'FirstScan')) {
@@ -372,6 +372,24 @@ function Show-Toast {
     $ui.ToastText.Text = $Text; $ui.Toast.Visibility = 'Visible'; $toastTimer.Stop(); $toastTimer.Start()
 }
 
+function Get-ClueText {
+    param($Suggestion)
+    switch ($Suggestion.Kind) {
+        'domain' { return (L 'window.clue.domain' 'domain {value}' @{ value = $Suggestion.Value }) }
+        'tenant' { return (L 'window.clue.tenant' 'Microsoft Entra organisation "{value}"' @{ value = $Suggestion.Value }) }
+        default  { return (L 'window.clue.owner' 'organisation registered in Windows, "{value}"' @{ value = $Suggestion.Value }) }
+    }
+}
+
+function Get-SuggestionNote {
+    param($Suggestion)
+    switch ($Suggestion.Why) {
+        'seen' { return (L 'window.suggest.seen' 'Another PC of this customer has the same clue.') }
+        'name' { return (L 'window.suggest.name' 'This customer is already on the stick.') }
+        default { return (L 'window.suggest.new' 'This would be a new customer.') }
+    }
+}
+
 function Get-NextText {
     # Title, sentence, button, and what the button does.
     $n = $App.State.Next; $s = @($App.State.Scans); $d = 0
@@ -379,7 +397,13 @@ function Get-NextText {
     $scan = L 'window.next.scan.button' 'Scan this PC'
     switch ($n.Why) {
         'admin'   { return @((L 'window.next.admin' 'Reopen as administrator.'), (L 'window.next.admin.text' 'Without these rights, encryption, accounts and audit settings cannot be read. Their rules would stay unread.'), (L 'window.next.admin.button' 'Reopen as administrator'), 'elevate') }
-        'client'  { return @((L 'window.next.client' 'Choose the customer.'), (L 'window.next.client.text' 'This PC is not known yet. Its history will be filed under the customer you choose.'), (L 'window.next.client.button' 'Choose the customer'), 'client') }
+        'client'  {
+            $g = $App.State.Suggestion
+            if ($null -ne $g) { return @((L 'window.next.suggest' 'Is this {client}?' @{ client = $g.Client }), ((L 'window.next.suggest.found' 'Found on this PC: {clue}.' @{ clue = (Get-ClueText $g) }) + ' ' + (Get-SuggestionNote $g)), (L 'window.next.suggest.button' 'Yes, choose {client}' @{ client = $g.Client }), "client:$($g.Client)") }
+            $why = if (@($App.State.Fact.Clues | Where-Object { $_ }).Count -eq 0) { L 'window.next.client.noclue' 'Windows does not say which company owns this PC. Choose the customer once: Kivigi will then recognise this PC.' }
+                   else { L 'window.next.client.text' 'This PC is not known yet. Its history will be filed under the customer you choose.' }
+            return @((L 'window.next.client' 'Choose the customer.'), $why, (L 'window.next.client.button' 'Choose the customer'), 'client')
+        }
         'first'   { return @((L 'window.next.first' 'Make the first scan.'), (L 'window.next.first.text' 'It will be the starting point. Nothing is changed during a scan.'), $scan, 'tool:SCAN') }
         'old'     { return @((L 'window.next.old' 'Scan this PC.'), (L 'window.next.old.text' 'The last scan is {count} days old. Nothing is changed during a scan.' @{ count = $n.Days }), $scan, 'tool:SCAN') }
         'changed' { return @((L 'window.next.changed' 'Scan again to confirm.'), (L 'window.next.changed.text' 'AutoFix changed this PC after the last scan. Only a new scan says whether the corrections hold.'), $scan, 'tool:SCAN') }
@@ -430,6 +454,7 @@ function Show-Hero {
     }
     $t = Get-NextText
     $ui.HeroKicker.Text = L 'window.next' 'Next step'
+    $ui.OtherButton.Visibility = if ($App.State.Next.Why -eq 'client' -and $null -ne $App.State.Suggestion) { 'Visible' } else { 'Collapsed' }
     $ui.HeroTitle.Text = $t[0]; $ui.HeroText.Text = $t[1]; $ui.HeroButtonText.Text = $t[2]; $ui.HeroButton.Tag = $t[3]
     [System.Windows.Automation.AutomationProperties]::SetName($ui.HeroButton, $t[2])
     $ui.Why.Visibility = if ($App.WhyOpen) { 'Visible' } else { 'Collapsed' }
@@ -551,19 +576,19 @@ function Set-Layout {
     # wide, richer above, and larger as a whole on a very large screen.
     $w = $ui.Root.ActualWidth; $h = $ui.Root.ActualHeight - 40
     if ($w -le 0 -or $h -le 0) { return }
-    $k = [math]::Round([math]::Max(1, [math]::Min(1.6, [math]::Min($w / 1920, $h / 1000))), 2)
-    $wide = ($w / $k) -ge 1400; $tall = $wide -and ($h / $k) -ge 900; $huge = ($w / $k) -ge 1700
+    $k = [math]::Round([math]::Max([double]1, [math]::Min([double]1.6, [math]::Min($w / 1920, $h / 1000))), 2)
+    $wide = ($w / $k) -ge 1400; $huge = ($w / $k) -ge 1750; $tall = $huge -and ($h / $k) -ge 900
     $now = "$k $wide $tall $huge"
     if ($now -eq $App.Layout) { return }
     $App.Layout = $now; $App.Wide = $wide; $App.Tall = $tall; $App.Huge = $huge
     $ui.Body.LayoutTransform = New-Object System.Windows.Media.ScaleTransform($k, $k)
     $App.MiniRing = if ($tall) { 116 } else { 84 }
-    $ring = if ($tall) { 380 } elseif ($wide) { 300 } else { 262 }
+    $ring = if ($tall) { 410 } elseif ($wide) { 300 } else { 262 }
     $ui.RingBox.Width = $ring; $ui.RingBox.Height = $ring
     $ui.RingCount.FontSize = 74 * $ring / 262; $ui.RingCount.LineHeight = 76 * $ring / 262; $ui.RingText.FontSize = if ($tall) { 15 } else { 12.5 }
     $ui.RingText.MaxWidth = $ring / 2
     $ui.RingColumn.Width = Get-Length $(if ($wide) { "$($ring + 90)" } else { '290' })
-    $ui.RulesColumn.Width = Get-Length $(if ($tall) { '480' } elseif ($wide) { '400' } else { '0' })
+    $ui.RulesColumn.Width = Get-Length $(if ($tall) { '490' } elseif ($wide) { '430' } else { '0' })
     $ui.HeroRow.MaxHeight = if ($wide) { [double]::PositiveInfinity } else { 460 }
     $ui.HeroTitle.FontSize = if ($tall) { 46 } else { 34 }
     $ui.HeroText.FontSize = if ($tall) { 18 } else { 15 }; $ui.HeroText.LineHeight = if ($tall) { 27 } else { 23 }; $ui.HeroText.MaxWidth = if ($tall) { 540 } else { 460 }
@@ -650,7 +675,15 @@ function Show-DialogList {
         return
     }
     $r = Find-WindowClient -Clients $App.State.Clients -Query $q
-    foreach ($c in @($r.Matches)) {
+    $g = $App.State.Suggestion; $first = ''
+    if (-not $q.Trim() -and $null -ne $g) {
+        # The suggestion stands first. It is picked like any other, with a click.
+        $first = $g.Client
+        $right = New-Text (L 'window.suggest.tag' 'Suggestion') '#0B6B52' 12 'Semi' '10,0,4,0'
+        $note = (L 'window.next.suggest.found' 'Found on this PC: {clue}.' @{ clue = (Get-ClueText $g) }) + ' ' + (Get-SuggestionNote $g)
+        [void]$ui.DialogList.Children.Add((New-RowButton -Tag "client:$first" -Title $first -Note $note -Right $right -Initial $first.Substring(0, 1).ToUpperInvariant()))
+    }
+    foreach ($c in @($r.Matches | Where-Object { $_.Name -ne $first })) {
         $note = L 'window.client.machines' '{count} {count|PC|PCs}' @{ count = $c.Machines }
         if ($null -ne $c.LastScan) { $note = L 'window.client.seen' '{machines}, last scan on {date}' @{ machines = $note; date = (Format-Day $c.LastScan) } }
         $right = $null
@@ -662,7 +695,7 @@ function Show-DialogList {
         [void]$ui.DialogList.Children.Add((New-RowButton -Tag "client:$($r.Name)" -Title (L 'window.client.create' 'Create the customer "{name}"' @{ name = $r.Name }) -Note $note -Initial '+'))
     } elseif ($q.Trim() -and -not $r.Exact) {
         [void]$ui.DialogList.Children.Add((New-Notice (L 'window.client.short' '"{name}" cannot become a customer: at least 3 letters or digits are needed.' @{ name = $q.Trim() })))
-    } elseif (-not $q.Trim() -and @($r.Matches).Count -eq 0) {
+    } elseif (-not $q.Trim() -and -not $first -and @($r.Matches).Count -eq 0) {
         [void]$ui.DialogList.Children.Add((New-Notice (L 'window.client.empty' 'No customer on this stick yet. Type a name to create the first one.')))
     }
 }
@@ -794,7 +827,7 @@ function Invoke-Action {
         'console' { Start-Process -FilePath 'powershell.exe' -ArgumentList (Get-LauncherArgument @('-Console')) }
         'client'  {
             if ($null -eq $value) { Open-Dialog 'client'; return }
-            Save-WindowChoice -ReportsDir $reportsDir -Hostname $App.State.Fact.Hostname -Serial $App.State.Fact.Serial -Client $value
+            Save-WindowChoice -ReportsDir $reportsDir -Hostname $App.State.Fact.Hostname -Serial $App.State.Fact.Serial -Client $value -Clues $App.State.Fact.Clues
             Close-Dialog; Start-Reading
         }
     }
@@ -824,6 +857,7 @@ $ui.NavFixTitle.Text   = $groupText.fix;   $ui.NavFixNote.Text   = L 'window.nav
 $ui.NavProveTitle.Text = L 'window.prove.head' 'Prove'; $ui.NavProveNote.Text = L 'window.nav.prove' 'Reports to hand over'
 $ui.NavToolsTitle.Text = L 'window.tools.head' 'All tools'
 $ui.FindText.Text      = L 'window.find' 'Find a tool'
+$ui.OtherButton.Content = L 'window.next.suggest.other' 'Choose another customer'
 $ui.WhyButton.Content  = L 'window.why' 'Why this step?'
 $ui.PastTitle.Text     = L 'window.past' 'This PC, scan after scan'
 $ui.PastNone.Text      = L 'window.past.none' 'Nothing yet. The first scan will show here, then each new one beside it.'

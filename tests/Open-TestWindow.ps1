@@ -18,15 +18,17 @@
 #>
 param(
     [Parameter(Mandatory)][string]$Root, [Parameter(Mandatory)][string]$Steps, [Parameter(Mandatory)][string]$Out,
-    [string]$Language = 'en', [string]$Hostname = 'PC-VENTES-03', [string]$Serial = 'SN-1', [switch]$NotAdmin, [string]$Pictures = ''
+    [string]$Language = 'en', [string]$Hostname = 'PC-VENTES-03', [string]$Serial = 'SN-1', [switch]$NotAdmin, [string]$Domain = '', [string]$Pictures = ''
 )
 $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $Root 'SCRIPTS\Core\Kivigi-Locale.psm1') -DisableNameChecking
 $null = Initialize-Locale -Language $Language -ConfigDir (Join-Path $Root 'CONFIG')
 $fact = [PSCustomObject]@{
     Hostname = $Hostname; Serial = $Serial; Model = 'Exemple 14'; Bios = '1.0'; Windows = '11 Pro'; Build = '26100'
-    Address = '192.168.1.43'; FreeMemory = 9.4; IsAdmin = (-not $NotAdmin)
+    Address = '192.168.1.43'; FreeMemory = 9.4; IsAdmin = (-not $NotAdmin); Clues = @()
 }
+Import-Module (Join-Path $Root 'SCRIPTS\Core\Kivigi-WindowModel.psm1') -DisableNameChecking
+$fact.Clues = [object[]]@(ConvertTo-WindowClue -Domain $Domain)
 $global:KwNotes = [ordered]@{}; $global:KwQueue = New-Object System.Collections.Queue; $global:KwPictures = $Pictures; $global:KwWait = 0
 foreach ($s in $Steps.Split('|')) { $global:KwQueue.Enqueue($s.Trim()) }
 
