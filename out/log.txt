@@ -1,0 +1,336 @@
+﻿Pester v5.7.1
+
+Starting discovery in 5 files.
+Discovery found 244 tests in 698ms.
+Filter 'FullName' set to ('*part of the PC*', '*rules by theme*', '*keeps the rest*', '*reads the PC*', '*draws the 
+PC*', '*shows both disks*', '*defect before and after*').
+Filters selected 14 tests to run.
+Running tests.
+
+Running tests from 'D:\a\kivigi\kivigi\tests\unit\Core\Window.Core.Tests.ps1'
+Describing The Kivigi window (Windows), numbers as in en-US
+::error::[-] shows the rules by theme and the defects by name at every size 49.69s (49.65s|44ms)
+::group::Message
+RuntimeException: 2027-01-01 22:00:27 [drawing] Cannot convert the "@{Kind=defect; Rank=40.02; Rules=System.Object[]; 
+Disk=; Volume=; Room=; Pace=; New=True; Number=1; Part=pc}" value of type 
+"Selected.System.Management.Automation.PSCustomObject" to type "System.Double". | at Add-Pin, 
+C:\Users\runneradmin\AppData\Local\Temp\kv window 96295c\SCRIPTS\Core\Kivigi-WindowPart.ps1: line 169 < at Show-Scene, 
+C:\Users\runneradmin\AppData\Local\Temp\kv window 96295c\SCRIPTS\Core\Kivigi-WindowScene.ps1: line 364 < at 
+<ScriptBlock>, C:\Users\runneradmin\AppData\Local\Temp\kv window 96295c\SCRIPTS\Core\Kivigi-Window.ps1: line 922 < at 
+Invoke-Part, C:\Users\runneradmin\AppData\Local\Temp\kv window 96295c\SCRIPTS\Core\Kivigi-Window.ps1: line 422 < at 
+Show-Live, C:\Users\runneradmin\AppData\Local\Temp\kv window 96295c\SCRIPTS\Core\Kivigi-Window.ps1: line 922 < at 
+Show-Home, C:\Users\runneradmin\AppData\Local\Temp\kv window 96295c\SCRIPTS\Core\Kivigi-Window.ps1: line 1002 < at 
+Show-Page, C:\Users\runneradmin\AppData\Local\Temp\kv window 96295c\SCRIPTS\Core\Kivigi-Window.ps1: line 1141 < at 
+Set-Layout, C:\Users\runneradmin\AppData\Local\Temp\kv window 96295c\SCRIPTS\Core\Kivigi-Window.ps1: line 1075 < at 
+<ScriptBlock>, C:\Users\runneradmin\AppData\Local\Temp\kv window 96295c\SCRIPTS\Core\Kivigi-Window.ps1: line 1465 < at 
+Invoke-Safely, C:\Users\runneradmin\AppData\Local\Temp\kv window 96295c\SCRIPTS\Core\Kivigi-Window.ps1: line 1393 < at 
+<ScriptBlock>, C:\Users\runneradmin\AppData\Local\Temp\kv window 96295c\SCRIPTS\Core\Kivigi-Window.ps1: line 1465 < at 
+<ScriptBlock>, D:\a\kivigi\kivigi\tests\Open-TestWindow.ps1: line 99 < at <ScriptBlock>, 
+C:\Users\runneradmin\AppData\Local\Temp\kv window 96295c\SCRIPTS\Core\Kivigi-Window.ps1: line 1546 < at <ScriptBlock>, 
+D:\a\kivigi\kivigi\tests\Open-TestWindow.ps1: line 154
+2027-01-01 22:00:28 [action] Cannot convert the "@{Kind=defect; Rank=40.02; Rules=System.Object[]; Disk=; Volume=; 
+Room=; Pace=; New=True; Number=1; Part=pc}" value of type "Selected.System.Management.Automation.PSCustomObject" to 
+type "System.Double". | at Add-Pin, C:\Users\runneradmin\AppData\Local\Temp\kv window 
+96295c\SCRIPTS\Core\Kivigi-WindowPart.ps1: line 169 < at Show-Scene, C:\Users\runneradmin\AppData\Local\Temp\kv window 
+96295c\SCRIPTS\Core\Kivigi-WindowScene.ps1: line 364 < at <ScriptBlock>, C:\Users\runneradmin\AppData\Local\Temp\kv 
+window 96295c\SCRIPTS\Core\Kivigi-Window.ps1: line 1458 < at Invoke-Safely, C:\Users\runneradmin\AppData\Local\Temp\kv 
+window 96295c\SCRIPTS\Core\Kivigi-Window.ps1: line 1393 < at <ScriptBlock>, C:\Users\runneradmin\AppData\Local\Temp\kv 
+window 96295c\SCRIPTS\Core\Kivigi-Window.ps1: line 1458 < at <ScriptBlock>, C:\Users\runneradmin\AppData\Local\Temp\kv 
+window 96295c\SCRIPTS\Core\Kivigi-Window.ps1: line 1546 < at <ScriptBlock>, 
+D:\a\kivigi\kivigi\tests\Open-TestWindow.ps1: line 154
+2027-01-01 22:00:49 [action] Cannot convert the "@{Kind=defect; Rank=40.02; Rules=System.Object[]; Disk=; Volume=; 
+Room=; Pace=; New=True; Number=1; Part=pc}" value of type "Selected.System.Management.Automation.PSCustomObject" to 
+type "System.Double". | at Add-Pin, C:\Users\runneradmin\AppData\Local\Temp\kv window 
+96295c\SCRIPTS\Core\Kivigi-WindowPart.ps1: line 169 < at Show-Scene, C:\Users\runneradmin\AppData\Local\Temp\kv window 
+96295c\SCRIPTS\Core\Kivigi-WindowScene.ps1: line 364 < at <ScriptBlock>, C:\Users\runneradmin\AppData\Local\Temp\kv 
+window 96295c\SCRIPTS\Core\Kivigi-Window.ps1: line 1458 < at Invoke-Safely, C:\Users\runneradmin\AppData\Local\Temp\kv 
+window 96295c\SCRIPTS\Core\Kivigi-Window.ps1: line 1393 < at <ScriptBlock>, C:\Users\runneradmin\AppData\Local\Temp\kv 
+window 96295c\SCRIPTS\Core\Kivigi-Window.ps1: line 1458 < at <ScriptBlock>, C:\Users\runneradmin\AppData\Local\Temp\kv 
+window 96295c\SCRIPTS\Core\Kivigi-Window.ps1: line 1546 < at <ScriptBlock>, 
+D:\a\kivigi\kivigi\tests\Open-TestWindow.ps1: line 154
+2027-01-01 22:00:57 [action] Cannot convert the "@{Kind=defect; Rank=40.02; Rules=System.Object[]; Disk=; Volume=; 
+Room=; Pace=; New=True; Number=1; Part=pc}" value of type "Selected.System.Management.Automation.PSCustomObject" to 
+type "System.Double". | at Add-Pin, C:\Users\runneradmin\AppData\Local\Temp\kv window 
+96295c\SCRIPTS\Core\Kivigi-WindowPart.ps1: line 169 < at Show-Scene, C:\Users\runneradmin\AppData\Local\Temp\kv window 
+96295c\SCRIPTS\Core\Kivigi-WindowScene.ps1: line 364 < at <ScriptBlock>, C:\Users\runneradmin\AppData\Local\Temp\kv 
+window 96295c\SCRIPTS\Core\Kivigi-Window.ps1: line 1458 < at Invoke-Safely, C:\Users\runneradmin\AppData\Local\Temp\kv 
+window 96295c\SCRIPTS\Core\Kivigi-Window.ps1: line 1393 < at <ScriptBlock>, C:\Users\runneradmin\AppData\Local\Temp\kv 
+window 96295c\SCRIPTS\Core\Kivigi-Window.ps1: line 1458 < at <ScriptBlock>, C:\Users\runneradmin\AppData\Local\Temp\kv 
+window 96295c\SCRIPTS\Core\Kivigi-Window.ps1: line 1546 < at <ScriptBlock>, 
+D:\a\kivigi\kivigi\tests\Open-TestWindow.ps1: line 154
+at Open-Window, D:\a\kivigi\kivigi\tests\unit\Core\Window.Core.Tests.ps1:81
+at <ScriptBlock>, D:\a\kivigi\kivigi\tests\unit\Core\Window.Core.Tests.ps1:106
+::endgroup::
+::error::[-] draws the PC with its drives, and keeps what is there now apart from the last scan 27.99s (27.99s|2ms)
+::group::Message
+RuntimeException: 2027-01-01 22:01:18 [drawing] Cannot convert the "@{Kind=defect; Rank=40.02; Rules=System.Object[]; 
+Disk=; Volume=; Room=; Pace=; New=True; Number=1; Part=pc}" value of type 
+"Selected.System.Management.Automation.PSCustomObject" to type "System.Double". | at Add-Pin, 
+C:\Users\runneradmin\AppData\Local\Temp\kv window 96295c\SCRIPTS\Core\Kivigi-WindowPart.ps1: line 169 < at Show-Scene, 
+C:\Users\runneradmin\AppData\Local\Temp\kv window 96295c\SCRIPTS\Core\Kivigi-WindowScene.ps1: line 364 < at 
+<ScriptBlock>, C:\Users\runneradmin\AppData\Local\Temp\kv window 96295c\SCRIPTS\Core\Kivigi-Window.ps1: line 922 < at 
+Invoke-Part, C:\Users\runneradmin\AppData\Local\Temp\kv window 96295c\SCRIPTS\Core\Kivigi-Window.ps1: line 422 < at 
+Show-Live, C:\Users\runneradmin\AppData\Local\Temp\kv window 96295c\SCRIPTS\Core\Kivigi-Window.ps1: line 922 < at 
+Show-Home, C:\Users\runneradmin\AppData\Local\Temp\kv window 96295c\SCRIPTS\Core\Kivigi-Window.ps1: line 1002 < at 
+Show-Page, C:\Users\runneradmin\AppData\Local\Temp\kv window 96295c\SCRIPTS\Core\Kivigi-Window.ps1: line 1141 < at 
+Set-Layout, C:\Users\runneradmin\AppData\Local\Temp\kv window 96295c\SCRIPTS\Core\Kivigi-Window.ps1: line 1075 < at 
+<ScriptBlock>, C:\Users\runneradmin\AppData\Local\Temp\kv window 96295c\SCRIPTS\Core\Kivigi-Window.ps1: line 1465 < at 
+Invoke-Safely, C:\Users\runneradmin\AppData\Local\Temp\kv window 96295c\SCRIPTS\Core\Kivigi-Window.ps1: line 1393 < at 
+<ScriptBlock>, C:\Users\runneradmin\AppData\Local\Temp\kv window 96295c\SCRIPTS\Core\Kivigi-Window.ps1: line 1465 < at 
+<ScriptBlock>, D:\a\kivigi\kivigi\tests\Open-TestWindow.ps1: line 99 < at <ScriptBlock>, 
+C:\Users\runneradmin\AppData\Local\Temp\kv window 96295c\SCRIPTS\Core\Kivigi-Window.ps1: line 1546 < at <ScriptBlock>, 
+D:\a\kivigi\kivigi\tests\Open-TestWindow.ps1: line 154
+2027-01-01 22:01:22 [action] Cannot convert the "@{Kind=defect; Rank=40.02; Rules=System.Object[]; Disk=; Volume=; 
+Room=; Pace=; New=True; Number=1; Part=pc}" value of type "Selected.System.Management.Automation.PSCustomObject" to 
+type "System.Double". | at Add-Pin, C:\Users\runneradmin\AppData\Local\Temp\kv window 
+96295c\SCRIPTS\Core\Kivigi-WindowPart.ps1: line 169 < at Show-Scene, C:\Users\runneradmin\AppData\Local\Temp\kv window 
+96295c\SCRIPTS\Core\Kivigi-WindowScene.ps1: line 364 < at <ScriptBlock>, C:\Users\runneradmin\AppData\Local\Temp\kv 
+window 96295c\SCRIPTS\Core\Kivigi-Window.ps1: line 1458 < at Invoke-Safely, C:\Users\runneradmin\AppData\Local\Temp\kv 
+window 96295c\SCRIPTS\Core\Kivigi-Window.ps1: line 1393 < at <ScriptBlock>, C:\Users\runneradmin\AppData\Local\Temp\kv 
+window 96295c\SCRIPTS\Core\Kivigi-Window.ps1: line 1458 < at <ScriptBlock>, C:\Users\runneradmin\AppData\Local\Temp\kv 
+window 96295c\SCRIPTS\Core\Kivigi-Window.ps1: line 1546 < at <ScriptBlock>, 
+D:\a\kivigi\kivigi\tests\Open-TestWindow.ps1: line 154
+at Open-Window, D:\a\kivigi\kivigi\tests\unit\Core\Window.Core.Tests.ps1:81
+at <ScriptBlock>, D:\a\kivigi\kivigi\tests\unit\Core\Window.Core.Tests.ps1:131
+::endgroup::
+::error::[-] shows both disks and says what to do first, as on a PC with little room 46.22s (46.22s|2ms)
+::group::Message
+RuntimeException: 2027-01-01 22:01:40 [drawing] Cannot convert the "@{Kind=tight; Rank=45; Rules=System.Object[]; 
+Disk=System.Collections.Hashtable; Volume=System.Collections.Hashtable; Room=System.Collections.Hashtable; Pace=; 
+New=False; Number=2; Part=C:}" value of type "Selected.System.Management.Automation.PSCustomObject" to type 
+"System.Double". | at Add-Pin, C:\Users\runneradmin\AppData\Local\Temp\kv window 
+96295c\SCRIPTS\Core\Kivigi-WindowPart.ps1: line 169 < at Add-BoardPart, C:\Users\runneradmin\AppData\Local\Temp\kv 
+window 96295c\SCRIPTS\Core\Kivigi-WindowPart.ps1: line 194 < at Show-Scene, C:\Users\runneradmin\AppData\Local\Temp\kv 
+window 96295c\SCRIPTS\Core\Kivigi-WindowScene.ps1: line 358 < at <ScriptBlock>, 
+C:\Users\runneradmin\AppData\Local\Temp\kv window 96295c\SCRIPTS\Core\Kivigi-Window.ps1: line 922 < at Invoke-Part, 
+C:\Users\runneradmin\AppData\Local\Temp\kv window 96295c\SCRIPTS\Core\Kivigi-Window.ps1: line 422 < at Show-Live, 
+C:\Users\runneradmin\AppData\Local\Temp\kv window 96295c\SCRIPTS\Core\Kivigi-Window.ps1: line 922 < at Show-Home, 
+C:\Users\runneradmin\AppData\Local\Temp\kv window 96295c\SCRIPTS\Core\Kivigi-Window.ps1: line 1002 < at Show-Page, 
+C:\Users\runneradmin\AppData\Local\Temp\kv window 96295c\SCRIPTS\Core\Kivigi-Window.ps1: line 1141 < at Set-Layout, 
+C:\Users\runneradmin\AppData\Local\Temp\kv window 96295c\SCRIPTS\Core\Kivigi-Window.ps1: line 1075 < at <ScriptBlock>, 
+C:\Users\runneradmin\AppData\Local\Temp\kv window 96295c\SCRIPTS\Core\Kivigi-Window.ps1: line 1465 < at Invoke-Safely, 
+C:\Users\runneradmin\AppData\Local\Temp\kv window 96295c\SCRIPTS\Core\Kivigi-Window.ps1: line 1393 < at <ScriptBlock>, 
+C:\Users\runneradmin\AppData\Local\Temp\kv window 96295c\SCRIPTS\Core\Kivigi-Window.ps1: line 1465 < at <ScriptBlock>, 
+D:\a\kivigi\kivigi\tests\Open-TestWindow.ps1: line 99 < at <ScriptBlock>, C:\Users\runneradmin\AppData\Local\Temp\kv 
+window 96295c\SCRIPTS\Core\Kivigi-Window.ps1: line 1546 < at <ScriptBlock>, 
+D:\a\kivigi\kivigi\tests\Open-TestWindow.ps1: line 154
+2027-01-01 22:01:41 [action] Cannot convert the "@{Kind=tight; Rank=45; Rules=System.Object[]; 
+Disk=System.Collections.Hashtable; Volume=System.Collections.Hashtable; Room=System.Collections.Hashtable; Pace=; 
+New=False; Number=2; Part=C:}" value of type "Selected.System.Management.Automation.PSCustomObject" to type 
+"System.Double". | at Add-Pin, C:\Users\runneradmin\AppData\Local\Temp\kv window 
+96295c\SCRIPTS\Core\Kivigi-WindowPart.ps1: line 169 < at Add-BoardPart, C:\Users\runneradmin\AppData\Local\Temp\kv 
+window 96295c\SCRIPTS\Core\Kivigi-WindowPart.ps1: line 194 < at Show-Scene, C:\Users\runneradmin\AppData\Local\Temp\kv 
+window 96295c\SCRIPTS\Core\Kivigi-WindowScene.ps1: line 358 < at <ScriptBlock>, 
+C:\Users\runneradmin\AppData\Local\Temp\kv window 96295c\SCRIPTS\Core\Kivigi-Window.ps1: line 1458 < at Invoke-Safely, 
+C:\Users\runneradmin\AppData\Local\Temp\kv window 96295c\SCRIPTS\Core\Kivigi-Window.ps1: line 1393 < at <ScriptBlock>, 
+C:\Users\runneradmin\AppData\Local\Temp\kv window 96295c\SCRIPTS\Core\Kivigi-Window.ps1: line 1458 < at <ScriptBlock>, 
+C:\Users\runneradmin\AppData\Local\Temp\kv window 96295c\SCRIPTS\Core\Kivigi-Window.ps1: line 1546 < at <ScriptBlock>, 
+D:\a\kivigi\kivigi\tests\Open-TestWindow.ps1: line 154
+2027-01-01 22:01:45 [drawing] Cannot convert the "@{Kind=tight; Rank=45; Rules=System.Object[]; Disk=; Volume=; Room=; 
+Pace=; New=False; Number=3; Part=C:}" value of type "Selected.System.Management.Automation.PSCustomObject" to type 
+"System.Double". | at Add-Pin, C:\Users\runneradmin\AppData\Local\Temp\kv window 
+96295c\SCRIPTS\Core\Kivigi-WindowPart.ps1: line 169 < at Add-BoardPart, C:\Users\runneradmin\AppData\Local\Temp\kv 
+window 96295c\SCRIPTS\Core\Kivigi-WindowPart.ps1: line 194 < at Show-Scene, C:\Users\runneradmin\AppData\Local\Temp\kv 
+window 96295c\SCRIPTS\Core\Kivigi-WindowScene.ps1: line 358 < at <ScriptBlock>, 
+C:\Users\runneradmin\AppData\Local\Temp\kv window 96295c\SCRIPTS\Core\Kivigi-Window.ps1: line 922 < at Invoke-Part, 
+C:\Users\runneradmin\AppData\Local\Temp\kv window 96295c\SCRIPTS\Core\Kivigi-Window.ps1: line 422 < at Show-Live, 
+C:\Users\runneradmin\AppData\Local\Temp\kv window 96295c\SCRIPTS\Core\Kivigi-Window.ps1: line 922 < at Set-Hardware, 
+C:\Users\runneradmin\AppData\Local\Temp\kv window 96295c\SCRIPTS\Core\Kivigi-Window.ps1: line 937 < at <ScriptBlock>, 
+D:\a\kivigi\kivigi\tests\Open-TestWindow.ps1: line 128 < at <ScriptBlock>, C:\Users\runneradmin\AppData\Local\Temp\kv 
+window 96295c\SCRIPTS\Core\Kivigi-Window.ps1: line 1546 < at <ScriptBlock>, 
+D:\a\kivigi\kivigi\tests\Open-TestWindow.ps1: line 154
+2027-01-01 22:02:01 [action] Cannot convert the "@{Kind=tight; Rank=45; Rules=System.Object[]; Disk=; Volume=; Room=; 
+Pace=; New=False; Number=3; Part=C:}" value of type "Selected.System.Management.Automation.PSCustomObject" to type 
+"System.Double". | at Add-Pin, C:\Users\runneradmin\AppData\Local\Temp\kv window 
+96295c\SCRIPTS\Core\Kivigi-WindowPart.ps1: line 169 < at Add-BoardPart, C:\Users\runneradmin\AppData\Local\Temp\kv 
+window 96295c\SCRIPTS\Core\Kivigi-WindowPart.ps1: line 194 < at Show-Scene, C:\Users\runneradmin\AppData\Local\Temp\kv 
+window 96295c\SCRIPTS\Core\Kivigi-WindowScene.ps1: line 358 < at <ScriptBlock>, 
+C:\Users\runneradmin\AppData\Local\Temp\kv window 96295c\SCRIPTS\Core\Kivigi-Window.ps1: line 1458 < at Invoke-Safely, 
+C:\Users\runneradmin\AppData\Local\Temp\kv window 96295c\SCRIPTS\Core\Kivigi-Window.ps1: line 1393 < at <ScriptBlock>, 
+C:\Users\runneradmin\AppData\Local\Temp\kv window 96295c\SCRIPTS\Core\Kivigi-Window.ps1: line 1458 < at <ScriptBlock>, 
+C:\Users\runneradmin\AppData\Local\Temp\kv window 96295c\SCRIPTS\Core\Kivigi-Window.ps1: line 1546 < at <ScriptBlock>, 
+D:\a\kivigi\kivigi\tests\Open-TestWindow.ps1: line 154
+at Open-Window, D:\a\kivigi\kivigi\tests\unit\Core\Window.Core.Tests.ps1:81
+at <ScriptBlock>, D:\a\kivigi\kivigi\tests\unit\Core\Window.Core.Tests.ps1:149
+::endgroup::
+::error::[-] opens a part of the PC from the drawing: what it is, how it is, what to do 26.17s (26.17s|3ms)
+::group::Message
+RuntimeException: part:C: : Cannot convert the "@{Kind=tight; Rank=45; Rules=System.Object[]; Disk=; Volume=; Room=; 
+Pace=; New=False; Number=1; Part=C:}" value of type "Selected.System.Management.Automation.PSCustomObject" to type 
+"System.Double".
+at Open-Window, D:\a\kivigi\kivigi\tests\unit\Core\Window.Core.Tests.ps1:79
+at <ScriptBlock>, D:\a\kivigi\kivigi\tests\unit\Core\Window.Core.Tests.ps1:180
+::endgroup::
+  [+] shows each defect before and after its correction, and what does it
+ 25.57s (25.57s|2ms)
+  [+] keeps the rest of the page when one part cannot be drawn, and says so in plain words
+ 28.04s (28.03s|3ms)
+  [+] reads the PC it runs on by itself
+ 19.15s (19.14s|1ms)
+
+Describing The Kivigi window (Windows), numbers as in fr-FR
+::error::[-] shows the rules by theme and the defects by name at every size 48.63s (48.63s|4ms)
+::group::Message
+RuntimeException: 2027-01-01 22:04:06 [drawing] Cannot convert the "@{Kind=defect; Rank=40,02; Rules=System.Object[]; 
+Disk=; Volume=; Room=; Pace=; New=True; Number=1; Part=pc}" value of type 
+"Selected.System.Management.Automation.PSCustomObject" to type "System.Double". | at Add-Pin, 
+C:\Users\runneradmin\AppData\Local\Temp\kv window d77a1b\SCRIPTS\Core\Kivigi-WindowPart.ps1: line 169 < at Show-Scene, 
+C:\Users\runneradmin\AppData\Local\Temp\kv window d77a1b\SCRIPTS\Core\Kivigi-WindowScene.ps1: line 364 < at 
+<ScriptBlock>, C:\Users\runneradmin\AppData\Local\Temp\kv window d77a1b\SCRIPTS\Core\Kivigi-Window.ps1: line 922 < at 
+Invoke-Part, C:\Users\runneradmin\AppData\Local\Temp\kv window d77a1b\SCRIPTS\Core\Kivigi-Window.ps1: line 422 < at 
+Show-Live, C:\Users\runneradmin\AppData\Local\Temp\kv window d77a1b\SCRIPTS\Core\Kivigi-Window.ps1: line 922 < at 
+Show-Home, C:\Users\runneradmin\AppData\Local\Temp\kv window d77a1b\SCRIPTS\Core\Kivigi-Window.ps1: line 1002 < at 
+Show-Page, C:\Users\runneradmin\AppData\Local\Temp\kv window d77a1b\SCRIPTS\Core\Kivigi-Window.ps1: line 1141 < at 
+Set-Layout, C:\Users\runneradmin\AppData\Local\Temp\kv window d77a1b\SCRIPTS\Core\Kivigi-Window.ps1: line 1075 < at 
+<ScriptBlock>, C:\Users\runneradmin\AppData\Local\Temp\kv window d77a1b\SCRIPTS\Core\Kivigi-Window.ps1: line 1465 < at 
+Invoke-Safely, C:\Users\runneradmin\AppData\Local\Temp\kv window d77a1b\SCRIPTS\Core\Kivigi-Window.ps1: line 1393 < at 
+<ScriptBlock>, C:\Users\runneradmin\AppData\Local\Temp\kv window d77a1b\SCRIPTS\Core\Kivigi-Window.ps1: line 1465 < at 
+<ScriptBlock>, D:\a\kivigi\kivigi\tests\Open-TestWindow.ps1: line 99 < at <ScriptBlock>, 
+C:\Users\runneradmin\AppData\Local\Temp\kv window d77a1b\SCRIPTS\Core\Kivigi-Window.ps1: line 1546 < at <ScriptBlock>, 
+D:\a\kivigi\kivigi\tests\Open-TestWindow.ps1: line 154
+2027-01-01 22:04:07 [action] Cannot convert the "@{Kind=defect; Rank=40,02; Rules=System.Object[]; Disk=; Volume=; 
+Room=; Pace=; New=True; Number=1; Part=pc}" value of type "Selected.System.Management.Automation.PSCustomObject" to 
+type "System.Double". | at Add-Pin, C:\Users\runneradmin\AppData\Local\Temp\kv window 
+d77a1b\SCRIPTS\Core\Kivigi-WindowPart.ps1: line 169 < at Show-Scene, C:\Users\runneradmin\AppData\Local\Temp\kv window 
+d77a1b\SCRIPTS\Core\Kivigi-WindowScene.ps1: line 364 < at <ScriptBlock>, C:\Users\runneradmin\AppData\Local\Temp\kv 
+window d77a1b\SCRIPTS\Core\Kivigi-Window.ps1: line 1458 < at Invoke-Safely, C:\Users\runneradmin\AppData\Local\Temp\kv 
+window d77a1b\SCRIPTS\Core\Kivigi-Window.ps1: line 1393 < at <ScriptBlock>, C:\Users\runneradmin\AppData\Local\Temp\kv 
+window d77a1b\SCRIPTS\Core\Kivigi-Window.ps1: line 1458 < at <ScriptBlock>, C:\Users\runneradmin\AppData\Local\Temp\kv 
+window d77a1b\SCRIPTS\Core\Kivigi-Window.ps1: line 1546 < at <ScriptBlock>, 
+D:\a\kivigi\kivigi\tests\Open-TestWindow.ps1: line 154
+2027-01-01 22:04:30 [action] Cannot convert the "@{Kind=defect; Rank=40,02; Rules=System.Object[]; Disk=; Volume=; 
+Room=; Pace=; New=True; Number=1; Part=pc}" value of type "Selected.System.Management.Automation.PSCustomObject" to 
+type "System.Double". | at Add-Pin, C:\Users\runneradmin\AppData\Local\Temp\kv window 
+d77a1b\SCRIPTS\Core\Kivigi-WindowPart.ps1: line 169 < at Show-Scene, C:\Users\runneradmin\AppData\Local\Temp\kv window 
+d77a1b\SCRIPTS\Core\Kivigi-WindowScene.ps1: line 364 < at <ScriptBlock>, C:\Users\runneradmin\AppData\Local\Temp\kv 
+window d77a1b\SCRIPTS\Core\Kivigi-Window.ps1: line 1458 < at Invoke-Safely, C:\Users\runneradmin\AppData\Local\Temp\kv 
+window d77a1b\SCRIPTS\Core\Kivigi-Window.ps1: line 1393 < at <ScriptBlock>, C:\Users\runneradmin\AppData\Local\Temp\kv 
+window d77a1b\SCRIPTS\Core\Kivigi-Window.ps1: line 1458 < at <ScriptBlock>, C:\Users\runneradmin\AppData\Local\Temp\kv 
+window d77a1b\SCRIPTS\Core\Kivigi-Window.ps1: line 1546 < at <ScriptBlock>, 
+D:\a\kivigi\kivigi\tests\Open-TestWindow.ps1: line 154
+2027-01-01 22:04:42 [action] Cannot convert the "@{Kind=defect; Rank=40,02; Rules=System.Object[]; Disk=; Volume=; 
+Room=; Pace=; New=True; Number=1; Part=pc}" value of type "Selected.System.Management.Automation.PSCustomObject" to 
+type "System.Double". | at Add-Pin, C:\Users\runneradmin\AppData\Local\Temp\kv window 
+d77a1b\SCRIPTS\Core\Kivigi-WindowPart.ps1: line 169 < at Show-Scene, C:\Users\runneradmin\AppData\Local\Temp\kv window 
+d77a1b\SCRIPTS\Core\Kivigi-WindowScene.ps1: line 364 < at <ScriptBlock>, C:\Users\runneradmin\AppData\Local\Temp\kv 
+window d77a1b\SCRIPTS\Core\Kivigi-Window.ps1: line 1458 < at Invoke-Safely, C:\Users\runneradmin\AppData\Local\Temp\kv 
+window d77a1b\SCRIPTS\Core\Kivigi-Window.ps1: line 1393 < at <ScriptBlock>, C:\Users\runneradmin\AppData\Local\Temp\kv 
+window d77a1b\SCRIPTS\Core\Kivigi-Window.ps1: line 1458 < at <ScriptBlock>, C:\Users\runneradmin\AppData\Local\Temp\kv 
+window d77a1b\SCRIPTS\Core\Kivigi-Window.ps1: line 1546 < at <ScriptBlock>, 
+D:\a\kivigi\kivigi\tests\Open-TestWindow.ps1: line 154
+at Open-Window, D:\a\kivigi\kivigi\tests\unit\Core\Window.Core.Tests.ps1:81
+at <ScriptBlock>, D:\a\kivigi\kivigi\tests\unit\Core\Window.Core.Tests.ps1:106
+::endgroup::
+::error::[-] draws the PC with its drives, and keeps what is there now apart from the last scan 33.3s (33.3s|2ms)
+::group::Message
+RuntimeException: 2027-01-01 22:05:00 [drawing] Cannot convert the "@{Kind=defect; Rank=40,02; Rules=System.Object[]; 
+Disk=; Volume=; Room=; Pace=; New=True; Number=1; Part=pc}" value of type 
+"Selected.System.Management.Automation.PSCustomObject" to type "System.Double". | at Add-Pin, 
+C:\Users\runneradmin\AppData\Local\Temp\kv window d77a1b\SCRIPTS\Core\Kivigi-WindowPart.ps1: line 169 < at Show-Scene, 
+C:\Users\runneradmin\AppData\Local\Temp\kv window d77a1b\SCRIPTS\Core\Kivigi-WindowScene.ps1: line 364 < at 
+<ScriptBlock>, C:\Users\runneradmin\AppData\Local\Temp\kv window d77a1b\SCRIPTS\Core\Kivigi-Window.ps1: line 922 < at 
+Invoke-Part, C:\Users\runneradmin\AppData\Local\Temp\kv window d77a1b\SCRIPTS\Core\Kivigi-Window.ps1: line 422 < at 
+Show-Live, C:\Users\runneradmin\AppData\Local\Temp\kv window d77a1b\SCRIPTS\Core\Kivigi-Window.ps1: line 922 < at 
+Show-Home, C:\Users\runneradmin\AppData\Local\Temp\kv window d77a1b\SCRIPTS\Core\Kivigi-Window.ps1: line 1002 < at 
+Show-Page, C:\Users\runneradmin\AppData\Local\Temp\kv window d77a1b\SCRIPTS\Core\Kivigi-Window.ps1: line 1141 < at 
+Set-Layout, C:\Users\runneradmin\AppData\Local\Temp\kv window d77a1b\SCRIPTS\Core\Kivigi-Window.ps1: line 1075 < at 
+<ScriptBlock>, C:\Users\runneradmin\AppData\Local\Temp\kv window d77a1b\SCRIPTS\Core\Kivigi-Window.ps1: line 1465 < at 
+Invoke-Safely, C:\Users\runneradmin\AppData\Local\Temp\kv window d77a1b\SCRIPTS\Core\Kivigi-Window.ps1: line 1393 < at 
+<ScriptBlock>, C:\Users\runneradmin\AppData\Local\Temp\kv window d77a1b\SCRIPTS\Core\Kivigi-Window.ps1: line 1465 < at 
+<ScriptBlock>, D:\a\kivigi\kivigi\tests\Open-TestWindow.ps1: line 99 < at <ScriptBlock>, 
+C:\Users\runneradmin\AppData\Local\Temp\kv window d77a1b\SCRIPTS\Core\Kivigi-Window.ps1: line 1546 < at <ScriptBlock>, 
+D:\a\kivigi\kivigi\tests\Open-TestWindow.ps1: line 154
+2027-01-01 22:05:01 [action] Cannot convert the "@{Kind=defect; Rank=40,02; Rules=System.Object[]; Disk=; Volume=; 
+Room=; Pace=; New=True; Number=1; Part=pc}" value of type "Selected.System.Management.Automation.PSCustomObject" to 
+type "System.Double". | at Add-Pin, C:\Users\runneradmin\AppData\Local\Temp\kv window 
+d77a1b\SCRIPTS\Core\Kivigi-WindowPart.ps1: line 169 < at Show-Scene, C:\Users\runneradmin\AppData\Local\Temp\kv window 
+d77a1b\SCRIPTS\Core\Kivigi-WindowScene.ps1: line 364 < at <ScriptBlock>, C:\Users\runneradmin\AppData\Local\Temp\kv 
+window d77a1b\SCRIPTS\Core\Kivigi-Window.ps1: line 1458 < at Invoke-Safely, C:\Users\runneradmin\AppData\Local\Temp\kv 
+window d77a1b\SCRIPTS\Core\Kivigi-Window.ps1: line 1393 < at <ScriptBlock>, C:\Users\runneradmin\AppData\Local\Temp\kv 
+window d77a1b\SCRIPTS\Core\Kivigi-Window.ps1: line 1458 < at <ScriptBlock>, C:\Users\runneradmin\AppData\Local\Temp\kv 
+window d77a1b\SCRIPTS\Core\Kivigi-Window.ps1: line 1546 < at <ScriptBlock>, 
+D:\a\kivigi\kivigi\tests\Open-TestWindow.ps1: line 154
+at Open-Window, D:\a\kivigi\kivigi\tests\unit\Core\Window.Core.Tests.ps1:81
+at <ScriptBlock>, D:\a\kivigi\kivigi\tests\unit\Core\Window.Core.Tests.ps1:131
+::endgroup::
+::error::[-] shows both disks and says what to do first, as on a PC with little room 38.73s (38.73s|2ms)
+::group::Message
+RuntimeException: 2027-01-01 22:05:28 [drawing] Cannot convert the "@{Kind=tight; Rank=45; Rules=System.Object[]; 
+Disk=System.Collections.Hashtable; Volume=System.Collections.Hashtable; Room=System.Collections.Hashtable; Pace=; 
+New=False; Number=2; Part=C:}" value of type "Selected.System.Management.Automation.PSCustomObject" to type 
+"System.Double". | at Add-Pin, C:\Users\runneradmin\AppData\Local\Temp\kv window 
+d77a1b\SCRIPTS\Core\Kivigi-WindowPart.ps1: line 169 < at Add-BoardPart, C:\Users\runneradmin\AppData\Local\Temp\kv 
+window d77a1b\SCRIPTS\Core\Kivigi-WindowPart.ps1: line 194 < at Show-Scene, C:\Users\runneradmin\AppData\Local\Temp\kv 
+window d77a1b\SCRIPTS\Core\Kivigi-WindowScene.ps1: line 358 < at <ScriptBlock>, 
+C:\Users\runneradmin\AppData\Local\Temp\kv window d77a1b\SCRIPTS\Core\Kivigi-Window.ps1: line 922 < at Invoke-Part, 
+C:\Users\runneradmin\AppData\Local\Temp\kv window d77a1b\SCRIPTS\Core\Kivigi-Window.ps1: line 422 < at Show-Live, 
+C:\Users\runneradmin\AppData\Local\Temp\kv window d77a1b\SCRIPTS\Core\Kivigi-Window.ps1: line 922 < at Show-Home, 
+C:\Users\runneradmin\AppData\Local\Temp\kv window d77a1b\SCRIPTS\Core\Kivigi-Window.ps1: line 1002 < at Show-Page, 
+C:\Users\runneradmin\AppData\Local\Temp\kv window d77a1b\SCRIPTS\Core\Kivigi-Window.ps1: line 1141 < at Set-Layout, 
+C:\Users\runneradmin\AppData\Local\Temp\kv window d77a1b\SCRIPTS\Core\Kivigi-Window.ps1: line 1075 < at <ScriptBlock>, 
+C:\Users\runneradmin\AppData\Local\Temp\kv window d77a1b\SCRIPTS\Core\Kivigi-Window.ps1: line 1465 < at Invoke-Safely, 
+C:\Users\runneradmin\AppData\Local\Temp\kv window d77a1b\SCRIPTS\Core\Kivigi-Window.ps1: line 1393 < at <ScriptBlock>, 
+C:\Users\runneradmin\AppData\Local\Temp\kv window d77a1b\SCRIPTS\Core\Kivigi-Window.ps1: line 1465 < at <ScriptBlock>, 
+D:\a\kivigi\kivigi\tests\Open-TestWindow.ps1: line 99 < at <ScriptBlock>, C:\Users\runneradmin\AppData\Local\Temp\kv 
+window d77a1b\SCRIPTS\Core\Kivigi-Window.ps1: line 1546 < at <ScriptBlock>, 
+D:\a\kivigi\kivigi\tests\Open-TestWindow.ps1: line 154
+2027-01-01 22:05:28 [action] Cannot convert the "@{Kind=tight; Rank=45; Rules=System.Object[]; 
+Disk=System.Collections.Hashtable; Volume=System.Collections.Hashtable; Room=System.Collections.Hashtable; Pace=; 
+New=False; Number=2; Part=C:}" value of type "Selected.System.Management.Automation.PSCustomObject" to type 
+"System.Double". | at Add-Pin, C:\Users\runneradmin\AppData\Local\Temp\kv window 
+d77a1b\SCRIPTS\Core\Kivigi-WindowPart.ps1: line 169 < at Add-BoardPart, C:\Users\runneradmin\AppData\Local\Temp\kv 
+window d77a1b\SCRIPTS\Core\Kivigi-WindowPart.ps1: line 194 < at Show-Scene, C:\Users\runneradmin\AppData\Local\Temp\kv 
+window d77a1b\SCRIPTS\Core\Kivigi-WindowScene.ps1: line 358 < at <ScriptBlock>, 
+C:\Users\runneradmin\AppData\Local\Temp\kv window d77a1b\SCRIPTS\Core\Kivigi-Window.ps1: line 1458 < at Invoke-Safely, 
+C:\Users\runneradmin\AppData\Local\Temp\kv window d77a1b\SCRIPTS\Core\Kivigi-Window.ps1: line 1393 < at <ScriptBlock>, 
+C:\Users\runneradmin\AppData\Local\Temp\kv window d77a1b\SCRIPTS\Core\Kivigi-Window.ps1: line 1458 < at <ScriptBlock>, 
+C:\Users\runneradmin\AppData\Local\Temp\kv window d77a1b\SCRIPTS\Core\Kivigi-Window.ps1: line 1546 < at <ScriptBlock>, 
+D:\a\kivigi\kivigi\tests\Open-TestWindow.ps1: line 154
+2027-01-01 22:05:39 [drawing] Cannot convert the "@{Kind=tight; Rank=45; Rules=System.Object[]; Disk=; Volume=; Room=; 
+Pace=; New=False; Number=3; Part=C:}" value of type "Selected.System.Management.Automation.PSCustomObject" to type 
+"System.Double". | at Add-Pin, C:\Users\runneradmin\AppData\Local\Temp\kv window 
+d77a1b\SCRIPTS\Core\Kivigi-WindowPart.ps1: line 169 < at Add-BoardPart, C:\Users\runneradmin\AppData\Local\Temp\kv 
+window d77a1b\SCRIPTS\Core\Kivigi-WindowPart.ps1: line 194 < at Show-Scene, C:\Users\runneradmin\AppData\Local\Temp\kv 
+window d77a1b\SCRIPTS\Core\Kivigi-WindowScene.ps1: line 358 < at <ScriptBlock>, 
+C:\Users\runneradmin\AppData\Local\Temp\kv window d77a1b\SCRIPTS\Core\Kivigi-Window.ps1: line 922 < at Invoke-Part, 
+C:\Users\runneradmin\AppData\Local\Temp\kv window d77a1b\SCRIPTS\Core\Kivigi-Window.ps1: line 422 < at Show-Live, 
+C:\Users\runneradmin\AppData\Local\Temp\kv window d77a1b\SCRIPTS\Core\Kivigi-Window.ps1: line 922 < at Set-Hardware, 
+C:\Users\runneradmin\AppData\Local\Temp\kv window d77a1b\SCRIPTS\Core\Kivigi-Window.ps1: line 937 < at <ScriptBlock>, 
+D:\a\kivigi\kivigi\tests\Open-TestWindow.ps1: line 128 < at <ScriptBlock>, C:\Users\runneradmin\AppData\Local\Temp\kv 
+window d77a1b\SCRIPTS\Core\Kivigi-Window.ps1: line 1546 < at <ScriptBlock>, 
+D:\a\kivigi\kivigi\tests\Open-TestWindow.ps1: line 154
+2027-01-01 22:05:51 [action] Cannot convert the "@{Kind=tight; Rank=45; Rules=System.Object[]; Disk=; Volume=; Room=; 
+Pace=; New=False; Number=3; Part=C:}" value of type "Selected.System.Management.Automation.PSCustomObject" to type 
+"System.Double". | at Add-Pin, C:\Users\runneradmin\AppData\Local\Temp\kv window 
+d77a1b\SCRIPTS\Core\Kivigi-WindowPart.ps1: line 169 < at Add-BoardPart, C:\Users\runneradmin\AppData\Local\Temp\kv 
+window d77a1b\SCRIPTS\Core\Kivigi-WindowPart.ps1: line 194 < at Show-Scene, C:\Users\runneradmin\AppData\Local\Temp\kv 
+window d77a1b\SCRIPTS\Core\Kivigi-WindowScene.ps1: line 358 < at <ScriptBlock>, 
+C:\Users\runneradmin\AppData\Local\Temp\kv window d77a1b\SCRIPTS\Core\Kivigi-Window.ps1: line 1458 < at Invoke-Safely, 
+C:\Users\runneradmin\AppData\Local\Temp\kv window d77a1b\SCRIPTS\Core\Kivigi-Window.ps1: line 1393 < at <ScriptBlock>, 
+C:\Users\runneradmin\AppData\Local\Temp\kv window d77a1b\SCRIPTS\Core\Kivigi-Window.ps1: line 1458 < at <ScriptBlock>, 
+C:\Users\runneradmin\AppData\Local\Temp\kv window d77a1b\SCRIPTS\Core\Kivigi-Window.ps1: line 1546 < at <ScriptBlock>, 
+D:\a\kivigi\kivigi\tests\Open-TestWindow.ps1: line 154
+at Open-Window, D:\a\kivigi\kivigi\tests\unit\Core\Window.Core.Tests.ps1:81
+at <ScriptBlock>, D:\a\kivigi\kivigi\tests\unit\Core\Window.Core.Tests.ps1:149
+::endgroup::
+::error::[-] opens a part of the PC from the drawing: what it is, how it is, what to do 20.15s (20.15s|2ms)
+::group::Message
+RuntimeException: part:C: : Cannot convert the "@{Kind=tight; Rank=45; Rules=System.Object[]; Disk=; Volume=; Room=; 
+Pace=; New=False; Number=1; Part=C:}" value of type "Selected.System.Management.Automation.PSCustomObject" to type 
+"System.Double".
+at Open-Window, D:\a\kivigi\kivigi\tests\unit\Core\Window.Core.Tests.ps1:79
+at <ScriptBlock>, D:\a\kivigi\kivigi\tests\unit\Core\Window.Core.Tests.ps1:180
+::endgroup::
+  [+] shows each defect before and after its correction, and what does it
+ 27.68s (27.68s|1ms)
+  [+] keeps the rest of the page when one part cannot be drawn, and says so in plain words
+ 12.93s (12.92s|1ms)
+  [+] reads the PC it runs on by itself
+ 18.71s (18.71s|2ms)
+Tests completed in 426.18s
+Tests Passed: 6, 
+Failed: 8, 
+Skipped: 0, 
+Inconclusive: 0, 
+
+NotRun: 230
