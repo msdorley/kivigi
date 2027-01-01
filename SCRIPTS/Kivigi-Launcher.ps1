@@ -5,6 +5,9 @@
 .SYNOPSIS
     Kivigi - Main Launcher v2.1 (Compact Pro layout)
 .DESCRIPTION
+    Opens the Kivigi window. When a window cannot open on this PC, or with
+    -Console, the black menu below starts instead, with the same tools.
+
     v2.1 layout improvements over v2.0:
       - Computed-padding grid (no hand-counted spaces) -> perfect alignment
       - 3-line header: logo / machine identity (with serial number) / live status
@@ -26,15 +29,28 @@
     Override the directory where REPORTS\ and LOGS\ are written.
 .PARAMETER Language
     Override the auto-detected UI language ('en', 'fr').
+.PARAMETER Console
+    Go straight to the black menu.
+.PARAMETER Tool
+    Used by the window: open the tool of one menu key, then finish. SCAN is
+    the ANSSI report with a fresh reading of this PC and no question asked.
+.PARAMETER Client
+    With -Tool: the customer chosen in the window.
 .EXAMPLE
     PS> .\Kivigi-Launcher.ps1
+.EXAMPLE
+    PS> .\Kivigi-Launcher.ps1 -Console
 .EXAMPLE
     PS> .\Kivigi-Launcher.ps1 -OutputRoot 'D:\Audits\Customer123' -Language fr
 #>
 [CmdletBinding()]
 param(
     [string]$OutputRoot = '',
-    [string]$Language   = ''
+    [string]$Language   = '',
+    [switch]$Console,
+    [ValidatePattern('^([0-9A-Za-z]|SCAN)?$')]
+    [string]$Tool       = '',
+    [string]$Client     = ''
 )
 
 $ErrorActionPreference = 'Continue'
@@ -269,6 +285,21 @@ function MenuRowWide {
     Write-Host '|' -ForegroundColor Cyan
 }
 
+# A bordered row made of coloured parts. Whatever their length, the right
+# border stays in its column: the last part that does not fit is cut.
+function Row-Parts {
+    param([object[]]$Parts, [int]$Width = $W)
+    Write-Host '  |  ' -ForegroundColor Cyan -NoNewline
+    $left = $Width - 2
+    foreach ($p in $Parts) {
+        $text = [string]$p[0]
+        if ($text.Length -gt $left) { $text = $text.Substring(0, $left) }
+        Write-Host $text -ForegroundColor $p[1] -NoNewline
+        $left -= $text.Length
+    }
+    Write-Host ((' ' * $left) + '|') -ForegroundColor Cyan
+}
+
 # Blank padded line (for vertical breathing room inside a section)
 function Blank {
     Write-Host ('  |' + (' ' * $W) + '|') -ForegroundColor Cyan
@@ -385,33 +416,17 @@ function Draw-Header {
     $biosLabel = (L 'launcher.bar.bios'   'BIOS')
 
     # First identity line: hostname + serial + bios
-    Write-Host '  |  ' -ForegroundColor Cyan -NoNewline
-    Write-Host ("$hostLabel ").PadRight(8)        -ForegroundColor DarkGray -NoNewline
-    Write-Host $id.Hostname.PadRight(18)          -ForegroundColor Yellow   -NoNewline
-    Write-Host ("$snLabel ").PadRight(10)         -ForegroundColor DarkGray -NoNewline
-    Write-Host $id.Serial.PadRight(28)            -ForegroundColor White    -NoNewline
-    Write-Host ("$biosLabel ").PadRight(8)        -ForegroundColor DarkGray -NoNewline
-    $biosFmt = $id.BiosVer
-    if ($biosFmt.Length -gt 12) { $biosFmt = $biosFmt.Substring(0, 12) }
-    Write-Host $biosFmt                           -ForegroundColor White    -NoNewline
-    # Pad to W
-    $usedSoFar = 8 + 18 + 10 + 28 + 8 + $biosFmt.Length
-    Write-Host (' ' * ($W - $usedSoFar))          -NoNewline
-    Write-Host '|'                                -ForegroundColor Cyan
+    Row-Parts @(
+        @(("$hostLabel ").PadRight(8), 'DarkGray'), @("$($id.Hostname)".PadRight(18), 'Yellow'),
+        @(("$snLabel ").PadRight(10), 'DarkGray'),  @("$($id.Serial)".PadRight(28), 'White'),
+        @(("$biosLabel ").PadRight(8), 'DarkGray'), @("$($id.BiosVer)", 'White'))
 
     # Second identity line: model + os
-    Write-Host '  |  ' -ForegroundColor Cyan -NoNewline
-    Write-Host ("$modLabel ").PadRight(8)         -ForegroundColor DarkGray -NoNewline
     $modelStr = "$($id.Mfr) $($id.Model)".Trim()
     if ($modelStr.Length -gt 48) { $modelStr = $modelStr.Substring(0, 48) }
-    Write-Host $modelStr.PadRight(50)             -ForegroundColor White    -NoNewline
-    Write-Host ("$osLabel ").PadRight(6)          -ForegroundColor DarkGray -NoNewline
-    $osStr = "$($id.OsName) (build $($id.OsBuild))"
-    if ($osStr.Length -gt 50) { $osStr = $osStr.Substring(0, 50) }
-    Write-Host $osStr                             -ForegroundColor White    -NoNewline
-    $usedSoFar = 8 + 50 + 6 + $osStr.Length
-    Write-Host (' ' * ($W - $usedSoFar))          -NoNewline
-    Write-Host '|'                                -ForegroundColor Cyan
+    Row-Parts @(
+        @(("$modLabel ").PadRight(8), 'DarkGray'), @($modelStr.PadRight(50), 'White'),
+        @(("$osLabel ").PadRight(6), 'DarkGray'),  @("$($id.OsName) (build $($id.OsBuild))", 'White'))
 
     # --- Separator
     Hr
@@ -422,31 +437,17 @@ function Draw-Header {
     $cpuLab   = (L 'launcher.bar.cpu'    'CPU')
     $statLab  = (L 'launcher.bar.status' 'STATUS')
     $timeLab  = (L 'launcher.bar.time'   'TIME')
-
-    Write-Host '  |  ' -ForegroundColor Cyan -NoNewline
-    Write-Host ("$ipLab ").PadRight(4)            -ForegroundColor DarkGray -NoNewline
-    Write-Host $st.IP.PadRight(18)                -ForegroundColor Cyan     -NoNewline
-    Write-Host ("$ramLab ").PadRight(5)           -ForegroundColor DarkGray -NoNewline
-    Write-Host $st.FreeMem.PadRight(12)           -ForegroundColor White    -NoNewline
-    Write-Host ("$cpuLab ").PadRight(5)           -ForegroundColor DarkGray -NoNewline
-    Write-Host $st.Cpu.PadRight(38)               -ForegroundColor White    -NoNewline
-    Write-Host ("$statLab ").PadRight(8)          -ForegroundColor DarkGray -NoNewline
     $aadColor = if     ($st.Aad -match 'Azure|Joined') { 'Green' }
                 elseif ($st.Aad -match 'Workplace')    { 'Yellow' }
                 else                                   { 'Red' }
-    # AAD field: 28 chars (covers French "Joint au lieu de travail" = 24 chars + headroom)
-    Write-Host $st.Aad.PadRight(28)               -ForegroundColor $aadColor -NoNewline
-    $usedSoFar = 4 + 18 + 5 + 12 + 5 + 38 + 8 + 28
-    Write-Host (' ' * ($W - $usedSoFar))          -NoNewline
-    Write-Host '|'                                -ForegroundColor Cyan
+    Row-Parts @(
+        @(("$ipLab ").PadRight(4), 'DarkGray'),   @("$($st.IP)".PadRight(18), 'Cyan'),
+        @(("$ramLab ").PadRight(5), 'DarkGray'),  @("$($st.FreeMem)".PadRight(10), 'White'),
+        @(("$cpuLab ").PadRight(5), 'DarkGray'),  @("$($st.Cpu)".PadRight(38), 'White'),
+        @(("$statLab ").PadRight(8), 'DarkGray'), @("$($st.Aad)", $aadColor))
 
     # Second live line: just the time (small)
-    Write-Host '  |  ' -ForegroundColor Cyan -NoNewline
-    Write-Host ("$timeLab ").PadRight(6)          -ForegroundColor DarkGray -NoNewline
-    Write-Host $st.Time                           -ForegroundColor DarkGray -NoNewline
-    $usedSoFar = 6 + $st.Time.Length
-    Write-Host (' ' * ($W - $usedSoFar))          -NoNewline
-    Write-Host '|'                                -ForegroundColor Cyan
+    Row-Parts @(@(("$timeLab ").PadRight(6), 'DarkGray'), @("$($st.Time)", 'DarkGray'))
 
     Hr
 }
@@ -505,6 +506,7 @@ function Draw-Screen {
     Clear-Host
     Nl
     Draw-Header -id $id -st $st
+    if ($script:WindowNote) { Nl; Write-Host ('  ' + $script:WindowNote) -ForegroundColor Yellow }
     Draw-Menu
 }
 
@@ -515,7 +517,8 @@ function Invoke-FieldScript {
     param(
         [Parameter(Mandatory)] [string]$RelativePath,
         [Parameter(Mandatory)] [string]$DisplayName,
-        [hashtable]$Arguments = @{}
+        [hashtable]$Arguments = @{},
+        [switch]$NoPrompt    # the window shows the result itself
     )
     $scriptPath = Join-Path $scriptsRoot $RelativePath
 
@@ -554,7 +557,8 @@ function Invoke-FieldScript {
     # POST-OPERATION PROMPT
     # Detect new files produced during this run, offer contextual actions.
     # ----------------------------------------------------------------
-    if (-not $hadError) {
+    if ($NoPrompt -and -not $hadError -and $LASTEXITCODE -ne 1) { return }
+    if (-not $hadError -and -not $NoPrompt) {
         Show-PostOpPrompt -RunStart $runStart
     } else {
         Nl
@@ -783,15 +787,15 @@ if (Test-Path $_kivigiTools) {
 }
 
 # ==============================================================================
-# MAIN LOOP
+# ONE MENU KEY -- the same tool from the black menu and from the window
 # ==============================================================================
-$identity = Get-MachineIdentity   # gathered ONCE -- doesn't change
+function Invoke-MenuKey {
+    param([string]$Key)
+    # The customer chosen in the window; the black menu lets each tool ask.
+    $who = @{}
+    if ($Client) { $who['Client'] = $Client }
 
-while ($true) {
-    $status = Get-LiveStatus       # refreshed every iteration
-    Draw-Screen -id $identity -st $status
-
-    switch ((Read-Host).Trim().ToUpper()) {
+    switch ($Key) {
         '1' { Invoke-FieldScript 'Diagnostics\Invoke-PCHealth.ps1'      (L 'launcher.menu.pchealth'   'PC Health Diagnostic') }
         '2' { Invoke-FieldScript 'Network\Invoke-NetRepair.ps1'         (L 'launcher.menu.network'    'Network Repair & Testing') }
         '3' { Invoke-FieldScript 'Security\Invoke-SecurityScan.ps1'     (L 'launcher.menu.security'   'Security Scan') }
@@ -801,10 +805,11 @@ while ($true) {
         '7' { Invoke-FieldScript 'Deployment\Invoke-VPNSetup.ps1'       (L 'launcher.menu.vpn'        'GlobalProtect VPN Setup') }
         '8' { Invoke-FieldScript 'Reporting\New-IncidentReport.ps1'     (L 'launcher.menu.incident'   'Incident Report (HTML)') }
         '9' { Invoke-FieldScript 'Core\Invoke-ComplianceDiff.ps1'       (L 'launcher.menu.compliance' 'Compliance Snapshot & Diff (16 categories, MITRE ATT&CK mappings, GZip)') }
-        'H' { Invoke-FieldScript 'Compliance\Invoke-ANSSIReport.ps1'    (L 'launcher.menu.anssi'      'ANSSI Report (42 hygiene rules, HTML and PDF)') @{ AskClient = $true } }
+        'H' { Invoke-FieldScript 'Compliance\Invoke-ANSSIReport.ps1'    (L 'launcher.menu.anssi'      'ANSSI Report (42 hygiene rules, HTML and PDF)') (@{ AskClient = $true } + $who) }
+        'SCAN' { Invoke-FieldScript 'Compliance\Invoke-ANSSIReport.ps1' (L 'launcher.menu.anssi'      'ANSSI Report (42 hygiene rules, HTML and PDF)') (@{ Refresh = $true } + $who) -NoPrompt }
         'D' { Invoke-FieldScript 'Core\Invoke-Dashboard.ps1'            (L 'launcher.menu.dashboard'  'Build HTML Dashboard (single-file report from latest snapshots)') @{ OpenDashboard = $true } }
         'F' { Invoke-FieldScript 'Core\Invoke-FleetReport.ps1'          (L 'launcher.menu.fleet'      'Fleet Report (multi-host rollup of last 90 days)') }
-        'R' { Invoke-FieldScript 'Fleet\Invoke-FleetDrift.ps1'          (L 'launcher.menu.fleetdrift' 'Fleet dashboard (every workstation, over time)') @{ OpenReport = $true; AskClient = $true; AskLive = $true } }
+        'R' { Invoke-FieldScript 'Fleet\Invoke-FleetDrift.ps1'          (L 'launcher.menu.fleetdrift' 'Fleet dashboard (every workstation, over time)') (@{ OpenReport = $true; AskClient = $true; AskLive = $true } + $who) }
         'P' { Invoke-FieldScript 'Core\Invoke-Playbook.ps1'             (L 'launcher.menu.playbook'   'Run Playbook (hardware-audit, security-hardening, etc.)') }
         'A' { Invoke-FieldScript 'Core\Invoke-AutoFix.ps1'              (L 'launcher.menu.autofix'    'AutoFix (guided remediation)') }
         'N' { Invoke-FieldScript 'Core\Invoke-AutoFixPlan.ps1'          (L 'launcher.menu.autofixplan' 'AutoFix Plan-Before-Execute (AI risk analysis per fix, full audit trail)') }
@@ -825,4 +830,59 @@ while ($true) {
             Start-Sleep 1
         }
     }
+}
+
+# ==============================================================================
+# THE WINDOW
+# ==============================================================================
+function Open-KivigiWindow {
+    # Returns '' once the window was opened and closed by the technician, or
+    # why the black menu takes its place.
+    $blocker = 'missing'
+    try {
+        Import-Module (Join-Path $coreDir 'Kivigi-WindowModel.psm1') -DisableNameChecking -ErrorAction Stop
+        $blocker = Get-WindowBlocker
+    } catch { $blocker = if ("$($ExecutionContext.SessionState.LanguageMode)" -ne 'FullLanguage') { 'language' } else { 'missing' } }
+    if ($blocker -eq 'language') { return (L 'launcher.window.language' 'The Kivigi window cannot open: a company policy limits PowerShell on this PC. Here is the black menu, with the same tools. Some readings may be missing.') }
+    if ($blocker) { return (L 'launcher.window.cannot' 'The Kivigi window cannot open on this PC. Here is the black menu, with the same tools.') }
+
+    Clear-Host
+    Nl
+    Write-Host ('  ' + (L 'launcher.window.open' 'The Kivigi window is open. Leave this console open until you close it.')) -ForegroundColor Cyan
+    $min = Set-ConsoleState -State 'Minimized'
+    try { & (Join-Path $coreDir 'Kivigi-Window.ps1') -Root $usbRoot -Version $productVersion -OutputRoot $OutputRoot | Out-Null; return '' }
+    catch { return (L 'launcher.window.failed' 'The Kivigi window stopped ({error}). Here is the black menu, with the same tools.' @{ error = $_.Exception.Message }) }
+    finally { if ($min) { $null = Set-ConsoleState -State 'Normal' } }
+}
+
+function Set-ConsoleState {
+    # Puts this console out of the way behind the window, and back. Only a
+    # console of our own has a handle; under Windows Terminal nothing happens.
+    param([string]$State)
+    try {
+        $h = (Get-Process -Id $PID).MainWindowHandle
+        if ($h -eq [IntPtr]::Zero) { return $false }
+        Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes -ErrorAction Stop
+        $el = [System.Windows.Automation.AutomationElement]::FromHandle($h)
+        $el.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).SetWindowVisualState([System.Windows.Automation.WindowVisualState]$State)
+        return $true
+    } catch { return $false }
+}
+
+# ==============================================================================
+# MAIN
+# ==============================================================================
+$script:WindowNote = ''
+if ($Tool) { Invoke-MenuKey $Tool.ToUpperInvariant(); exit 0 }
+if (-not $Console) {
+    $script:WindowNote = "$(Open-KivigiWindow)"
+    if (-not $script:WindowNote) { exit 0 }
+}
+
+$identity = Get-MachineIdentity   # gathered ONCE -- doesn't change
+
+while ($true) {
+    $status = Get-LiveStatus       # refreshed every iteration
+    Draw-Screen -id $identity -st $status
+    Invoke-MenuKey (Read-Host).Trim().ToUpper()
 }
