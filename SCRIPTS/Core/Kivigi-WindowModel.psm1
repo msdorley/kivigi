@@ -263,6 +263,87 @@ function Get-WindowSuggestion {
 }
 
 # ============================================================
+# WHO CORRECTS WHAT
+# ============================================================
+# The AutoFix corrections that end a defect, by rule. Any other rule in defect
+# is for the command guide, and any other AutoFix proposal is maintenance or
+# extra hardening: it ends no defect. tests\evaluators\AutoFixMap.Tests.ps1
+# proves each line against the code that judges the rules.
+$script:FixMap = @{
+    8 = @('SEC-001'); 11 = @('SEC-011'); 12 = @('SEC-006'); 14 = @('NET-003', 'SEC-003')
+    17 = @('NET-003'); 21 = @('SEC-002'); 36 = @('SEC-017')
+}
+function Get-WindowFixMap { return $script:FixMap }
+
+function Get-WindowCorrection {
+    <#
+    .SYNOPSIS
+        Every rule in defect of a scan, and the AutoFix corrections that end it.
+    .OUTPUTS
+        Rule (number) and Fixes (AutoFix numbers, none for the command guide).
+    #>
+    param([Parameter(Mandatory)]$Data, [Parameter(Mandatory)][string]$Verdicts)
+    $detail = @{}
+    foreach ($r in @($Data.ModuleDetails | ForEach-Object { $_.Rules })) {
+        if (@($r.PSObject.Properties.Name) -contains 'Detail') { $detail["$($r.Id)"] = $r.Detail | ConvertTo-Json -Compress }
+    }
+    return @(foreach ($n in @(1..42 | Where-Object { $Verdicts[$_ - 1] -ceq 'd' })) {
+        $fix = if ($script:FixMap.ContainsKey($n)) { $script:FixMap[$n] } else { @() }
+        # AutoFix does not encrypt a disk: rule 14 stays in defect when the
+        # system volume is not encrypted, and rule 31 is then in defect too.
+        if ($n -eq 14 -and $Verdicts[30] -ceq 'd') { $fix = @() }
+        # Of the old protocols of rule 21, AutoFix switches off SMBv1 only.
+        if ($n -eq 21 -and ("$($detail['R21'])" -notmatch 'SMBv1' -or "$($detail['R21'])" -match 'NTLMv1|TLS 1\.[01]')) { $fix = @() }
+        [PSCustomObject]@{ Rule = $n; Fixes = [object[]]@($fix) }
+    })
+}
+
+function Get-WindowGuideCard {
+    <#
+    .SYNOPSIS
+        Where the command guide handles each rule: rule number -> card.
+    #>
+    param([AllowEmptyString()][string]$Path = '')
+    $out = @{}
+    if (-not $Path -or -not (Test-Path -LiteralPath $Path)) { return $out }
+    $html = [System.IO.File]::ReadAllText($Path)
+    foreach ($m in [regex]::Matches($html, '(?s)id="(c\d{2,3})">(?:(?!id="c\d).)*?class="gr">R(\d{1,2})\b')) {
+        $n = [int]$m.Groups[2].Value
+        if (-not $out.ContainsKey($n)) { $out[$n] = $m.Groups[1].Value }
+    }
+    return $out
+}
+
+# ============================================================
+# A SCAN IN PROGRESS
+# ============================================================
+function Get-WindowProgress {
+    <#
+    .SYNOPSIS
+        Where the scan of this PC is, from the file it writes, or $null.
+    .OUTPUTS
+        State: running, done, failed, or stopped when its process is gone
+        before the end. Steps (Id, State, Seconds), Started, Ended, Log, Process.
+    #>
+    param([Parameter(Mandatory)][string]$Path, [string]$Hostname = [Environment]::MachineName)
+    if (-not (Test-Path -LiteralPath $Path)) { return $null }
+    try { $d = Get-Content -LiteralPath $Path -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json } catch { return $null }   # half written: read again later
+    if ($null -eq $d -or "$($d.hostname)" -ne $Hostname -or -not $d.startedAt) { return $null }
+    $read = { param($Text) if ($Text -is [datetime]) { $Text.ToLocalTime() } elseif ($Text) { [datetime]::Parse("$Text", $script:Invariant, [System.Globalization.DateTimeStyles]::RoundtripKind).ToLocalTime() } else { $null } }
+    try { $start = & $read $d.startedAt; $end = & $read $d.endedAt } catch { return $null }
+    $state = "$($d.state)"
+    if ($state -eq 'running') {
+        # A number is given again to another process: this one began before the scan.
+        $p = Get-Process -Id ([int]$d.process) -ErrorAction SilentlyContinue
+        $same = $null -ne $p
+        try { if ($same -and $p.StartTime -gt $start.AddSeconds(5)) { $same = $false } } catch { Write-Verbose "$_" }
+        if (-not $same) { $state = 'stopped' }
+    }
+    $steps = @(foreach ($s in @($d.steps)) { [PSCustomObject]@{ Id = "$($s.id)"; State = "$($s.state)"; Seconds = [int]$s.seconds } })
+    return [PSCustomObject]@{ State = $state; Steps = [object[]]$steps; Started = $start; Ended = $end; Log = "$($d.log)"; Process = [int]$d.process }
+}
+
+# ============================================================
 # PAST SCANS OF THIS PC
 # ============================================================
 function Get-WindowVerdict {
@@ -316,6 +397,7 @@ function Get-WindowScanList {
         $v = Get-WindowVerdict -Data $d
         $scans += [PSCustomObject]@{
             At = $f.Utc.ToLocalTime(); Verdicts = $v; ReportId = "$($d.Report.Id)"
+            Corrections = [object[]]@(Get-WindowCorrection -Data $d -Verdicts $v)
             Defects = ($v.ToCharArray() | Where-Object { $_ -eq 'd' } | Measure-Object).Count
             Read    = ($v.ToCharArray() | Where-Object { 'opd'.IndexOf($_) -ge 0 } | Measure-Object).Count
         }
@@ -466,7 +548,7 @@ function Get-WindowReportFile {
     .SYNOPSIS
         The files written for one scan that are still on the stick.
     .OUTPUTS
-        Kind: pdf, html, guide, commands, shared. Newest first in each kind.
+        Kind: pdf, html, guide, cards (the guide as a page), commands. Newest first in each kind.
     #>
     param([Parameter(Mandatory)][string]$ReportsDir, [AllowEmptyString()][string]$ReportId = '')
     if ($ReportId -notmatch '^[\w.-]+$' -or -not (Test-Path -LiteralPath $ReportsDir)) { return @() }
@@ -477,7 +559,7 @@ function Get-WindowReportFile {
         $rest = "$($Matches['rest'])"
         $kind = switch ($f.Extension) {
             '.pdf'  { if ($rest -match '^-guide') { 'guide' } else { 'pdf' } }
-            '.html' { if ($rest -match '^-guide') { '' } else { 'html' } }
+            '.html' { if ($rest -match '^-guide') { 'cards' } else { 'html' } }
             '.txt'  { 'commands' }
             default { '' }
         }
@@ -578,6 +660,6 @@ function Get-WindowRingArc {
 }
 
 Export-ModuleMember -Function Get-WindowBlocker, ConvertTo-WindowSearchText, Format-WindowClientName, Test-WindowClientName,
-    Get-WindowClientList, Find-WindowClient, Get-WindowChoice, Save-WindowChoice, ConvertTo-WindowClue, Get-WindowClue, Get-WindowSuggestion, Get-WindowVerdict, Get-WindowScanList,
+    Get-WindowClientList, Find-WindowClient, Get-WindowChoice, Save-WindowChoice, ConvertTo-WindowClue, Get-WindowClue, Get-WindowSuggestion, Get-WindowProgress, Get-WindowFixMap, Get-WindowCorrection, Get-WindowGuideCard, Get-WindowVerdict, Get-WindowScanList,
     Find-WindowMachine, Get-WindowTrend, Get-WindowChange, Get-WindowNextStep, Test-WindowAdmin, Get-WindowFact,
     Get-WindowReportFile, Get-WindowState, Get-WindowToolGroup, Get-WindowChapter, Get-WindowRingArc

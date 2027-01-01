@@ -69,7 +69,7 @@ jobs:
           mkdir out -Force | Out-Null
           $env:KIVIGI_WINDOW_PICTURES = "$pwd\out"
           Import-Module (Get-ChildItem TOOLS\PowerShellModules\Pester -Recurse -Filter Pester.psd1 | Select-Object -First 1).FullName
-          $c = New-PesterConfiguration; $c.Run.Path = @('tests\unit\Core\Window.Core.Tests.ps1', 'tests\unit\Core\WindowModel.Core.Tests.ps1'); $c.Output.Verbosity = 'Detailed'; $c.Output.RenderMode = 'Plaintext'
+          $c = New-PesterConfiguration; $c.Run.Path = @('tests\unit\Core\Window.Core.Tests.ps1', 'tests\unit\Core\WindowModel.Core.Tests.ps1', 'tests\evaluators\AutoFixMap.Tests.ps1'); $c.Output.Verbosity = 'Detailed'; $c.Output.RenderMode = 'Plaintext'
           Invoke-Pester -Configuration $c *>&1 | Out-File out\log.txt -Encoding utf8
       - name: A real scan from the window
         if: always()
@@ -79,7 +79,7 @@ jobs:
           mkdir $stick | Out-Null
           foreach ($d in 'SCRIPTS', 'CONFIG', 'ASSETS', 'TOOLS') { Copy-Item $d $stick -Recurse }
           $t = Get-Content tests\Open-TestWindow.ps1 -Raw
-          $t = $t.Replace('-Fact $fact -NoRun ', '').Replace('if ($null -ne $a.Job -and $global:KwWait++ -lt 80)', 'if (($null -ne $a.Job -or $a.BusyTool) -and $global:KwWait++ -lt 2400)')
+          $t = $t.Replace('-Fact $fact -NoRun ', '').Replace('($global:KwEnding -and $a.BusyTool)', '$a.BusyTool').Replace('-lt 80', '-lt 2400')
           Set-Content "$env:TEMP\real.ps1" $t -Encoding ASCII
           $w = [Diagnostics.Stopwatch]::StartNew()
           powershell -NoProfile -STA -ExecutionPolicy Bypass -File "$env:TEMP\real.ps1" -Root $stick -Language fr -Pictures "$pwd\out" -Out "$pwd\out\real.json" -Steps 'say:first|client:Garage Exemple|tool:SCAN|say:scan|shot:20-real-home|page:prove|say:prove|shot:21-real-prove' *>&1 | Out-File out\real.txt -Encoding utf8

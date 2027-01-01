@@ -38,6 +38,15 @@ on its next PC. It is not sent anywhere and is not copied into a report.
 
 A copy that is not a published release says *test copy* beside the version.
 
+During a scan the home page shows its five steps and the time so far. The console
+of the scan is minimised: closing it stops the scan. The home page then says
+whether the scan finished, failed or was stopped, and links to its log. If you
+close the window during a scan, open Kivigi again: it finds the scan.
+
+For each defect, the page Correct says what ends it: an AutoFix fix, by its
+number, or a card of the command guide when AutoFix has none. Cleaning files or
+hardening Windows with AutoFix does not change those defects.
+
 The black menu opens by itself where the window cannot: in WinPE, or on a PC
 whose company policy limits PowerShell. To ask for it:
 

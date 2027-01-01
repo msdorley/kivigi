@@ -1128,6 +1128,113 @@
     }
   },
   "autoFix": {
+    "fix": {
+      "SEC-001": {
+        "name": "Désactiver le compte Invité",
+        "desc": "Le compte Invité permet un accès non autorisé."
+      },
+      "SEC-002": {
+        "name": "Désactiver le protocole SMBv1",
+        "desc": "SMBv1 est la voie d'attaque de WannaCry et EternalBlue."
+      },
+      "SEC-003": {
+        "name": "Activer la protection en temps réel de Defender",
+        "desc": "Le moteur antivirus doit être actif."
+      },
+      "SEC-004": {
+        "name": "Mettre à jour les signatures de Defender",
+        "desc": "Des signatures anciennes laissent passer les menaces récentes."
+      },
+      "SEC-005": {
+        "name": "Activer la journalisation des scripts PowerShell",
+        "desc": "Garde le contenu des scripts PowerShell pour l'analyse après incident."
+      },
+      "SEC-006": {
+        "name": "Désactiver l'ouverture de session automatique",
+        "desc": "L'ouverture automatique contourne l'authentification."
+      },
+      "SEC-007": {
+        "name": "Arrêter le service Registre à distance",
+        "desc": "Ce service permet de modifier le registre à distance."
+      },
+      "SEC-008": {
+        "name": "Activer la protection réseau",
+        "desc": "Bloque les connexions vers des domaines malveillants."
+      },
+      "SEC-009": {
+        "name": "Activer l'accès contrôlé aux dossiers",
+        "desc": "Protège les dossiers des utilisateurs contre les rançongiciels."
+      },
+      "SEC-010": {
+        "name": "Activer la protection contre les applications indésirables",
+        "desc": "Bloque les applications potentiellement indésirables."
+      },
+      "SEC-011": {
+        "name": "Activer la protection LSA (RunAsPPL)",
+        "desc": "Protège LSASS contre le vol d'identifiants (Mimikatz)."
+      },
+      "SEC-012": {
+        "name": "Activer l'intégrité de la mémoire (HVCI)",
+        "desc": "Intégrité du code protégée par l'hyperviseur. Peut gêner certains pilotes."
+      },
+      "SEC-013": {
+        "name": "Retirer PowerShell v2 (attaque par rétrogradation)",
+        "desc": "PowerShell v2 contourne AMSI et la journalisation des scripts."
+      },
+      "SEC-014": {
+        "name": "ASR : bloquer le vol d'identifiants dans LSASS",
+        "desc": "Bloque le vol d'identifiants dans LSASS."
+      },
+      "SEC-015": {
+        "name": "ASR : protection contre les rançongiciels",
+        "desc": "Protection avancée contre les rançongiciels."
+      },
+      "SEC-016": {
+        "name": "ASR : bloquer les processus lancés par Office",
+        "desc": "Empêche Office de lancer des processus malveillants."
+      },
+      "SEC-017": {
+        "name": "Activer l'audit des connexions",
+        "desc": "Garde une trace des tentatives de connexion pour la surveillance."
+      },
+      "NET-001": {
+        "name": "Passer le réseau en profil privé",
+        "desc": "Autorise la découverte et le partage. Seulement sur un réseau de confiance."
+      },
+      "NET-002": {
+        "name": "Vider le cache DNS",
+        "desc": "Efface les entrées DNS périmées."
+      },
+      "NET-003": {
+        "name": "Activer tous les profils du pare-feu",
+        "desc": "Le pare-feu doit être actif sur tous les profils."
+      },
+      "NET-004": {
+        "name": "Synchroniser l'horloge (NTP)",
+        "desc": "Une horloge décalée fait échouer les jetons d'authentification."
+      },
+      "NET-005": {
+        "name": "Réinitialiser le catalogue Winsock",
+        "desc": "Répare une pile réseau endommagée. Redémarrage nécessaire."
+      },
+      "HW-001": {
+        "name": "Supprimer les fichiers temporaires",
+        "desc": "Libère de l'espace disque."
+      },
+      "HW-002": {
+        "name": "Vider le cache de Windows Update",
+        "desc": "Libère l'espace pris par d'anciens téléchargements de mises à jour."
+      },
+      "HW-003": {
+        "name": "Vider les caches des navigateurs",
+        "desc": "Libère l'espace disque pris par les caches des navigateurs."
+      },
+      "ID-001": {
+        "name": "Synchroniser l'heure pour les jetons",
+        "desc": "Les jetons Azure AD exigent une horloge exacte."
+      }
+    },
+    "rebootTag": "[REDÉMARRAGE]",
     "notRecorded": "NON APPLIQUÉE : l'état précédent n'a pas pu être enregistré. {message}",
     "recordIncomplete": "[WARN] L'enregistrement n'a pas pu être complété : {message}",
     "cannotBeUndone": "Ces corrections ne peuvent pas être annulées :",
@@ -1163,8 +1270,8 @@
     "fixCount": "({count} correction(s))",
     "hostTech": "Hôte     : {hostname} | Tech : {techName}",
     "idsToFix": "ID à corriger",
-    "impactGradePointsGained": "Impact     : +{impactApplied} points de note gagnés",
-    "impactGradePointsIf": "IMPACT :   +{totalImpact} points de note si tout est corrigé",
+    "impactGradePointsGained": "Poids      : {impactApplied} points AutoFix appliqués (sans lien avec le score ANSSI)",
+    "impactGradePointsIf": "POIDS :    {totalImpact} points AutoFix si tout est corrigé (sans lien avec le score ANSSI)",
     "impactReboot": "Impact : +{impact} pts | Redémarrage : {reboot}",
     "invalidChoiceUse": "Choix invalide. Utilisez 1-7.",
     "issuesSafeModeratePts": "[{i}] {name} ({count} problèmes, {dsafe} sûrs + {dmod} modérés, +{dimp} pts)",
@@ -2273,7 +2380,8 @@
     "window": {
       "language": "La fenêtre Kivigi ne peut pas s'ouvrir : une stratégie de l'entreprise limite PowerShell sur ce poste. Voici le menu noir, avec les mêmes outils. Certaines lectures peuvent manquer.",
       "cannot": "La fenêtre Kivigi ne peut pas s'ouvrir sur ce poste. Voici le menu noir, avec les mêmes outils.",
-      "open": "La fenêtre Kivigi est ouverte. Laissez cette console ouverte jusqu'à sa fermeture.",
+      "opening": "Ouverture de la fenêtre Kivigi...",
+      "open": "La fenêtre Kivigi est ouverte. Vous pouvez fermer cette console.",
       "failed": "La fenêtre Kivigi s'est arrêtée ({error}). Voici le menu noir, avec les mêmes outils."
     },
     "banner": {
@@ -5132,6 +5240,23 @@
     "suggest.seen": "Un autre poste de ce client a le même indice.",
     "suggest.name": "Ce client est déjà sur la clé.",
     "suggest.new": "Ce serait un nouveau client.",
+    "and": "et",
+    "rulelist": "{count|règle|règles} {list}",
+    "next.defects": "Corrigez {count} {count|écart|écarts}.",
+    "next.defects.auto": "AutoFix peut corriger : {rules}. Rien ne change sans votre accord.",
+    "next.defects.both": "{fix} avec AutoFix ({rules}), {hand} avec le guide des commandes ({others}). Rien ne change sans votre accord.",
+    "next.defects.button": "Ouvrir la correction guidée",
+    "next.defects.see": "Voir les corrections",
+    "next.defects.hand": "AutoFix n’a pas de correction pour : {rules}. Le guide des commandes donne les étapes, règle par règle. Relevez ensuite.",
+    "next.defects.guide": "Ouvrir le guide des commandes",
+    "next.defects.report": "AutoFix n’a pas de correction pour : {rules}. Le rapport dit quoi faire.",
+    "next.report.button": "Voir les fichiers",
+    "fix.rule": "Règle {number} : {name}",
+    "fix.auto": "{count} {count|écart|écarts} avec AutoFix",
+    "fix.pick": "Dans AutoFix, choisissez {ids}",
+    "fix.hand": "{count} {count|écart|écarts} à la main : AutoFix n’a pas de correction",
+    "fix.card": "Ouvre sa fiche dans le guide des commandes",
+    "fix.report": "Le rapport dit quoi faire",
     "next.scan.button": "Relever ce poste",
     "next.admin": "Rouvrez en administrateur.",
     "next.admin.text": "Sans ces droits, le chiffrement, les comptes et les journaux ne peuvent pas être lus. Leurs règles resteraient non lues.",
@@ -5149,12 +5274,8 @@
     "next.old.text": "Le dernier relevé a {count} jours. Rien n’est modifié pendant un relevé.",
     "next.changed": "Relevez pour confirmer.",
     "next.changed.text": "AutoFix a modifié ce poste après le dernier relevé. Seul un nouveau relevé dit si les corrections tiennent.",
-    "next.defects": "Corrigez {count} {count|écart|écarts}.",
-    "next.defects.text": "AutoFix propose les corrections qu’il connaît. Rien ne change sans votre accord.",
-    "next.defects.button": "Ouvrir la correction guidée",
     "next.report": "Remettez le rapport.",
     "next.reread.text": "Les corrections ont été relues. Il reste {count} {count|écart|écarts}, à traiter avec le guide des commandes.",
-    "next.report.button": "Voir les fichiers",
     "next.clean.text": "Le dernier relevé n’a trouvé aucun écart sur ce poste.",
     "client.none": "Aucun client choisi",
     "client.without": "Sans client",
@@ -5167,9 +5288,19 @@
     "sub.none": "{client}. Aucun relevé de ce poste sur la clé.",
     "sub.known": "Poste reconnu : {count} {count|relevé|relevés} sur la clé. {client}.",
     "sub.warning": "Les traces d’AutoFix n’ont pas pu être lues : {error}",
+    "time.seconds": "{s} s",
+    "time.minutes": "{m} min {s} s",
+    "step.security": "Sécurité",
+    "step.health": "Santé du poste",
+    "step.network": "Réseau",
+    "step.rules": "Les 42 règles de l’ANSSI",
+    "step.report": "Rapport",
+    "busy.scan.text": "En cours depuis {time}. Rien n’est modifié sur ce poste.",
+    "step.done": "fait en {time}",
+    "step.failed": "pas de résultat",
+    "step.running": "en cours",
     "busy": "En cours",
     "busy.scan": "Kivigi lit ce poste.",
-    "busy.scan.text": "Comptez quelques minutes. Rien n’est modifié. Suivez le relevé dans l’autre fenêtre : le résultat s’affichera ici.",
     "busy.tool": "{tool} : ouvert.",
     "busy.tool.text": "Continuez dans l’autre fenêtre. Celle-ci relira le poste quand vous la fermerez.",
     "next": "Prochaine étape",
@@ -5216,7 +5347,9 @@
     "read.main": "Le relevé complet",
     "read.tools": "Une lecture à la fois",
     "fix.head": "Corriger",
+    "fix.other": "AutoFix : aussi l’entretien et le durcissement",
     "fix.tools": "Corrections",
+    "fix.extra": "AutoFix peut aussi proposer de nettoyer des fichiers ou de durcir Windows. Ces corrections ne changent pas les écarts ci-dessus.",
     "fix.note": "AutoFix garde l’ancien réglage sur la clé : la plupart des changements peuvent être annulés. Relevez ensuite le poste : seul un nouveau relevé confirme une correction.",
     "prove.head": "Prouver",
     "prove.none": "Aucun rapport du dernier relevé sur la clé.",
@@ -5245,6 +5378,11 @@
     "find": "Chercher un outil",
     "find.hint": "Nom de l’outil, ou sa touche",
     "busy.wait": "{tool} : encore ouvert. Terminez d’abord dans l’autre fenêtre.",
+    "note.nostart": "{tool} n’a pas démarré : {error}",
+    "note.done": "Relevé terminé à {at}, en {time}.",
+    "note.failed": "Le relevé a échoué à {at} : aucun nouveau rapport n’a été écrit. Rien n’a été modifié sur ce poste.",
+    "note.stopped": "Le relevé a été arrêté avant la fin : il n’a pas de résultat. Rien n’a été modifié sur ce poste. Vous pouvez le relancer.",
+    "elevate.wait": "Kivigi se rouvre avec les droits d’administrateur…",
     "elevate.no": "Windows n’a pas donné les droits d’administrateur. Kivigi reste ouvert sans eux.",
     "sheet.name": "Nom : {value}",
     "sheet.model": "Modèle : {value}",
@@ -5255,6 +5393,8 @@
     "sheet.copied": "Copié : nom, modèle, numéro de série, BIOS, Windows et adresse.",
     "file.gone": "Ce fichier n’est plus sur la clé.",
     "error": "Cela n’a pas marché : {error}",
+    "elevate.failed": "La fenêtre avec les droits d’administrateur ne s’est pas ouverte. Celle-ci reste ouverte.",
+    "note.log": "Ouvrir le journal",
     "test": "copie de test",
     "test.note": "Cette copie n’est pas une version publiée. Elle peut contenir des changements faits après la version affichée.",
     "nav.home": "Accueil",
@@ -5272,6 +5412,6 @@
     "cap.min": "Réduire",
     "cap.max": "Agrandir",
     "loading": "Lecture du poste…",
-    "scan.nothing": "Le relevé s’est arrêté sans résultat. Les journaux disent pourquoi."
+    "scan.nothing": "Le relevé est terminé, mais son résultat n’est pas dans l’historique de ce client."
   }
 }

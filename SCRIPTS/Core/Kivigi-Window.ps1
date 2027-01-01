@@ -18,7 +18,7 @@
 .PARAMETER OutputRoot
     Handed on to the tools, as the launcher received it.
 .PARAMETER OnReady
-    For the tests: called once, when the first reading of the PC is shown.
+    Called once, when the first reading of the PC is shown.
 .PARAMETER Fact
     For the tests: what Get-WindowFact would have read.
 .PARAMETER NoRun
@@ -39,6 +39,7 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Xaml
 $coreDir    = Join-Path $Root 'SCRIPTS\Core'
 $reportsDir = Join-Path $Root 'REPORTS'   # where every tool writes
+$progressFile = Join-Path $reportsDir 'window-scan.json'
 $modelPath  = Join-Path $coreDir 'Kivigi-WindowModel.psm1'
 Import-Module $modelPath -DisableNameChecking
 if (-not (Get-Module Kivigi-Locale)) {
@@ -60,6 +61,7 @@ $App = @{
     State = $null; Page = 'home'; Busy = $null; BusyTool = ''; BusyCount = 0; Job = $null; Ready = $false
     Dialog = ''; Started = @(); ReadAt = [datetime]::MinValue; Back = $null; Window = $null; WhyOpen = $false; Failure = ''
     Wide = $false; Tall = $false; Huge = $false; Layout = ''; MiniRing = 84
+    Note = $null; Progress = $null; BusySince = [datetime]::MinValue; LookAt = [datetime]::MinValue; Admin = $null
 }
 
 # ============================================================
@@ -76,7 +78,7 @@ foreach ($n in @('Root', 'Version', 'Who', 'WhoClient', 'WhoPc', 'WhoChange', 'N
         'HeroBusy', 'HeroAct', 'HeroButton', 'HeroButtonText', 'OtherButton', 'WhyButton', 'Why', 'WhyList', 'Ring', 'RingCount', 'RingText', 'PastTitle', 'PastNone',
         'PastBox', 'Past', 'CopySheet', 'PcTitle', 'PcFacts', 'Toast', 'ToastText', 'Veil', 'Dialog', 'DialogTitle', 'DialogText', 'DialogInput',
         'DialogFoot', 'NoClient', 'DialogClose', 'DialogList', 'Body', 'Test', 'TestText', 'HeroRow', 'RingColumn', 'RulesColumn', 'RingBox',
-        'Rules', 'ListColumn', 'ListGap', 'ListCard', 'ListTitle', 'List', 'FirstScan')) {
+        'Rules', 'ListColumn', 'ListGap', 'ListCard', 'ListTitle', 'List', 'FirstScan', 'Note', 'NoteDot', 'NoteText', 'NoteLog', 'HeroSteps')) {
     $ui[$n] = $win.FindName($n)
     if ($null -eq $ui[$n]) { throw "kivigi-window.xaml has no $n." }
 }
@@ -390,6 +392,76 @@ function Get-SuggestionNote {
     }
 }
 
+function Format-Rules {
+    # "rule 9" or "rules 9, 10 and 15".
+    param([object[]]$Number)
+    $n = @($Number)
+    $list = if ($n.Count -lt 2) { "$($n -join '')" } else { (@($n | Select-Object -First ($n.Count - 1)) -join ', ') + ' ' + (L 'window.and' 'and') + ' ' + $n[-1] }
+    return (L 'window.rulelist' '{count|rule|rules} {list}' @{ count = $n.Count; list = $list })
+}
+
+function Get-Correction {
+    # The defects of the last scan: those AutoFix can end, and the others.
+    $all = @(); $cards = @{}
+    if (@($App.State.Scans).Count -gt 0) { $all = @($App.State.Scans[-1].Corrections) }
+    $page = @($App.State.Files | Where-Object { $_.Kind -eq 'cards' })
+    if ($page.Count -gt 0) { $cards = Get-WindowGuideCard -Path $page[0].Path }
+    return @{
+        Auto = @($all | Where-Object { @($_.Fixes).Count -gt 0 }); Hand = @($all | Where-Object { @($_.Fixes).Count -eq 0 })
+        Cards = $cards; Page = $(if ($page.Count -gt 0) { $page[0].Path } else { '' })
+    }
+}
+
+function Open-Guide {
+    # The guide, at the card of one rule. Windows drops the "#card" of a file it
+    # opens by itself, so the browser is called by its name first.
+    param([string]$Rule)
+    $c = Get-Correction
+    if (-not $c.Page) { Show-Page 'fix'; return }
+    $card = ''
+    if ($Rule -and $c.Cards.ContainsKey([int]$Rule)) { $card = '#' + $c.Cards[[int]$Rule] }
+    if ($NoRun) { $App.Started += "guide $card"; return }
+    try { Start-Process -FilePath 'msedge.exe' -ArgumentList ('"' + ([uri]$c.Page).AbsoluteUri + $card + '"') -ErrorAction Stop }
+    catch { Start-Process -FilePath $c.Page }
+}
+
+function Get-DefectStep {
+    # AutoFix is offered only for what it can end on this PC.
+    $c = Get-Correction; $d = $App.State.Scans[-1].Defects
+    $title = L 'window.next.defects' 'Correct {count} {count|defect|defects}.' @{ count = $d }
+    $a = @($c.Auto | ForEach-Object { $_.Rule }); $h = @($c.Hand | ForEach-Object { $_.Rule })
+    if ($a.Count -gt 0) {
+        $text = if ($h.Count -eq 0) { L 'window.next.defects.auto' 'AutoFix can correct {rules}. Nothing changes without your agreement.' @{ rules = (Format-Rules $a) } }
+                else { L 'window.next.defects.both' '{fix} with AutoFix ({rules}), {hand} with the command guide ({others}). Nothing changes without your agreement.' @{ fix = $a.Count; rules = (Format-Rules $a); hand = $h.Count; others = (Format-Rules $h) } }
+        $go = if ($h.Count -eq 0) { 'tool:A' } else { 'page:fix' }
+        $button = if ($h.Count -eq 0) { L 'window.next.defects.button' 'Open guided correction' } else { L 'window.next.defects.see' 'See the corrections' }
+        return @($title, $text, $button, $go)
+    }
+    $first = @($h | Where-Object { $c.Cards.ContainsKey($_) })
+    if ($first.Count -gt 0) {
+        return @($title, (L 'window.next.defects.hand' 'AutoFix has no correction for {rules}. The command guide gives the steps, rule by rule. Then scan again.' @{ rules = (Format-Rules $h) }), (L 'window.next.defects.guide' 'Open the command guide'), "guide:$($first[0])")
+    }
+    return @($title, (L 'window.next.defects.report' 'AutoFix has no correction for {rules}. The report says what to do.' @{ rules = (Format-Rules $h) }), (L 'window.next.report.button' 'See the files'), 'page:prove')
+}
+
+function New-CorrectionCards {
+    # One row per defect, with what corrects it.
+    $c = Get-Correction; $out = @()
+    $name = { param($n) (L 'window.fix.rule' 'Rule {number}: {name}' @{ number = $n; name = (Get-RuleName $n) }) }
+    if ($c.Auto.Count -gt 0) {
+        $out += New-Card (L 'window.fix.auto' '{count} {count|defect|defects} with AutoFix' @{ count = $c.Auto.Count }) @($c.Auto | ForEach-Object {
+            New-RowButton -Tag 'tool:A' -Icon 'wrench' -Title (& $name $_.Rule) -Note (L 'window.fix.pick' 'In AutoFix, choose {ids}' @{ ids = ($_.Fixes -join ', ') }) })
+    }
+    if ($c.Hand.Count -gt 0) {
+        $report = @($App.State.Files | Where-Object { $_.Kind -eq 'pdf' -or $_.Kind -eq 'html' })
+        $out += New-Card (L 'window.fix.hand' '{count} {count|defect|defects} by hand: AutoFix has no correction' @{ count = $c.Hand.Count }) @($c.Hand | ForEach-Object {
+            if ($c.Cards.ContainsKey($_.Rule)) { New-RowButton -Tag "guide:$($_.Rule)" -Icon 'square-terminal' -Title (& $name $_.Rule) -Note (L 'window.fix.card' 'Opens its card in the command guide') }
+            else { New-RowButton -Tag $(if ($report.Count -gt 0) { "open:$($report[0].Path)" } else { 'page:prove' }) -Icon 'file-text' -Title (& $name $_.Rule) -Note (L 'window.fix.report' 'The report says what to do') }
+        })
+    }
+    return $out
+}
+
 function Get-NextText {
     # Title, sentence, button, and what the button does.
     $n = $App.State.Next; $s = @($App.State.Scans); $d = 0
@@ -407,7 +479,7 @@ function Get-NextText {
         'first'   { return @((L 'window.next.first' 'Make the first scan.'), (L 'window.next.first.text' 'It will be the starting point. Nothing is changed during a scan.'), $scan, 'tool:SCAN') }
         'old'     { return @((L 'window.next.old' 'Scan this PC.'), (L 'window.next.old.text' 'The last scan is {count} days old. Nothing is changed during a scan.' @{ count = $n.Days }), $scan, 'tool:SCAN') }
         'changed' { return @((L 'window.next.changed' 'Scan again to confirm.'), (L 'window.next.changed.text' 'AutoFix changed this PC after the last scan. Only a new scan says whether the corrections hold.'), $scan, 'tool:SCAN') }
-        'defects' { return @((L 'window.next.defects' 'Correct {count} {count|defect|defects}.' @{ count = $d }), (L 'window.next.defects.text' 'AutoFix offers the corrections it knows. Nothing changes without your agreement.'), (L 'window.next.defects.button' 'Open guided correction'), 'tool:A') }
+        'defects' { return (Get-DefectStep) }
         'reread'  { return @((L 'window.next.report' 'Hand over the report.'), (L 'window.next.reread.text' 'The corrections were read again. {count} {count|defect remains|defects remain}, to be handled with the command guide.' @{ count = $d }), (L 'window.next.report.button' 'See the files'), 'page:prove') }
         default   { return @((L 'window.next.report' 'Hand over the report.'), (L 'window.next.clean.text' 'The last scan found no defect on this PC.'), (L 'window.next.report.button' 'See the files'), 'page:prove') }
     }
@@ -436,8 +508,69 @@ function Show-Head {
     if ($App.State.Warning) { $ui.Sub.Text += ' ' + (L 'window.sub.warning' 'The AutoFix records could not be read: {error}' @{ error = $App.State.Warning }) }
 }
 
+function Format-Length {
+    param([double]$Seconds)
+    $t = [TimeSpan]::FromSeconds([math]::Max(0, [math]::Floor($Seconds)))
+    if ($t.TotalMinutes -lt 1) { return (L 'window.time.seconds' '{s} s' @{ s = $t.Seconds }) }
+    return (L 'window.time.minutes' '{m} min {s} s' @{ m = [int][math]::Floor($t.TotalMinutes); s = $t.Seconds })
+}
+
+function Set-Note {
+    # How the last thing ended. It stays until the next one starts.
+    param([string]$Kind = '', [string]$Text = '', [string]$Log = '')
+    $App.Note = if ($Text) { @{ Kind = $Kind; Text = $Text; Log = $Log } } else { $null }
+    $win.TaskbarItemInfo.ProgressState = if ($Kind -eq 'bad') { 'Error' } else { 'None' }
+    $win.TaskbarItemInfo.ProgressValue = 1
+}
+
+function Show-Note {
+    $n = $App.Note
+    $ui.Note.Visibility = if ($null -ne $n) { 'Visible' } else { 'Collapsed' }
+    if ($null -eq $n) { return }
+    $ui.NoteDot.Fill = Get-Brush $(if ($n.Kind -eq 'bad') { '#FFB45C' } else { '#57D9B0' })
+    $ui.NoteText.Text = $n.Text
+    $log = $n.Log -and (Test-Path -LiteralPath $n.Log)
+    $ui.NoteLog.Visibility = if ($log) { 'Visible' } else { 'Collapsed' }
+    $ui.NoteLog.Tag = if ($log) { "open:$($n.Log)" } else { '' }
+}
+
+function Show-Progress {
+    # The five steps of the scan, as the scan itself reports them.
+    $names = @{
+        security = (L 'window.step.security' 'Security'); health = (L 'window.step.health' 'Health of the PC'); network = (L 'window.step.network' 'Network')
+        rules = (L 'window.step.rules' 'The 42 ANSSI rules'); report = (L 'window.step.report' 'Report')
+    }
+    $p = $App.Progress
+    $since = if ($null -ne $p) { $p.Started } else { $App.BusySince }
+    $ui.HeroText.Text = L 'window.busy.scan.text' 'Running for {time}. Nothing is changed on this PC.' @{ time = (Format-Length ((Get-Date) - $since).TotalSeconds) }
+    $ui.HeroSteps.Children.Clear()
+    foreach ($id in @('security', 'health', 'network', 'rules', 'report')) {
+        $s = $null
+        if ($null -ne $p) { $s = @($p.Steps | Where-Object { $_.Id -eq $id })[0] }
+        $state = if ($null -ne $s) { $s.State } else { 'waiting' }
+        $row = New-Object System.Windows.Controls.StackPanel
+        $row.Orientation = 'Horizontal'; $row.Margin = '0,3'
+        $dot = New-Object System.Windows.Shapes.Ellipse
+        $dot.Width = 11; $dot.Height = 11; $dot.Margin = '0,1,11,0'; $dot.VerticalAlignment = 'Center'; $dot.StrokeThickness = 2
+        $dot.Stroke = Get-Brush $(switch ($state) { 'done' { '#57D9B0' } 'failed' { '#FFB45C' } 'running' { '#75BAFF' } default { '#4475A7' } })
+        if ($state -ne 'waiting') { $dot.Fill = $dot.Stroke }
+        $word = switch ($state) {
+            'done'    { L 'window.step.done' 'done in {time}' @{ time = (Format-Length $s.Seconds) } }
+            'failed'  { L 'window.step.failed' 'no result' }
+            'running' { L 'window.step.running' 'in progress' }
+            default   { '' }
+        }
+        [void]$row.Children.Add($dot)
+        [void]$row.Children.Add((New-Text $names[$id] $(if ($state -eq 'waiting') { '#9DB6D3' } else { '#FFFFFF' }) 14 $(if ($state -eq 'running') { 'Semi' } else { 'Body' }) '0,0,10,0'))
+        [void]$row.Children.Add((New-Text $word '#CADBED' 13))
+        [void]$ui.HeroSteps.Children.Add($row)
+    }
+}
+
 function Show-Hero {
     $busy = [bool]$App.BusyTool
+    Show-Note
+    $ui.HeroSteps.Visibility = if ($App.BusyTool -eq 'SCAN') { 'Visible' } else { 'Collapsed' }
     $ui.HeroBusy.Visibility = if ($busy) { 'Visible' } else { 'Collapsed' }
     $ui.HeroAct.Visibility  = if ($busy) { 'Collapsed' } else { 'Visible' }
     if ($busy) {
@@ -445,7 +578,7 @@ function Show-Hero {
         $ui.HeroKicker.Text = L 'window.busy' 'In progress'
         if ($App.BusyTool -eq 'SCAN') {
             $ui.HeroTitle.Text = L 'window.busy.scan' 'Kivigi is reading this PC.'
-            $ui.HeroText.Text  = L 'window.busy.scan.text' 'It takes a few minutes and changes nothing. Follow it in the other window; the result will show here.'
+            Show-Progress
         } else {
             $ui.HeroTitle.Text = L 'window.busy.tool' '{tool} is open.' @{ tool = $toolText[$App.BusyTool][0] }
             $ui.HeroText.Text  = L 'window.busy.tool.text' 'Go on in the other window. This one reads the PC again when you close it.'
@@ -615,9 +748,11 @@ function Show-Step {
         }
         'fix' {
             $ui.Head.Text = L 'window.fix.head' 'Correct'; $ui.Sub.Text = $lastText
-            $main += New-Card (L 'window.fix.tools' 'Corrections') @($groups[1].Tools | ForEach-Object { New-ToolRow $_ })
+            $found = @(New-CorrectionCards); $main += $found
+            $main += New-Card $(if ($found.Count -gt 0) { L 'window.fix.other' 'AutoFix: also maintenance and extra hardening' } else { L 'window.fix.tools' 'Corrections' }) @($groups[1].Tools | ForEach-Object { New-ToolRow $_ })
+            if ($found.Count -gt 0) { $main += (New-Text (L 'window.fix.extra' 'AutoFix may also offer to clean files or harden Windows. Those corrections do not change the defects above.') '#56647A' 13 'Body' '4,0,0,8') }
             $main += (New-Text (L 'window.fix.note' 'AutoFix keeps the previous setting on the stick, so most changes can be undone. Scan again afterwards: only a new scan confirms a correction.') '#56647A' 13 'Body' '4,0,0,0')
-            if ($App.Wide -and $null -ne $last -and $last.Defects -gt 0) { $side += New-Card (L 'window.list.defects' 'What the last scan found') @(New-DefectList -Verdicts $last.Verdicts) }
+            if ($App.Wide -and $null -ne $last -and $last.Defects -gt 0) { $side += New-Card '' @(New-Chapters -Verdicts $last.Verdicts) }
         }
         'prove' {
             $ui.Head.Text = L 'window.prove.head' 'Prove'; $ui.Sub.Text = $lastText
@@ -774,22 +909,79 @@ function Start-Tool {
     $more = @('-Tool', $Key)
     if ($App.State.HasClient -and $App.State.Client) { $more += @('-Client', ('"' + $App.State.Client + '"')) }
     $line = Get-LauncherArgument $more
-    $App.Started += $line
-    if (-not $NoRun) { $App.Busy = Start-Process -FilePath 'powershell.exe' -ArgumentList $line -PassThru -ErrorAction Stop }
-    $App.BusyTool = $Key; $App.BusyCount = $App.State.ScanCount
+    $App.Started += $line; $App.Progress = $null; $App.Busy = $null
+    Set-Note
+    if (-not $NoRun) {
+        # The window shows a scan step by step, so its console stays out of the
+        # way. The other tools ask questions: theirs is shown.
+        $scan = $Key -eq 'SCAN'
+        try {
+            if ($scan) {
+                if (Test-Path -LiteralPath $progressFile) { Remove-Item -LiteralPath $progressFile -ErrorAction SilentlyContinue }
+                $env:KIVIGI_PROGRESS_FILE = $progressFile
+            }
+            $App.Busy = Start-Process -FilePath 'powershell.exe' -ArgumentList $line -WindowStyle $(if ($scan) { 'Minimized' } else { 'Normal' }) -PassThru -ErrorAction Stop
+        } catch {
+            Set-Note 'bad' (L 'window.note.nostart' '{tool} did not start: {error}' @{ tool = $toolText[$Key][0]; error = $_.Exception.Message })
+            Show-Page 'home'
+            return
+        } finally { $env:KIVIGI_PROGRESS_FILE = $null }
+    }
+    $App.BusyTool = $Key; $App.BusyCount = $App.State.ScanCount; $App.BusySince = Get-Date
+    if ($Key -eq 'SCAN') { $win.TaskbarItemInfo.ProgressState = 'Indeterminate' }
     Show-Page 'home'
 }
 
+function Test-ToolRunning {
+    try { return (-not $App.Busy.HasExited) }
+    catch { return ($null -ne (Get-Process -Id $App.Busy.Id -ErrorAction SilentlyContinue)) }   # started as administrator: Windows does not say
+}
+
+function Set-ScanNote {
+    # After a scan: finished, or stopped, and when.
+    param($Progress)
+    $at = { param($When) $When.ToString($(if ($script:French) { 'HH:mm' } else { 'h:mm tt' }), $script:Culture) }
+    if ($null -ne $Progress -and $Progress.State -eq 'done') {
+        Set-Note 'good' (L 'window.note.done' 'Scan finished at {at}, in {time}.' @{ at = (& $at $Progress.Ended); time = (Format-Length ($Progress.Ended - $Progress.Started).TotalSeconds) })
+        return
+    }
+    $log = if ($null -ne $Progress) { $Progress.Log } else { '' }
+    if ($null -ne $Progress -and $Progress.State -eq 'failed') {
+        Set-Note 'bad' (L 'window.note.failed' 'The scan failed at {at}: no new report was written. Nothing was changed on this PC.' @{ at = (& $at $Progress.Ended) }) $log
+    } else {
+        Set-Note 'bad' (L 'window.note.stopped' 'The scan was stopped before the end, so it has no result. Nothing was changed on this PC. You can start it again.') $log
+    }
+}
+
+function Resume-Scan {
+    # The window was closed during a scan: find it again, or say how it ended.
+    $p = Get-WindowProgress -Path $progressFile
+    if ($null -eq $p -or ((Get-Date) - $p.Started).TotalHours -gt 12) { return }
+    if ($p.State -eq 'running') {
+        $App.Progress = $p; $App.Busy = Get-Process -Id $p.Process -ErrorAction SilentlyContinue
+        $App.BusyTool = 'SCAN'; $App.BusySince = $p.Started; $App.BusyCount = $App.State.ScanCount
+        $win.TaskbarItemInfo.ProgressState = 'Indeterminate'
+    } elseif ($p.State -ne 'done') { Set-ScanNote $p; Remove-Item -LiteralPath $progressFile -ErrorAction SilentlyContinue }
+}
+
 function Complete-Tool {
-    $App.Busy = $null; $App.BusyTool = ''
+    if ($App.BusyTool -eq 'SCAN') { Set-ScanNote (Get-WindowProgress -Path $progressFile) }
+    $App.Busy = $null; $App.BusyTool = ''; $App.Progress = $null
     Show-Hero; Start-Reading
 }
 
 function Invoke-Elevate {
+    # This window stays until the other one is open.
+    if ($null -ne $App.Admin) { return }
+    $name = 'Kivigi-admin-' + [guid]::NewGuid().ToString('N')
+    $open = New-Object System.Threading.EventWaitHandle($false, [System.Threading.EventResetMode]::ManualReset, "Local\$name")
     try {
-        $null = Start-Process -FilePath 'powershell.exe' -ArgumentList (Get-LauncherArgument) -Verb RunAs -PassThru -ErrorAction Stop
-        $win.Close()
-    } catch { Show-Toast (L 'window.elevate.no' 'Windows did not give administrator rights. Kivigi stays open without them.') }
+        $p = Start-Process -FilePath 'powershell.exe' -ArgumentList ('-STA ' + (Get-LauncherArgument @('-Window', '-Signal', $name))) -Verb RunAs -WindowStyle Minimized -PassThru -ErrorAction Stop
+        $App.Admin = @{ Process = $p; Open = $open; Since = (Get-Date) }
+        Show-Toast (L 'window.elevate.wait' 'Kivigi is opening again with administrator rights...')
+    } catch {
+        $open.Dispose()
+        Show-Toast (L 'window.elevate.no' 'Windows did not give administrator rights. Kivigi stays open without them.') }
 }
 
 function Copy-Sheet {
@@ -819,6 +1011,7 @@ function Invoke-Action {
     switch ($verb) {
         'page'    { Show-Page $value; $ui.Scroll.ScrollToTop() }
         'tool'    { Close-Dialog; Start-Tool $value }
+        'guide'   { Open-Guide $value }
         'why'     { $App.WhyOpen = -not $App.WhyOpen; Show-Hero }
         'palette' { Open-Dialog 'palette' }
         'copy'    { Copy-Sheet }
@@ -840,9 +1033,23 @@ function Invoke-Safely {
     try { & $Do } catch { Show-Toast (L 'window.error' 'That did not work: {error}' @{ error = $_.Exception.Message }) }
 }
 
+function Watch-Elevate {
+    $a = $App.Admin
+    $gone = $false
+    try { $gone = $a.Process.HasExited } catch { $gone = $null -eq (Get-Process -Id $a.Process.Id -ErrorAction SilentlyContinue) }
+    $open = $a.Open.WaitOne(0)
+    # Another administrator's account may not be allowed to signal this one.
+    if (-not $open -and -not $gone -and ((Get-Date) - $a.Since).TotalSeconds -lt 30) { return }
+    $App.Admin = $null; $a.Open.Dispose()
+    if ($open -or -not $gone) { $win.Close() }
+    else { Show-Toast (L 'window.elevate.failed' 'The window with administrator rights did not open. This one stays open.') }
+}
+
 # ============================================================
 # FIXED TEXT AND EVENTS
 # ============================================================
+$win.TaskbarItemInfo    = New-Object System.Windows.Shell.TaskbarItemInfo
+$ui.NoteLog.Content    = L 'window.note.log' 'Open the log'
 $ui.Version.Text       = $Version
 # A release carries its manifest. Anything else is a copy of the code, which may
 # be newer than the version it names.
@@ -923,10 +1130,20 @@ $clock = New-Object System.Windows.Threading.DispatcherTimer
 $clock.Interval = [TimeSpan]::FromMilliseconds(200)
 $clock.Add_Tick({
     try {
-        if ($App.BusyTool -and $null -ne $App.Busy -and $App.Busy.HasExited) { $App.LastTool = $App.BusyTool; Complete-Tool }
+        if ($null -ne $App.Admin) { Watch-Elevate }
+        if ($App.BusyTool -eq 'SCAN' -and $App.Ready -and ((Get-Date) - $App.LookAt).TotalMilliseconds -ge 1000) {
+            $App.LookAt = Get-Date
+            $p = Get-WindowProgress -Path $progressFile
+            if ($null -ne $p) { $App.Progress = $p }
+            if ($App.Page -eq 'home') { Show-Progress }
+        }
+        if ($App.BusyTool -and $null -ne $App.Busy -and -not (Test-ToolRunning)) { $App.LastTool = $App.BusyTool; Complete-Tool }
         if (Receive-Reading) {
+            if (-not $App.Ready) { Resume-Scan }
+            if ($App.LastTool -eq 'SCAN' -and $App.State.ScanCount -le $App.BusyCount -and $null -ne $App.Note -and $App.Note.Kind -eq 'good') {
+                Set-Note 'bad' (L 'window.scan.nothing' 'The scan finished, but its result is not in the history of this customer.')
+            }
             Show-Page
-            if ($App.LastTool -eq 'SCAN' -and $App.State.ScanCount -le $App.BusyCount) { Show-Toast (L 'window.scan.nothing' 'The scan stopped without a result. The logs say why.') }
             $App.LastTool = ''
             if (-not $App.Ready) {
                 $App.Ready = $true

@@ -36,6 +36,11 @@
     the ANSSI report with a fresh reading of this PC and no question asked.
 .PARAMETER Client
     With -Tool: the customer chosen in the window.
+.PARAMETER Window
+    Used by this script: show the window in this process, with its console
+    minimised, while the console it was started from is given back.
+.PARAMETER Signal
+    With -Window: the name of the event to set once the window is open.
 .EXAMPLE
     PS> .\Kivigi-Launcher.ps1
 .EXAMPLE
@@ -50,7 +55,10 @@ param(
     [switch]$Console,
     [ValidatePattern('^([0-9A-Za-z]|SCAN)?$')]
     [string]$Tool       = '',
-    [string]$Client     = ''
+    [string]$Client     = '',
+    [switch]$Window,
+    [ValidatePattern('^(Kivigi-(menu|admin)-[0-9a-f]{32})?$')]
+    [string]$Signal     = ''
 )
 
 $ErrorActionPreference = 'Continue'
@@ -566,8 +574,8 @@ function Invoke-FieldScript {
     # POST-OPERATION PROMPT
     # Detect new files produced during this run, offer contextual actions.
     # ----------------------------------------------------------------
-    if ($NoPrompt -and -not $hadError -and $LASTEXITCODE -ne 1) { return }
-    if (-not $hadError -and -not $NoPrompt) {
+    if ($NoPrompt) { return }   # nobody reads this console: the window says how it ended
+    if (-not $hadError) {
         Show-PostOpPrompt -RunStart $runStart
     } else {
         Nl
@@ -815,7 +823,7 @@ function Invoke-MenuKey {
         '8' { Invoke-FieldScript 'Reporting\New-IncidentReport.ps1'     (L 'launcher.menu.incident'   'Incident Report (HTML)') }
         '9' { Invoke-FieldScript 'Core\Invoke-ComplianceDiff.ps1'       (L 'launcher.menu.compliance' 'Compliance Snapshot & Diff (16 categories, MITRE ATT&CK mappings, GZip)') }
         'H' { Invoke-FieldScript 'Compliance\Invoke-ANSSIReport.ps1'    (L 'launcher.menu.anssi'      'ANSSI Report (42 hygiene rules, HTML and PDF)') (@{ AskClient = $true } + $who) }
-        'SCAN' { Invoke-FieldScript 'Compliance\Invoke-ANSSIReport.ps1' (L 'launcher.menu.anssi'      'ANSSI Report (42 hygiene rules, HTML and PDF)') (@{ Refresh = $true } + $who) -NoPrompt }
+        'SCAN' { Invoke-FieldScript 'Compliance\Invoke-ANSSIReport.ps1' (L 'launcher.menu.anssi'      'ANSSI Report (42 hygiene rules, HTML and PDF)') (@{ Refresh = $true; NoOpen = $true } + $who) -NoPrompt }
         'D' { Invoke-FieldScript 'Core\Invoke-Dashboard.ps1'            (L 'launcher.menu.dashboard'  'Build HTML Dashboard (single-file report from latest snapshots)') @{ OpenDashboard = $true } }
         'F' { Invoke-FieldScript 'Core\Invoke-FleetReport.ps1'          (L 'launcher.menu.fleet'      'Fleet Report (multi-host rollup of last 90 days)') }
         'R' { Invoke-FieldScript 'Fleet\Invoke-FleetDrift.ps1'          (L 'launcher.menu.fleetdrift' 'Fleet dashboard (every workstation, over time)') (@{ OpenReport = $true; AskClient = $true; AskLive = $true } + $who) }
@@ -850,39 +858,76 @@ function Open-KivigiWindow {
     $blocker = 'missing'
     try {
         Import-Module (Join-Path $coreDir 'Kivigi-WindowModel.psm1') -DisableNameChecking -ErrorAction Stop
-        $blocker = Get-WindowBlocker
+        $blocker = Get-WindowBlocker -Apartment 'STA'   # the window gets a process of its own, started so
     } catch { $blocker = if ("$($ExecutionContext.SessionState.LanguageMode)" -ne 'FullLanguage') { 'language' } else { 'missing' } }
     if ($blocker -eq 'language') { return (L 'launcher.window.language' 'The Kivigi window cannot open: a company policy limits PowerShell on this PC. Here is the black menu, with the same tools. Some readings may be missing.') }
     if ($blocker) { return (L 'launcher.window.cannot' 'The Kivigi window cannot open on this PC. Here is the black menu, with the same tools.') }
 
     Clear-Host
     Nl
-    Write-Host ('  ' + (L 'launcher.window.open' 'The Kivigi window is open. Leave this console open until you close it.')) -ForegroundColor Cyan
-    $min = Set-ConsoleState -State 'Minimized'
-    try { & (Join-Path $coreDir 'Kivigi-Window.ps1') -Root $usbRoot -Version $productVersion -OutputRoot $OutputRoot | Out-Null; return '' }
-    catch { return (L 'launcher.window.failed' 'The Kivigi window stopped ({error}). Here is the black menu, with the same tools.' @{ error = $_.Exception.Message }) }
-    finally { if ($min) { $null = Set-ConsoleState -State 'Normal' } }
+    Write-Host ('  ' + (L 'launcher.window.opening' 'Opening the Kivigi window...')) -ForegroundColor Cyan
+    $name = 'Kivigi-menu-' + [guid]::NewGuid().ToString('N')
+    $why = Join-Path ([System.IO.Path]::GetTempPath()) "$name.txt"
+    $open = New-Object System.Threading.EventWaitHandle($false, [System.Threading.EventResetMode]::ManualReset, "Local\$name")
+    try {
+        $own = Start-Process -FilePath 'powershell.exe' -ArgumentList (Get-WindowArgument -Signal $name) -WindowStyle Minimized -PassThru -ErrorAction Stop
+        # Until the window shows this PC, or its process gives up.
+        $limit = (Get-Date).AddSeconds(90)
+        while (-not $open.WaitOne(200)) {
+            if ($own.HasExited) {
+                $text = ''
+                if (Test-Path -LiteralPath $why) { $text = (Get-Content -LiteralPath $why -Raw -Encoding UTF8).Trim() }
+                return (Get-FailureText $text)
+            }
+            if ((Get-Date) -gt $limit) { break }
+        }
+        Write-Host ('  ' + (L 'launcher.window.open' 'The Kivigi window is open. You can close this console.')) -ForegroundColor Cyan
+        return ''
+    } catch { return (Get-FailureText $_.Exception.Message) }
+    finally { $open.Dispose(); Remove-Item -LiteralPath $why -ErrorAction SilentlyContinue }
 }
 
-function Set-ConsoleState {
-    # Puts this console out of the way behind the window, and back. Only a
-    # console of our own has a handle; under Windows Terminal nothing happens.
-    param([string]$State)
-    try {
-        $h = (Get-Process -Id $PID).MainWindowHandle
-        if ($h -eq [IntPtr]::Zero) { return $false }
-        Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes -ErrorAction Stop
-        $el = [System.Windows.Automation.AutomationElement]::FromHandle($h)
-        $el.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).SetWindowVisualState([System.Windows.Automation.WindowVisualState]$State)
-        return $true
-    } catch { return $false }
+function Get-FailureText { param([string]$Message) return (L 'launcher.window.failed' 'The Kivigi window stopped ({error}). Here is the black menu, with the same tools.' @{ error = $(if ($Message) { $Message } else { '?' }) }) }
+
+function Get-WindowArgument {
+    param([string]$Signal = '', [switch]$Menu)
+    $a = @('-NoProfile', '-STA', '-ExecutionPolicy', 'Bypass', '-File', ('"' + $PSCommandPath + '"'))
+    if ($localeAvailable) { $a += @('-Language', "$(Get-CurrentLocale)") }
+    if ($OutputRoot) { $a += @('-OutputRoot', ('"' + $OutputRoot.TrimEnd('\') + '"')) }
+    if ($Menu) { $a += '-Console' } else { $a += @('-Window', '-Signal', $Signal) }
+    return ($a -join ' ')
+}
+
+function Show-KivigiWindow {
+    # The process of the window itself. Its console is minimised, so a failure
+    # is handed to one that can be read: the console that waits for this window,
+    # or a new one.
+    $script:Opened = $false
+    $tell = {
+        $script:Opened = $true
+        if (-not $Signal) { return }
+        try { $e = [System.Threading.EventWaitHandle]::OpenExisting("Local\$Signal"); $null = $e.Set(); $e.Dispose() } catch { Write-Verbose "$_" }
+    }
+    try { & (Join-Path $coreDir 'Kivigi-Window.ps1') -Root $usbRoot -Version $productVersion -OutputRoot $OutputRoot -OnReady $tell | Out-Null; return 0 }
+    catch {
+        $text = $_.Exception.Message
+        if (-not $script:Opened -and $Signal -like 'Kivigi-menu-*') {
+            [System.IO.File]::WriteAllText((Join-Path ([System.IO.Path]::GetTempPath()) "$Signal.txt"), $text, (New-Object System.Text.UTF8Encoding($true)))
+        } else {
+            $env:KIVIGI_WINDOW_NOTE = Get-FailureText $text
+            Start-Process -FilePath 'powershell.exe' -ArgumentList (Get-WindowArgument -Menu)
+        }
+        return 3
+    }
 }
 
 # ==============================================================================
 # MAIN
 # ==============================================================================
-$script:WindowNote = ''
+$script:WindowNote = "$env:KIVIGI_WINDOW_NOTE"
+$env:KIVIGI_WINDOW_NOTE = $null
 if ($Tool) { Invoke-MenuKey $Tool.ToUpperInvariant(); exit 0 }
+if ($Window) { exit (Show-KivigiWindow) }
 if (-not $Console) {
     $script:WindowNote = "$(Open-KivigiWindow)"
     if (-not $script:WindowNote) { exit 0 }

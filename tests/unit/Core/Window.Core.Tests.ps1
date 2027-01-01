@@ -134,8 +134,47 @@ Describe 'The Kivigi window (Windows)' -Tag 'Slow' -Skip:(-not $script:OnWindows
         Get-Words $n.second | Should -Match 'still open'
     }
 
+    It 'shows the scan step by step, and says how it ended' {
+        $progress = Join-Path $script:Reports 'window-scan.json'
+        try {
+            $n = Open-Window -Language 'fr' -Name 'PC-COMPTA-01' -Serial 'SN-2' -Steps 'tool:SCAN|scan:running|say:run|shot:40-releve-en-cours|scan:stopped|say:stopped|shot:41-releve-arrete|tool:SCAN|say:again|scan:failed|say:failed|shot:42-releve-echoue'
+            Get-Words $n.run | Should -Match '\nS.curit.\nfait en 41 s\n'
+            Get-Words $n.run | Should -Match '\nR.seau\nen cours\n'
+            Get-Words $n.run | Should -Match 'En cours depuis 1 min \d+ s'
+            Get-Words $n.stopped | Should -Match 'arr.t. avant la fin'
+            Get-Words $n.stopped | Should -Match 'Ouvrir le journal'
+            $n.stopped.Hero | Should -Not -Match 'Kivigi lit'
+            Get-Words $n.again | Should -Not -Match 'arr.t. avant la fin'
+            Get-Words $n.failed | Should -Match 'a .chou. . \d\d:\d\d'
+            # Ended well, but no new result came: that is said too.
+            Get-Words (Open-Window -Name 'PC-COMPTA-01' -Serial 'SN-2' -Steps 'tool:SCAN|scan:done|say:a').a | Should -Match 'not in the history'
+            # Closed during a scan, opened again: still followed.
+            $n = Open-Window -Name 'PC-COMPTA-01' -Serial 'SN-2' -Steps 'tool:SCAN|scan:running|say:a'
+            $d = Get-Content -LiteralPath $progress -Raw -Encoding UTF8 | ConvertFrom-Json
+            $d.process = $PID; $d.startedAt = (Get-Date).AddSeconds(5).ToString('o'); $d | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $progress -Encoding UTF8
+            (Open-Window -Name 'PC-COMPTA-01' -Serial 'SN-2' -Steps 'say:a').a.Hero | Should -Be 'Kivigi is reading this PC.'
+            $d.process = 0; $d | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $progress -Encoding UTF8
+            Get-Words (Open-Window -Name 'PC-COMPTA-01' -Serial 'SN-2' -Steps 'say:a').a | Should -Match 'stopped before the end'
+        } finally { Remove-Item -LiteralPath $progress -ErrorAction SilentlyContinue }
+    }
+
+    It 'sends to AutoFix only what AutoFix can correct, and to the guide for the rest' {
+        # Rules 9, 10 and 15: AutoFix has nothing for them.
+        Add-TestScan 'Cabinet Exemple' 'PC-ACCUEIL' 'SN-5' 1 '---po-ppddpoopdp-popp------opop-ppo-o---p'
+        $guide = @(Get-ChildItem -LiteralPath $script:Reports -Filter '*PC-ACCUEIL-001-guide.pdf')[0].FullName -replace 'pdf$', 'html'
+        $n = Open-Window -Language 'fr' -Name 'PC-ACCUEIL' -Serial 'SN-5' -Steps 'say:none'
+        $n.none.Button | Should -Be 'page:prove'
+        Set-Content -LiteralPath $guide -Value '<div class="gc" id="c01"><p class="gr">R10 x</p></div><div class="gc" id="c02"><p class="gr">R9 x</p></div>'
+        $n = Open-Window -Language 'fr' -Name 'PC-ACCUEIL' -Serial 'SN-5' -Steps 'say:home|shot:43-guide|page:fix|say:fix|shot:44-corriger-guide|view:1920x1040|shot:45-grand-corriger-guide|guide:9|say:opened'
+        $n.home.Button | Should -Be 'guide:9'
+        Get-Words $n.home | Should -Match 'pas de correction pour.+gles 9, 10 et 15'
+        Get-Words $n.fix  | Should -Match '3 .carts . la main'
+        Get-Words $n.fix  | Should -Not -Match 'Dans AutoFix, choisissez'
+        @($n.opened.Started)[-1] | Should -Be 'guide #c02'
+    }
+
     It 'says the right step for a PC with defects, a clean one, and without administrator rights' {
-        (Open-Window -Name 'PC-COMPTA-01' -Serial 'SN-2' -Steps 'say:a|shot:11-correct-en').a.Button | Should -Be 'tool:A'
+        (Open-Window -Name 'PC-COMPTA-01' -Serial 'SN-2' -Steps 'say:a|shot:11-correct-en|page:fix|shot:46-correct-page-en').a.Button | Should -Be 'page:fix'
         (Open-Window -Name 'PC-DIRECTION' -Serial 'SN-3' -Steps 'say:a').a.Button | Should -Be 'page:prove'
         $n = Open-Window -Language 'fr' -NotAdmin -Steps 'say:a|shot:12-droits|size:1280x720|shot:14-portable|size:1000x600|say:small|shot:13-petit'
         $n.a.Button | Should -Be 'elevate'
@@ -165,6 +204,15 @@ Describe 'The Kivigi window (Windows)' -Tag 'Slow' -Skip:(-not $script:OnWindows
         $text | Should -Match 'QUIT KIVIGI'
         # The right border of the header stays in one column.
         @([regex]::Matches($text, '(?m)^  [|+].*[|+]\s*$') | ForEach-Object { $_.Value.TrimEnd().Length } | Sort-Object -Unique).Count | Should -Be 1
+    }
+
+    It 'gives the console back once the window is open' {
+        $text = '' | & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $script:Stick 'SCRIPTS\Kivigi-Launcher.ps1') -Language en 2>&1 | Out-String
+        $own = @(Get-CimInstance Win32_Process -Filter "Name = 'powershell.exe'" | Where-Object { $_.CommandLine -match '-Window -Signal Kivigi-menu-' })
+        foreach ($p in $own) { Stop-Process -Id $p.ProcessId -Force }
+        $text | Should -Match 'The Kivigi window is open'
+        $text | Should -Not -Match '\[1\] PC Health Diagnostic'
+        $own.Count | Should -Be 1
     }
 
     It 'opens one tool of the menu for the window, then finishes' {
