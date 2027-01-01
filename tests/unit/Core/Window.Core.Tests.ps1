@@ -55,6 +55,7 @@ Describe 'The Kivigi window (Windows)' -Tag 'Slow' -Skip:(-not $script:OnWindows
             $a = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $script:RepoRoot 'tests\Open-TestWindow.ps1'), '-Root', $script:Stick, '-Steps', $Steps, '-Out', $out, '-Language', $Language, '-Hostname', $Name, '-Serial', $Serial)
             if ($NotAdmin) { $a += '-NotAdmin' }
             if ($script:Pictures) { $a += @('-Pictures', $script:Pictures) }
+            $ErrorActionPreference = 'Continue'
             $text = & powershell.exe $a 2>&1 | Out-String
             if (-not (Test-Path -LiteralPath $out)) { throw "The window wrote nothing. $text" }
             $n = Get-Content -LiteralPath $out -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -122,6 +123,7 @@ Describe 'The Kivigi window (Windows)' -Tag 'Slow' -Skip:(-not $script:OnWindows
         $extra = if ($Case -like 'asked*') { ' -Console' } else { '' }
         $file = Join-Path $script:Stick 'start.ps1'
         # Q, then 3: leave the black menu.
+        $ErrorActionPreference = 'Continue'   # what it writes to the error stream is part of the text
         Set-Content -LiteralPath $file -Encoding ASCII -Value "$Setup& '$launcher' -Language en$extra"
         try { $text = "Q`r`n3`r`n" | & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $file 2>&1 | Out-String }
         finally { [System.IO.File]::WriteAllText($xaml, $keep) }

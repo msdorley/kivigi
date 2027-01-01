@@ -83,9 +83,10 @@ foreach ($n in @('Root', 'Version', 'Who', 'WhoClient', 'WhoPc', 'WhoChange', 'N
 $fontDir = Join-Path $Root 'ASSETS\fonts'
 if (Test-Path -LiteralPath (Join-Path $fontDir 'inter-400-normal.ttf')) {
     $base = New-Object Uri($fontDir + '\')
-    $win.Resources['Body']   = New-Object System.Windows.Media.FontFamily($base, './#Inter, Segoe UI')
-    $win.Resources['Medium'] = New-Object System.Windows.Media.FontFamily($base, './#Inter Medium, Segoe UI')
-    $win.Resources['Semi']   = New-Object System.Windows.Media.FontFamily($base, './#Inter SemiBold, Segoe UI Semibold')
+    # A resource takes the font itself, not the PowerShell object around it.
+    foreach ($f in @(@('Body', './#Inter, Segoe UI'), @('Medium', './#Inter Medium, Segoe UI'), @('Semi', './#Inter SemiBold, Segoe UI Semibold'))) {
+        $win.Resources[$f[0]] = (New-Object System.Windows.Media.FontFamily($base, $f[1])).PSObject.BaseObject
+    }
 }
 $win.SetResourceReference([System.Windows.Controls.Control]::FontFamilyProperty, 'Body')
 
