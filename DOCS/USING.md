@@ -12,6 +12,75 @@ What each tool does, when to reach for it, and what it leaves behind.
 powershell.exe -ExecutionPolicy Bypass -File E:\SCRIPTS\Kivigi-Launcher.ps1
 ```
 
+It opens the Kivigi window. The home page shows this PC, its customer, its past
+scans and **one next step**, chosen by six rules that *Why this step?* lists:
+
+1. Not administrator: reopen Kivigi with those rights.
+2. No customer: choose one.
+3. No scan, or one more than 7 days old: scan.
+4. Changed by AutoFix since the scan: scan again.
+5. Defects not yet handled: correct them.
+6. Otherwise: hand over the report.
+
+The home page opens on a drawing of this PC and what is connected to it: disks, USB
+sticks and external drives, screens, printers and network drives. Drives carry the
+name Explorer gives them, such as *DATA (D:)*. The drawing shows two external drives
+at most and names the letters it leaves out; *All the details*, below it, lists every
+one. This part is live. Plug a
+drive in and it shows within a few seconds. The time of the last reading is written
+at the top, and what the last scan saw is on a line of its own. Each scan
+keeps this list in `REPORTS`, in the customer's history. It is for you only: it is
+not in the report, its anonymised version or the dashboards. Without administrator
+rights, Windows does not say whether a drive is encrypted, and the window says so.
+
+Beside the drawing, *To do, in this order* is one list for the whole PC. The order is
+fixed: a failing disk, a disk almost full, defects that add up, new defects, little
+room left, the other defects, drives that are not encrypted, then what changed since
+the last scan. A click opens the correction, or the right page of Windows.
+
+| Free space | Windows disk | Other internal disk |
+|---|---|---|
+| Almost full | under 10 GB, or under 10 % and 50 GB | under 5 % and 20 GB |
+| Little room | under 20 GB, or under 15 % and 100 GB | under 10 % and 100 GB |
+
+A date when a disk would be full is an estimate. It needs three scans over two weeks
+or more that agree, and it is not given beyond 180 days.
+
+The window changes nothing on the PC. Each button opens the same tool as the
+menu below, in a console of its own, and the window reads the PC again when you
+close it. **Ctrl+K** finds a tool by its name, **F5** reads the PC again, and on
+the *All tools* page the keys below work too. The customer you choose for a PC is
+kept in `REPORTS\window.json`, and the next scan is filed under that name.
+
+A PC that was scanned before is recognised without a question. For a new one, the
+window suggests a customer when Windows names a company: its domain, its Microsoft
+Entra organisation, or the organisation registered in Windows. It says which of
+them it found, and files nothing until you click. Names any PC may carry, such as
+`WORKGROUP` or the maker's, are ignored, and so is a work account added to a
+personal PC. The clue is kept in `REPORTS\window.json` to suggest the same customer
+on its next PC. It is not sent anywhere and is not copied into a report.
+
+A copy that is not a published release says *test copy* beside the version.
+
+During a scan the home page shows its five steps and the time so far. The console
+of the scan is minimised: closing it stops the scan. The home page then says
+whether the scan finished, failed or was stopped, and links to its log. If you
+close the window during a scan, open Kivigi again: it finds the scan.
+
+The page Correct shows one defect at a time, as the scan found it and as it will be
+once corrected. Click another one below, or press the left and right arrows. The
+picture after the correction is a promise, not a result: only a new scan confirms it.
+For each defect, the page says what ends it: an AutoFix fix, by its
+number, or a card of the command guide when AutoFix has none. Cleaning files or
+hardening Windows with AutoFix does not change those defects.
+
+The black menu opens by itself where the window cannot: in WinPE, or on a PC
+whose company policy limits PowerShell. To ask for it:
+
+```powershell
+powershell.exe -ExecutionPolicy Bypass -File E:\SCRIPTS\Kivigi-Launcher.ps1 -Console
+```
+
 | Key | Tool |
 |-----|------|
 | **1** | PC Health Diagnostic |
@@ -25,6 +94,7 @@ powershell.exe -ExecutionPolicy Bypass -File E:\SCRIPTS\Kivigi-Launcher.ps1
 | **9** | Compliance Snapshot & Diff |
 | **D** | Build HTML Dashboard |
 | **F** | Fleet Report |
+| **R** | Fleet dashboard |
 | **H** | ANSSI Hygiene Report (HTML + PDF) |
 | **P** | Run Playbook |
 | **A** | AutoFix (guided remediation) |

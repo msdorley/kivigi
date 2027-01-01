@@ -73,3 +73,4 @@ Latin-1 Supplement and typographic punctuation) are retained, which is why they
 are a fraction of the size of the originals. Subsetting is a Modified Version
 under OFL 1.1; the Reserved Font Names are unchanged and the fonts are not sold
 separately. Sources: the @fontsource distributions of the upstream projects.
+The .ttf files of Inter are the same subsets in the format the Kivigi window reads.

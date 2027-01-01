@@ -269,6 +269,12 @@ $core = @(
     'SCRIPTS\Core\Logger.psm1',
     'SCRIPTS\Core\Kivigi-Locale.psm1',
     'SCRIPTS\Core\Kivigi-Manifest.psm1',
+    'SCRIPTS\Core\Kivigi-Window.ps1',
+    'SCRIPTS\Core\Kivigi-WindowModel.psm1',
+    'SCRIPTS\Core\Kivigi-Hardware.psm1',
+    'SCRIPTS\Templates\kivigi-window.xaml',
+    'SCRIPTS\Templates\kivigi-machine.xaml',
+    'SCRIPTS\Core\Kivigi-WindowScene.ps1',
     'SCRIPTS\Templates\anssi-diagnostic.html',
     'SCRIPTS\Templates\fleet-dashboard.html',
     'SCRIPTS\Compliance\Kivigi-ReportKit.ps1'

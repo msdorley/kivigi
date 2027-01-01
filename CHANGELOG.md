@@ -18,6 +18,56 @@ only lists additions is a marketing document.
 
 ### Added
 
+- **The launcher opens a window.** Its home page shows this PC, its customer, its
+  past scans and one next step, chosen by six written rules. Every tool of the
+  menu opens from it, and the engines, verdicts, scores and reports do not
+  change. Customers are picked from a list or created on purpose, so a stray key
+  no longer becomes a customer. French and English, offline, nothing to install.
+  The steps Diagnose, Correct and Prove open today's tools for now.
+- **The window suggests the customer of a new PC** from its domain, its Microsoft
+  Entra organisation or the organisation registered in Windows, and says which.
+  It never chooses by itself: a wrong customer would mix two histories.
+- **The window shows this PC and what is connected to it, live.** Processor,
+  memory, internal disks, USB sticks and external drives, screens, printers and
+  network drives. A drive plugged in or taken out shows within a few seconds, and
+  free space and free memory follow. Drives carry the name and letter Explorer gives them. Every
+  drive with a letter is shown, including a pool of disks, a mounted disk file and
+  a volume whose disk Windows does not name. What Windows does not answer says
+  "not read".
+- **The window says what to do on this PC, in one ordered list.** Defects, disks and
+  changes stand together, each with its reason and a button to the right place. The
+  order follows written rules, with no score behind it. Defects that add up are said
+  together, such as a USB stick plugged in on a PC that lets a stick start a program.
+  It says what the last scan has new or corrected, and, from three scans that agree,
+  when a disk would be full: an estimate, and labelled as one.
+- **Free space is judged by gigabytes as well as by percentage**, and more strictly on
+  the Windows disk. The message names another disk with room, and says when that one
+  is not encrypted.
+- **Each scan records the same hardware**, beside the scan in `REPORTS`. It changes
+  no verdict and no score, and stays out of the reports, their anonymised version
+  and the dashboards. No serial number of a drive is read.
+- **The home page opens on a drawing of this PC**: a laptop or a desktop, opened
+  over its processor, memory and disk, with the drives plugged into it, each with
+  its name, its free space and its encryption. Kivigi's own drive stands on the
+  left and the last one plugged in on the right. The drawing illustrates; every
+  word and figure beside it was read on the PC. The details are below it, with the
+  42 rules by theme and the defects by name.
+- **The page Correct shows one defect at a time**, the PC as the scan found it and
+  as it will be once corrected, with what the scan read, the tool that corrects
+  it, how long it takes, who does it and what will prove it. Left and right go
+  from one defect to the next.
+- **The window follows the scan**: its five steps, the time so far, then how it
+  ended, with the log when it failed or was closed. The console of a scan stays
+  minimised, and the one the window was started from is given back.
+- **If one part of the window cannot be drawn, the rest still is.** The window says so
+  in plain words, and writes the technical detail to `LOGS\window.log`. Its tests run
+  with American and French number formats.
+- **The window says who corrects what.** It sends a defect to AutoFix only when
+  AutoFix has a correction that ends it, and to its card in the command guide
+  otherwise. A test proves each correction on the code that judges the rules.
+- **The black menu stays**, and opens by itself where a window cannot: in WinPE,
+  or where a company policy limits PowerShell. `-Console` asks for it, and
+  `-Tool <key>` runs one tool of the menu and ends.
 - **Undo for AutoFix** (launcher key **U**, `Invoke-AutoFixUndo.ps1`). Before
   each change, AutoFix and AutoFix Plan record the previous state of that PC in
   `REPORTS\Undo`, including "the setting did not exist". Undo puts it back and
@@ -35,11 +85,21 @@ only lists additions is a marketing document.
 
 ### Changed
 
+- AutoFix shows its fixes in the language of the console. Its points are named for
+  what they are, its own weights and not the ANSSI score.
 - AutoFix names the fixes that cannot be undone before you confirm. It no longer
   calls all the SAFE fixes "fully reversible", which was not true of eight of them.
 
 ### Fixed
 
+- On Windows PowerShell, AutoFix showed all its fixes under an empty "[]" and its
+  menu "by domain" offered one nameless domain that held them all.
+- A text with a count of zero showed its raw form, such as
+  `{count} {count|defect|defects}`.
+- Where a company policy limits PowerShell, the launcher filled the screen with
+  red errors and lost its French texts.
+- A long model or processor name pushed the right border of the menu's header out
+  of line.
 - **The fleet dashboard shows days on the technician's own clock.** They were
   those of UTC: in France, `-AsOf 2026-07-20` read "19 July", and a page made
   just after midnight was dated the day before. Scans, the replay, the exported

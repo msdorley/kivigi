@@ -322,6 +322,54 @@ if (-not $IsAdmin) {
 # ============================================================
 # DETECTION PHASE
 # ============================================================
+# What the technician reads. The rules above keep their English names: they go
+# into the JSON log and the undo record.
+$script:FixText = @{
+    'SEC-001' = @((L 'autoFix.fix.SEC-001.name' 'Disable Guest Account'), (L 'autoFix.fix.SEC-001.desc' 'Guest account allows unauthorized access.'))
+    'SEC-002' = @((L 'autoFix.fix.SEC-002.name' 'Disable SMBv1 Protocol'), (L 'autoFix.fix.SEC-002.desc' 'SMBv1 is the WannaCry/EternalBlue attack vector.'))
+    'SEC-003' = @((L 'autoFix.fix.SEC-003.name' 'Enable Defender Real-Time Protection'), (L 'autoFix.fix.SEC-003.desc' 'Core antimalware engine must be active.'))
+    'SEC-004' = @((L 'autoFix.fix.SEC-004.name' 'Update Defender Signatures'), (L 'autoFix.fix.SEC-004.desc' 'Outdated signatures miss new threats.'))
+    'SEC-005' = @((L 'autoFix.fix.SEC-005.name' 'Enable Script Block Logging'), (L 'autoFix.fix.SEC-005.desc' 'Logs all PowerShell script content for forensics.'))
+    'SEC-006' = @((L 'autoFix.fix.SEC-006.name' 'Disable Auto-Logon'), (L 'autoFix.fix.SEC-006.desc' 'Auto-logon bypasses authentication.'))
+    'SEC-007' = @((L 'autoFix.fix.SEC-007.name' 'Stop Remote Registry Service'), (L 'autoFix.fix.SEC-007.desc' 'Allows remote registry modification.'))
+    'SEC-008' = @((L 'autoFix.fix.SEC-008.name' 'Enable Network Protection'), (L 'autoFix.fix.SEC-008.desc' 'Blocks connections to malicious domains.'))
+    'SEC-009' = @((L 'autoFix.fix.SEC-009.name' 'Enable Controlled Folder Access'), (L 'autoFix.fix.SEC-009.desc' 'Ransomware protection for user folders.'))
+    'SEC-010' = @((L 'autoFix.fix.SEC-010.name' 'Enable PUA Protection'), (L 'autoFix.fix.SEC-010.desc' 'Blocks potentially unwanted applications.'))
+    'SEC-011' = @((L 'autoFix.fix.SEC-011.name' 'Enable LSA Protection (RunAsPPL)'), (L 'autoFix.fix.SEC-011.desc' 'Protects LSASS from credential dumping (Mimikatz).'))
+    'SEC-012' = @((L 'autoFix.fix.SEC-012.name' 'Enable HVCI (Memory Integrity)'), (L 'autoFix.fix.SEC-012.desc' 'Hypervisor-enforced code integrity. May cause driver issues.'))
+    'SEC-013' = @((L 'autoFix.fix.SEC-013.name' 'Remove PowerShell v2 (Downgrade Attack)'), (L 'autoFix.fix.SEC-013.desc' 'PS v2 bypasses AMSI and Script Block Logging.'))
+    'SEC-014' = @((L 'autoFix.fix.SEC-014.name' 'ASR: Block LSASS Credential Theft'), (L 'autoFix.fix.SEC-014.desc' 'Blocks credential stealing from LSASS.'))
+    'SEC-015' = @((L 'autoFix.fix.SEC-015.name' 'ASR: Ransomware Protection'), (L 'autoFix.fix.SEC-015.desc' 'Advanced protection against ransomware.'))
+    'SEC-016' = @((L 'autoFix.fix.SEC-016.name' 'ASR: Block Office Child Processes'), (L 'autoFix.fix.SEC-016.desc' 'Prevents Office from spawning malicious child processes.'))
+    'SEC-017' = @((L 'autoFix.fix.SEC-017.name' 'Enable Logon Auditing'), (L 'autoFix.fix.SEC-017.desc' 'Audit login attempts for security monitoring.'))
+    'NET-001' = @((L 'autoFix.fix.NET-001.name' 'Set Network to Private Profile'), (L 'autoFix.fix.NET-001.desc' 'Allows discovery and sharing. Only on a network you trust.'))
+    'NET-002' = @((L 'autoFix.fix.NET-002.name' 'Flush DNS Cache'), (L 'autoFix.fix.NET-002.desc' 'Clear stale DNS entries.'))
+    'NET-003' = @((L 'autoFix.fix.NET-003.name' 'Enable All Firewall Profiles'), (L 'autoFix.fix.NET-003.desc' 'Firewall must be enabled on all profiles.'))
+    'NET-004' = @((L 'autoFix.fix.NET-004.name' 'Sync System Clock (NTP)'), (L 'autoFix.fix.NET-004.desc' 'Clock skew breaks authentication tokens.'))
+    'NET-005' = @((L 'autoFix.fix.NET-005.name' 'Reset Winsock Catalog'), (L 'autoFix.fix.NET-005.desc' 'Fixes corrupted network stack. Requires reboot.'))
+    'HW-001' = @((L 'autoFix.fix.HW-001.name' 'Clear Temp Files'), (L 'autoFix.fix.HW-001.desc' 'Remove temporary files to free disk space.'))
+    'HW-002' = @((L 'autoFix.fix.HW-002.name' 'Clear Windows Update Cache'), (L 'autoFix.fix.HW-002.desc' 'Frees space used by old update downloads.'))
+    'HW-003' = @((L 'autoFix.fix.HW-003.name' 'Clear Browser Caches'), (L 'autoFix.fix.HW-003.desc' 'Frees disk space from browser caches.'))
+    'ID-001' = @((L 'autoFix.fix.ID-001.name' 'NTP Sync for Token Validation'), (L 'autoFix.fix.ID-001.desc' 'Azure AD tokens require accurate system clock.'))
+}
+function Get-FixText {
+    param($Rule, [switch]$Desc)
+    $t = $script:FixText["$($Rule.Id)"]
+    if ($t) { return $t[[int][bool]$Desc] }
+    if ($Desc) { return $Rule.Desc }
+    return $Rule.Name
+}
+function Get-DomainText {
+    param([string]$Domain)
+    switch ($Domain) {
+        'Hardware' { return (L 'autoFix.html.domain.hardware' 'Hardware') }
+        'Identity' { return (L 'autoFix.html.domain.identity' 'Identity') }
+        'Network'  { return (L 'autoFix.html.domain.network' 'Network') }
+        'Security' { return (L 'autoFix.html.domain.security' 'Security') }
+    }
+    return $Domain
+}
+
 Write-Host ('-' * 64) -ForegroundColor DarkGray
 Write-Host ('  ' + (L 'autoFix.scanningFixRules' 'SCANNING {count} fix rules...' @{ count = $script:FixRules.Count })) -ForegroundColor White
 Write-Host ('-' * 64) -ForegroundColor DarkGray
@@ -344,7 +392,7 @@ Write-Host ('  ' + (L 'autoFix.detectedIssueS' 'Detected {count} issue(s):' @{ c
 Write-Host ('    ' + (L 'autoFix.safeLowRisk' 'SAFE:     {safeCount} (low risk)' @{ safeCount = $safeCount })) -ForegroundColor Green
 Write-Host ('    ' + (L 'autoFix.moderateMayNeedReboot' 'MODERATE: {moderateCount} (may need reboot)' @{ moderateCount = $moderateCount })) -ForegroundColor Yellow
 Write-Host ('    ' + (L 'autoFix.riskyCouldAffectCompatibility' 'RISKY:    {riskyCount} (could affect compatibility)' @{ riskyCount = $riskyCount })) -ForegroundColor Red
-Write-Host ('    ' + (L 'autoFix.impactGradePointsIf' 'IMPACT:   +{totalImpact} grade points if all fixed' @{ totalImpact = $totalImpact })) -ForegroundColor Cyan
+Write-Host ('    ' + (L 'autoFix.impactGradePointsIf' 'WEIGHT:   {totalImpact} AutoFix points if all fixed (not the ANSSI score)' @{ totalImpact = $totalImpact })) -ForegroundColor Cyan
 Write-Host ''
 
 if ($script:DetectedIssues.Count -eq 0) {
@@ -354,13 +402,14 @@ if ($script:DetectedIssues.Count -eq 0) {
 }
 
 # Show issues grouped by level
-$domainGroups = $script:DetectedIssues | Group-Object Domain
+# The rules are hashtables: Windows PowerShell groups them by a script block only.
+$domainGroups = $script:DetectedIssues | Group-Object { $_.Domain }
 foreach ($dg in $domainGroups) {
-    Write-Host "  [$($dg.Name)]" -ForegroundColor White
-    foreach ($iss in ($dg.Group | Sort-Object Impact -Descending)) {
+    Write-Host "  [$(Get-DomainText $dg.Name)]" -ForegroundColor White
+    foreach ($iss in ($dg.Group | Sort-Object { $_.Impact } -Descending)) {
         $lc = switch($iss.Level){'Safe'{'Green'}'Moderate'{'Yellow'}default{'Red'}}
-        $rt = if($iss.Reboot){' [REBOOT]'}else{''}
-        Write-Host "    $($iss.Id) $($iss.Name) (+$($iss.Impact)pts)$rt" -ForegroundColor $lc
+        $rt = if($iss.Reboot){' ' + (L 'autoFix.rebootTag' '[REBOOT]')}else{''}
+        Write-Host "    $($iss.Id) $(Get-FixText $iss) (+$($iss.Impact)pts)$rt" -ForegroundColor $lc
     }
 }
 Write-Host ''
@@ -383,8 +432,8 @@ function Apply-Fixes {
     foreach ($fix in $sortedFixes) {
         $lvlTag = switch($fix.Level){'Safe'{'[SAFE]'}'Moderate'{'[MOD]'}default{'[RISKY]'}}
         $lvlColor = switch($fix.Level){'Safe'{'Green'}'Moderate'{'Yellow'}default{'Red'}}
-        Write-Host "  $($fix.Id) $lvlTag $($fix.Name)" -ForegroundColor $lvlColor
-        Write-Host "    $($fix.Desc)" -ForegroundColor DarkGray
+        Write-Host "  $($fix.Id) $lvlTag $(Get-FixText $fix)" -ForegroundColor $lvlColor
+        Write-Host "    $(Get-FixText $fix -Desc)" -ForegroundColor DarkGray
         Write-Host ('    ' + (L 'autoFix.impactReboot' 'Impact: +{impact}pts | Reboot: {reboot}' @{ impact = $fix.Impact; reboot = $(if($fix.Reboot){L 'autoFix.rebootYes' 'YES'}else{L 'autoFix.rebootNo' 'No'}) })) -ForegroundColor DarkGray
 
         if ($DryRun) {
@@ -454,7 +503,7 @@ function Show-Menu {
 }
 
 function Show-DomainMenu {
-    $domains = @($script:DetectedIssues | Group-Object Domain)
+    $domains = @($script:DetectedIssues | Group-Object { $_.Domain })
     Write-Host ''
     Write-Host ('  ' + (L 'autoFix.selectDomain' 'Select domain:')) -ForegroundColor Cyan
     $i = 0
@@ -463,7 +512,7 @@ function Show-DomainMenu {
         $dsafe = @($d.Group | Where-Object {$_.Level -eq 'Safe'}).Count
         $dmod  = @($d.Group | Where-Object {$_.Level -eq 'Moderate'}).Count
         $dimp  = ($d.Group | ForEach-Object {$_.Impact} | Measure-Object -Sum).Sum
-        Write-Host ('    ' + (L 'autoFix.issuesSafeModeratePts' '[{i}] {name} ({count} issues, {dsafe} safe + {dmod} moderate, +{dimp}pts)' @{ i = $i; name = $d.Name; count = $d.Count; dsafe = $dsafe; dmod = $dmod; dimp = $dimp })) -ForegroundColor White
+        Write-Host ('    ' + (L 'autoFix.issuesSafeModeratePts' '[{i}] {name} ({count} issues, {dsafe} safe + {dmod} moderate, +{dimp}pts)' @{ i = $i; name = (Get-DomainText $d.Name); count = $d.Count; dsafe = $dsafe; dmod = $dmod; dimp = $dimp })) -ForegroundColor White
     }
     Write-Host ('    [0] ' + (L 'autoFix.back' 'Back')) -ForegroundColor Gray
     Write-Host ''
@@ -471,7 +520,7 @@ function Show-DomainMenu {
     if ($dChoice -match '^\d+$' -and [int]$dChoice -ge 1 -and [int]$dChoice -le $domains.Count) {
         $selDomain = $domains[[int]$dChoice - 1]
         Write-Host ''
-        Write-Host ('  ' + (L 'autoFix.applyAllFixesFor' 'Apply all fixes for ''{name}''? (S=Safe only | A=All | N=No)' @{ name = $selDomain.Name })) -ForegroundColor Yellow
+        Write-Host ('  ' + (L 'autoFix.applyAllFixesFor' 'Apply all fixes for ''{name}''? (S=Safe only | A=All | N=No)' @{ name = (Get-DomainText $selDomain.Name) })) -ForegroundColor Yellow
         $sub = Read-Host '  '
         switch ($sub.Trim().ToUpper()) {
             'S' { return @($selDomain.Group | Where-Object {$_.Level -eq 'Safe'}) }
@@ -486,9 +535,9 @@ function Show-IndividualMenu {
     Write-Host ''
     Write-Host ('  ' + (L 'autoFix.pickFixesCommaSeparated' 'Pick fixes (comma-separated IDs like: SEC-001,SEC-002 or press Enter to cancel):')) -ForegroundColor Cyan
     Write-Host ''
-    foreach ($iss in ($script:DetectedIssues | Sort-Object Domain, Impact -Descending)) {
+    foreach ($iss in ($script:DetectedIssues | Sort-Object { $_.Domain }, { $_.Impact } -Descending)) {
         $lc = switch($iss.Level){'Safe'{'Green'}'Moderate'{'Yellow'}default{'Red'}}
-        Write-Host "    $($iss.Id) [$($iss.Level)] $($iss.Name) (+$($iss.Impact)pts)" -ForegroundColor $lc
+        Write-Host "    $($iss.Id) [$($iss.Level)] $(Get-FixText $iss) (+$($iss.Impact)pts)" -ForegroundColor $lc
     }
     Write-Host ''
     $picks = Read-Host ('  ' + (L 'autoFix.idsToFix' 'IDs to fix'))
@@ -524,7 +573,7 @@ while ($menuActive) {
         if ($noUndo.Count -gt 0) {
             Write-Host ''
             Write-Host ('  ' + (L 'autoFix.cannotBeUndone' 'These fixes cannot be undone:')) -ForegroundColor Yellow
-            foreach ($nu in $noUndo) { Write-Host "    $($nu.Id) $($nu.Name). $(Get-NoUndoReason -Code $nu.NoUndo)" -ForegroundColor Gray }
+            foreach ($nu in $noUndo) { Write-Host "    $($nu.Id) $(Get-FixText $nu). $(Get-NoUndoReason -Code $nu.NoUndo)" -ForegroundColor Gray }
         }
         Write-Host ''
         Write-Host ('  ' + (L 'autoFix.aboutToApplyFix' 'About to apply {count} fix(es). Continue? (Y/N)' @{ count = $fixesToApply.Count })) -ForegroundColor Yellow
@@ -571,7 +620,7 @@ if ($dryCount -gt 0) {
     Write-Host ('  ' + (L 'autoFix.wouldHaveAppliedFix' 'Would have applied: {dryCount} fix(es) | Estimated impact: +{impactDry} points' @{ dryCount = $dryCount; impactDry = $impactDry })) -ForegroundColor Cyan
 } else {
     Write-Host ('  ' + (L 'autoFix.appliedVerifiedFailed' 'Applied  : {appliedCount} | Verified: {verifiedCount} | Failed: {failedCount}' @{ appliedCount = $appliedCount; verifiedCount = $verifiedCount; failedCount = $failedCount })) -ForegroundColor $(if($failedCount -eq 0){'Green'}else{'Yellow'})
-    Write-Host ('  ' + (L 'autoFix.impactGradePointsGained' 'Impact   : +{impactApplied} grade points gained' @{ impactApplied = $impactApplied })) -ForegroundColor Green
+    Write-Host ('  ' + (L 'autoFix.impactGradePointsGained' 'Weight   : {impactApplied} AutoFix points applied (not the ANSSI score)' @{ impactApplied = $impactApplied })) -ForegroundColor Green
 }
 Write-Host ('  ' + (L 'autoFix.durationS' 'Duration : {elapsed}s' @{ elapsed = $elapsed })) -ForegroundColor Gray
 if ($needsReboot) { Write-Host ('  ' + (L 'autoFix.rebootRequiredForSome' 'REBOOT REQUIRED for some fixes to take effect.')) -ForegroundColor Yellow }

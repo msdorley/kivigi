@@ -174,6 +174,38 @@ function Add-Trace {
     try { [System.IO.File]::AppendAllText($traceFile, "===== $Title =====`r`n$Text`r`n", (New-Object System.Text.UTF8Encoding($true))) } catch { }
 }
 
+# The Kivigi window names a file and follows the scan there. Without it, nothing
+# is written. Whatever happens to that file, the scan goes on.
+$progress = [ordered]@{
+    schemaVersion = '1.0'; hostname = $machine; process = $PID; startedAt = (Get-Date).ToString('o'); endedAt = ''
+    state = 'running'; log = $traceFile
+    steps = [object[]]@(foreach ($id in @('security', 'health', 'network', 'rules', 'report')) { [ordered]@{ id = $id; state = 'waiting'; at = ''; seconds = 0 } })
+}
+function Set-Progress {
+    # Step 0 is the scan as a whole.
+    param([int]$Step, [ValidateSet('running', 'done', 'failed')][string]$State)
+    if (-not $env:KIVIGI_PROGRESS_FILE) { return }
+    try {
+        $now = Get-Date
+        if ($Step -eq 0) { $progress.state = $State; if ($State -ne 'running') { $progress.endedAt = $now.ToString('o') } }
+        else {
+            $s = $progress.steps[$Step - 1]
+            if ($State -eq 'running') { $s.at = $now.ToString('o') } elseif ($s.at) { $s.seconds = [int]($now - [datetime]$s.at).TotalSeconds }
+            $s.state = $State
+        }
+        [System.IO.File]::WriteAllText($env:KIVIGI_PROGRESS_FILE, ($progress | ConvertTo-Json -Depth 4), (New-Object System.Text.UTF8Encoding($false)))
+    } catch { Write-Verbose "$_" }
+}
+Set-Progress 0 'running'
+
+# What this PC is made of and what is connected to it, now. It is kept beside the
+# scan for the window, and takes no part in the verdicts or the report.
+$hardware = $null
+try {
+    Import-Module (Join-Path $scriptsDir 'Core\Kivigi-Hardware.psm1') -DisableNameChecking -ErrorAction Stop
+    $hardware = Get-Hardware -Root $usbRoot
+} catch { Write-Verbose "$_" }
+
 # ==============================================================
 # BANNER
 # ==============================================================
@@ -216,13 +248,15 @@ $steps = @(
 )
 Write-Host ''
 Write-Host ('  ' + (L 'anssiReport.step.collect' '1/3  Collecting')) -ForegroundColor White
-$missing = @()
+$missing = @(); $at = 0
 foreach ($s in $steps) {
+    $at++; Set-Progress $at 'running'
     $before = Get-RecentLog -Prefix $s.Prefix
     if ($before -and -not $Refresh) {
         $age = ((Get-Date) - $before.LastWriteTime).TotalHours
         if ($age -le $MaxAgeHours) {
             Write-Host ('  [OK] ' + (L 'anssiReport.reused' '{name}: result of {date} reused' @{ name = $s.Name; date = $before.LastWriteTime.ToString('yyyy-MM-dd HH:mm') })) -ForegroundColor Green
+            Set-Progress $at 'done'
             continue
         }
     }
@@ -232,6 +266,7 @@ foreach ($s in $steps) {
     Add-Trace -Title $s.Prefix -Text $r.Text
     $after = Get-RecentLog -Prefix $s.Prefix
     $isNew = $after -and ((-not $before) -or ($after.Name -ne $before.Name))
+    Set-Progress $at $(if ($isNew) { 'done' } else { 'failed' })
     if ($isNew) {
         Write-Host ('  [OK] ' + (L 'anssiReport.collected' '{name}: done in {sec} s' @{ name = $s.Name; sec = [int]((Get-Date) - $started).TotalSeconds })) -ForegroundColor Green
     } elseif ($after) {
@@ -245,6 +280,7 @@ foreach ($s in $steps) {
 if ($missing.Count -eq $steps.Count) {
     Write-Host ''
     Write-Host ('  [X] ' + (L 'anssiReport.nothing' 'No engine produced a result, so no report was written. Details: {path}' @{ path = $traceFile })) -ForegroundColor Red
+    Set-Progress 0 'failed'
     exit 1
 }
 
@@ -253,6 +289,7 @@ if ($missing.Count -eq $steps.Count) {
 # ==============================================================
 Write-Host ''
 Write-Host ('  ' + (L 'anssiReport.step.evaluate' '2/3  Evaluating the 42 rules')) -ForegroundColor White
+Set-Progress 4 'running'
 $dataFile = Join-Path $reportsDir 'report-data.json'
 $stamp = (Get-Date).AddSeconds(-2)
 $buildArgs = @('-OutputFile', (ConvertTo-Argument $dataFile), '-FleetStore', (ConvertTo-Argument $FleetStore))
@@ -265,7 +302,13 @@ if ((Test-Path -LiteralPath $dataFile) -and ((Get-Item -LiteralPath $dataFile).L
 }
 if (-not $data) {
     Write-Host ('  [X] ' + (L 'anssiReport.evalFailed' 'The evaluation failed. Details: {path}' @{ path = $traceFile })) -ForegroundColor Red
+    Set-Progress 4 'failed'; Set-Progress 0 'failed'
     exit 1
+}
+Set-Progress 4 'done'
+if ($hardware) {
+    try { $null = Save-HardwareRecord -Record $hardware -Store $FleetStore -DataFile $dataFile }
+    catch { Add-Trace -Title 'Hardware record' -Text $_.Exception.Message }
 }
 # The four figures of the report, in its order. The data keeps three: a defect is
 # one of its partial rules.
@@ -280,6 +323,7 @@ Write-Host ('  [OK] ' + (L 'anssiReport.counts' 'Defects: {df} | To complete: {p
 # ==============================================================
 Write-Host ''
 Write-Host ('  ' + (L 'anssiReport.step.render' '3/3  Writing the report')) -ForegroundColor White
+Set-Progress 5 'running'
 $renderArgs = @('-DataFile', (ConvertTo-Argument $dataFile), '-OutputDir', (ConvertTo-Argument $OutputDir),
     '-FleetStore', (ConvertTo-Argument $FleetStore), '-Language', $reportLanguage, '-NoOpen')
 if ($NoPdf) { $renderArgs += '-NoPdf' }
@@ -297,6 +341,7 @@ $html = @($made | Where-Object { $_.Extension -eq '.html' }) | Select-Object -Fi
 $pdf  = @($made | Where-Object { $_.Extension -eq '.pdf' }) | Select-Object -First 1
 if (-not $html) {
     Write-Host ('  [X] ' + (L 'anssiReport.renderFailed' 'The report could not be written. Details: {path}' @{ path = $traceFile })) -ForegroundColor Red
+    Set-Progress 5 'failed'; Set-Progress 0 'failed'
     exit 1
 }
 if ($pdf) {
@@ -344,6 +389,7 @@ if ($top.Count -gt 0) {
 Write-Host ''
 Write-Host ('  ' + (L 'anssiReport.history' 'Scan history: {path}' @{ path = $FleetStore })) -ForegroundColor DarkGray
 
+Set-Progress 5 'done'; Set-Progress 0 'done'
 if (-not $NoOpen) {
     $target = $html.FullName
     if ($pdf) { $target = $pdf.FullName }
