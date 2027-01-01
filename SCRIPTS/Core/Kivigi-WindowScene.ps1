@@ -365,7 +365,7 @@ function Show-Scene {
         Add-At $tag $c ($From[0] - 4.5) ($From[1] - 4.5)
     }
     if ($null -ne $rec) {
-        $cpuY = $dy + 484 * $k; $memY = $dy + 236 * $k
+        $cpuY = $dy + 484 * $k; $memY = $dy + 222 * $k
         # Nothing stands between this name and the bend of its line.
         $bend = $x - 226 * $k; $cpuW = [math]::Max($leftW, [math]::Min([double]260, $bend - $left - 24))
         $cpu = Invoke-Part 'processor in the drawing' {
@@ -387,7 +387,7 @@ function Show-Scene {
         & $lead (& $at 258 50 (-262 + 28)) @(($rightX - 12), ($memY + 10)) ($rightX - 40 * $k)
         # Every volume inside, as many as there is room for; the others by letter.
         $mem.Measure((New-Object System.Windows.Size($rightW, 400)))
-        $diskY = [math]::Max($dy + 356 * $k, $memY + $mem.DesiredSize.Height + 14); $y2 = $diskY; $end = $ry - 18 * $k; $short = 0
+        $diskY = [math]::Max($dy + 330 * $k, $memY + $mem.DesiredSize.Height + 14); $y2 = $diskY; $end = $ry - 15 * $k; $short = 0
         $todo = @($inside | ForEach-Object { $d = $_; $n = @($d.volumes | Where-Object { $_ }); if ($n.Count -eq 0) { @{ Disk = $d; Volume = $null } } else { foreach ($q in $n) { @{ Disk = $d; Volume = $q } } } })
         $todo = @($todo | Sort-Object { -not ($_.Volume -and $_.Volume.system) }, { -not ($_.Volume -and $_.Volume.size) })
         for ($i = 0; $i -lt [math]::Max(1, $todo.Count); $i++) {
