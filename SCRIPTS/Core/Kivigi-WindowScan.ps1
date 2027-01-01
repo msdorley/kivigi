@@ -488,7 +488,7 @@ function Show-ReadRule {
     $t = New-Text "R$Number. $(Get-RuleName $Number)" '#FFFFFF' 24 'Semi' '0,7,0,0'; [System.Windows.Automation.AutomationProperties]::SetLiveSetting($t, 'Polite'); [void]$Panel.Children.Add($t)
     $look = switch -CaseSensitive ($letter) { 'd' { @('triangle-alert', '#FF9E98') } 'o' { @('badge-check', '#7FE3C2') } 'p' { @('file-text', '#A8CDF5') } 'h' { @('users', '#C5D5EA') } default { @('search', '#C5D5EA') } }
     $name = Get-VerdictName $letter; [void]$Panel.Children.Add((New-DarkBox $look[0] $look[1] ($name.Substring(0, 1).ToUpper($script:Culture) + $name.Substring(1)) '0,16,0,0'))
-    $said = "$(@($last.Details)[$Number - 1])"
+    $said = Get-SaidText (@($last.Details)[$Number - 1])
     [void]$Panel.Children.Add((New-Text (L 'window.read.said' 'What the scan of {date} says' @{ date = (Format-Day $last.At) }) '#A9C1E2' 13 'Semi' '0,20,0,6'))
     $x = New-Text $(if ($said) { $said } elseif ($letter -ceq 'h') { L 'window.read.ask.customer' 'A PC cannot show it. Ask the customer.' } else { L 'window.read.nothing' 'It wrote nothing about this rule. The report has the detail.' }) '#FFFFFF' 15; $x.LineHeight = 23; [void]$Panel.Children.Add($x)
     if ($s.Count -gt 1) {

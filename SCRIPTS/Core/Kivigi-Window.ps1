@@ -150,6 +150,7 @@ function Get-VerdictName {
     }
 }
 
+function Get-SaidText { param($Said) if ($null -eq $Said) { return '' }; return "$(if ($script:French) { $Said.fr } else { $Said.en })" }
 function Get-RuleName { param([int]$Number) return (Get-LocaleString -Key "report.anssi.rules.R$Number.name" -Default "R$Number") }
 
 function Get-RuleTip {

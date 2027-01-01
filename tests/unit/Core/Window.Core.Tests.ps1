@@ -43,7 +43,7 @@ Describe 'The Kivigi window (Windows), numbers as in <Culture>' -Tag 'Slow' -Ski
             }
             $rules = @(foreach ($c in $Letters.ToCharArray()) {
                 $i++
-                switch ("$c") { 'o' { @{ Id = "R$i"; Status = 'cv'; FindingClass = 'ok' } } 'd' { @{ Id = "R$i"; Status = 'pv'; FindingClass = 'defect'; Detail = [regex]::Unescape("$($said[$i])") } } 'p' { @{ Id = "R$i"; Status = 'pv'; FindingClass = 'gap' } } default { @{ Id = "R$i"; Status = 'hp'; FindingClass = 'hp' } } }
+                switch ("$c") { 'o' { @{ Id = "R$i"; Status = 'cv'; FindingClass = 'ok' } } 'd' { @{ Id = "R$i"; Status = 'pv'; FindingClass = 'defect'; Detail = ''; Meta = @{ fr = [regex]::Unescape("$($said[$i])"); en = "In English, rule $i." } } } 'p' { @{ Id = "R$i"; Status = 'pv'; FindingClass = 'gap' } } default { @{ Id = "R$i"; Status = 'hp'; FindingClass = 'hp' } } }
             })
             $id = "KVG-$($at.ToString('yyyyMMdd'))-$Name-001"
             $f = Join-Path $script:Stick 'scan.json'
@@ -328,6 +328,7 @@ Describe 'The Kivigi window (Windows), numbers as in <Culture>' -Tag 'Slow' -Ski
         $n.new.Blocks | Should -Be 0; $n.new.Board -join "`n" | Should -Match 'has not been read yet'; $n.new.Board -join "`n" | Should -Not -Match '\d defect'
         $n = Open-Window -Name 'PC-DIRECTION' -Serial 'SN-3' -Steps 'page:read|wait:8|say:clean|shot:117-clean-en'
         $n.clean.Board -join "`n" | Should -Match 'No defect found'
+        (Open-Window -Steps 'page:read|pick:10|say:a').a.Panel | Should -Contain 'In English, rule 10.'
     }
 
     It 'sends to AutoFix only what AutoFix can correct, and to the guide for the rest' {

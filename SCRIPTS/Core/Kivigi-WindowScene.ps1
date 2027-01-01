@@ -593,7 +593,7 @@ function Show-FixScene {
     if ($w -le 50 -or $h -le 50 -or $all.Count -eq 0) { return }
     if ($all -notcontains $App.Rule) { $App.Rule = $all[0] }
     $n = [int]$App.Rule; $m = Get-Measure $n; $at = [array]::IndexOf($all, $n)
-    $found = "$(@(@($App.State.Scans)[-1].Corrections | Where-Object { $_.Rule -eq $n })[0].Detail)"
+    $found = Get-SaidText (@(@($App.State.Scans)[-1].Corrections | Where-Object { $_.Rule -eq $n })[0].Detail)
 
     # In words.
     $ui.FixTitles.Children.Clear()
