@@ -43,6 +43,7 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
 $coreDir    = Join-Path $Root 'SCRIPTS\Core'
 $reportsDir = Join-Path $Root 'REPORTS'   # where every tool writes
 $progressFile = Join-Path $reportsDir 'window-scan.json'
+$logsDir    = Join-Path $Root 'LOGS'      # where the tools write what they read
 $faultLog   = Join-Path $(if ($OutputRoot) { $OutputRoot } else { $Root }) 'LOGS\window.log'
 $modelPath  = Join-Path $coreDir 'Kivigi-WindowModel.psm1'
 Import-Module $modelPath -DisableNameChecking
@@ -69,6 +70,7 @@ $App = @{
     Note = $null; Progress = $null; BusySince = [datetime]::MinValue; LookAt = [datetime]::MinValue; Admin = $null
     Live = $null; LiveSpace = $null; LiveKey = ''; LiveAt = [datetime]::MinValue; FullAt = [datetime]::MinValue; Hardware = $null; HardwareAt = $null; Gauge = @{}; Seen = $null; Faults = @{}
     Part = ''; Lift = ''; Spot = @{}; Advice = @()
+    Pick = 0; Halt = ''; Fresh = ''; LastRun = $null; ReadSign = ''; ReadClock = $null
 }
 
 # ============================================================
@@ -84,7 +86,7 @@ $ui = @{}
 foreach ($n in @('Root', 'Version', 'Test', 'TestText', 'FindTool', 'FindText', 'CapMin', 'CapMax', 'CapClose', 'Who', 'WhoPc', 'WhoClient', 'Body', 'NavHome',
         'NavHomeTitle', 'NavRead', 'NavReadTitle', 'NavFix', 'NavFixTitle', 'NavProve', 'NavProveTitle', 'NavTools', 'NavToolsTitle', 'Scroll', 'Scene',
         'PanelColumn', 'Stage', 'StageHome', 'SceneBack', 'Glass', 'RingBox', 'Ring', 'RingCount', 'LegendBox', 'RingText', 'Legend', 'SceneFront', 'Titles', 'Sub',
-        'Head', 'LiveDot', 'LiveText', 'Strip', 'MoreButton', 'StripItems', 'StageFix', 'FixArt', 'FixTitles', 'FixTabs', 'Hero', 'Note', 'NoteDot', 'NoteText',
+        'Head', 'LiveDot', 'LiveText', 'Strip', 'MoreButton', 'StripItems', 'StageFix', 'FixArt', 'FixTitles', 'FixTabs', 'StageRead', 'ReadArt', 'ReadTitles', 'ReadStrip', 'ReadPanel', 'FollowButton', 'Hero', 'Note', 'NoteDot', 'NoteText',
         'NoteLog', 'HeroKicker', 'HeroTitle', 'HeroText', 'HeroBusy', 'HeroSteps', 'HeroAct', 'HeroButton', 'HeroButtonText', 'OtherButton', 'WhyButton', 'Why',
         'WhyList', 'Todo', 'PartPanel', 'FixPanel', 'Below', 'StepTitles', 'StepHead', 'StepSub', 'PageHome', 'FirstCard', 'FirstTitle', 'FirstNote', 'Known',
         'ThenText', 'PastTitle', 'PastBox', 'Past', 'FirstScan', 'ListCard', 'ListTitle', 'List', 'Rules', 'CopySheet', 'FullTitle', 'Full',
@@ -635,7 +637,7 @@ function Show-Progress {
 function Show-Hero {
     $busy = [bool]$App.BusyTool
     Show-Note
-    $ui.HeroSteps.Visibility = if ($App.BusyTool -eq 'SCAN') { 'Visible' } else { 'Collapsed' }
+    $ui.HeroSteps.Visibility = if ($App.BusyTool -eq 'SCAN') { 'Visible' } else { 'Collapsed' }; $ui.FollowButton.Visibility = $ui.HeroSteps.Visibility
     $ui.HeroBusy.Visibility = if ($busy) { 'Visible' } else { 'Collapsed' }
     $ui.HeroAct.Visibility  = if ($busy) { 'Collapsed' } else { 'Visible' }
     if ($busy) {
@@ -671,6 +673,7 @@ function Show-Hero {
 # The drawings have a file of their own, and so do the parts of the PC.
 . (Join-Path $coreDir 'Kivigi-WindowScene.ps1')
 . (Join-Path $coreDir 'Kivigi-WindowPart.ps1')
+. (Join-Path $coreDir 'Kivigi-WindowScan.ps1')
 
 # ============================================================
 # THIS PC AND WHAT IS CONNECTED TO IT, LIVE
@@ -1086,9 +1089,8 @@ function Show-Step {
     $lastText = if ($null -ne $last) { L 'window.step.last' 'Last scan: {defects} on {date}.' @{ defects = (Get-DefectText $last.Defects); date = (Format-Day $last.At) } } else { L 'window.step.never' 'This PC has no scan on the stick yet.' }
     switch ($Page) {
         'read' {
-            $ui.StepHead.Text = L 'window.read.head' 'Diagnose'; $ui.StepSub.Text = $lastText
-            $go = New-RowButton -Tag 'tool:SCAN' -Icon 'search' -Title $toolText['SCAN'][0] -Note (L 'window.read.scan' 'Security, health and network in one go, filed under {client}' @{ client = (Get-ClientLabel) })
-            $main += New-Card (L 'window.read.main' 'The full scan') @($go)
+            # The scan has its own screen above: here, what it read and its tools.
+            $facts = Invoke-Part 'what was read' { New-ReadingCard }; if ($null -ne $facts) { [void]$ui.PageStep.Children.Add($facts) }
             $main += New-Card (L 'window.read.tools' 'One reading at a time') @($groups[0].Tools | ForEach-Object { New-ToolRow $_ })
             if ($App.Wide) { $side += New-Card '' @(New-Chapters -Verdicts $(if ($null -ne $last) { $last.Verdicts } else { 'u' * 42 })) }
         }
@@ -1134,12 +1136,12 @@ function Show-Page {
     $change = if ($App.State.HasClient) { L 'window.client.change' 'Change the customer' } else { L 'window.client.choose' 'Choose the customer' }
     $ui.Who.ToolTip = "$($ui.WhoClient.Text)`n$change"
     [System.Windows.Automation.AutomationProperties]::SetName($ui.Who, "$($ui.WhoPc.Text). $($ui.WhoClient.Text). $change")
-    # Two pages open on a drawing: home, and a defect to correct.
-    $isHome = $Page -eq 'home'; $isFix = $Page -eq 'fix' -and @(Get-DefectRule).Count -gt 0
+    # Three pages open on a drawing: home, the scan, and a defect to correct.
+    $isHome = $Page -eq 'home'; $isFix = $Page -eq 'fix' -and @(Get-DefectRule).Count -gt 0; $isRead = $Page -eq 'read'
     $show = { param($Element, $On) $Element.Visibility = if ($On) { 'Visible' } else { 'Collapsed' } }
-    & $show $ui.Scene ($isHome -or $isFix); & $show $ui.StageHome $isHome; & $show $ui.Hero ($isHome -and -not $App.Part); & $show $ui.PartPanel ($isHome -and [bool]$App.Part); & $show $ui.StageFix $isFix; & $show $ui.FixPanel $isFix
-    & $show $ui.StepTitles (-not $isHome -and -not $isFix); & $show $ui.PageHome $isHome; & $show $ui.PageStep (-not $isHome)
-    if ($isHome) { Show-Home } else { Show-Step $Page; if ($isFix) { Show-FixScene } }
+    & $show $ui.Scene ($isHome -or $isFix -or $isRead); & $show $ui.StageRead $isRead; & $show $ui.ReadPanel $isRead; & $show $ui.StageHome $isHome; & $show $ui.Hero ($isHome -and -not $App.Part); & $show $ui.PartPanel ($isHome -and [bool]$App.Part); & $show $ui.StageFix $isFix; & $show $ui.FixPanel $isFix
+    & $show $ui.StepTitles (-not $isHome -and -not $isFix -and -not $isRead); & $show $ui.PageHome $isHome; & $show $ui.PageStep (-not $isHome)
+    if ($isHome) { Show-Home } else { Show-Step $Page; if ($isFix) { Show-FixScene }; if ($isRead) { Show-Read } }
 }
 
 # ============================================================
@@ -1257,7 +1259,8 @@ function Start-Tool {
     $more = @('-Tool', $Key)
     if ($App.State.HasClient -and $App.State.Client) { $more += @('-Client', ('"' + $App.State.Client + '"')) }
     $line = Get-LauncherArgument $more
-    $App.Started += $line; $App.Progress = $null; $App.Busy = $null
+    $App.Started += $line; $App.Progress = $null; $App.Busy = $null; $App.Fresh = ''; $App.Halt = ''; $App.Pick = 0
+    if ($Key -eq 'SCAN') { $App.LastRun = $null }
     Set-Note
     if (-not $NoRun) {
         # The window shows a scan step by step, so its console stays out of the
@@ -1271,13 +1274,14 @@ function Start-Tool {
             $App.Busy = Start-Process -FilePath 'powershell.exe' -ArgumentList $line -WindowStyle $(if ($scan) { 'Minimized' } else { 'Normal' }) -PassThru -ErrorAction Stop
         } catch {
             Set-Note 'bad' (L 'window.note.nostart' '{tool} did not start: {error}' @{ tool = $toolText[$Key][0]; error = $_.Exception.Message })
-            Show-Page 'home'
+            Show-Page 'home'; $ui.Scroll.ScrollToTop()
             return
         } finally { $env:KIVIGI_PROGRESS_FILE = $null }
     }
     $App.Part = ''; $App.BusyTool = $Key; $App.BusyCount = $App.State.ScanCount; $App.BusySince = Get-Date
     if ($Key -eq 'SCAN') { $win.TaskbarItemInfo.ProgressState = 'Indeterminate' }
-    Show-Page 'home'
+    # A scan has its own screen. Another tool is followed from home.
+    Show-Page $(if ($Key -eq 'SCAN') { 'read' } else { 'home' }); $ui.Scroll.ScrollToTop()
 }
 
 function Test-ToolRunning {
@@ -1288,6 +1292,11 @@ function Test-ToolRunning {
 function Set-ScanNote {
     # After a scan: finished, or stopped, and when.
     param($Progress)
+    $App.LastRun = if ($null -ne $Progress) { $Progress } else { [PSCustomObject]@{ State = 'stopped'; Steps = [object[]]@() } }
+    if ($App.Halt -eq 'sent' -and $App.LastRun.State -ne 'done') {
+        $App.LastRun.State = 'stopped'; Set-Note 'halt' (L 'window.note.halted' 'You stopped the scan at {at}. It has no result, and nothing was changed on this PC.' @{ at = (Format-Time (Get-Date)) })
+        return
+    }
     if ($null -ne $Progress -and $Progress.State -eq 'done') {
         Set-Note 'good' (L 'window.note.done' 'Scan finished at {at}, in {time}.' @{ at = (Format-Time $Progress.Ended); time = (Format-Length ($Progress.Ended - $Progress.Started).TotalSeconds) })
         return
@@ -1312,8 +1321,12 @@ function Resume-Scan {
 }
 
 function Complete-Tool {
-    if ($App.BusyTool -eq 'SCAN') { Set-ScanNote (Get-WindowProgress -Path $progressFile) }
-    $App.Busy = $null; $App.BusyTool = ''; $App.Progress = $null
+    if ($App.BusyTool -eq 'SCAN') {
+        Set-ScanNote (Get-WindowProgress -Path $progressFile)
+        # Asked for and said: it is not told again when the window opens next.
+        if ($App.Halt -eq 'sent') { Remove-Item -LiteralPath $progressFile -ErrorAction SilentlyContinue }
+    }
+    $App.Busy = $null; $App.BusyTool = ''; $App.Progress = $null; $App.Halt = ''
     Show-Hero; Start-Reading
 }
 
@@ -1366,9 +1379,11 @@ function Invoke-Action {
     if ($null -eq $App.State) { return }
     switch ($verb) {
         'part'    { Select-Part $value }
-        'page'    { $App.Part = ''; $new = $value -ne $App.Page; Show-Page $value; $ui.Scroll.ScrollToTop(); if ($new) { Start-Fade $ui.Scroll 0 220 } }
+        'page'    { $App.Part = ''; $App.Pick = 0; $new = $value -ne $App.Page; Show-Page $value; $ui.Scroll.ScrollToTop(); if ($new) { Start-Fade $ui.Scroll 0 220 } }
         'down'    { $ui.Scroll.ScrollToVerticalOffset($ui.Scene.ActualHeight) }
         'rule'    { Select-Rule ([int]$value) }
+        'pick'    { Select-Pick ([int]$value) }
+        'stop'    { Stop-Scan $value }
         'tool'    { Close-Dialog; Start-Tool $value }
         'guide'   { Open-Guide $value }
         'advice'  { $App.AllAdvice = -not $App.AllAdvice; Show-Todo; Show-Scene }
@@ -1410,6 +1425,7 @@ function Watch-Elevate {
 # FIXED TEXT AND EVENTS
 # ============================================================
 $win.TaskbarItemInfo    = New-Object System.Windows.Shell.TaskbarItemInfo
+$ui.FollowButton.Content = L 'window.busy.follow' 'Follow the scan'
 $ui.NoteLog.Content    = L 'window.note.log' 'Open the log'
 $ui.Version.Text       = $Version
 # A release carries its manifest. Anything else is a copy of the code, which may
@@ -1456,7 +1472,7 @@ $drawTimer.Interval = [TimeSpan]::FromMilliseconds(70)
 $drawTimer.Add_Tick({
     $drawTimer.Stop()
     if ($null -eq $App.State) { return }
-    Invoke-Safely { if ($App.Page -eq 'home') { if (-not $App.Part) { Show-Todo }; Show-Scene } elseif ($ui.StageFix.IsVisible) { Show-FixScene } }
+    Invoke-Safely { if ($App.Page -eq 'home') { if (-not $App.Part) { Show-Todo }; Show-Scene } elseif ($ui.StageFix.IsVisible) { Show-FixScene } elseif ($App.Page -eq 'read') { Show-ReadScene } }
 })
 $ui.Stage.Add_SizeChanged({ $drawTimer.Stop(); $drawTimer.Start() })
 $ui.PastBox.Add_SizeChanged({
@@ -1490,6 +1506,12 @@ $win.Add_PreviewKeyDown({
             return
         }
         if ($key -eq 'Escape' -and $App.Page -eq 'home' -and $App.Part) { Select-Part ''; $e.Handled = $true; return }
+        if ($key -eq 'Escape' -and $App.Page -eq 'read' -and $App.Pick) { Select-Pick 0; $e.Handled = $true; return }
+        # Left and right: the other rules.
+        if ($App.Page -eq 'read' -and -not $ctrl -and $key -in @('Left', 'Right') -and (Get-ReadMode) -eq 'result') {
+            $now = [int]$App.Pick
+            Select-Pick $(if ($key -eq 'Right') { $now % 42 + 1 } elseif ($now -lt 2) { 42 } else { $now - 1 }); $e.Handled = $true; return
+        }
         # Left and right: the other defects.
         if ($App.Page -eq 'fix' -and -not $ctrl -and $key -in @('Left', 'Right') -and $ui.StageFix.IsVisible) {
             $all = @(Get-DefectRule); $i = [array]::IndexOf($all, [int]$App.Rule) + $(if ($key -eq 'Right') { 1 } else { -1 })
@@ -1513,7 +1535,7 @@ $clock.Add_Tick({
             $App.LookAt = Get-Date
             $p = Get-WindowProgress -Path $progressFile
             if ($null -ne $p) { $App.Progress = $p }
-            if ($App.Page -eq 'home') { Show-Progress }
+            if ($App.Page -eq 'home') { Show-Progress } elseif ($App.Page -eq 'read') { Update-Read }
         }
         if ($App.BusyTool -and $null -ne $App.Busy -and -not (Test-ToolRunning)) { $App.LastTool = $App.BusyTool; Complete-Tool }
         if (Receive-Reading) {
