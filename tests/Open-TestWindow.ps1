@@ -151,7 +151,7 @@ $ready = {
                     & $global:KwLogs ([Environment]::MachineName) $now $(if ($rest -eq 'running') { 2 } else { 3 })
                     if ($rest -eq 'rules') {
                         $k = 0; $rules = @(foreach ($x in '---po-pppdppodpod-popp------opop-ppo-o---p'.ToCharArray()) { $k++; $y = switch ("$x") { 'o' { 'cv', 'ok' } 'd' { 'pv', 'defect' } 'p' { 'pv', 'gap' } default { 'hp', 'hp' } }; @{ Id = "R$k"; Status = $y[0]; FindingClass = $y[1] } })
-                        @{ ModuleDetails = @(@{ Rules = $rules }) } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $Root 'REPORTS\report-data.json') -Encoding UTF8
+                        @{ Report = @{ GeneratedAt = $now.ToString('o') }; Machine = @{ Hostname = [Environment]::MachineName }; ModuleDetails = @(@{ Rules = $rules }) } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $Root 'REPORTS\report-data.json') -Encoding UTF8
                     }
                     $i = 0; $log = Join-Path $Root 'REPORTS\scan-test.log'; Set-Content -LiteralPath $log -Value 'test'
                     @{

@@ -5616,6 +5616,7 @@
     "reading.found": "found",
     "reading.lost": "not all found",
     "reading.points": "{count} {count|point|points} read",
+    "reading.missed": "{count} not read",
     "read.waiting": "waiting",
     "read.found": "{count} {count|defect|defects} found.",
     "read.clean": "No defect found.",

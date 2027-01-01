@@ -5616,6 +5616,7 @@
     "reading.found": "trouvés",
     "reading.lost": "pas tous trouvés",
     "reading.points": "{count} {count|point lu|points lus}",
+    "reading.missed": "{count} non {count|lu|lus}",
     "read.waiting": "en attente",
     "read.found": "{count} {count|écart trouvé|écarts trouvés}.",
     "read.clean": "Aucun écart trouvé.",

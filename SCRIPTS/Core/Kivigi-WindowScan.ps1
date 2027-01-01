@@ -127,7 +127,7 @@ function New-ReadCard {
     if ($Level -lt 1) {
         $n = $Reading.Total - $Reading.Unread
         $text = L 'window.reading.points' '{count} {count|point|points} read' @{ count = $n }
-        if ($Reading.Unread -gt 0) { $text += ', ' + (L 'window.count.unread' '{count} not read' @{ count = $Reading.Unread }) }
+        if ($Reading.Unread -gt 0) { $text += ', ' + (L 'window.reading.missed' '{count} not read' @{ count = $Reading.Unread }) }
         [void]$s.Children.Add((New-Text $text '#56647A' 13 'Body' '0,10,0,0'))
     }
     return $b
@@ -186,10 +186,8 @@ function Show-ReadLive {
         if ($size -gt 0.2) {
             $ox = 30 + $roomW / 2 - 71 * $size; $oy = $Top + ($roomH - 870 * $size) / 2 + 276 * $size
             Add-ReadPc $c $ox $oy $size $now (-not $Never)
-            $m = Get-Spot 300 60 -240; $q = Get-Spot 410 120 6
+            $m = Get-Spot 300 60 -240; $q = Get-Spot 410 200 -250
             $spots = @{ security = @(($ox + 356 * $size), ($oy + 20 * $size)); health = @(($ox + $m[0] * $size), ($oy + $m[1] * $size)); network = @(($ox + $q[0] * $size), ($oy + $q[1] * $size)) }
-            # Health stands above network: their lines must not cross.
-            $keep = $spots.health; $spots.health = $spots.network; $spots.network = $keep
         }
     }
     $i = 0
@@ -246,19 +244,20 @@ function Show-Board {
         $t.Measure((New-Object System.Windows.Size(400, 40))); $names += $t
         $need = [math]::Max($need, ($t.DesiredSize.Width - $flat.C * $rowW * $i * 0.62)); $i++
     }
-    $wide = ($longX + $longY) * $flat.C; $high = ($longX + $longY) * $flat.S + 66
-    $size = [math]::Min([double]1.3, [math]::Min(($W - 60 - $(if ($named) { $need + 26 } else { 0 })) / $wide, ($foot - $Top + 30) / $high))
+    $wide = ($longX + $longY + 30) * $flat.C; $high = ($longX + $longY) * $flat.S + 66
+    $size = [math]::Min([double]1.3, [math]::Min(($W - 60 - $(if ($named) { $need + 54 } else { 0 })) / $wide, ($foot - $Top + 30) / $high))
     if ($size -le 0.1) { return }
-    $ox = 30 + $longY * $flat.C * $size; if ($named) { $ox += ($W - 60 - $need - 26 - $wide * $size) / 2 } else { $ox += ($W - 60 - $wide * $size) / 2 }
+    $ox = 30 + ($longY + 22) * $flat.C * $size; if ($named) { $ox += ($W - 60 - $need - 54 - $wide * $size) / 2 } else { $ox += ($W - 60 - $wide * $size) / 2 }
     $oy = $Top - 30 + 52 * $size + [math]::Max([double]0, ($foot - $Top + 30 - $high * $size) / 2)
     $slab = { param([double[]]$Box, [string]$Color) $a = @('M'); foreach ($q in @(@($Box[0], $Box[2]), @($Box[1], $Box[2]), @($Box[1], $Box[3]), @($Box[0], $Box[3]))) { $f = Get-Spot $q[0] $q[1] $Box[4]; $a += @(($ox + $f[0] * $size), ($oy + $f[1] * $size), 'L') }; $a[-1] = 'Z'; $p = Add-Line $c (Format-Path $a) $Color 6; $p.Fill = Get-Brush $Color }
     $mid = Get-Spot ($longX / 2) ($longY / 2) -60
-    Add-Shade $c ($ox + $mid[0] * $size) ($oy + $mid[1] * $size) ($wide * 1.12 * $size) ($high * 1.05 * $size) '#0F2746' 0.34
+    Add-Shade $c ($ox + $mid[0] * $size) ($oy + $mid[1] * $size) ($wide * 0.98 * $size) ($high * 0.9 * $size) '#0F2746' 0.3
     & $slab @(-12, ($longX + 12), -10, ($longY + 10), -18) '#0B2140'; & $slab @(-12, ($longX + 12), -10, ($longY + 10), 0) '#12305A'
     $at = 0; $row = 0; $pills = New-Object System.Windows.Controls.Canvas; $pick = $(if ($Open) { [int]$App.Pick } else { 0 })
     foreach ($m in $chapters) {
         $y0 = $row * $rowW + 10; $y1 = $y0 + $rowW - 20; $n = $m.Last - $at
-        & $slab @(3, ($n * $cellW - 3), ($y0 - 2), ($y1 + 2), 0) '#1A3E6E'
+        # The lane leads from the blocks of a chapter to its name.
+        & $slab @(3, ($longX - 3), ($y0 - 2), ($y1 + 2), 0) '#173865'; & $slab @(3, ($n * $cellW - 3), ($y0 - 2), ($y1 + 2), 0) '#20487D'
         $line = New-Object System.Windows.Controls.Canvas; [void]$c.Children.Add($line)
         for ($k = 0; $k -lt $n; $k++) {
             $number = $at + $k + 1; $letter = [string]$Verdicts[$number - 1]; $x0 = $k * $cellW + 6; $x1 = $x0 + $cellW - 12
@@ -274,8 +273,10 @@ function Show-Board {
         if ($named) {
             $f = Get-Spot ($longX + 12) (($y0 + $y1) / 2) 0; $t = $names[$row]
             if ($pick -gt $at -and $pick -le $m.Last) { $t.SetResourceReference([System.Windows.Controls.TextBlock]::FontFamilyProperty, 'Semi'); $t.Foreground = Get-Brush '#1A4F8A' }
-            $tx = $ox + $f[0] * $size + 14; $t.MaxWidth = [math]::Max([double]60, $W - $tx - 20); $t.ToolTip = $t.Text
-            Add-At $c $t $tx ($oy + $f[1] * $size - 9)
+            $tx = $ox + $f[0] * $size + 22 + 32 * $size; $ty = $oy + $f[1] * $size
+            [void](Add-Line $c (Format-Path @('M', ($ox + $f[0] * $size + 3), $ty, 'L', ($tx - 7), $ty)) $(if ($pick -gt $at -and $pick -le $m.Last) { '#1A6BBC' } else { '#8FA3BC' }) 1.4)
+            $t.MaxWidth = [math]::Max([double]60, $W - $tx - 20); $t.ToolTip = $t.Text
+            Add-At $c $t $tx ($ty - 9)
         }
         $at = $m.Last; $row++
     }
@@ -312,8 +313,8 @@ function New-Track {
     $g = New-Object System.Windows.Controls.Primitives.UniformGrid; $g.Rows = 1; $i = 0
     foreach ($id in $readIcon.Keys) {
         $i++; $x = Get-StepState $App.Progress $id
-        $d = New-Object System.Windows.Controls.DockPanel; $d.VerticalAlignment = 'Center'; $d.Margin = '0,0,8,0'
-        $b = New-Object System.Windows.Controls.Border; $b.Width = 26; $b.Height = 26; $b.CornerRadius = 13; $b.BorderThickness = 2; $b.Margin = '0,0,10,0'; $b.VerticalAlignment = 'Center'
+        $d = New-Object System.Windows.Controls.DockPanel; $d.VerticalAlignment = 'Center'; $d.Margin = '0,0,3,0'
+        $b = New-Object System.Windows.Controls.Border; $b.Width = 26; $b.Height = 26; $b.CornerRadius = 13; $b.BorderThickness = 2; $b.Margin = '0,0,8,0'; $b.VerticalAlignment = 'Center'
         $c = switch ($x.State) { 'done' { '#0B6B52' } 'failed' { '#8A5200' } 'running' { '#1A6BBC' } default { '#8FA3BC' } }; $b.BorderBrush = Get-Brush $c
         if ($x.State -ne 'waiting') { $b.Background = Get-Brush $c }
         if ($x.State -eq 'failed') { $b.Child = New-Icon 'x' '#FFFFFF' 15 }
@@ -321,7 +322,7 @@ function New-Track {
         else { $t = New-Text "$i" $(if ($x.State -eq 'running') { '#FFFFFF' } else { '#56647A' }) 12.5 'Semi' -Center; $t.VerticalAlignment = 'Center'; $b.Child = $t }
         [void]$d.Children.Add($b); $s = New-Object System.Windows.Controls.StackPanel; $s.VerticalAlignment = 'Center'
         [void]$s.Children.Add((New-Text (Get-StepName $id) $(if ($x.State -eq 'waiting') { '#56647A' } else { '#0F1E36' }) 13.5 $(if ($x.State -eq 'running') { 'Semi' } else { 'Medium' }) -OneLine))
-        $word = switch ($x.State) { 'done' { L 'window.step.done' 'done in {time}' @{ time = (Format-Length $x.Seconds) } } 'failed' { L 'window.step.failed' 'no result' } 'running' { L 'window.step.running' 'in progress' } default { '' } }
+        $word = switch ($x.State) { 'done' { Format-Length $x.Seconds } 'failed' { L 'window.step.failed' 'no result' } 'running' { L 'window.step.running' 'in progress' } default { '' } }
         if ($word) { $t = New-Text $word '#56647A' 12.5 -OneLine; $t.ToolTip = $word; [void]$s.Children.Add($t) }
         [void]$d.Children.Add($s); [void]$g.Children.Add($d)
     }
@@ -333,7 +334,7 @@ function New-ResultBar {
     param([string]$Verdicts, [double]$Room)
     $d = New-Object System.Windows.Controls.DockPanel; $s = New-Object System.Windows.Controls.StackPanel; $s.Orientation = 'Horizontal'; $s.VerticalAlignment = 'Center'
     $l = New-Object System.Windows.Controls.Button; $l.Style = $win.FindResource('Link'); $l.Tag = 'down'; $l.Content = L 'window.read.below' 'What was read'; $l.VerticalAlignment = 'Center'; $l.Margin = '14,0,4,0'; [System.Windows.Controls.DockPanel]::SetDock($l, 'Right'); [void]$d.Children.Add($l)
-    [void]$d.Children.Add($s); $items = @()
+    [void]$d.Children.Add($s); $items = @(); $rings = $null
     foreach ($k in @('d', 'o', 'p', 'h', 'u')) {
         $n = $Verdicts.Length - $Verdicts.Replace($k, '').Length; if ($n -eq 0) { continue }
         $r = New-Object System.Windows.Controls.StackPanel; $r.Orientation = 'Horizontal'; $r.Margin = '0,0,18,0'
@@ -348,10 +349,20 @@ function New-ResultBar {
             if ($i++ -gt 0) { $a = New-Icon 'arrow-right' '#8FA3BC' 18; $a.Margin = '12,0'; [void]$r.Children.Add($a) }
             $e = New-RingDisc $x.Verdicts "$($x.Defects)"; $e.ToolTip = (Format-Day $x.At) + "`n" + (Get-DefectText $x.Defects); [void]$r.Children.Add($e)
         }
-        $App.MiniRing = $keep; $items = @($r) + $items
+        $App.MiniRing = $keep; $rings = $r
     }
-    $l.Measure((New-Object System.Windows.Size(400, 100))); $left = $Room - $l.DesiredSize.Width
-    foreach ($e in $items) { $e.Measure((New-Object System.Windows.Size(800, 76))); $left -= $e.DesiredSize.Width; if ($left -lt 0) { break }; [void]$s.Children.Add($e) }
+    $l.Measure((New-Object System.Windows.Size(400, 100))); $left = $Room - $l.DesiredSize.Width; $sum = [double]0; $most = [double]0
+    foreach ($e in $items) { $e.Measure((New-Object System.Windows.Size(800, 76))); $sum += $e.DesiredSize.Width; $most = [math]::Max($most, $e.DesiredSize.Width) }
+    # The colours are always explained: on two lines when one is too short, and
+    # before the two rings when there is no room for both.
+    $two = [math]::Ceiling($items.Count / 2) * $most; $ring = [double]0
+    if ($null -ne $rings) { $rings.Measure((New-Object System.Windows.Size(800, 76))); $ring = $rings.DesiredSize.Width }
+    if ($null -ne $rings -and $ring + [math]::Min($sum, $two) -le $left) { [void]$s.Children.Add($rings); $left -= $ring }
+    if ($sum -le $left) { foreach ($e in $items) { [void]$s.Children.Add($e) } }
+    else {
+        $g = New-Object System.Windows.Controls.Primitives.UniformGrid; $g.Rows = 2; $g.VerticalAlignment = 'Center'
+        foreach ($e in $items) { $e.Margin = '0,4,14,4'; [void]$g.Children.Add($e) }; [void]$s.Children.Add($g)
+    }
     return $d
 }
 
@@ -515,7 +526,7 @@ function Show-ReadScene {
     if ($w -le 50 -or $h -le 50 -or $null -eq $App.State) { return }
     $mode = Get-ReadMode; $v = 'u' * 42; if ($mode -eq 'board') { $v = Get-FreshVerdict } elseif ($mode -eq 'result') { $v = $App.State.Scans[-1].Verdicts }
     $ui.ReadArt.Children.Clear(); $App.ReadSign = Get-ReadSign
-    $wide = if ($mode -in @('live', 'never')) { if ($w -lt 760) { $w - 64 } else { $w - [math]::Min([double]350, $w * 0.4) - 90 } } else { $w * 0.56 }
+    $wide = if ($mode -in @('live', 'never')) { if ($w -lt 760) { $w - 64 } else { $w - [math]::Min([double]350, $w * 0.4) - 90 } } else { $w - 64 }
     $top = Show-ReadTitle $mode $v $wide
     Invoke-Part 'drawing of the scan' { if ($mode -in @('live', 'never')) { Show-ReadLive -W $w -H $h -Top $top -Never ($mode -eq 'never') } else { Show-Board -Verdicts $v -W $w -H $h -Top $top -Open ($mode -eq 'result') -Rise $Rise } }
     $ui.ReadStrip.Child = Invoke-Part 'bar of the scan' { if ($mode -in @('live', 'board', 'never')) { New-Track } else { New-ResultBar $v ($w - 56 - 44) } }
