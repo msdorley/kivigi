@@ -47,6 +47,10 @@ function Get-HardwareSource {
         Disks      = (Get-HardwarePart 'MSFT_Disk' $storage)
         Physical   = (Get-HardwarePart 'MSFT_PhysicalDisk' $storage)
         Partitions = (Get-HardwarePart 'MSFT_Partition' $storage)
+        # The older answer to the same question: it knows drives the first one
+        # leaves out, such as the volumes of a dynamic disk.
+        Drives     = (Get-HardwarePart 'Win32_DiskDrive')
+        Links      = (Get-HardwarePart 'Win32_LogicalDiskToPartition')
         Volumes    = (Get-HardwarePart 'Win32_LogicalDisk')
         Encryption = (Get-HardwarePart 'Win32_EncryptableVolume' 'root\cimv2\Security\MicrosoftVolumeEncryption')
         Screens    = (Get-HardwarePart 'WmiMonitorID' 'root\wmi' 'Active = TRUE')
@@ -60,6 +64,11 @@ function ConvertTo-HardwareRecord {
     <#
     .SYNOPSIS
         A short record from the raw answers.
+    .DESCRIPTION
+        Every drive with a letter that Windows shows is in the record. "how"
+        says where it was found: "disk", "pool" (several disks as one), "file"
+        (a disk that is a file), "drive" (only the older list knows it), or
+        "volume" (the disk behind the letter was not read).
     .PARAMETER OwnLetter
         The drive Kivigi runs from, such as "E:".
     #>
@@ -84,38 +93,68 @@ function ConvertTo-HardwareRecord {
 
     $crypt = @{}
     foreach ($v in @($s.Encryption | Where-Object { $_ })) { if ($v.DriveLetter) { $crypt["$($v.DriveLetter)"] = [int]$v.ProtectionStatus } }
-    $volumes = @{}
+    $boot = ''
+    if ($s.System) { $boot = "$(@($s.System)[0].SystemDrive)" }
+    if (-not $boot) { $boot = 'C:' }
+    $volumes = [ordered]@{}
     foreach ($v in @($s.Volumes | Where-Object { $_ })) {
         # 0 off, 1 on, 2 locked: what Windows answers. Anything else was not read.
         $state = 'unread'
         if ($crypt.ContainsKey("$($v.DeviceID)")) { $state = switch ($crypt["$($v.DeviceID)"]) { 0 { 'off' } 1 { 'on' } 2 { 'locked' } default { 'unread' } } }
         $size = $null; $free = $null
         if ($v.Size) { $size = & $gb $v.Size; $free = & $gb $v.FreeSpace }
-        $volumes["$($v.DeviceID)"] = @{ letter = "$($v.DeviceID)"; label = "$($v.VolumeName)"; size = $size; free = $free; encryption = $state; kind = [int]$v.DriveType }
+        $volumes["$($v.DeviceID)"] = @{ letter = "$($v.DeviceID)"; label = "$($v.VolumeName)"; size = $size; free = $free; encryption = $state; kind = [int]$v.DriveType; system = ("$($v.DeviceID)" -eq $boot) }
     }
 
-    $disks = $null
-    if ($null -ne $s.Disks) {
-        $disks = @(foreach ($d in @($s.Disks | Sort-Object Number)) {
-            # 15 and 16: a disk that is a file, or a pool made of disks already listed.
-            if ([int]$d.BusType -in @(15, 16)) { continue }
-            $p = @($s.Physical | Where-Object { $_ -and "$($_.DeviceId)" -eq "$($d.Number)" })[0]
-            $letters = @($s.Partitions | Where-Object { $_ -and [int]$_.DiskNumber -eq [int]$d.Number -and [int][char]$_.DriveLetter -gt 32 } | ForEach-Object { "$([char]$_.DriveLetter):" } | Sort-Object -Unique)
-            $health = 'unread'; $kind = ''
-            if ($null -ne $p) {
-                $health = switch ("$($p.HealthStatus)") { '0' { 'good' } '1' { 'warning' } '2' { 'bad' } default { 'unread' } }
-                $kind = switch ("$($p.MediaType)") { '3' { 'HDD' } '4' { 'SSD' } default { '' } }
-            }
-            if ([int]$d.BusType -eq 17) { $kind = 'SSD NVMe' }
+    # Which letters stand on which disk, from the two lists of Windows.
+    $on = @{}
+    foreach ($p in @($s.Partitions | Where-Object { $_ })) { if ([int][char]$p.DriveLetter -gt 32) { $on["$([char]$p.DriveLetter):"] = [int]$p.DiskNumber } }
+    foreach ($l in @($s.Links | Where-Object { $_ })) {
+        $letter = "$($l.Dependent.DeviceID)"
+        if ($letter -and -not $on.ContainsKey($letter) -and "$($l.Antecedent.DeviceID)" -match '#(\d+)') { $on[$letter] = [int]$Matches[1] }
+    }
+
+    $disks = $null; $seen = @{}
+    $entry = {
+        param([string]$Model, $Size, [string]$Kind, [bool]$Outside, [string]$Health, [string]$How, [string[]]$Letters, [bool]$System)
+        $mine = @($Letters | Where-Object { $_ -and $volumes.Contains($_) } | Sort-Object)
+        foreach ($x in $mine) { $seen[$x] = $true }
+        @{
+            model = ($Model -replace '\s{2,}', ' ').Trim(); size = $Size; kind = $Kind; outside = $Outside; health = $Health; how = $How
+            own = [bool]($Outside -and $OwnLetter -and $mine -contains $OwnLetter); system = ($System -or $mine -contains $boot)
+            volumes = [object[]]@($mine | ForEach-Object { $volumes[$_] })
+        }
+    }
+    $status = { param($Code) switch ("$Code") { '0' { 'good' } '1' { 'warning' } '2' { 'bad' } default { 'unread' } } }
+    if ($null -ne $s.Disks -or $null -ne $s.Drives) {
+        $numbers = @{}
+        $disks = @(foreach ($d in @($s.Disks | Where-Object { $_ } | Sort-Object Number)) {
+            $n = [int]$d.Number; $bus = [int]$d.BusType; $numbers[$n] = $true
+            $letters = @($on.Keys | Where-Object { $on[$_] -eq $n })
+            # 15: a disk that is a file. 16: several disks as one; Windows then
+            # lists this one only. Without a letter, nobody sees them.
+            $how = switch ($bus) { 15 { 'file' } 16 { 'pool' } default { 'disk' } }
+            if ($how -ne 'disk' -and @($letters | Where-Object { $volumes.Contains($_) }).Count -eq 0) { continue }
+            # The disks of a pool have numbers of their own.
+            $p = $null
+            if ($how -eq 'disk') { $p = @($s.Physical | Where-Object { $_ -and "$($_.DeviceId)" -eq "$n" })[0] }
+            $health = & $status $(if ($null -ne $p) { $p.HealthStatus } else { $d.HealthStatus }); $kind = ''
+            if ($null -ne $p) { $kind = switch ("$($p.MediaType)") { '3' { 'HDD' } '4' { 'SSD' } default { '' } } }
+            if ($bus -eq 17) { $kind = 'SSD NVMe' }
             # FireWire 4, USB 7, SD 12. The flash memory some tablets start from is 13.
-            $outside = [int]$d.BusType -in @(4, 7, 12)
-            @{
-                model = ("$($d.FriendlyName)" -replace '\s{2,}', ' ').Trim(); size = (& $gb $d.Size); kind = $kind; outside = $outside; health = $health
-                own = [bool]($outside -and $OwnLetter -and $letters -contains $OwnLetter); system = [bool]$d.IsBoot
-                volumes = [object[]]@($letters | Where-Object { $volumes.ContainsKey($_) } | ForEach-Object { $volumes[$_] })
-            }
+            & $entry "$($d.FriendlyName)" (& $gb $d.Size) $kind ($bus -in @(4, 7, 12)) $health $how $letters ([bool]$d.IsBoot)
+        })
+        # Disks that only the older list knows, when a letter stands on them.
+        $disks += @(foreach ($d in @($s.Drives | Where-Object { $_ -and -not $numbers.ContainsKey([int]$_.Index) } | Sort-Object Index)) {
+            $letters = @($on.Keys | Where-Object { $on[$_] -eq [int]$d.Index -and $volumes.Contains($_) -and -not $seen.ContainsKey($_) })
+            if ($letters.Count -eq 0) { continue }
+            & $entry "$($d.Model)" (& $gb $d.Size) '' ("$($d.InterfaceType)" -in @('USB', '1394') -or "$($d.MediaType)" -match '^(External|Removable)') 'unread' 'drive' $letters $false
         })
     }
+    # A letter without a disk behind it is still a drive the user sees. Not an
+    # empty card reader, which has neither size nor lock.
+    $alone = @($volumes.Values | Where-Object { -not $seen.ContainsKey($_.letter) -and ($_.kind -eq 3 -or ($_.kind -eq 2 -and ($null -ne $_.size -or $_.encryption -eq 'locked'))) })
+    if ($alone.Count -gt 0) { $disks = @($disks | Where-Object { $_ }) + @($alone | ForEach-Object { & $entry '' $_.size '' ($_.kind -eq 2) 'unread' 'volume' @($_.letter) $false }) }
 
     $screens = $null
     if ($null -ne $s.Screens) {
@@ -140,7 +179,7 @@ function ConvertTo-HardwareRecord {
     if ($null -ne $screens) { $screens = [object[]]@($screens) }
     if ($null -ne $printers) { $printers = [object[]]@($printers) }
     return ([ordered]@{
-        schemaVersion = '1.0'; at = $At.ToString('o'); processor = $cpu; memory = $memory
+        schemaVersion = '1.1'; at = $At.ToString('o'); processor = $cpu; memory = $memory
         disks = $disks; screens = $screens; printers = $printers; shares = [object[]]$shares
     } | ConvertTo-Json -Depth 6 | ConvertFrom-Json)
 }
@@ -238,15 +277,91 @@ function Compare-HardwareDisk {
     param([AllowNull()]$Before, [AllowNull()]$Now)
     $none = [PSCustomObject]@{ Added = [object[]]@(); Removed = [object[]]@() }
     if ($null -eq $Before -or $null -eq $Now -or $null -eq $Before.disks -or $null -eq $Now.disks) { return $none }
-    $key = { param($d) "$($d.model)|$([math]::Round([double]$d.size))" }
+    $key = { param($d) $(if ($d.model) { "$($d.model)" } else { @($d.volumes | Where-Object { $_ } | ForEach-Object { $_.letter }) -join ',' }) + "|$([math]::Round([double]$d.size))" }
     $left = New-Object System.Collections.ArrayList
     foreach ($d in @($Before.disks)) { [void]$left.Add($d) }
     $added = @(foreach ($d in @($Now.disks)) {
         $same = @($left | Where-Object { (& $key $_) -eq (& $key $d) })
         if ($same.Count -gt 0) { $left.Remove($same[0]) } else { $d }
     })
+    # Records 1.0 left these drives out: they were not read, which does not say
+    # that they were not there.
+    if ("$($Before.schemaVersion)" -eq '1.0') { $added = @($added | Where-Object { -not $_.how -or $_.how -eq 'disk' }) }
     # Kivigi's own stick is not part of the PC.
     return [PSCustomObject]@{ Added = [object[]]@($added | Where-Object { -not $_.own }); Removed = [object[]]@($left | Where-Object { -not $_.own }) }
+}
+
+function Get-SpaceLevel {
+    <#
+    .SYNOPSIS
+        "full", "tight" or "": whether the free space of a volume is a problem.
+    .DESCRIPTION
+        A share alone misleads: a tenth of 2 TB is plenty, and a tenth of 128 GB
+        is not. So each level looks at the share and at the gigabytes.
+
+        Windows volume   full   under 10 GB, or under 10 % and 50 GB
+                         tight  under 20 GB, or under 15 % and 100 GB
+        Other volume     full   under 5 % and 20 GB
+                         tight  under 10 % and 100 GB
+
+        Microsoft says that a feature update of Windows takes 6 to 11 GB or
+        more: under 10 GB it may not fit, and 20 GB leaves a margin. Under 16 GB
+        in all it is a recovery or service volume, full by design.
+    #>
+    param($Free, $Total, [bool]$System)
+    if ($null -eq $Free -or -not $Total -or [double]$Total -lt 16) { return '' }
+    $f = [double]$Free; $share = $f / [double]$Total
+    if ($System) {
+        if ($f -lt 10 -or ($share -lt 0.10 -and $f -lt 50)) { return 'full' }
+        if ($f -lt 20 -or ($share -lt 0.15 -and $f -lt 100)) { return 'tight' }
+        return ''
+    }
+    if ($share -lt 0.05 -and $f -lt 20) { return 'full' }
+    if ($share -lt 0.10 -and $f -lt 100) { return 'tight' }
+    return ''
+}
+
+function Get-DiskPace {
+    <#
+    .SYNOPSIS
+        When each internal volume would be full if it went on filling as it did
+        from scan to scan. An estimate, and only from enough of them.
+    .DESCRIPTION
+        Needs the free space at three different days, over two weeks or more,
+        the last of them under 45 days old. The line that fits them best must
+        fit them well (R2 of 0.8 or more), go down, and reach zero within 180
+        days. Anything else says nothing.
+    .PARAMETER Records
+        At (the day of the scan) and Record, oldest first.
+    .OUTPUTS
+        Volume, Disk, Days (until it is full), PerWeek (GB), Scans, Since.
+    #>
+    param([AllowNull()][object[]]$Records = @(), [AllowNull()]$Now, [datetime]$Today = (Get-Date))
+    if ($null -eq $Now) { return @() }
+    return @(foreach ($d in @($Now.disks | Where-Object { $_ -and -not $_.outside })) {
+        foreach ($v in @($d.volumes | Where-Object { $_ -and $_.size -ge 16 -and $null -ne $_.free })) {
+            $points = @{}
+            foreach ($r in @($Records | Where-Object { $_ -and $null -ne $_.Record })) {
+                # The same volume: same letter, same size. One point a day.
+                $w = @($r.Record.disks | Where-Object { $_ } | ForEach-Object { $_.volumes } | Where-Object { $_ -and $_.letter -eq $v.letter -and $null -ne $_.free -and [math]::Abs([double]$_.size - [double]$v.size) -lt 1 })[0]
+                if ($null -ne $w) { $points[($r.At.Date - $Today.Date).TotalDays] = [double]$w.free }
+            }
+            if ($points.Count -lt 3) { continue }
+            $days = @($points.Keys | Sort-Object)
+            if (($days[-1] - $days[0]) -lt 14 -or $days[-1] -lt -45) { continue }
+            $points[[double]0] = [double]$v.free
+            $n = $points.Count; $mx = 0.0; $my = 0.0
+            foreach ($x in $points.Keys) { $mx += $x / $n; $my += $points[$x] / $n }
+            $xx = 0.0; $xy = 0.0; $yy = 0.0
+            foreach ($x in $points.Keys) { $xx += ($x - $mx) * ($x - $mx); $xy += ($x - $mx) * ($points[$x] - $my); $yy += ($points[$x] - $my) * ($points[$x] - $my) }
+            if ($xx -eq 0 -or $yy -eq 0) { continue }
+            $slope = $xy / $xx
+            if ($slope -ge 0 -or ($xy * $xy / ($xx * $yy)) -lt 0.8) { continue }
+            $left = [int][math]::Floor([double]$v.free / -$slope)
+            if ($left -gt 180) { continue }
+            [PSCustomObject]@{ Volume = $v; Disk = $d; Days = $left; PerWeek = [math]::Round(-$slope * 7, 1); Scans = @($days | Where-Object { $_ -le 0 }).Count; Since = $Today.Date.AddDays($days[0]) }
+        }
+    })
 }
 
 function Get-HardwareAdvice {
@@ -256,7 +371,8 @@ function Get-HardwareAdvice {
         Nothing when there is nothing to say.
     .DESCRIPTION
         fault   Windows reports a problem on a disk
-        full    less than a tenth of an internal volume is free
+        full    an internal volume is almost full, see Get-SpaceLevel
+        tight   an internal volume has little room left
         own     the Kivigi drive is not encrypted: it holds the customers' scans
         open    an external drive is not encrypted
         added, removed   compared with the last scan
@@ -266,9 +382,10 @@ function Get-HardwareAdvice {
     $say = { param($Kind, $Disk, $Volume) [PSCustomObject]@{ Kind = $Kind; Disk = $Disk; Volume = $Volume } }
     $out = @()
     foreach ($d in @($Now.disks)) { if ($d.health -in @('warning', 'bad')) { $out += & $say 'fault' $d $null } }
-    foreach ($d in @($Now.disks | Where-Object { -not $_.outside })) {
-        # Under 16 GB it is a recovery or service volume, full by design.
-        foreach ($v in @($d.volumes | Where-Object { $_ -and $_.size -ge 16 -and ($_.free / $_.size) -lt 0.1 })) { $out += & $say 'full' $d $v }
+    foreach ($level in @('full', 'tight')) {
+        foreach ($d in @($Now.disks | Where-Object { -not $_.outside })) {
+            foreach ($v in @($d.volumes | Where-Object { $_ } | Sort-Object { -not $_.system })) { if ((Get-SpaceLevel $v.free $v.size ([bool]$v.system)) -eq $level) { $out += & $say $level $d $v } }
+        }
     }
     foreach ($kind in @('own', 'open')) {
         foreach ($d in @($Now.disks | Where-Object { $_.outside -and [bool]$_.own -eq ($kind -eq 'own') })) {
@@ -283,4 +400,4 @@ function Get-HardwareAdvice {
 }
 
 Export-ModuleMember -Function Get-HardwareSource, ConvertTo-HardwareRecord, Get-Hardware, Get-HardwarePulse, Get-HardwarePath,
-    Save-HardwareRecord, Read-HardwareRecord, Compare-HardwareDisk, Get-HardwareAdvice
+    Save-HardwareRecord, Read-HardwareRecord, Compare-HardwareDisk, Get-HardwareAdvice, Get-SpaceLevel, Get-DiskPace

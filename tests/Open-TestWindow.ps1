@@ -17,6 +17,7 @@
       scan:running                   the scan says it is at its third step
       scan:done|failed|stopped       the scan ends that way
       plug:USB name                  an external drive is plugged in
+      plug:USB name,E:,LABEL,117,80  the same, with its letter, label, size and free space
       unplug:USB name                and taken out
       spoil:processor                an answer of Windows that cannot be drawn
 .PARAMETER Culture
@@ -24,12 +25,15 @@
     -Language, the language of the texts: a French PC has both.
 .PARAMETER Live
     Reads the hardware of the PC the test runs on, instead of a made-up one.
+.PARAMETER Desk
+    Another made-up PC: two disks inside, little room on the first, and no
+    external drive until one is plugged in.
 .PARAMETER Out
     JSON file with the notes, by name.
 #>
 param(
     [Parameter(Mandatory)][string]$Root, [Parameter(Mandatory)][string]$Steps, [Parameter(Mandatory)][string]$Out,
-    [string]$Language = 'en', [string]$Hostname = 'PC-VENTES-03', [string]$Serial = 'SN-1', [switch]$NotAdmin, [string]$Domain = '', [string]$Pictures = '', [switch]$Live, [string]$Culture = 'en-US'
+    [string]$Language = 'en', [string]$Hostname = 'PC-VENTES-03', [string]$Serial = 'SN-1', [switch]$NotAdmin, [string]$Domain = '', [string]$Pictures = '', [switch]$Live, [switch]$Desk, [string]$Culture = 'en-US'
 )
 $ErrorActionPreference = 'Stop'
 # This thread, and the ones the window starts to read the PC.
@@ -44,14 +48,19 @@ $fact = [PSCustomObject]@{
 Import-Module (Join-Path $Root 'SCRIPTS\Core\Kivigi-WindowModel.psm1') -DisableNameChecking
 $fact.Clues = [object[]]@(ConvertTo-WindowClue -Domain $Domain)
 # A made-up PC and what is connected to it.
-$global:KwDisk = { param($Model, $Size, $Kind, $Outside, $Letter, $Free, $Crypt, $Own)
+$global:KwDisk = { param($Model, $Size, $Kind, $Outside, $Letter, $Free, $Crypt, $Own, $Label = '')
     @{ model = $Model; size = $Size; kind = $Kind; outside = $Outside; health = 'good'; own = $Own; system = ($Letter -eq 'C:')
-        volumes = [object[]]@(@{ letter = $Letter; label = ''; size = $Size; free = $Free; encryption = $Crypt; kind = 3 }) } }
+        volumes = [object[]]@(@{ letter = $Letter; label = $Label; size = $Size; free = $Free; encryption = $Crypt; kind = 3; system = ($Letter -eq 'C:') }) } }
 $global:KwHardware = [PSCustomObject]@{
     processor = @{ name = 'Intel Core i5-1340P'; cores = 12 }; memory = [PSCustomObject]@{ total = 16; free = 9.4 }
     disks = [object[]]@((& $global:KwDisk 'Samsung PM9A1' 476.9 'SSD NVMe' $false 'C:' 212.4 'on' $false), (& $global:KwDisk 'SanDisk Ultra' 57.3 '' $true 'E:' 41.8 'off' $true))
     screens = [object[]]@(@{ name = ''; inside = $true }, @{ name = 'DELL P2422H'; inside = $false }); printers = [object[]]@(@{ name = 'HP LaserJet M404'; default = $true })
     shares = [object[]]@(@{ letter = 'S:'; path = '\\serveur\commun' })
+}
+if ($Desk) {
+    $global:KwHardware.processor = @{ name = 'Intel Core i7-13620H'; cores = 10 }; $global:KwHardware.memory = [PSCustomObject]@{ total = 64; free = 43.7 }
+    $global:KwHardware.disks = [object[]]@((& $global:KwDisk 'NVMe HFS512GEJ9X125N' 476 'SSD NVMe' $false 'C:' 52.4 'on' $false 'Acer'), (& $global:KwDisk 'ST2000LM015' 1863 'HDD' $false 'D:' 464 'off' $false 'PISO'))
+    $global:KwHardware.screens = [object[]]@(@{ name = ''; inside = $true }); $global:KwHardware.shares = [object[]]@()
 }
 $global:KwNotes = [ordered]@{}; $global:KwQueue = New-Object System.Collections.Queue; $global:KwPictures = $Pictures; $global:KwWait = 0; $global:KwEnding = $false
 $global:KwPause = $(if ($Pictures) { 8 } else { 0 })   # the first drawing comes in gently
@@ -91,7 +100,7 @@ $ready = {
                 'say'  {
                     $a.Window.UpdateLayout()
                     $global:KwNotes[$rest] = [ordered]@{
-                        Head = $a.Ui.Head.Text; Hero = $a.Ui.HeroTitle.Text; Button = "$($a.Ui.HeroButton.Tag)"; Ring = $a.Ui.RingCount.Text; Said = $a.Ui.ToastText.Text
+                        Head = $a.Ui.Head.Text; Hero = $a.Ui.HeroTitle.Text; Button = "$($a.Ui.HeroButton.Tag)"; Ring = $a.Ui.RingCount.Text; Said = $a.Ui.ToastText.Text; Todo = [object[]]@($a.Ui.Todo.Children | Where-Object { $_ -is [System.Windows.Controls.Button] } | ForEach-Object { "$($_.Tag)" })
                         Text = [object[]]@(Get-ShownText $a.Ui.Root); Culture = [System.Globalization.CultureInfo]::CurrentCulture.Name; Bars = [object[]]@($a.Gauge.Values | ForEach-Object { [math]::Round($_.Full.ActualWidth / [math]::Max(1, $_.Full.ActualWidth + $_.Rest.ActualWidth), 2) }); Started = [object[]]@($a.Started)
                         Wide = ($a.Ui.PageHome.ActualWidth -gt $a.Ui.Scroll.ViewportWidth -or $a.Ui.PageStep.ActualWidth -gt $a.Ui.Scroll.ViewportWidth)
                     }
@@ -110,7 +119,9 @@ $ready = {
                 }
                 { $_ -in @('plug', 'unplug') } {
                     $r = $global:KwHardware | ConvertTo-Json -Depth 6 | ConvertFrom-Json
-                    if ($verb -eq 'plug') { $r.disks = [object[]](@($r.disks) + ([PSCustomObject](& $global:KwDisk $rest 931.5 '' $true 'F:' 388.1 'off' $false))) }
+                    $p = $rest.Split(',')
+                    if ($p.Count -gt 1) { $r.disks = [object[]](@($r.disks) + ([PSCustomObject](& $global:KwDisk $p[0] ([int]$p[3]) '' $true $p[1] ([int]$p[4]) 'off' $false $p[2]))) }
+                    elseif ($verb -eq 'plug') { $r.disks = [object[]](@($r.disks) + ([PSCustomObject](& $global:KwDisk $rest 931.5 '' $true 'F:' 388.1 'off' $false))) }
                     else { $r.disks = [object[]]@($r.disks | Where-Object { $_.model -ne $rest }) }
                     $global:KwHardware = $r; & $a.Plug $r; $global:KwPause = 5
                 }

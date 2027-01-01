@@ -330,8 +330,7 @@
                 <Button x:Name="WhyButton" Style="{StaticResource LinkOnDark}" Tag="why" HorizontalAlignment="Center" Margin="0,13,0,0"/>
               </StackPanel>
               <Border x:Name="Why" Background="#1E4270" CornerRadius="11" Padding="15,11" Margin="0,14,0,0" Visibility="Collapsed"><StackPanel x:Name="WhyList"/></Border>
-              <StackPanel x:Name="Todo" Margin="0,18,0,0"/>
-              <StackPanel x:Name="Advice" Margin="0,14,0,0" AutomationProperties.LiveSetting="Polite"/>
+              <StackPanel x:Name="Todo" Margin="0,18,0,0" AutomationProperties.LiveSetting="Polite"/>
             </StackPanel>
             <StackPanel x:Name="FixPanel" Grid.Column="1" Margin="32,28,32,24" Visibility="Collapsed"/>
           </Grid>

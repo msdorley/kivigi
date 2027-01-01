@@ -65,7 +65,7 @@ $script:Culture = [System.Globalization.CultureInfo]::GetCultureInfo($(if ($scri
 $App = @{
     State = $null; Page = 'home'; Busy = $null; BusyTool = ''; BusyCount = 0; Job = $null; Ready = $false
     Dialog = ''; Started = @(); ReadAt = [datetime]::MinValue; Back = $null; Window = $null; WhyOpen = $false; Failure = ''
-    Wide = $false; Tall = $false; Huge = $false; Layout = ''; MiniRing = 84; Rule = 0; Plugged = @{}; Drawn = $false
+    Wide = $false; Tall = $false; Huge = $false; Layout = ''; MiniRing = 84; Rule = 0; Plugged = @{}; AllAdvice = $false; Levels = ''; Drawn = $false
     Note = $null; Progress = $null; BusySince = [datetime]::MinValue; LookAt = [datetime]::MinValue; Admin = $null
     Live = $null; LiveSpace = $null; LiveKey = ''; LiveAt = [datetime]::MinValue; FullAt = [datetime]::MinValue; Hardware = $null; HardwareAt = $null; Gauge = @{}; Seen = $null; Faults = @{}
 }
@@ -85,7 +85,7 @@ foreach ($n in @('Root', 'Version', 'Test', 'TestText', 'FindTool', 'FindText', 
         'PanelColumn', 'Stage', 'StageHome', 'SceneBack', 'Glass', 'RingBox', 'Ring', 'RingCount', 'LegendBox', 'RingText', 'Legend', 'SceneFront', 'Titles', 'Sub',
         'Head', 'LiveDot', 'LiveText', 'Strip', 'MoreButton', 'StripItems', 'StageFix', 'FixArt', 'FixTitles', 'FixTabs', 'Hero', 'Note', 'NoteDot', 'NoteText',
         'NoteLog', 'HeroKicker', 'HeroTitle', 'HeroText', 'HeroBusy', 'HeroSteps', 'HeroAct', 'HeroButton', 'HeroButtonText', 'OtherButton', 'WhyButton', 'Why',
-        'WhyList', 'Todo', 'Advice', 'FixPanel', 'Below', 'StepTitles', 'StepHead', 'StepSub', 'PageHome', 'LiveTitle', 'Cable', 'Inside', 'PcPicture', 'Outside',
+        'WhyList', 'Todo', 'FixPanel', 'Below', 'StepTitles', 'StepHead', 'StepSub', 'PageHome', 'LiveTitle', 'Cable', 'Inside', 'PcPicture', 'Outside',
         'ThenText', 'PastTitle', 'PastNone', 'PastBox', 'Past', 'FirstScan', 'ListCard', 'ListTitle', 'List', 'Rules', 'CopySheet', 'PcTitle', 'PcFacts',
         'PageStep', 'Toast', 'ToastText', 'Veil', 'Dialog', 'DialogTitle', 'DialogText', 'DialogInput', 'DialogFoot', 'NoClient', 'DialogClose', 'DialogList')) {
     $ui[$n] = $win.FindName($n)
@@ -479,6 +479,16 @@ function Open-Guide {
     catch { Start-Process -FilePath $c.Page }
 }
 
+function Open-Windows {
+    # A page of Windows itself. Kivigi changes nothing there.
+    param([string]$Place)
+    if ($NoRun) { $App.Started += "windows $Place"; return }
+    switch ($Place) {
+        'storage'   { Start-Process -FilePath 'ms-settings:storagesense' }
+        'bitlocker' { Start-Process -FilePath 'control.exe' -ArgumentList '/name Microsoft.BitLockerDriveEncryption' }
+    }
+}
+
 function Get-DefectStep {
     # AutoFix is offered only for what it can end on this PC.
     $c = Get-Correction; $d = $App.State.Scans[-1].Defects
@@ -671,6 +681,46 @@ function Format-Size {
     return (L 'window.fact.gb' '{size} GB' @{ size = ([double]$Gb).ToString($(if ([double]$Gb -ge 100) { '0' } else { '0.#' }), $script:Culture) })
 }
 
+function Get-VolumeName {
+    # As Explorer names it: "PISO (D:)", or what it is when it has no name.
+    param($Volume, [bool]$Outside)
+    $label = "$($Volume.label)".Trim()
+    if ($label) { return "$label ($($Volume.letter))" }
+    if ($Outside) { return (L 'window.disk.usb' 'USB drive ({letter})' @{ letter = $Volume.letter }) }
+    return (L 'window.disk.local' 'Local disk ({letter})' @{ letter = $Volume.letter })
+}
+
+function Get-DiskName {
+    # The names of its volumes, and its model when it has no letter.
+    param($Disk)
+    $v = @($Disk.volumes | Where-Object { $_ -and $_.letter })
+    if ($v.Count -gt 0) { return (@($v | ForEach-Object { Get-VolumeName $_ ([bool]$Disk.outside) }) -join ', ') }
+    if ($Disk.model) { return "$($Disk.model)" }
+    return (L 'window.disk.noname' 'Disk without a name')
+}
+
+function Get-DiskModel {
+    # What stands behind the letter, or that it was not read.
+    param($Disk)
+    switch ("$($Disk.how)") {
+        'volume' { return (L 'window.disk.behind' 'Disk behind it: not read') }
+        'pool'   { return (L 'window.disk.pool' 'Several disks joined as one') }
+        'file'   { return (L 'window.disk.file' 'A file mounted as a disk') }
+    }
+    return "$($Disk.model)"
+}
+
+function Get-DiskKey { param($Disk) return "$($Disk.model)|$(@($Disk.volumes | Where-Object { $_ } | ForEach-Object { $_.letter }) -join ',')" }
+
+function Get-GaugeColor {
+    # The same rule as the advice. Memory has no such rule: nine tenths.
+    param([string]$Key, $Free, $Total)
+    $v = $null; if ($null -ne $App.Hardware) { $v = @($App.Hardware.disks | Where-Object { $_ -and -not $_.outside } | ForEach-Object { $_.volumes } | Where-Object { $_ -and $_.letter -eq $Key })[0] }
+    if ($null -eq $v) { return $(if ([double]$Free / [double]$Total -lt 0.1) { '#E5484D' } else { '#1A6BBC' }) }
+    switch (Get-SpaceLevel $Free $Total ([bool]$v.system)) { 'full' { return '#E5484D' } 'tight' { return '#D98A00' } }
+    return '#1A6BBC'
+}
+
 function Set-Gauge {
     # The bar and the words of one tile. They change in place, every few seconds.
     param([string]$Key, $Free, $Total)
@@ -682,7 +732,7 @@ function Set-Gauge {
         $g.Text.Text = L 'window.live.free' '{free} free of {total}' @{ free = (Format-Size $Free); total = (Format-Size $Total) }
         $g.Full.Width = New-Object System.Windows.GridLength([math]::Max([double]0.001, $used), [System.Windows.GridUnitType]::Star)
         $g.Rest.Width = New-Object System.Windows.GridLength([math]::Max([double]0.001, 1 - $used), [System.Windows.GridUnitType]::Star)
-        $g.Bar.Background = Get-Brush $(if ($used -gt 0.9) { '#E5484D' } else { '#1A6BBC' })
+        $g.Bar.Background = Get-Brush (Get-GaugeColor $Key $Free $Total)
     }
 }
 
@@ -722,7 +772,7 @@ function Get-ScreenName {
 
 function New-Tile {
     # One thing in the PC or connected to it. Gauges: key, prefix, free, total.
-    param([string]$Icon, [string]$Title, [string]$Note, [object[]]$Gauges = @(), [string]$Lock = '', [string]$Mark = '', [switch]$Fresh, [switch]$Bad)
+    param([string]$Icon, [string]$Title, [string]$Note, [string]$Sub = '', [object[]]$Gauges = @(), [string]$Lock = '', [string]$Mark = '', [switch]$Fresh, [switch]$Bad)
     $b = New-Object System.Windows.Controls.Border
     $b.Background = Get-Brush '#F4F7FB'; $b.CornerRadius = 11; $b.Padding = '12,9'; $b.Margin = '5'; $b.BorderThickness = 1.5
     $b.BorderBrush = Get-Brush $(if ($Bad) { '#E5484D' } elseif ($Fresh) { '#14A37F' } else { '#E2E8F1' })
@@ -733,7 +783,7 @@ function New-Tile {
     $t = New-Text $Title '#0F1E36' 13.5 'Semi' -OneLine
     [void]$s.Children.Add($t)
     if ($Mark) { [void]$s.Children.Add((New-Text $Mark '#0B6B52' 12 'Semi' '0,1,0,0' -OneLine)) }
-    if ($Note) { [void]$s.Children.Add((New-Text $Note '#56647A' 12.5 'Body' '0,1,0,0' -OneLine)) }
+    foreach ($x in @($Sub, $Note)) { if ($x) { [void]$s.Children.Add((New-Text $x '#56647A' 12.5 'Body' '0,1,0,0' -OneLine)) } }
     foreach ($g in $Gauges) {
         $words = New-Text '' '#56647A' 12.5 -OneLine
         [void]$s.Children.Add((New-Gauge -Key $g.Key -Words $words -Free $g.Free -Total $g.Total))
@@ -743,7 +793,7 @@ function New-Tile {
     }
     if ($Lock) { [void]$s.Children.Add((New-LockLine $Lock)) }
     [void]$d.Children.Add($s); $b.Child = $d
-    $b.ToolTip = @(@($Title, $Mark, $Note) | Where-Object { $_ }) -join "`n"
+    $b.ToolTip = @(@($Title, $Mark, $Sub, $Note) | Where-Object { $_ }) -join "`n"
     if ($Fresh) { Start-Fade $b 0 600 }
     return $b
 }
@@ -752,7 +802,7 @@ function New-DiskTile {
     param($Disk, [object[]]$Added = @(), [object[]]$Fresh = @())
     $v = @($Disk.volumes | Where-Object { $null -ne $_ })
     $read = @($v | Where-Object { $_.size })
-    $gauges = @($read | ForEach-Object { @{ Key = $_.letter; Name = $_.letter; Free = $_.free; Total = $_.size } })
+    $gauges = @($read | ForEach-Object { @{ Key = $_.letter; Name = $(if ($v.Count -gt 1) { $_.letter } else { '' }); Free = $_.free; Total = $_.size } })
     # One word for the disk: the weakest of its volumes.
     $lock = ''
     foreach ($x in @('on', 'locked', 'unread', 'off')) { if (@($v | Where-Object { $_.encryption -eq $x }).Count -gt 0) { $lock = $x } }
@@ -766,36 +816,113 @@ function New-DiskTile {
         'bad'     { L 'window.live.health.bad' 'faulty' }
         default   { L 'window.live.health.unread' 'health not read' }
     }
-    return (New-Tile -Icon $(if ($Disk.outside) { 'usb' } else { 'hard-drive' }) -Title $Disk.model -Mark $mark -Note (@(@($kind, (Format-Size $Disk.size), $health) | Where-Object { $_ }) -join ', ') `
+    return (New-Tile -Icon $(if ($Disk.outside) { 'usb' } else { 'hard-drive' }) -Title (Get-DiskName $Disk) -Mark $mark -Sub $(if ($v.Count -gt 0) { Get-DiskModel $Disk } else { '' }) -Note (@(@($kind, (Format-Size $Disk.size), $health) | Where-Object { $_ }) -join ', ') `
         -Gauges $gauges -Lock $lock -Fresh:($Fresh -contains $Disk) -Bad:($Disk.health -in @('warning', 'bad')))
 }
 
+function Get-PlugText {
+    # One sentence when a drive is plugged in: what matters about it here.
+    param($Disk)
+    $name = Get-DiskName $Disk; $v = @($Disk.volumes | Where-Object { $_ })
+    $has = { param($State) @($v | Where-Object { $_.encryption -eq $State }).Count -gt 0 }
+    if (@(Get-DefectRule) -contains 15) { return (L 'window.plug.run' '{disk} is plugged in. On this PC a USB stick can start a program: correct rule 15 before you use it.' @{ disk = $name }) }
+    if (& $has 'off') { return (L 'window.plug.open' '{disk} is not encrypted: put no customer data on it.' @{ disk = $name }) }
+    if (& $has 'locked') { return (L 'window.plug.locked' '{disk} is encrypted and locked. Open it in Explorer to type its password.' @{ disk = $name }) }
+    $free = @($v | Where-Object { $_.size })[0]
+    if ($null -eq $free) { return (L 'window.plug.plain' '{disk} is plugged in.' @{ disk = $name }) }
+    if (& $has 'on') { return (L 'window.plug.safe' '{disk} is encrypted. {free} free.' @{ disk = $name; free = (Format-Size $free.free) }) }
+    return (L 'window.plug.free' '{disk} is plugged in, {free} free. Its encryption was not read.' @{ disk = $name; free = (Format-Size $free.free) })
+}
+
+function Test-CanEncrypt { return ("$($App.State.Fact.Windows)" -and "$($App.State.Fact.Windows)" -notmatch '(?i)\b(home|famille|core)\b') }
+
 function Get-AdviceText {
+    # What to do, why, and the action that opens the right place.
     param($Advice)
-    $d = $Advice.Disk; $v = $Advice.Volume
-    $where = $d.model; $letters = @($d.volumes | Where-Object { $_ } | ForEach-Object { $_.letter }) -join ', '
-    if ($letters) { $where = "$where ($letters)" }
-    $day = ''
-    if (@($App.State.Scans).Count -gt 0) { $day = Format-Day $App.State.Scans[-1].At }
-    switch ($Advice.Kind) {
-        'fault'   { return (L 'window.advice.fault' 'Windows reports a problem on {disk}. Copy its data before anything else.' @{ disk = $where }) }
-        'full'    { return (L 'window.advice.full' '{letter} is almost full: {free} free of {total}.' @{ letter = $v.letter; free = (Format-Size $v.free); total = (Format-Size $v.size) }) }
-        'own'     { return (L 'window.advice.own' 'The Kivigi drive is not encrypted, and it holds the scans of your customers.') }
-        'open'    { return (L 'window.advice.open' '{disk} is not encrypted: whoever finds it can read it.' @{ disk = $where }) }
-        'added'   { return (L 'window.advice.added' '{disk} was not there at the scan of {date}.' @{ disk = $where; date = $day }) }
-        'removed' { return (L 'window.advice.removed' '{disk} was there at the scan of {date}, and is not any more.' @{ disk = $where; date = $day }) }
+    $d = $Advice.Disk; $v = $Advice.Volume; $n = @($Advice.Rules)
+    $where = if ($null -ne $d) { Get-DiskName $d } else { '' }
+    $one = if ($null -ne $v) { Get-VolumeName $v ([bool]$d.outside) } else { $where }
+    $day = ''; if (@($App.State.Scans).Count -gt 0) { $day = Format-Day $App.State.Scans[-1].At }
+    # Whole gigabytes: the exact figure moves every few seconds beside it.
+    $gb = { param($x) Format-Size $(if ([double]$x -ge 10) { [math]::Floor([double]$x) } else { $x }) }
+    $space = @((L 'window.do.storage' 'Open the storage settings of Windows'), 'windows:storage')
+    $lock = if (Test-CanEncrypt) { @((L 'window.do.bitlocker' 'Open BitLocker'), 'windows:bitlocker') } else { @((L 'window.do.noencrypt' 'This edition of Windows cannot encrypt it'), '') }
+    $pace = ''
+    if ($null -ne $Advice.Pace) { $pace = L 'window.advice.pace.why' 'Estimate from {count} scans since {date}: about {size} less each week.' @{ count = $Advice.Pace.Scans; date = (Format-Day $Advice.Pace.Since); size = (Format-Size $Advice.Pace.PerWeek) } }
+    $title = ''; $why = ''; $go = @('', '')
+    if ($n.Count -gt 0) {
+        # A correction that AutoFix can make comes first, when there is one.
+        $c = Get-Correction; $auto = @($c.Auto | ForEach-Object { $_.Rule }); $first = @(@($n | Where-Object { $auto -contains $_ }) + $n)[0]
+        $m = Get-Measure $first
+        $how = if ($auto -contains $first) { L 'window.fix.by.auto' 'AutoFix' } elseif ($c.Cards.ContainsKey([int]$first)) { L 'window.fix.by.guide' 'Command guide' } else { L 'window.fix.by.report' 'By hand, see the report' }
+        if ($m.Time) { $how = L 'window.fix.about' '{how}, about {time}' @{ how = $how; time = $m.Time } }
+        $go = @((L 'window.advice.go' '{rule}: {how}' @{ rule = "R$first"; how = $how }), "rule:$first")
+        $title = $m.Before; $why = $m.Risk
     }
+    switch ($Advice.Kind) {
+        'stick' {
+            $title = L 'window.advice.stick' '{disk} is plugged in, and a USB stick can start a program here' @{ disk = $where }
+            $why = if (@($d.volumes | Where-Object { $_ -and $_.encryption -eq 'off' }).Count -gt 0) { L 'window.advice.stick.open' 'It is not encrypted: whoever had it in hand could put a program on it.' } else { L 'window.advice.stick.why' 'What it holds can start as soon as it is plugged in.' }
+        }
+        'chain' {
+            $title = switch ($n -join '-') {
+                '15-29-11' { L 'window.chain.15.29.11' 'A USB stick can reach the passwords' }
+                '12-29-11' { L 'window.chain.12.29.11' 'Whoever switches this PC on can reach the passwords' }
+                '15-29'    { L 'window.chain.15.29' 'A USB stick can start a program with every right' }
+                '12-29'    { L 'window.chain.12.29' 'Whoever switches this PC on can get every right' }
+                '8-9'      { L 'window.chain.8.9' 'The shares open to someone without a name' }
+                '21-10'    { L 'window.chain.21.10' 'A password captured on the network is quickly guessed' }
+                '29-11'    { L 'window.chain.29.11' 'A program can read the passwords in silence' }
+                '10-9'     { L 'window.chain.10.9' 'One guessed password opens the shared folders' }
+            }
+            $parts = @($n | ForEach-Object { "$((Get-Measure $_).Before) (R$_)" }) -join ', '
+            $why = L 'window.chain.why' '{parts}. Correcting one of them breaks the chain.' @{ parts = $parts }
+        }
+        'fault' {
+            $title = L 'window.advice.fault' 'Copy the data of {disk}' @{ disk = $where }
+            $why = L 'window.advice.fault.why' 'Windows reports a problem on this disk. It may stop without warning.'
+            $go = @((L 'window.do.smart' 'Read its SMART health'), 'tool:4')
+        }
+        { $_ -in @('full', 'tight') } {
+            $title = if ($_ -eq 'full') { L 'window.advice.full' '{disk} is almost full: {free} free of {total}' @{ disk = $one; free = (& $gb $v.free); total = (Format-Size $v.size) } }
+                     else { L 'window.advice.tight' 'Little room left on {disk}: {free} free of {total}' @{ disk = $one; free = (& $gb $v.free); total = (Format-Size $v.size) } }
+            $why = if (-not $v.system) { L 'window.advice.room.data' 'Nothing more can be saved there once it is full.' }
+                   elseif ([double]$v.free -lt 12) { L 'window.advice.room.update' 'A large Windows update takes 6 to 11 GB or more: it may fail.' }
+                   else { L 'window.advice.room.system' 'Windows needs room to work and to update: a large update takes 6 to 11 GB or more.' }
+            if ($pace) { $why = (L 'window.advice.pace' '{disk} would be full around {date}' @{ disk = $one; date = (Format-Day (Get-Date).AddDays($Advice.Pace.Days)) }) + '. ' + $pace }
+            $r = $Advice.Room
+            if ($null -ne $r) {
+                $a = @{ disk = (Get-VolumeName $r $false); free = (& $gb $r.free) }
+                # Files must not leave an encrypted disk for an open one unnoticed.
+                $why += ' ' + $(if ($v.encryption -eq 'on' -and $r.encryption -eq 'off') { L 'window.advice.room.open' '{disk} has {free} free, but it is not encrypted.' $a } else { L 'window.advice.room.other' '{disk} has {free} free: files can move there.' $a })
+            }
+            $go = $space
+        }
+        'pace'    { $title = L 'window.advice.pace' '{disk} would be full around {date}' @{ disk = $one; date = (Format-Day (Get-Date).AddDays($Advice.Pace.Days)) }; $why = $pace; $go = $space }
+        'own'     { $title = L 'window.advice.own' 'Encrypt the Kivigi drive, {disk}' @{ disk = $one }; $why = L 'window.advice.own.why' 'It holds the scans of your customers, and whoever finds it can read them.'; $go = $lock }
+        'open'    { $title = L 'window.advice.open' '{disk} is not encrypted' @{ disk = $one }; $why = L 'window.advice.open.why' 'Whoever finds this drive can read it.'; $go = $lock }
+        'added'   { $title = L 'window.advice.added' '{disk} is new here' @{ disk = $where }; $why = L 'window.advice.added.why' 'It was not there at the scan of {date}.' @{ date = $day } }
+        'removed' { $title = L 'window.advice.removed' '{disk} is gone' @{ disk = $where }; $why = L 'window.advice.removed.why' 'It was there at the scan of {date}.' @{ date = $day } }
+    }
+    if ($Advice.New) { $why = (L 'window.advice.new' 'New since {date}.' @{ date = (Format-Day $App.State.Scans[-2].At) }) + ' ' + $why }
+    return [PSCustomObject]@{ Title = $title; Why = $why; Action = $go[0]; Go = $go[1] }
+}
+
+function Get-SpaceKey {
+    # Changes when the free space of a volume becomes a problem, or stops being one.
+    param($Record)
+    return (@($Record.disks | Where-Object { $_ -and -not $_.outside } | ForEach-Object { $_.volumes } | Where-Object { $_ } | ForEach-Object { "$($_.letter)$(Get-SpaceLevel $_.free $_.size ([bool]$_.system))" }) -join ' ')
 }
 
 function Show-Live {
     # Draws the PC again, when something came, went, or the page changed size.
     $h = $App.Hardware
     $ui.LiveTitle.Text = L 'window.live.title' 'This PC and what is connected to it'
-    foreach ($p in @($ui.Inside, $ui.Outside, $ui.PcPicture, $ui.Advice)) { $p.Children.Clear() }
+    foreach ($p in @($ui.Inside, $ui.Outside, $ui.PcPicture)) { $p.Children.Clear() }
     $App.Gauge = @{}
     if ($null -eq $h) {
         $ui.LiveText.Text = L 'window.live.wait' 'Reading...'; $ui.Cable.Visibility = 'Collapsed'; $ui.ThenText.Visibility = 'Collapsed'
-        Show-Scene
+        Show-Scene; Show-Todo
         return
     }
     $ui.Cable.Visibility = 'Visible'
@@ -804,8 +931,9 @@ function Show-Live {
     # What was plugged in while the window was open comes in gently.
     $fresh = @(); if ($null -ne $App.Seen) { $fresh = @((Compare-HardwareDisk -Before $App.Seen -Now $h).Added) }
     $App.Seen = $h
-    foreach ($d in @($fresh | Where-Object { $_.outside })) { $App.Plugged["$($d.model)"] = $App.HardwareAt }
-    foreach ($k in @($App.Plugged.Keys)) { if (@($h.disks | Where-Object { $_ -and $_.outside -and "$($_.model)" -eq $k }).Count -eq 0) { $App.Plugged.Remove($k) } }
+    foreach ($d in @($fresh | Where-Object { $_.outside })) { $App.Plugged[(Get-DiskKey $d)] = $App.HardwareAt }
+    foreach ($k in @($App.Plugged.Keys)) { if (@($h.disks | Where-Object { $_ -and $_.outside -and (Get-DiskKey $_) -eq $k }).Count -eq 0) { $App.Plugged.Remove($k) } }
+    if (-not $App.BusyTool) { foreach ($d in @($fresh | Where-Object { $_.outside } | Select-Object -First 1)) { Show-Toast (Get-PlugText $d) 12 } }
 
     # Inside.
     $none = L 'window.fact.unknown' 'not read'; $broken = L 'window.fact.broken' 'could not be shown'
@@ -873,16 +1001,8 @@ function Show-Live {
     [void]$ui.PcPicture.Children.Add((New-Text $App.State.Fact.Hostname '#0F1E36' 13.5 'Semi' '4,7,4,0' -Center))
     if ($App.State.Fact.Model) { [void]$ui.PcPicture.Children.Add((New-Text $App.State.Fact.Model '#56647A' 12 'Body' '4,0' -Center)) }
 
-    # What is worth a sentence. Nothing to say: nothing said.
-    Invoke-Part 'advice' {
-        $most = if ($App.Tall) { 3 } else { 2 }
-        foreach ($a in @(Get-HardwareAdvice -Now $h -Before $then | Select-Object -First $most)) {
-            $row = New-Object System.Windows.Controls.DockPanel; $row.Margin = '0,9,0,0'
-            $color = switch ($a.Kind) { 'fault' { '#FF8A82' } 'full' { '#FF8A82' } 'own' { '#F5B74E' } 'open' { '#F5B74E' } default { '#75BAFF' } }
-            $dot = New-Object System.Windows.Shapes.Ellipse; $dot.Width = 9; $dot.Height = 9; $dot.Fill = Get-Brush $color; $dot.Margin = '1,5,9,0'; $dot.VerticalAlignment = 'Top'
-            [void]$row.Children.Add($dot); [void]$row.Children.Add((New-Text (Get-AdviceText $a) '#C5D5EA' 14)); [void]$ui.Advice.Children.Add($row)
-        }
-    }
+    Invoke-Part 'advice' { Show-Todo }
+    $App.Levels = Get-SpaceKey $h
 
     # What the last scan saw, apart from what is there now.
     $ui.ThenText.Visibility = 'Collapsed'
@@ -921,7 +1041,10 @@ function Set-Pulse {
     foreach ($v in @($h.disks | Where-Object { $_ } | ForEach-Object { $_.volumes } | Where-Object { $_ -and $_.size })) {
         if ($Pulse.Free.ContainsKey($v.letter)) { $v.free = $Pulse.Free[$v.letter]; if ($App.Page -eq 'home') { Set-Gauge $v.letter $v.free $v.size } }
     }
-    if ($App.Page -eq 'home') { Show-LiveTime }
+    if ($App.Page -eq 'home') {
+        Show-LiveTime; $levels = Get-SpaceKey $h
+        if ($levels -ne $App.Levels) { $App.Levels = $levels; Invoke-Part 'advice' { Show-Todo } }
+    }
 }
 
 function Watch-Hardware {
@@ -971,7 +1094,7 @@ function Show-Home {
     }
     [System.Windows.Automation.AutomationProperties]::SetName($ui.Ring, "$($ui.RingCount.Text) $($ui.RingText.Text)")
 
-    Show-Detail; Show-Todo; Show-Live
+    Show-Detail; Show-Live
     $ui.Past.Children.Clear()
     $none = $s.Count -eq 0
     $ui.PastNone.Visibility = if ($none) { 'Visible' } else { 'Collapsed' }
@@ -1366,6 +1489,8 @@ function Invoke-Action {
         'rule'    { Select-Rule ([int]$value) }
         'tool'    { Close-Dialog; Start-Tool $value }
         'guide'   { Open-Guide $value }
+        'advice'  { $App.AllAdvice = -not $App.AllAdvice; Show-Todo }
+        'windows' { Open-Windows $value }
         'why'     { $App.WhyOpen = -not $App.WhyOpen; Show-Hero }
         'palette' { Open-Dialog 'palette' }
         'copy'    { Copy-Sheet }

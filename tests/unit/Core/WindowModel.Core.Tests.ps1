@@ -268,3 +268,82 @@ Describe 'Kivigi window: whose PC is this?' -Tag 'Fast' {
         @(Get-ChildItem -LiteralPath $script:Reports -Recurse -File | Where-Object { (Get-Content -LiteralPath $_.FullName -Raw) -match 'ctso' } | ForEach-Object { $_.Name }) | Should -Be @('window.json')
     }
 }
+
+Describe 'One list of what to do' -Tag 'Fast' {
+    BeforeAll {
+        function New-Volume { param([string]$Letter, [string]$Label, $Size, $Free, [string]$Crypt = 'on') [PSCustomObject]@{ letter = $Letter; label = $Label; size = $Size; free = $Free; encryption = $Crypt; kind = 3; system = ($Letter -eq 'C:') } }
+        function New-Drive { param([string]$Model, [bool]$Outside, $Volume, [bool]$Own = $false, [string]$Health = 'good') [PSCustomObject]@{ model = $Model; size = $Volume.size; kind = ''; outside = $Outside; health = $Health; how = 'disk'; own = $Own; system = $Volume.system; volumes = [object[]]@($Volume) } }
+        function New-Record { param([object[]]$Disks) [PSCustomObject]@{ schemaVersion = '1.1'; disks = [object[]]$Disks } }
+        function New-Letters { param([int[]]$Defects, [string]$Else = 'o') -join (1..42 | ForEach-Object { if ($Defects -contains $_) { 'd' } else { $Else } }) }
+        function New-Read { param([int]$DaysAgo, [int[]]$Defects, [string]$Else = 'o') [PSCustomObject]@{ At = $script:Now.AddDays(-$DaysAgo); Verdicts = (New-Letters $Defects $Else) } }
+        # A PC with two disks and little room on the first, and a stick.
+        $script:C = New-Drive 'NVMe HFS512' $false (New-Volume 'C:' 'Acer' 476 52.4)
+        $script:D = New-Drive 'ST2000' $false (New-Volume 'D:' 'PISO' 1863 464 'off')
+        $script:E = New-Drive 'USB DISK 3.0' $true (New-Volume 'E:' 'GIGASTONE' 117 80 'off')
+    }
+
+    It 'puts the defects, the disks and the stick in one order' {
+        $a = @(Get-WindowAdvice -Scans @(New-Read 1 @(9, 10, 15)) -Now (New-Record @($C, $D, $E)) -Plugged @('E:') -Today $Now)
+        $a.Kind | Should -Be @('stick', 'chain', 'tight')
+        $a[0].Disk.model | Should -Be 'USB DISK 3.0'; $a[0].Rules | Should -Be @(15)
+        $a[1].Rules | Should -Be @(10, 9)
+        $a[2].Volume.letter | Should -Be 'C:'; $a[2].Room.letter | Should -Be 'D:'
+    }
+
+    It 'says a defect once, whatever the defects' {
+        foreach ($set in @(@(8, 9, 10, 21), @(11, 12, 15, 29), @(9, 10, 11, 14, 15, 17, 21, 29, 31, 34, 36), @(20, 32, 42), @(1..42))) {
+            $a = @(Get-WindowAdvice -Scans @(New-Read 1 $set) -Now (New-Record @($C, $E)) -Today $Now)
+            @($a | ForEach-Object { $_.Rules } | Sort-Object) | Should -Be $set
+            @($a.Rank) | Should -Be @($a.Rank | Sort-Object)
+        }
+    }
+
+    It 'speaks of a stick and rule 15 together only when both are there now' {
+        $say = { param($Defects, $Disks) @(Get-WindowAdvice -Scans @(New-Read 1 $Defects) -Now (New-Record $Disks) -Today $Now).Kind }
+        & $say @(15) @($D) | Should -Be @('defect')
+        & $say @() @($D, $E) | Should -Be @('open')
+        & $say @(15) @($D, (New-Drive 'Ultra' $true (New-Volume 'F:' 'KIVIGI' 57 40 'on') $true)) | Should -Be @('defect') -Because 'the technician brought that one'
+    }
+
+    It 'puts a failing disk before everything, and never advises to move files to it' {
+        $bad = New-Drive 'ST2000' $false (New-Volume 'D:' 'PISO' 1863 464) $false 'warning'
+        $a = @(Get-WindowAdvice -Scans @(New-Read 1 @(8, 9)) -Now (New-Record @($C, $bad)) -Today $Now)
+        $a.Kind | Should -Be @('fault', 'chain', 'tight')
+        $a[2].Room | Should -BeNullOrEmpty
+    }
+
+    It 'says what the last scan has new and corrected, only for rules both scans read' {
+        $d = Get-WindowDifference -Scans @((New-Read 9 @(17, 31)), (New-Read 1 @(10, 31)))
+        $d.Lost | Should -Be @(10); $d.Fixed | Should -Be @(17)
+        $d = Get-WindowDifference -Scans @((New-Read 9 @(17) 'u'), (New-Read 1 @(10)))
+        $d.Lost.Count | Should -Be 0 -Because 'rule 10 was not read before'
+        (Get-WindowDifference -Scans @((New-Read 9 @(17)), (New-Read 1 @(10) 'u'))).Fixed.Count | Should -Be 0 -Because 'rule 17 was not read again'
+        $a = @(Get-WindowAdvice -Scans @((New-Read 9 @(8)), (New-Read 1 @(8, 36))) -Today $Now)
+        $a[0].Rules | Should -Be @(36); $a[0].New | Should -BeTrue; $a[1].New | Should -BeFalse
+    }
+
+    It 'adds the pace of a disk to the line that already speaks of it' {
+        $past = @(foreach ($p in @(@(42, 94.4), @(28, 80.4), @(14, 66.4))) { [PSCustomObject]@{ At = $Now.AddDays(-$p[0]); Record = (New-Record @((New-Drive 'NVMe HFS512' $false (New-Volume 'C:' 'Acer' 476 $p[1])))) } })
+        $a = @(Get-WindowAdvice -Now (New-Record @($C)) -Records $past -Today $Now)
+        $a.Kind | Should -Be @('tight'); $a[0].Pace.Days | Should -Be 52
+        $big = New-Drive 'NVMe HFS512' $false (New-Volume 'C:' 'Acer' 476 120)
+        $past = @(foreach ($p in @(@(42, 204), @(28, 176), @(14, 148))) { [PSCustomObject]@{ At = $Now.AddDays(-$p[0]); Record = (New-Record @((New-Drive 'NVMe HFS512' $false (New-Volume 'C:' 'Acer' 476 $p[1])))) } })
+        @(Get-WindowAdvice -Now (New-Record @($big)) -Records $past -Today $Now).Kind | Should -Be @('pace')
+    }
+
+    It 'says nothing when there is nothing to say' {
+        @(Get-WindowAdvice -Scans @(New-Read 1 @()) -Now (New-Record @($D)) -Today $Now).Count | Should -Be 0
+        @(Get-WindowAdvice -Scans @() -Now $null -Today $Now).Count | Should -Be 0
+    }
+
+    It 'adds up defects as the fleet dashboard does, and has a sentence for each' {
+        $code = [System.IO.File]::ReadAllText((Join-Path $script:RepoRoot 'SCRIPTS/Fleet/Kivigi-FleetInsight.psm1'))
+        $list = [regex]::Match($code, '(?s)\$script:Chains = @\((.*?)\n\)').Groups[1].Value
+        $fleet = @([regex]::Matches($list, '@\(([^)]*)\)') | ForEach-Object { ($_.Groups[1].Value -replace "[R' ]", '') -replace ',', '-' })
+        $mine = @(Get-WindowChain | ForEach-Object { $_ -join '-' })
+        $fleet.Count | Should -Be 7
+        @($mine | Select-Object -First 7) | Should -Be $fleet
+        $window = [System.IO.File]::ReadAllText((Join-Path $script:RepoRoot 'SCRIPTS/Core/Kivigi-Window.ps1'))
+        foreach ($m in $mine) { $window | Should -Match "'$m' +\{ L 'window\.chain\." }
+    }
+}
