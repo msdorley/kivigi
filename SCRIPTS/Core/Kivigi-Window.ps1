@@ -59,6 +59,7 @@ $script:Culture = [System.Globalization.CultureInfo]::GetCultureInfo($(if ($scri
 $App = @{
     State = $null; Page = 'home'; Busy = $null; BusyTool = ''; BusyCount = 0; Job = $null; Ready = $false
     Dialog = ''; Started = @(); ReadAt = [datetime]::MinValue; Back = $null; Window = $null; WhyOpen = $false; Failure = ''
+    Wide = $false; Tall = $false; Huge = $false; Layout = ''; MiniRing = 84
 }
 
 # ============================================================
@@ -72,9 +73,10 @@ $ui = @{}
 foreach ($n in @('Root', 'Version', 'Who', 'WhoClient', 'WhoPc', 'WhoChange', 'NavHome', 'NavHomeTitle', 'NavRead', 'NavReadTitle', 'NavReadNote',
         'NavFix', 'NavFixTitle', 'NavFixNote', 'NavProve', 'NavProveTitle', 'NavProveNote', 'NavTools', 'NavToolsTitle', 'DotRead', 'NumRead', 'DotFix', 'NumFix',
         'DotProve', 'NumProve', 'CapMin', 'CapMax', 'CapClose', 'Scroll', 'Head', 'Sub', 'FindTool', 'FindText', 'PageHome', 'PageStep', 'HeroKicker', 'HeroTitle', 'HeroText',
-        'HeroBusy', 'HeroAct', 'HeroButton', 'HeroButtonText', 'WhyButton', 'Why', 'WhyList', 'Ring', 'RingCount', 'RingText', 'PastTitle', 'PastNone',
+        'HeroBusy', 'HeroAct', 'HeroButton', 'HeroButtonText', 'OtherButton', 'WhyButton', 'Why', 'WhyList', 'Ring', 'RingCount', 'RingText', 'PastTitle', 'PastNone',
         'PastBox', 'Past', 'CopySheet', 'PcTitle', 'PcFacts', 'Toast', 'ToastText', 'Veil', 'Dialog', 'DialogTitle', 'DialogText', 'DialogInput',
-        'DialogFoot', 'NoClient', 'DialogClose', 'DialogList')) {
+        'DialogFoot', 'NoClient', 'DialogClose', 'DialogList', 'Body', 'Test', 'TestText', 'HeroRow', 'RingColumn', 'RulesColumn', 'RingBox',
+        'Rules', 'ListColumn', 'ListGap', 'ListCard', 'ListTitle', 'List', 'FirstScan')) {
     $ui[$n] = $win.FindName($n)
     if ($null -eq $ui[$n]) { throw "kivigi-window.xaml has no $n." }
 }
@@ -134,6 +136,83 @@ function Get-VerdictName {
     }
 }
 
+function Get-RuleName { param([int]$Number) return (Get-LocaleString -Key "report.anssi.rules.R$Number.name" -Default "R$Number") }
+
+function Get-RuleTip {
+    param([int]$Number, [string]$Letter)
+    return (L 'window.ring.rule' '{rule}, {verdict}' @{ rule = "R$Number"; verdict = (Get-VerdictName $Letter) }) + "`n" + (Get-RuleName $Number)
+}
+
+function New-Chapters {
+    # The ring, laid out by chapter of the ANSSI guide, and what its colours
+    # mean. Before the first scan every rule stands there as not read.
+    param([string]$Verdicts, [switch]$Dark)
+    $colors = if ($Dark) { $ringDark } else { $ringLight }
+    $quiet = if ($Dark) { '#CADBED' } else { '#3B4A60' }; $strong = if ($Dark) { '#FFFFFF' } else { '#0F1E36' }
+    $cell = if ($App.Tall) { 16 } else { 13 }; $size = if ($App.Tall) { 14 } else { 13 }
+    $panel = New-Object System.Windows.Controls.StackPanel
+    [void]$panel.Children.Add((New-Text (L 'window.rules' 'The 42 ANSSI rules, by theme') $strong ($size + 1) 'Semi' '0,0,0,9'))
+    $from = 0
+    foreach ($c in @(Get-WindowChapter)) {
+        $part = $Verdicts.Substring($from, $c.Last - $from)
+        $row = New-Object System.Windows.Controls.DockPanel
+        $row.Margin = if ($App.Tall) { '0,5' } else { '0,3' }
+        $cells = New-Object System.Windows.Controls.StackPanel
+        $cells.Orientation = 'Horizontal'; $cells.Width = 8 * ($cell + 4); $cells.VerticalAlignment = 'Center'
+        for ($i = 0; $i -lt $part.Length; $i++) {
+            $b = New-Object System.Windows.Controls.Border
+            $b.Width = $cell; $b.Height = $cell; $b.CornerRadius = 4; $b.Margin = '0,0,4,0'; $b.Background = Get-Brush $colors[[string]$part[$i]]
+            $b.ToolTip = Get-RuleTip -Number ($from + $i + 1) -Letter ([string]$part[$i])
+            [void]$cells.Children.Add($b)
+        }
+        [System.Windows.Controls.DockPanel]::SetDock($cells, 'Right'); [void]$row.Children.Add($cells)
+        $hit = $part.IndexOf('d') -ge 0
+        $name = Get-LocaleString -Key "report.anssi.modules.$($c.Id).title" -Default $c.Id
+        $t = New-Text $name $(if ($hit) { $strong } else { $quiet }) $size $(if ($hit) { 'Semi' } else { 'Body' }) '0,0,14,0' -OneLine
+        $t.ToolTip = $name; $t.VerticalAlignment = 'Center'; [void]$row.Children.Add($t)
+        [void]$panel.Children.Add($row); $from = $c.Last
+    }
+    $legend = New-Object System.Windows.Controls.WrapPanel
+    $legend.Margin = '0,11,0,0'
+    foreach ($k in @('d', 'o', 'p', 'h', 'u')) {
+        $n = $Verdicts.Length - $Verdicts.Replace($k, '').Length
+        if ($n -eq 0) { continue }
+        $item = New-Object System.Windows.Controls.StackPanel
+        $item.Orientation = 'Horizontal'; $item.Margin = '0,3,16,0'
+        $dot = New-Object System.Windows.Controls.Border
+        $dot.Width = 10; $dot.Height = 10; $dot.CornerRadius = 3; $dot.Margin = '0,1,6,0'; $dot.Background = Get-Brush $colors[$k]; $dot.VerticalAlignment = 'Center'
+        $word = switch ($k) {
+            'd' { L 'window.count.defect' '{count} {count|defect|defects}' @{ count = $n } }
+            'o' { L 'window.count.ok' '{count} verified' @{ count = $n } }
+            'p' { L 'window.count.partial' '{count} to complete' @{ count = $n } }
+            'h' { L 'window.count.hidden' '{count} not visible from a PC' @{ count = $n } }
+            'u' { L 'window.count.unread' '{count} not read' @{ count = $n } }
+        }
+        [void]$item.Children.Add($dot); [void]$item.Children.Add((New-Text $word $quiet 12.5)); [void]$legend.Children.Add($item)
+    }
+    [void]$panel.Children.Add($legend)
+    return $panel
+}
+
+function New-DefectList {
+    # The rules in defect at the last scan, by number: what is to be handled.
+    param([string]$Verdicts, [int]$Most = 42)
+    $hits = @(1..42 | Where-Object { $Verdicts[$_ - 1] -ceq 'd' })
+    $shown = if ($hits.Count -gt $Most) { @($hits | Select-Object -First ($Most - 1)) } else { $hits }
+    $panel = New-Object System.Windows.Controls.StackPanel
+    foreach ($n in $shown) {
+        $d = New-Object System.Windows.Controls.DockPanel
+        $d.Margin = '0,5'
+        $tag = New-Object System.Windows.Controls.Border
+        $tag.Background = Get-Brush '#FDE8E8'; $tag.CornerRadius = 5; $tag.Width = 38; $tag.Padding = '0,2'; $tag.Margin = '0,0,11,0'; $tag.VerticalAlignment = 'Top'
+        $tag.Child = New-Text "R$n" '#A3262A' 12 'Semi' -Center
+        $t = New-Text (Get-RuleName $n) '#0F1E36' 13 -OneLine; $t.ToolTip = $t.Text; $t.VerticalAlignment = 'Center'
+        [void]$d.Children.Add($tag); [void]$d.Children.Add($t); [void]$panel.Children.Add($d)
+    }
+    if ($hits.Count -gt $shown.Count) { [void]$panel.Children.Add((New-Text (L 'window.list.more' 'And {count} more.' @{ count = ($hits.Count - $shown.Count) }) '#56647A' 13 'Body' '0,5,0,0')) }
+    return $panel
+}
+
 function Add-Ring {
     # Draws the 42 segments into a canvas. With -Explain, each one says its rule.
     param($Canvas, [string]$Verdicts, [switch]$Dark, [switch]$Explain)
@@ -145,9 +224,7 @@ function Add-Ring {
         $p.Data = $arcs[$i]; $p.Fill = Get-Brush $colors[$letter]
         if ($letter -ceq 'd') { $p.Stroke = $p.Fill; $p.StrokeThickness = 1 }
         if ($Explain) {
-            $rule = "R$($i + 1)"
-            $name = Get-LocaleString -Key "report.anssi.rules.$rule.name" -Default ''
-            $p.ToolTip = (L 'window.ring.rule' '{rule}, {verdict}' @{ rule = $rule; verdict = (Get-VerdictName $letter) }) + $(if ($name) { "`n$name" } else { '' })
+            $p.ToolTip = Get-RuleTip -Number ($i + 1) -Letter $letter
         }
         [void]$Canvas.Children.Add($p)
     }
@@ -163,8 +240,8 @@ function New-MiniRing {
     $disc = New-Object System.Windows.Shapes.Ellipse
     $disc.Fill = Get-Brush '#FFFFFF'
     $g = New-Object System.Windows.Controls.Grid
-    $g.Width = 84; $g.Height = 84
-    $n = New-Text $Count '#0F1E36' 25 'Semi' -Center
+    $g.Width = $App.MiniRing; $g.Height = $App.MiniRing
+    $n = New-Text $Count '#0F1E36' ($App.MiniRing * 0.3) 'Semi' -Center
     $n.VerticalAlignment = 'Center'
     foreach ($e in @($disc, $v, $n)) { [void]$g.Children.Add($e) }
     $s = New-Object System.Windows.Controls.StackPanel
@@ -266,15 +343,20 @@ function New-Card {
     return $c
 }
 
+function Get-Length { param([string]$Text) return [System.Windows.GridLength](New-Object System.Windows.GridLengthConverter).ConvertFromString($Text) }
+
 function New-Columns {
-    param([object[]]$Left, [object[]]$Right)
+    # One stack of cards for each list given.
+    param([object[]]$Stacks)
     $g = New-Object System.Windows.Controls.Grid
-    foreach ($w in @('1*', '16', '1*')) { $c = New-Object System.Windows.Controls.ColumnDefinition; $c.Width = [System.Windows.GridLength](New-Object System.Windows.GridLengthConverter).ConvertFromString($w); [void]$g.ColumnDefinitions.Add($c) }
-    $at = 0
-    foreach ($side in @($Left, $Right)) {
+    foreach ($side in $Stacks) {
+        foreach ($w in @('16', '1*')) {
+            if ($w -eq '16' -and $g.ColumnDefinitions.Count -eq 0) { continue }
+            $c = New-Object System.Windows.Controls.ColumnDefinition; $c.Width = Get-Length $w; [void]$g.ColumnDefinitions.Add($c)
+        }
         $s = New-Object System.Windows.Controls.StackPanel
-        foreach ($e in $side) { [void]$s.Children.Add($e) }
-        [System.Windows.Controls.Grid]::SetColumn($s, $at); [void]$g.Children.Add($s); $at = 2
+        foreach ($e in @($side)) { [void]$s.Children.Add($e) }
+        [System.Windows.Controls.Grid]::SetColumn($s, $g.ColumnDefinitions.Count - 1); [void]$g.Children.Add($s)
     }
     return $g
 }
@@ -290,6 +372,24 @@ function Show-Toast {
     $ui.ToastText.Text = $Text; $ui.Toast.Visibility = 'Visible'; $toastTimer.Stop(); $toastTimer.Start()
 }
 
+function Get-ClueText {
+    param($Suggestion)
+    switch ($Suggestion.Kind) {
+        'domain' { return (L 'window.clue.domain' 'domain {value}' @{ value = $Suggestion.Value }) }
+        'tenant' { return (L 'window.clue.tenant' 'Microsoft Entra organisation "{value}"' @{ value = $Suggestion.Value }) }
+        default  { return (L 'window.clue.owner' 'organisation registered in Windows, "{value}"' @{ value = $Suggestion.Value }) }
+    }
+}
+
+function Get-SuggestionNote {
+    param($Suggestion)
+    switch ($Suggestion.Why) {
+        'seen' { return (L 'window.suggest.seen' 'Another PC of this customer has the same clue.') }
+        'name' { return (L 'window.suggest.name' 'This customer is already on the stick.') }
+        default { return (L 'window.suggest.new' 'This would be a new customer.') }
+    }
+}
+
 function Get-NextText {
     # Title, sentence, button, and what the button does.
     $n = $App.State.Next; $s = @($App.State.Scans); $d = 0
@@ -297,7 +397,13 @@ function Get-NextText {
     $scan = L 'window.next.scan.button' 'Scan this PC'
     switch ($n.Why) {
         'admin'   { return @((L 'window.next.admin' 'Reopen as administrator.'), (L 'window.next.admin.text' 'Without these rights, encryption, accounts and audit settings cannot be read. Their rules would stay unread.'), (L 'window.next.admin.button' 'Reopen as administrator'), 'elevate') }
-        'client'  { return @((L 'window.next.client' 'Choose the customer.'), (L 'window.next.client.text' 'This PC is not known yet. Its history will be filed under the customer you choose.'), (L 'window.next.client.button' 'Choose the customer'), 'client') }
+        'client'  {
+            $g = $App.State.Suggestion
+            if ($null -ne $g) { return @((L 'window.next.suggest' 'Is this {client}?' @{ client = $g.Client }), ((L 'window.next.suggest.found' 'Found on this PC: {clue}.' @{ clue = (Get-ClueText $g) }) + ' ' + (Get-SuggestionNote $g)), (L 'window.next.suggest.button' 'Yes, choose {client}' @{ client = $g.Client }), "client:$($g.Client)") }
+            $why = if (@($App.State.Fact.Clues | Where-Object { $_ }).Count -eq 0) { L 'window.next.client.noclue' 'Windows does not say which company owns this PC. Choose the customer once: Kivigi will then recognise this PC.' }
+                   else { L 'window.next.client.text' 'This PC is not known yet. Its history will be filed under the customer you choose.' }
+            return @((L 'window.next.client' 'Choose the customer.'), $why, (L 'window.next.client.button' 'Choose the customer'), 'client')
+        }
         'first'   { return @((L 'window.next.first' 'Make the first scan.'), (L 'window.next.first.text' 'It will be the starting point. Nothing is changed during a scan.'), $scan, 'tool:SCAN') }
         'old'     { return @((L 'window.next.old' 'Scan this PC.'), (L 'window.next.old.text' 'The last scan is {count} days old. Nothing is changed during a scan.' @{ count = $n.Days }), $scan, 'tool:SCAN') }
         'changed' { return @((L 'window.next.changed' 'Scan again to confirm.'), (L 'window.next.changed.text' 'AutoFix changed this PC after the last scan. Only a new scan says whether the corrections hold.'), $scan, 'tool:SCAN') }
@@ -348,6 +454,7 @@ function Show-Hero {
     }
     $t = Get-NextText
     $ui.HeroKicker.Text = L 'window.next' 'Next step'
+    $ui.OtherButton.Visibility = if ($App.State.Next.Why -eq 'client' -and $null -ne $App.State.Suggestion) { 'Visible' } else { 'Collapsed' }
     $ui.HeroTitle.Text = $t[0]; $ui.HeroText.Text = $t[1]; $ui.HeroButtonText.Text = $t[2]; $ui.HeroButton.Tag = $t[3]
     [System.Windows.Automation.AutomationProperties]::SetName($ui.HeroButton, $t[2])
     $ui.Why.Visibility = if ($App.WhyOpen) { 'Visible' } else { 'Collapsed' }
@@ -377,6 +484,7 @@ function Show-Home {
     }
     [System.Windows.Automation.AutomationProperties]::SetName($ui.Ring, "$($ui.RingCount.Text) $($ui.RingText.Text)")
 
+    Show-Wide
     $ui.Past.Children.Clear()
     $none = $s.Count -eq 0
     $ui.PastNone.Visibility = if ($none) { 'Visible' } else { 'Collapsed' }
@@ -393,14 +501,16 @@ function Show-Home {
     # The line joins the first ring to the last.
     $n = [math]::Max(1, $ui.Past.Children.Count)
     $half = [math]::Max(0, $ui.PastBox.ActualWidth / (2 * $n))
-    $ui.PastBox.Children[0].Margin = New-Object System.Windows.Thickness($half, 41, $half, 0)
+    $ui.PastBox.Children[0].Margin = New-Object System.Windows.Thickness($half, ($App.MiniRing / 2 - 1), $half, 0)
     $ui.PastBox.Children[0].Visibility = if ($n -gt 1) { 'Visible' } else { 'Hidden' }
 
     $ui.PcFacts.Children.Clear()
     $unknown = L 'window.fact.unknown' 'not read'
     $mem = if ($null -ne $f.FreeMemory) { L 'window.fact.gb' '{size} GB' @{ size = ([double]$f.FreeMemory).ToString('0.0', $script:Culture) } } else { $unknown }
-    foreach ($r in @(
-            @((L 'window.fact.windows' 'Windows'), $f.Windows), @((L 'window.fact.address' 'Address'), $f.Address),
+    $more = @()
+    if ($App.Tall) { $more = @(@((L 'window.fact.model' 'Model'), $f.Model), @((L 'window.fact.serial' 'Serial number'), $f.Serial), @((L 'window.fact.bios' 'BIOS'), $f.Bios)) }
+    foreach ($r in $more + @(
+            @((L 'window.fact.windows' 'Windows'), $(if ($App.Tall -and $f.Windows -and $f.Build) { "$($f.Windows) ($($f.Build))" } else { $f.Windows })), @((L 'window.fact.address' 'Address'), $f.Address),
             @((L 'window.fact.memory' 'Free memory'), $mem),
             @((L 'window.fact.rights' 'Rights'), $(if ($f.IsAdmin) { L 'window.fact.admin' 'Administrator' } else { L 'window.fact.user' 'Standard user' })))) {
         $line = New-Object System.Windows.Controls.Border
@@ -412,49 +522,123 @@ function Show-Home {
     }
 }
 
+function New-FileRows {
+    param([int]$Most = 9)
+    $names = @{
+        pdf = @((L 'window.file.pdf' 'Report (PDF)'), 'file-text'); html = @((L 'window.file.html' 'Report (web page)'), 'monitor')
+        guide = @((L 'window.file.guide' 'Command guide (PDF)'), 'square-terminal'); commands = @((L 'window.file.commands' 'Commands as text'), 'terminal')
+    }
+    $rows = @()
+    foreach ($k in @('pdf', 'html', 'guide', 'commands')) {
+        foreach ($x in @($App.State.Files | Where-Object { $_.Kind -eq $k })) { $rows += New-RowButton -Tag "open:$($x.Path)" -Icon $names[$k][1] -Title $names[$k][0] -Note $x.Name }
+    }
+    return @($rows | Select-Object -First $Most)
+}
+
+function Show-Wide {
+    # What a large window adds to the home page: the rules by theme beside the
+    # ring, then the defects by name, or the files to hand over.
+    $s = @($App.State.Scans); $last = if ($s.Count -gt 0) { $s[-1] } else { $null }
+    foreach ($p in @($ui.Rules, $ui.List, $ui.FirstScan)) { $p.Children.Clear() }
+    $ui.ListCard.Visibility = 'Collapsed'; $ui.ListColumn.Width = Get-Length '0'; $ui.ListGap.Width = Get-Length '0'
+    $ui.FirstScan.Visibility = 'Collapsed'
+    if (-not $App.Wide) { return }
+    [void]$ui.Rules.Children.Add((New-Chapters -Dark -Verdicts $(if ($null -ne $last) { $last.Verdicts } else { 'u' * 42 })))
+    if ($null -eq $last) {
+        foreach ($x in @(
+                @('shield-check', (L 'window.first.security' 'Security'), (L 'window.first.security.note' 'The protections of this PC')),
+                @('laptop', (L 'window.first.health' 'Health'), (L 'window.first.health.note' 'Hardware, disks, updates')),
+                @('network', (L 'window.first.network' 'Network'), (L 'window.first.network.note' 'Addresses, DNS, connection')),
+                @('file-text', (L 'window.first.report' 'Report'), (L 'window.first.report.note' 'PDF, web page, command guide')))) {
+            $b = New-Object System.Windows.Controls.StackPanel
+            $b.Margin = '0,0,14,0'
+            $i = New-Icon $x[0] '#1A6BBC' 26; $i.HorizontalAlignment = 'Left'
+            [void]$b.Children.Add($i); [void]$b.Children.Add((New-Text $x[1] '#0F1E36' 14 'Semi' '0,9,0,1')); [void]$b.Children.Add((New-Text $x[2] '#56647A' 13))
+            [void]$ui.FirstScan.Children.Add($b)
+        }
+        $ui.FirstScan.Visibility = 'Visible'
+        return
+    }
+    if ($last.Defects -gt 0) {
+        $ui.ListTitle.Text = L 'window.list.defects' 'What the last scan found'
+        [void]$ui.List.Children.Add((New-DefectList -Verdicts $last.Verdicts -Most $(if ($App.Tall) { 7 } else { 4 })))
+    } else {
+        $rows = @(New-FileRows -Most $(if ($App.Tall) { 4 } else { 3 }))
+        if ($rows.Count -eq 0) { return }
+        $ui.ListTitle.Text = L 'window.prove.files' 'Files of the last scan'
+        foreach ($r in $rows) { [void]$ui.List.Children.Add($r) }
+    }
+    $ui.ListCard.Visibility = 'Visible'; $ui.ListColumn.Width = Get-Length '3*'; $ui.ListGap.Width = Get-Length '16'
+}
+
+function Set-Layout {
+    # The page follows the size of the window: as designed up to about 1400
+    # wide, richer above, and larger as a whole on a very large screen.
+    $w = $ui.Root.ActualWidth; $h = $ui.Root.ActualHeight - 40
+    if ($w -le 0 -or $h -le 0) { return }
+    $k = [math]::Round([math]::Max([double]1, [math]::Min([double]1.6, [math]::Min($w / 1920, $h / 1000))), 2)
+    $wide = ($w / $k) -ge 1400; $huge = ($w / $k) -ge 1750; $tall = $huge -and ($h / $k) -ge 900
+    $now = "$k $wide $tall $huge"
+    if ($now -eq $App.Layout) { return }
+    $App.Layout = $now; $App.Wide = $wide; $App.Tall = $tall; $App.Huge = $huge
+    $ui.Body.LayoutTransform = New-Object System.Windows.Media.ScaleTransform($k, $k)
+    $App.MiniRing = if ($tall) { 116 } else { 84 }
+    $ring = if ($tall) { 410 } elseif ($wide) { 300 } else { 262 }
+    $ui.RingBox.Width = $ring; $ui.RingBox.Height = $ring
+    $ui.RingCount.FontSize = 74 * $ring / 262; $ui.RingCount.LineHeight = 76 * $ring / 262; $ui.RingText.FontSize = if ($tall) { 15 } else { 12.5 }
+    $ui.RingText.MaxWidth = $ring / 2
+    $ui.RingColumn.Width = Get-Length $(if ($wide) { "$($ring + 90)" } else { '290' })
+    $ui.RulesColumn.Width = Get-Length $(if ($tall) { '490' } elseif ($wide) { '430' } else { '0' })
+    $ui.HeroRow.MaxHeight = if ($wide) { [double]::PositiveInfinity } else { 460 }
+    $ui.HeroTitle.FontSize = if ($tall) { 46 } else { 34 }
+    $ui.HeroText.FontSize = if ($tall) { 18 } else { 15 }; $ui.HeroText.LineHeight = if ($tall) { 27 } else { 23 }; $ui.HeroText.MaxWidth = if ($tall) { 540 } else { 460 }
+    $ui.HeroKicker.FontSize = if ($tall) { 16 } else { 14 }; $ui.HeroButton.FontSize = if ($tall) { 17 } else { 15 }
+    $ui.Head.FontSize = if ($tall) { 28 } else { 24 }
+    if ($null -ne $App.State) { Show-Page }
+}
+
 function Show-Step {
     # A step of the path whose own screen is not built yet: what the last scan
     # says, then the tools of today. Nothing is made up here.
     param([string]$Page)
     $ui.PageStep.Children.Clear()
+    $main = @(); $side = @()
     $s = @($App.State.Scans); $last = if ($s.Count -gt 0) { $s[-1] } else { $null }
     $lastText = if ($null -ne $last) { L 'window.step.last' 'Last scan: {defects} on {date}.' @{ defects = (Get-DefectText $last.Defects); date = (Format-Day $last.At) } } else { L 'window.step.never' 'This PC has no scan on the stick yet.' }
     switch ($Page) {
         'read' {
             $ui.Head.Text = L 'window.read.head' 'Diagnose'; $ui.Sub.Text = $lastText
             $go = New-RowButton -Tag 'tool:SCAN' -Icon 'search' -Title $toolText['SCAN'][0] -Note (L 'window.read.scan' 'Security, health and network in one go, filed under {client}' @{ client = (Get-ClientLabel) })
-            [void]$ui.PageStep.Children.Add((New-Card (L 'window.read.main' 'The full scan') @($go)))
-            [void]$ui.PageStep.Children.Add((New-Card (L 'window.read.tools' 'One reading at a time') @($groups[0].Tools | ForEach-Object { New-ToolRow $_ })))
+            $main += New-Card (L 'window.read.main' 'The full scan') @($go)
+            $main += New-Card (L 'window.read.tools' 'One reading at a time') @($groups[0].Tools | ForEach-Object { New-ToolRow $_ })
+            if ($App.Wide) { $side += New-Card '' @(New-Chapters -Verdicts $(if ($null -ne $last) { $last.Verdicts } else { 'u' * 42 })) }
         }
         'fix' {
             $ui.Head.Text = L 'window.fix.head' 'Correct'; $ui.Sub.Text = $lastText
-            [void]$ui.PageStep.Children.Add((New-Card (L 'window.fix.tools' 'Corrections') @($groups[1].Tools | ForEach-Object { New-ToolRow $_ })))
-            [void]$ui.PageStep.Children.Add((New-Text (L 'window.fix.note' 'AutoFix keeps the previous setting on the stick, so most changes can be undone. Scan again afterwards: only a new scan confirms a correction.') '#56647A' 13 'Body' '4,0,0,0'))
+            $main += New-Card (L 'window.fix.tools' 'Corrections') @($groups[1].Tools | ForEach-Object { New-ToolRow $_ })
+            $main += (New-Text (L 'window.fix.note' 'AutoFix keeps the previous setting on the stick, so most changes can be undone. Scan again afterwards: only a new scan confirms a correction.') '#56647A' 13 'Body' '4,0,0,0')
+            if ($App.Wide -and $null -ne $last -and $last.Defects -gt 0) { $side += New-Card (L 'window.list.defects' 'What the last scan found') @(New-DefectList -Verdicts $last.Verdicts) }
         }
         'prove' {
             $ui.Head.Text = L 'window.prove.head' 'Prove'; $ui.Sub.Text = $lastText
-            $names = @{
-                pdf = @((L 'window.file.pdf' 'Report (PDF)'), 'file-text'); html = @((L 'window.file.html' 'Report (web page)'), 'monitor')
-                guide = @((L 'window.file.guide' 'Command guide (PDF)'), 'square-terminal'); commands = @((L 'window.file.commands' 'Commands as text'), 'terminal')
-            }
-            $files = @($App.State.Files)
-            $rows = @()
-            foreach ($k in @('pdf', 'html', 'guide', 'commands')) {
-                foreach ($x in @($files | Where-Object { $_.Kind -eq $k })) { $rows += New-RowButton -Tag "open:$($x.Path)" -Icon $names[$k][1] -Title $names[$k][0] -Note $x.Name }
-            }
+            $rows = @(New-FileRows)
             if ($rows.Count -eq 0) { $rows += New-Text (L 'window.prove.none' 'No report of the last scan on the stick.') '#3B4A60' 14 'Body' '0,2,0,6' }
             $rows += New-RowButton -Tag "open:$reportsDir" -Icon 'folder-open' -Title (L 'window.prove.folder' 'Reports folder') -Note $reportsDir
-            [void]$ui.PageStep.Children.Add((New-Card (L 'window.prove.files' 'Files of the last scan') $rows))
-            [void]$ui.PageStep.Children.Add((New-Card (L 'window.prove.tools' 'For the customer') @($groups[3].Tools | Where-Object { $_.Key -eq 'R' } | ForEach-Object { New-ToolRow $_ })))
+            $main += New-Card (L 'window.prove.files' 'Files of the last scan') $rows
+            $main += New-Card (L 'window.prove.tools' 'For the customer') @($groups[3].Tools | Where-Object { $_.Key -eq 'R' } | ForEach-Object { New-ToolRow $_ })
+            if ($App.Wide -and $null -ne $last) { $side += New-Card '' @(New-Chapters -Verdicts $last.Verdicts) }
         }
         'tools' {
             $ui.Head.Text = L 'window.tools.head' 'All tools'; $ui.Sub.Text = L 'window.tools.sub' 'The same as in the black menu. On this page, its keys work too.'
             $cards = @{}
             foreach ($g in $groups) { $cards[$g.Id] = New-Card $groupText[$g.Id] @($g.Tools | ForEach-Object { New-ToolRow $_ }) }
-            [void]$ui.PageStep.Children.Add((New-Columns @($cards.read, $cards.install) @($cards.fix, $cards.report)))
-            [void]$ui.PageStep.Children.Add((New-RowButton -Tag 'console' -Icon 'terminal' -Title (L 'window.tools.console' 'Open the black menu') -Note (L 'window.tools.console.note' 'In a console of its own')))
+            $stacks = if ($App.Huge) { @(@($cards.read), @($cards.fix, $cards.install), @($cards.report)) } else { @(@($cards.read, $cards.install), @($cards.fix, $cards.report)) }
+            $main += New-Columns $stacks
+            $main += (New-RowButton -Tag 'console' -Icon 'terminal' -Title (L 'window.tools.console' 'Open the black menu') -Note (L 'window.tools.console.note' 'In a console of its own'))
         }
     }
+    if ($side.Count -gt 0) { [void]$ui.PageStep.Children.Add((New-Columns @($main, $side))) }
+    else { foreach ($e in $main) { [void]$ui.PageStep.Children.Add($e) } }
 }
 
 function Show-Page {
@@ -491,7 +675,15 @@ function Show-DialogList {
         return
     }
     $r = Find-WindowClient -Clients $App.State.Clients -Query $q
-    foreach ($c in @($r.Matches)) {
+    $g = $App.State.Suggestion; $first = ''
+    if (-not $q.Trim() -and $null -ne $g) {
+        # The suggestion stands first. It is picked like any other, with a click.
+        $first = $g.Client
+        $right = New-Text (L 'window.suggest.tag' 'Suggestion') '#0B6B52' 12 'Semi' '10,0,4,0'
+        $note = (L 'window.next.suggest.found' 'Found on this PC: {clue}.' @{ clue = (Get-ClueText $g) }) + ' ' + (Get-SuggestionNote $g)
+        [void]$ui.DialogList.Children.Add((New-RowButton -Tag "client:$first" -Title $first -Note $note -Right $right -Initial $first.Substring(0, 1).ToUpperInvariant()))
+    }
+    foreach ($c in @($r.Matches | Where-Object { $_.Name -ne $first })) {
         $note = L 'window.client.machines' '{count} {count|PC|PCs}' @{ count = $c.Machines }
         if ($null -ne $c.LastScan) { $note = L 'window.client.seen' '{machines}, last scan on {date}' @{ machines = $note; date = (Format-Day $c.LastScan) } }
         $right = $null
@@ -503,7 +695,7 @@ function Show-DialogList {
         [void]$ui.DialogList.Children.Add((New-RowButton -Tag "client:$($r.Name)" -Title (L 'window.client.create' 'Create the customer "{name}"' @{ name = $r.Name }) -Note $note -Initial '+'))
     } elseif ($q.Trim() -and -not $r.Exact) {
         [void]$ui.DialogList.Children.Add((New-Notice (L 'window.client.short' '"{name}" cannot become a customer: at least 3 letters or digits are needed.' @{ name = $q.Trim() })))
-    } elseif (-not $q.Trim() -and @($r.Matches).Count -eq 0) {
+    } elseif (-not $q.Trim() -and -not $first -and @($r.Matches).Count -eq 0) {
         [void]$ui.DialogList.Children.Add((New-Notice (L 'window.client.empty' 'No customer on this stick yet. Type a name to create the first one.')))
     }
 }
@@ -635,7 +827,7 @@ function Invoke-Action {
         'console' { Start-Process -FilePath 'powershell.exe' -ArgumentList (Get-LauncherArgument @('-Console')) }
         'client'  {
             if ($null -eq $value) { Open-Dialog 'client'; return }
-            Save-WindowChoice -ReportsDir $reportsDir -Hostname $App.State.Fact.Hostname -Serial $App.State.Fact.Serial -Client $value
+            Save-WindowChoice -ReportsDir $reportsDir -Hostname $App.State.Fact.Hostname -Serial $App.State.Fact.Serial -Client $value -Clues $App.State.Fact.Clues
             Close-Dialog; Start-Reading
         }
     }
@@ -652,12 +844,20 @@ function Invoke-Safely {
 # FIXED TEXT AND EVENTS
 # ============================================================
 $ui.Version.Text       = $Version
+# A release carries its manifest. Anything else is a copy of the code, which may
+# be newer than the version it names.
+if (-not (Test-Path -LiteralPath (Join-Path $Root 'MANIFEST.json'))) {
+    $ui.TestText.Text = L 'window.test' 'test copy'
+    $ui.Test.ToolTip = L 'window.test.note' 'This copy is not a published release. It may contain changes made after the version shown.'
+    $ui.Test.Visibility = 'Visible'
+}
 $ui.NavHomeTitle.Text  = L 'window.nav.home' 'Home'
 $ui.NavReadTitle.Text  = $groupText.read;  $ui.NavReadNote.Text  = L 'window.nav.read' 'Read this PC'
 $ui.NavFixTitle.Text   = $groupText.fix;   $ui.NavFixNote.Text   = L 'window.nav.fix' 'After the scan'
 $ui.NavProveTitle.Text = L 'window.prove.head' 'Prove'; $ui.NavProveNote.Text = L 'window.nav.prove' 'Reports to hand over'
 $ui.NavToolsTitle.Text = L 'window.tools.head' 'All tools'
 $ui.FindText.Text      = L 'window.find' 'Find a tool'
+$ui.OtherButton.Content = L 'window.next.suggest.other' 'Choose another customer'
 $ui.WhyButton.Content  = L 'window.why' 'Why this step?'
 $ui.PastTitle.Text     = L 'window.past' 'This PC, scan after scan'
 $ui.PastNone.Text      = L 'window.past.none' 'Nothing yet. The first scan will show here, then each new one beside it.'
@@ -683,8 +883,9 @@ $ui.Veil.Add_MouseLeftButtonDown({ param($from, $e) if ($e.OriginalSource -eq $u
 $ui.Scroll.Add_SizeChanged({ $ui.Scroll.Tag = [double][math]::Max(0, $ui.Scroll.ActualHeight - 44) })
 $ui.PastBox.Add_SizeChanged({
     $n = [math]::Max(1, $ui.Past.Children.Count); $half = $ui.PastBox.ActualWidth / (2 * $n)
-    $ui.PastBox.Children[0].Margin = New-Object System.Windows.Thickness($half, 41, $half, 0)
+    $ui.PastBox.Children[0].Margin = New-Object System.Windows.Thickness($half, ($App.MiniRing / 2 - 1), $half, 0)
 })
+$ui.Root.Add_SizeChanged({ Invoke-Safely { Set-Layout } })
 $win.Add_StateChanged({ $ui.Root.Margin = if ($win.WindowState -eq 'Maximized') { '7' } else { '0' } })
 $win.Add_PreviewKeyDown({
     param($from, $e)

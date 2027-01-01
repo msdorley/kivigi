@@ -157,7 +157,8 @@ function Save-WindowChoice {
     #>
     param(
         [Parameter(Mandatory)][string]$ReportsDir, [Parameter(Mandatory)][string]$Hostname,
-        [AllowEmptyString()][string]$Serial = '', [AllowEmptyString()][string]$Client = ''
+        [AllowEmptyString()][string]$Serial = '', [AllowEmptyString()][string]$Client = '',
+        [AllowNull()][object[]]$Clues = @()
     )
     $p = Join-Path $ReportsDir $script:ChoiceFile
     $keep = @()
@@ -168,9 +169,97 @@ function Save-WindowChoice {
         } catch { $keep = @() }
     }
     if (-not (Test-Path -LiteralPath $ReportsDir)) { $null = New-Item -ItemType Directory -Path $ReportsDir -Force -ErrorAction Stop }
-    $keep += [PSCustomObject][ordered]@{ hostname = $Hostname; serial = $Serial.Trim(); client = (Format-WindowClientName $Client) }
+    $keep += [PSCustomObject][ordered]@{ hostname = $Hostname; serial = $Serial.Trim(); client = (Format-WindowClientName $Client); clues = [object[]]@($Clues | Where-Object { $_ } | ForEach-Object { "$($_.Kind):$($_.Value)".ToLowerInvariant() }) }
     $text = [PSCustomObject][ordered]@{ schemaVersion = '1.0'; choices = [object[]]$keep } | ConvertTo-Json -Depth 4
     [System.IO.File]::WriteAllText($p, $text, (New-Object System.Text.UTF8Encoding($false)))
+}
+
+# ============================================================
+# WHOSE PC IS THIS?
+# ============================================================
+function ConvertTo-WindowClue {
+    <#
+    .SYNOPSIS
+        What Windows says of the company that owns this PC, the surest first.
+        Names every PC may carry are left out: they would prove nothing.
+    .OUTPUTS
+        Kind (domain, tenant, owner), Value, and Name: the customer it reads as.
+    #>
+    param([AllowEmptyString()][string]$Domain = '', [AllowEmptyString()][string]$Tenant = '', [AllowEmptyString()][string]$Owner = '', [AllowEmptyString()][string]$Maker = '')
+    $out = @()
+    $parts = @($Domain.Trim().Trim('.').ToLowerInvariant().Split('.') | Where-Object { $_ })
+    if ($parts.Count -gt 0) {
+        # corp.contoso.com and contoso.local both read as Contoso.
+        $at = [math]::Max(0, $parts.Count - 2)
+        if ($at -gt 0 -and @('co', 'com', 'org', 'net', 'gov', 'gouv', 'ac', 'asso') -contains $parts[$at]) { $at-- }
+        $word = $parts[$at]
+        if (@('workgroup', 'domain', 'domaine', 'corp', 'ad', 'local', 'localdomain', 'internal', 'intra', 'intranet', 'lan', 'home', 'office', 'company', 'entreprise', 'test', 'example', 'onmicrosoft') -notcontains $word) {
+            $name = (@($word.Split('-') | Where-Object { $_ } | ForEach-Object { $_.Substring(0, 1).ToUpperInvariant() + $_.Substring(1) }) -join ' ')
+            $out += [PSCustomObject]@{ Kind = 'domain'; Value = ($parts -join '.'); Name = $name }
+        }
+    }
+    foreach ($x in @(@('tenant', $Tenant), @('owner', $Owner))) {
+        $value = Format-WindowClientName $x[1]
+        $key = ConvertTo-WindowSearchText $value
+        if (@('', 'default directory', 'repertoire par defaut', 'microsoft', 'microsoft corporation', 'windows', 'windows user', 'utilisateur windows', 'organization', 'organization name', 'organisation',
+                'company', 'company name', 'entreprise', 'home', 'maison', 'user', 'utilisateur', 'owner', 'none', 'n/a', 'n a', 'na', 'oem', 'test', 'hp', 'hp inc.', 'hewlett-packard', 'hewlett-packard company',
+                'dell', 'dell inc.', 'lenovo', 'acer', 'asus', 'asustek computer inc.', 'toshiba', 'samsung', 'msi', 'fujitsu', 'sony') -contains $key) { continue }
+        if ($Maker.Trim() -and $key -eq (ConvertTo-WindowSearchText $Maker)) { continue }
+        $out += [PSCustomObject]@{ Kind = $x[0]; Value = $value; Name = $value }
+    }
+    return $out
+}
+
+function Get-WindowClue {
+    <#
+    .SYNOPSIS
+        Reads those clues from Windows. Nothing is sent and nothing is changed.
+        A work account added to a personal PC (workplace join) is not read: it
+        does not say who owns the PC.
+    #>
+    $domain = ''; $tenant = ''; $owner = ''; $maker = ''
+    try { $c = @(Get-CimInstance Win32_ComputerSystem -ErrorAction Stop)[0]; $maker = "$($c.Manufacturer)"; if ($c.PartOfDomain) { $domain = "$($c.Domain)" } } catch { Write-Verbose "$_" }
+    try {
+        $d = & dsregcmd.exe /status 2>$null | Out-String
+        if ($d -match '(?m)^\s*AzureAdJoined\s*:\s*YES' -and $d -match '(?m)^[^\S\r\n]*TenantName[^\S\r\n]*:[^\S\r\n]*(\S[^\r\n]*)') { $tenant = $Matches[1].Trim() }
+    } catch { Write-Verbose "$_" }
+    try { $owner = "$((Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -ErrorAction Stop).RegisteredOrganization)" } catch { Write-Verbose "$_" }
+    return @(ConvertTo-WindowClue -Domain $domain -Tenant $tenant -Owner $owner -Maker $maker)
+}
+
+function Get-WindowSuggestion {
+    <#
+    .SYNOPSIS
+        The customer this PC seems to belong to, or $null. Only ever a
+        suggestion: the technician confirms it.
+    .OUTPUTS
+        Client, the clue (Kind, Value), and Why: seen (another PC of that
+        customer has the same clue), name (a customer of the stick has that
+        name) or new.
+    #>
+    param([Parameter(Mandatory)][string]$ReportsDir, [AllowNull()][object[]]$Clues = @(), [AllowNull()][object[]]$Clients = @())
+    $choices = @()
+    $p = Join-Path $ReportsDir $script:ChoiceFile
+    if (Test-Path -LiteralPath $p) {
+        try { $choices = @((Get-Content -LiteralPath $p -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json).choices | Where-Object { $null -ne $_ -and $_.client }) } catch { $choices = @() }
+    }
+    foreach ($c in @($Clues | Where-Object { $null -ne $_ })) {
+        $make = { param($Client, $Why) [PSCustomObject]@{ Client = (Format-WindowClientName $Client); Kind = $c.Kind; Value = $c.Value; Why = $Why } }
+        $mark = "$($c.Kind):$($c.Value)".ToLowerInvariant()
+        $seen = @($choices | Where-Object { @($_.clues) -contains $mark } | ForEach-Object { "$($_.client)" } | Sort-Object -Unique)
+        if ($seen.Count -eq 1) { return (& $make $seen[0] 'seen') }
+        if ($seen.Count -gt 1) { continue }   # shared by several customers: it says nothing
+        if (-not (Test-WindowClientName $c.Name)) { continue }
+        $r = Find-WindowClient -Clients $Clients -Query $c.Name
+        $hits = @($r.Matches)
+        if ($r.Exact) {
+            $folder = Get-FleetStoreFolderName -Client $r.Name
+            $hits = @($Clients | Where-Object { (Get-FleetStoreFolderName -Client $_.Name) -eq $folder })
+        }
+        if ($hits.Count -eq 1) { return (& $make $hits[0].Name 'name') }
+        if ($hits.Count -eq 0) { return (& $make $c.Name 'new') }
+    }
+    return $null
 }
 
 # ============================================================
@@ -368,6 +457,7 @@ function Get-WindowFact {
         $a = @(Get-CimInstance Win32_NetworkAdapterConfiguration -Filter 'IPEnabled = TRUE' -ErrorAction Stop | Sort-Object { if ($_.DefaultIPGateway) { 0 } else { 1 } })
         if ($a.Count -gt 0) { $f.Address = "$(@($a[0].IPAddress | Where-Object { $_ -match '^\d+(\.\d+){3}$' })[0])" }
     } catch { Write-Verbose "$_" }
+    $f.Clues = [object[]]@(Get-WindowClue)
     return [PSCustomObject]$f
 }
 
@@ -414,6 +504,9 @@ function Get-WindowState {
         $sure = @($hits | Where-Object { $_.Sure })
         if ($sure.Count -gt 0) { $client = $sure[0].Client; $has = $true; $known = $true }
     }
+    $clients = [object[]]@(Get-WindowClientList -ReportsDir $ReportsDir)
+    $suggestion = $null
+    if (-not $has) { $suggestion = Get-WindowSuggestion -ReportsDir $ReportsDir -Clues $Fact.Clues -Clients $clients }
     $mine = @()
     if ($has) {
         $folder = Get-FleetStoreFolderName -Client $client
@@ -429,7 +522,7 @@ function Get-WindowState {
     if ($list.Scans.Count -gt 0) { $files = @(Get-WindowReportFile -ReportsDir $ReportsDir -ReportId $list.Scans[-1].ReportId) }
     return [PSCustomObject]@{
         Fact = $Fact; Client = $client; HasClient = $has; Known = $known
-        Clients = [object[]]@(Get-WindowClientList -ReportsDir $ReportsDir)
+        Clients = $clients; Suggestion = $suggestion
         Scans = $list.Scans; ScanCount = $list.Count; Trend = (Get-WindowTrend -Scans $list.Scans)
         Next = (Get-WindowNextStep -IsAdmin $Fact.IsAdmin -HasClient $has -Scans $list.Scans -Changes $Changes -Now $Now)
         Files = [object[]]$files; Warning = $warning
@@ -453,13 +546,22 @@ function Get-WindowToolGroup {
     )
 }
 
+function Get-WindowChapter {
+    <#
+    .SYNOPSIS
+        The ten chapters of the ANSSI guide, each with its last rule.
+    #>
+    $id = @('I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'); $last = @(3, 7, 13, 18, 26, 29, 33, 35, 40, 42)
+    return @(0..9 | ForEach-Object { [PSCustomObject]@{ Id = $id[$_]; Last = $last[$_] } })
+}
+
 function Get-WindowRingArc {
     <#
     .SYNOPSIS
         The 42 segments of the ring, as path data in a 200 by 200 square: the
         same drawing as the fleet dashboard.
     #>
-    $ends = @(3, 7, 13, 18, 26, 29, 33, 35, 40, 42)   # last rule of each chapter
+    $ends = @(Get-WindowChapter | ForEach-Object { $_.Last })
     $gap = 3.0; $w = (360.0 - 10 * $gap) / 42; $at = $gap / 2
     $pt = {
         param([double]$R, [double]$Deg)
@@ -476,6 +578,6 @@ function Get-WindowRingArc {
 }
 
 Export-ModuleMember -Function Get-WindowBlocker, ConvertTo-WindowSearchText, Format-WindowClientName, Test-WindowClientName,
-    Get-WindowClientList, Find-WindowClient, Get-WindowChoice, Save-WindowChoice, Get-WindowVerdict, Get-WindowScanList,
+    Get-WindowClientList, Find-WindowClient, Get-WindowChoice, Save-WindowChoice, ConvertTo-WindowClue, Get-WindowClue, Get-WindowSuggestion, Get-WindowVerdict, Get-WindowScanList,
     Find-WindowMachine, Get-WindowTrend, Get-WindowChange, Get-WindowNextStep, Test-WindowAdmin, Get-WindowFact,
-    Get-WindowReportFile, Get-WindowState, Get-WindowToolGroup, Get-WindowRingArc
+    Get-WindowReportFile, Get-WindowState, Get-WindowToolGroup, Get-WindowChapter, Get-WindowRingArc

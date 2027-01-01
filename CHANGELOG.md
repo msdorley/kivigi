@@ -24,6 +24,10 @@ only lists additions is a marketing document.
   change. Customers are picked from a list or created on purpose, so a stray key
   no longer becomes a customer. French and English, offline, nothing to install.
   The steps Diagnose, Correct and Prove open today's tools for now.
+- **The window suggests the customer of a new PC** from its domain, its Microsoft
+  Entra organisation or the organisation registered in Windows, and says which.
+  It never chooses by itself: a wrong customer would mix two histories.
+- On a large screen the window adds the 42 rules by theme and the defects by name.
 - **The black menu stays**, and opens by itself where a window cannot: in WinPE,
   or where a company policy limits PowerShell. `-Console` asks for it, and
   `-Tool <key>` runs one tool of the menu and ends.

@@ -179,3 +179,53 @@ Describe 'The window offers what the black menu offers' -Tag 'Fast' {
         Get-WindowBlocker -LanguageMode 'FullLanguage' -Apartment 'STA' | Should -Be ''
     }
 }
+
+Describe 'Kivigi window: whose PC is this?' -Tag 'Fast' {
+    BeforeEach { $script:Reports = Join-Path ([System.IO.Path]::GetTempPath()) ('kvc ' + [guid]::NewGuid().ToString('N').Substring(0, 8)); $null = New-Item -ItemType Directory -Path $script:Reports }
+    AfterEach  { Remove-Item -LiteralPath $script:Reports -Recurse -Force }
+
+    It 'reads "<Domain>" as "<Name>"' -ForEach @(
+        @{ Domain = 'contoso.local'; Name = 'Contoso' }, @{ Domain = 'corp.contoso.com'; Name = 'Contoso' }, @{ Domain = 'contoso.co.uk'; Name = 'Contoso' }
+        @{ Domain = 'CABINET-EXEMPLE.LAN'; Name = 'Cabinet Exemple' }, @{ Domain = 'CONTOSO'; Name = 'Contoso' }
+    ) { @(ConvertTo-WindowClue -Domain $Domain)[0].Name | Should -Be $Name }
+
+    It 'takes no clue from <Case>' -ForEach @(
+        @{ Case = 'nothing'; Given = @{} }, @{ Case = 'a domain any company may have'; Given = @{ Domain = 'corp.local' } }, @{ Case = 'a workgroup'; Given = @{ Domain = 'WORKGROUP' } }
+        @{ Case = 'the name of the maker'; Given = @{ Owner = 'Exemple Computers'; Maker = 'Exemple Computers' } }, @{ Case = 'a default organisation'; Given = @{ Owner = 'Microsoft'; Tenant = 'Default Directory' } }
+    ) { @(ConvertTo-WindowClue @Given).Count | Should -Be 0 }
+
+    It 'suggests, and chooses nothing by itself' {
+        $fact = New-Fact; $fact | Add-Member Clues @(ConvertTo-WindowClue -Domain 'contoso.local')
+        $s = Get-WindowState -ReportsDir $script:Reports -Fact $fact -Changes @() -Now $script:Now
+        $s.HasClient | Should -BeFalse
+        $s.Next.Why | Should -Be 'client'
+        $s.Suggestion.Client | Should -Be 'Contoso'
+        $s.Suggestion.Why | Should -Be 'new'
+        @(Get-ChildItem -LiteralPath $script:Reports -Recurse).Count | Should -Be 0
+    }
+    It 'suggests the customer whose other PC has the same clue, under the name the technician gave' {
+        $clue = @(ConvertTo-WindowClue -Domain 'ctso.local')
+        Save-WindowChoice -ReportsDir $script:Reports -Hostname 'PC-1' -Serial 'A' -Client 'Contoso SARL' -Clues $clue
+        $g = Get-WindowSuggestion -ReportsDir $script:Reports -Clues $clue -Clients @()
+        $g.Client | Should -Be 'Contoso SARL'
+        $g.Why | Should -Be 'seen'
+    }
+    It 'suggests nothing when two customers share the clue, or two have that name' {
+        $clue = @(ConvertTo-WindowClue -Domain 'contoso.local')
+        $two = @([PSCustomObject]@{ Name = 'Contoso Lyon' }, [PSCustomObject]@{ Name = 'Contoso Paris' })
+        Get-WindowSuggestion -ReportsDir $script:Reports -Clues $clue -Clients $two | Should -BeNullOrEmpty
+        Save-WindowChoice -ReportsDir $script:Reports -Hostname 'PC-1' -Serial 'A' -Client 'Garage Exemple' -Clues $clue
+        Save-WindowChoice -ReportsDir $script:Reports -Hostname 'PC-2' -Serial 'B' -Client 'Cabinet Exemple' -Clues $clue
+        Get-WindowSuggestion -ReportsDir $script:Reports -Clues $clue -Clients @() | Should -BeNullOrEmpty
+    }
+    It 'finds a customer already on the stick by its name' {
+        $g = Get-WindowSuggestion -ReportsDir $script:Reports -Clues @(ConvertTo-WindowClue -Domain 'contoso.local') -Clients @([PSCustomObject]@{ Name = 'Contoso SARL' }, [PSCustomObject]@{ Name = 'Garage Exemple' })
+        $g.Client | Should -Be 'Contoso SARL'
+        $g.Why | Should -Be 'name'
+    }
+    It 'keeps the clue out of the scan history, which reports and dashboards read' {
+        Add-TestScan -Reports $script:Reports -Client 'Contoso SARL' -At $script:Now.AddDays(-1)
+        Save-WindowChoice -ReportsDir $script:Reports -Hostname 'PC-VENTES-03' -Serial 'SN-1' -Client 'Contoso SARL' -Clues @(ConvertTo-WindowClue -Domain 'ctso.local')
+        @(Get-ChildItem -LiteralPath $script:Reports -Recurse -File | Where-Object { (Get-Content -LiteralPath $_.FullName -Raw) -match 'ctso' } | ForEach-Object { $_.Name }) | Should -Be @('window.json')
+    }
+}

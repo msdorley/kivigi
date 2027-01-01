@@ -49,11 +49,12 @@ Describe 'The Kivigi window (Windows)' -Tag 'Slow' -Skip:(-not $script:OnWindows
         Add-TestScan 'Garage Exemple'  'PC-ATELIER-1' 'SN-4' 30 '---po-pppoppoopop-popp------opop-ppo-o---p'
 
         function Open-Window {
-            param([string]$Steps, [string]$Language = 'en', [string]$Name = 'PC-VENTES-03', [string]$Serial = 'SN-1', [switch]$NotAdmin)
+            param([string]$Steps, [string]$Language = 'en', [string]$Name = 'PC-VENTES-03', [string]$Serial = 'SN-1', [switch]$NotAdmin, [string]$Domain = '')
             $out = Join-Path $script:Stick 'notes.json'
             if (Test-Path -LiteralPath $out) { Remove-Item -LiteralPath $out }
             $a = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $script:RepoRoot 'tests\Open-TestWindow.ps1'), '-Root', $script:Stick, '-Steps', $Steps, '-Out', $out, '-Language', $Language, '-Hostname', $Name, '-Serial', $Serial)
             if ($NotAdmin) { $a += '-NotAdmin' }
+            if ($Domain) { $a += @('-Domain', $Domain) }
             if ($script:Pictures) { $a += @('-Pictures', $script:Pictures) }
             $ErrorActionPreference = 'Continue'
             $text = & powershell.exe $a 2>&1 | Out-String
@@ -82,6 +83,25 @@ Describe 'The Kivigi window (Windows)' -Tag 'Slow' -Skip:(-not $script:OnWindows
         (@($n.PSObject.Properties.Value | ForEach-Object { $_.Text }) -join "`n") | Should -Not -Match '\{\w+[}|]|\b(scan|scans|defects?|customer|report)\b'
     }
 
+    It 'fills a large window with the rules by theme and the defects by name, and keeps the small page as it was' {
+        $n = Open-Window -Language 'fr' -Steps 'say:small|view:1920x1040|say:home|shot:30-grand|page:read|shot:31-grand-lire|page:fix|say:fix|shot:32-grand-corriger|page:prove|shot:33-grand-prouver|page:tools|say:tools|shot:34-grand-outils|page:home|view:1536x824|say:middle|shot:35-moyen|view:2560x1400|say:huge|shot:36-tres-grand|view:1100x700|say:back'
+        foreach ($p in @('home', 'middle', 'huge')) {
+            Get-Words $n.$p | Should -Match 'par th.me'
+            Get-Words $n.$p | Should -Match '\nR10\n'
+            Get-Words $n.$p | Should -Match '4 .carts'
+        }
+        Get-Words $n.fix | Should -Match '\nR36\n'
+        Get-Words $n.home | Should -Match 'copie de test'
+        Get-Words $n.home | Should -Match '\nSN-1\n'
+        foreach ($p in @('small', 'back')) { Get-Words $n.$p | Should -Not -Match 'par th.me' }
+        foreach ($p in $n.PSObject.Properties) { $p.Value.Wide | Should -BeFalse -Because "$($p.Name) must fit in the window" }
+        $n = Open-Window -Language 'fr' -Name 'PC-NOUVEAU' -Serial 'SN-9' -Steps 'view:1920x1040|say:new|shot:37-grand-nouveau|page:read|say:read'
+        Get-Words $n.new | Should -Match '42 non lues'
+        Get-Words $n.new | Should -Not -Match '\d .cart'
+        $n = Open-Window -Name 'PC-DIRECTION' -Serial 'SN-3' -Steps 'view:1920x1040|say:clean|shot:38-large-clean-en'
+        Get-Words $n.clean | Should -Match 'Files of the last scan'
+    }
+
     It 'never creates a customer from a stray key, and files nothing until one is chosen' {
         $n = Open-Window -Name 'PC-NOUVEAU' -Serial 'SN-9' -Steps 'say:new|tool:SCAN|say:asked|type:r|say:stray|type:zz|say:zz|type:Menuiserie Exemple|say:typed|shot:8-client-en'
         $n.new.Hero    | Should -Be 'Choose the customer.'
@@ -90,6 +110,17 @@ Describe 'The Kivigi window (Windows)' -Tag 'Slow' -Skip:(-not $script:OnWindows
         Get-Words $n.stray | Should -Not -Match 'Create the customer'
         Get-Words $n.zz    | Should -Match 'cannot become a customer'
         Get-Words $n.typed | Should -Match 'Create the customer "Menuiserie Exemple"'
+        Test-Path -LiteralPath (Join-Path $script:Reports 'window.json') | Should -BeFalse
+    }
+
+    It 'suggests the customer it reads in Windows, and waits for a click' {
+        $n = Open-Window -Language 'fr' -Name 'PC-NEUF' -Serial 'SN-8' -Domain 'garage-exemple.local' -Steps 'say:home|shot:15-suggestion|client|say:list|shot:16-suggestion-liste|close|view:1920x1040|shot:39-grand-suggestion'
+        $n.home.Hero   | Should -Match '^Est-ce Garage Exemple'
+        $n.home.Button | Should -Be 'client:Garage Exemple'
+        Get-Words $n.home | Should -Match 'domaine garage-exemple\.local'
+        Get-Words $n.home | Should -Match 'Aucun client choisi'
+        Get-Words $n.list | Should -Match 'Suggestion'
+        Get-Words (Open-Window -Name 'PC-NEUF' -Serial 'SN-8' -Steps 'say:home').home | Should -Match 'Windows does not say which company'
         Test-Path -LiteralPath (Join-Path $script:Reports 'window.json') | Should -BeFalse
     }
 

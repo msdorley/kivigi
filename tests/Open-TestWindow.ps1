@@ -10,6 +10,7 @@
       page:tools, client:Name, ...   what a button does (its Tag)
       type:text                      what is typed in the open dialog
       size:1093x614                  size of the window
+      view:1920x1040                 size of the page, even larger than this screen
       say:name                       note every text shown now
       shot:name                      picture in -Pictures, when given
 .PARAMETER Out
@@ -17,15 +18,17 @@
 #>
 param(
     [Parameter(Mandatory)][string]$Root, [Parameter(Mandatory)][string]$Steps, [Parameter(Mandatory)][string]$Out,
-    [string]$Language = 'en', [string]$Hostname = 'PC-VENTES-03', [string]$Serial = 'SN-1', [switch]$NotAdmin, [string]$Pictures = ''
+    [string]$Language = 'en', [string]$Hostname = 'PC-VENTES-03', [string]$Serial = 'SN-1', [switch]$NotAdmin, [string]$Domain = '', [string]$Pictures = ''
 )
 $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $Root 'SCRIPTS\Core\Kivigi-Locale.psm1') -DisableNameChecking
 $null = Initialize-Locale -Language $Language -ConfigDir (Join-Path $Root 'CONFIG')
 $fact = [PSCustomObject]@{
     Hostname = $Hostname; Serial = $Serial; Model = 'Exemple 14'; Bios = '1.0'; Windows = '11 Pro'; Build = '26100'
-    Address = '192.168.1.43'; FreeMemory = 9.4; IsAdmin = (-not $NotAdmin)
+    Address = '192.168.1.43'; FreeMemory = 9.4; IsAdmin = (-not $NotAdmin); Clues = @()
 }
+Import-Module (Join-Path $Root 'SCRIPTS\Core\Kivigi-WindowModel.psm1') -DisableNameChecking
+$fact.Clues = [object[]]@(ConvertTo-WindowClue -Domain $Domain)
 $global:KwNotes = [ordered]@{}; $global:KwQueue = New-Object System.Collections.Queue; $global:KwPictures = $Pictures; $global:KwWait = 0
 foreach ($s in $Steps.Split('|')) { $global:KwQueue.Enqueue($s.Trim()) }
 
@@ -53,6 +56,11 @@ $ready = {
             switch ($verb) {
                 'type' { $a.Ui.DialogInput.Text = $rest }
                 'size' { $w, $h = $rest.Split('x'); $a.Window.Width = [double]$w; $a.Window.Height = [double]$h }
+                'view' {
+                    $w, $h = $rest.Split('x'); $r = $a.Ui.Root
+                    if ($r.Parent -is [System.Windows.Window]) { $c = New-Object System.Windows.Controls.Canvas; $a.Window.Content = $c; [void]$c.Children.Add($r) }
+                    $r.Width = [double]$w; $r.Height = [double]$h; $a.Window.UpdateLayout()
+                }
                 'say'  {
                     $a.Window.UpdateLayout()
                     $global:KwNotes[$rest] = [ordered]@{
