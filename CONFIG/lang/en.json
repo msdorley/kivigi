@@ -4557,6 +4557,15 @@
       "none": "-",
       "pct": "{n}%",
       "points": "{s} {n|pt|pts}",
+      "act": {
+        "wifi": "Secure the Wi-Fi network",
+        "windows": "Move to a supported version of Windows"
+      },
+      "risk": {
+        "high": "High risk",
+        "medium": "Medium risk",
+        "low": "Limited risk"
+      },
       "fw": {
         "anssi": "ANSSI hygiene guide",
         "nis2": "NIS2, Article 21",
@@ -4609,7 +4618,8 @@
         "stable": "{n} {n|is stable|are stable}",
         "baseline": "{n} {n|has|have} a first scan only",
         "silent": "{n} {n|has|have} not been scanned for more than {days} days",
-        "top": "The most common defect is rule {item}, on {n} {n|workstation|workstations}."
+        "startTwo": "Start with {a} and {b}.",
+        "startOne": "Start with {a}."
       },
       "and": "and",
       "reason": {
@@ -4623,6 +4633,7 @@
       "unchanged": "No change",
       "worse": "{n} worse",
       "better": "{n} better",
+      "offset": "score held",
       "detail": {
         "worse": "Got worse over the period",
         "better": "Got better over the period",
@@ -4664,6 +4675,8 @@
       "h": {
         "aiSummary": "Written summary",
         "first": "What to correct first",
+        "exposed": "The workstations to start with",
+        "actions": "The corrections, by risk",
         "machines": "Workstation by workstation",
         "posture": "The fleet over time",
         "heatmap": "Rule by rule, across the fleet",
@@ -4673,13 +4686,18 @@
       "noneRecent": "No workstation has a recent scan: what to correct today is not known.",
       "noDefects": "No defect was observed on the workstations scanned recently.",
       "sub": {
-        "first": "The defects present on the most workstations today. One correction, applied everywhere.",
-        "machines": "The hollow circle is the score at the start of the period, the solid one the score at the last scan.",
+        "notSilent": "Silent workstations are not counted here.",
+        "exposed": "The lowest scores among those with a high-risk defect.",
+        "first": "Order set by Kivigi: first what opens a workstation to an attack, then what makes it worse, then traces and organisation. At equal risk, what affects the most workstations.",
+        "machines": "The hollow circle is the score at the start of the period, the solid one the score at the last scan. A workstation is getting worse as soon as one rule does, even if its score holds.",
         "rules": "State at the last scan. Rules verified on every workstation, or that no workstation can show, are left out.",
         "worsened": "Between the two scans compared on each workstation, silent ones included."
       },
+      "exposedOf": "{total} {total|defect|defects}, {n} at high risk",
       "onMachines": "{n} of {total} workstations",
       "newOn": "{n} new",
+      "ruleRef": "ANSSI rule {item}",
+      "restFirst": "{n} other {n|defect is|defects are} in the rule by rule grid.",
       "find": "Find a workstation",
       "sort": {
         "label": "Sort by",
@@ -4692,10 +4710,12 @@
       "shown": "{n} of {total} shown",
       "csv": "Export for Excel",
       "note": {
-        "posture": "Average score of the workstations with a recent scan on each date. The line also moves when a workstation joins or goes silent; the change shown at the top of the page compares the same workstations."
+        "posture": "Average score of the workstations with a recent scan on each date. The line also moves when a workstation joins or goes silent; the change at the top of the page does not."
       },
       "nothingWorsened": "Nothing got worse over the period.",
       "worseOn": "Worse on {n} {n|workstation|workstations}",
+      "restWorse": "And {n} more, on fewer workstations.",
+      "alsoIn": "Also worse under {name}",
       "method": {
         "scoresTitle": "The scores",
         "scores": "ANSSI: the share of the rules readable on a workstation that were found verified. NIS2 and ISO: the share of the points covered where nothing was found, through the Kivigi cross-reference. What could not be read is left out of the score, never counted as a failure.",

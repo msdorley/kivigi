@@ -4557,6 +4557,15 @@
       "none": "-",
       "pct": "{n} %",
       "points": "{s} {n|pt|pts}",
+      "act": {
+        "wifi": "Sécuriser le réseau Wi-Fi",
+        "windows": "Passer à une version de Windows encore suivie"
+      },
+      "risk": {
+        "high": "Risque élevé",
+        "medium": "Risque moyen",
+        "low": "Risque limité"
+      },
       "fw": {
         "anssi": "Guide d'hygiène ANSSI",
         "nis2": "NIS2, article 21",
@@ -4609,7 +4618,8 @@
         "stable": "{n} {n|est stable|sont stables}",
         "baseline": "{n} {n|n'a qu'un premier relevé|n'ont qu'un premier relevé}",
         "silent": "{n} {n|n'a|n'ont} pas été {n|relevé|relevés} depuis plus de {days} jours",
-        "top": "L'écart le plus répandu est la règle {item}, sur {n} {n|poste|postes}."
+        "startTwo": "Commencez par {a} et {b}.",
+        "startOne": "Commencez par {a}."
       },
       "and": "et",
       "reason": {
@@ -4623,6 +4633,7 @@
       "unchanged": "Inchangé",
       "worse": "{n} en recul",
       "better": "{n} en progrès",
+      "offset": "score maintenu",
       "detail": {
         "worse": "En recul sur la période",
         "better": "En progrès sur la période",
@@ -4664,6 +4675,8 @@
       "h": {
         "aiSummary": "Synthèse rédigée",
         "first": "À corriger en premier",
+        "exposed": "Les postes à traiter en premier",
+        "actions": "Les corrections, par risque",
         "machines": "Poste par poste",
         "posture": "Le parc dans le temps",
         "heatmap": "Règle par règle, sur tout le parc",
@@ -4673,13 +4686,18 @@
       "noneRecent": "Aucun poste n'a de relevé récent : ce qu'il faut corriger aujourd'hui n'est pas connu.",
       "noDefects": "Aucun écart n'a été constaté sur les postes relevés récemment.",
       "sub": {
-        "first": "Les écarts présents aujourd'hui sur le plus de postes. Une même correction, à appliquer partout.",
-        "machines": "Le cercle vide est le score au début de la période, le cercle plein celui du dernier relevé.",
+        "notSilent": "Les postes silencieux ne sont pas comptés ici.",
+        "exposed": "Les scores les plus bas parmi ceux qui ont un écart à risque élevé.",
+        "first": "Ordre établi par Kivigi : d'abord ce qui ouvre un poste à une attaque, puis ce qui l'aggrave, puis les traces et l'organisation. À risque égal, ce qui touche le plus de postes.",
+        "machines": "Le cercle vide est le score au début de la période, le cercle plein celui du dernier relevé. Un poste recule dès qu'une règle recule, même si son score tient.",
         "rules": "État au dernier relevé. Les règles vérifiées sur tous les postes, ou qu'aucun poste ne peut montrer, ne figurent pas ici.",
         "worsened": "Entre les deux relevés comparés de chaque poste, postes silencieux compris."
       },
+      "exposedOf": "{total} {total|écart|écarts}, dont {n} à risque élevé",
       "onMachines": "{n} {n|poste|postes} sur {total}",
       "newOn": "dont {n} {n|nouveau|nouveaux}",
+      "ruleRef": "Règle ANSSI {item}",
+      "restFirst": "{n} {n|autre écart figure|autres écarts figurent} dans la grille règle par règle.",
       "find": "Chercher un poste",
       "sort": {
         "label": "Trier par",
@@ -4692,10 +4710,12 @@
       "shown": "{n} sur {total} affichés",
       "csv": "Exporter vers Excel",
       "note": {
-        "posture": "Score moyen des postes ayant un relevé récent à chaque date. La courbe bouge aussi quand un poste rejoint le parc ou devient silencieux ; l'évolution affichée en haut de page compare les mêmes postes."
+        "posture": "Score moyen des postes ayant un relevé récent à chaque date. La courbe bouge aussi quand un poste rejoint le parc ou devient silencieux ; pas l'évolution affichée en haut de page."
       },
       "nothingWorsened": "Rien n'a reculé sur la période.",
       "worseOn": "En recul sur {n} {n|poste|postes}",
+      "restWorse": "Et {n} de plus, sur moins de postes.",
+      "alsoIn": "En recul aussi selon {name}",
       "method": {
         "scoresTitle": "Les scores",
         "scores": "ANSSI : part des règles lisibles sur un poste et trouvées vérifiées. NIS2 et ISO : part des points couverts sans constat, au travers de la correspondance Kivigi. Ce qui n'a pas pu être lu est exclu du score, jamais compté comme un échec.",

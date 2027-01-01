@@ -25,13 +25,16 @@ changes its verdict.
 ### Changed
 
 - **The fleet dashboard is redesigned**, in the style of the ANSSI report. It
-  opens with the answer in one sentence, then what to correct first, each
-  workstation, the trend, and each rule on each workstation. It follows
+  opens with the answer in one sentence and one score, ANSSI's, with NIS2 and
+  ISO 27001 beside it. Then come what to correct first, each workstation, the trend, and each rule on each workstation. It follows
   `CONFIG\brand.json`, and fits phones as well as desks.
 - It can be used, not only read: search, filter by state, sort, open a
   workstation, switch between ANSSI, NIS2 and ISO 27001, export to CSV. The one
   script is inside the file and pinned by its fingerprint; nothing is loaded
   from the network.
+- What to correct first is ranked by risk, and worded as an action ("Repair
+  Windows Update") with the rule number beside it. The ranking is Kivigi's, not
+  ANSSI's, and the page says so. The weakest workstations are named above it.
 - The report renderer and the dashboard share their brand, font and PDF code
   (`SCRIPTS\Compliance\Kivigi-ReportKit.ps1`).
 
@@ -47,11 +50,12 @@ changes its verdict.
 ### Fixed
 
 - The change of the fleet scores compared two averages over different
-  workstations. A weak workstation going silent looked like progress: on the
-  demonstration fleet, +4 points where the same 8 workstations gained 1. The
+  workstations. A weak workstation going silent looked like progress. The
   change now compares the same workstations and says how many.
 - An empty fleet, or one with no recent scan, no longer reads as a fleet with
   nothing to correct.
+- The demonstration fleet broke rules that no real scan reports as a defect,
+  such as R4 or R19. It now breaks only what the report can find.
 
 ## [0.15.0] - 2027-01-01
 

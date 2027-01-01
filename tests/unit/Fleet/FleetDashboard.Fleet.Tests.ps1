@@ -184,6 +184,45 @@ Describe 'What the page puts first' -Tag 'Fast' {
         @($p | ForEach-Object { $_.item }) | Should -Be @('R2', 'R1')
         $p[0].machinesWithDefect | Should -Be 2
     }
+    It 'puts a way into the workstation before a more common but limited defect' {
+        $ok = New-Snap @{ R12 = 'ok'; R36 = 'ok' }
+        $m = @(
+            (New-Machine -Id ('1' * 64) -Label 'P1' -Snaps @($ok, (New-Snap @{ R12 = 'defect'; R36 = 'defect' })) -Days @(1, 20)),
+            (New-Machine -Id ('2' * 64) -Label 'P2' -Snaps @($ok, (New-Snap @{ R12 = 'ok'; R36 = 'defect' })) -Days @(1, 20))
+        )
+        $b = Get-Built -Machines $m
+        $p = @($b.Built.Model.priorities)
+        @($p | ForEach-Object { $_.item }) | Should -Be @('R12', 'R36')
+        @($p | ForEach-Object { $_.risk }) | Should -Be @(3, 1)
+        # Only the workstation with a way in is named to start with.
+        @($b.Built.Model.exposed | ForEach-Object { $_.label }) | Should -Be @('P1')
+        $b.Html | Should -Match 'Start with .*P1'
+        $b.Html | Should -Match 'Order set by Kivigi'
+    }
+    It 'names the lowest scores first among the exposed workstations' {
+        $m = @(
+            (New-Machine -Id ('1' * 64) -Label 'MID' -Snaps @(New-Snap @{ R9 = 'defect'; R12 = 'ok'; R36 = 'ok' }) -Days @(20)),
+            (New-Machine -Id ('2' * 64) -Label 'LOW' -Snaps @(New-Snap @{ R9 = 'defect'; R12 = 'gap'; R36 = 'gap' }) -Days @(20))
+        )
+        @((Get-Built -Machines $m).Built.Model.exposed | ForEach-Object { $_.label }) | Should -Be @('LOW', 'MID')
+    }
+    It 'says what to do for every rule the report can find in defect' {
+        $src = [System.IO.File]::ReadAllText((Join-Path $script:RepoRoot 'SCRIPTS\Compliance\Build-ANSSIData.ps1'))
+        $can = @([regex]::Matches($src, '(?s)function Get-(R\d+)\b.*?(?=\nfunction |\z)') | Where-Object { $_.Value -match "'defect'" } | ForEach-Object { $_.Groups[1].Value })
+        $can.Count | Should -BeGreaterThan 10
+        foreach ($lang in 'en', 'fr') {
+            $b = Get-Content -LiteralPath (Join-Path $script:RepoRoot "CONFIG\lang\$lang.json") -Raw -Encoding UTF8 | ConvertFrom-Json
+            foreach ($r in $can) {
+                if ($r -in @('R20', 'R35')) { continue }
+                "$($b.report.anssi.measures.$r.defect.card.t)" | Should -Not -BeNullOrEmpty -Because "$r in $lang"
+            }
+            "$($b.fleetDrift.html.act.wifi)$($b.fleetDrift.html.act.windows)" | Should -Not -BeNullOrEmpty
+        }
+    }
+    It 'explains a workstation that gets worse while its score holds' {
+        $m = @(New-Machine -Id ('1' * 64) -Label 'P1' -Snaps @((New-Snap @{ R9 = 'ok'; R12 = 'defect' }), (New-Snap @{ R9 = 'defect'; R12 = 'ok' })) -Days @(1, 20))
+        (Get-Built -Machines $m).Html | Should -Match 'score held'
+    }
     It 'names the customer, and never on the anonymised version' {
         $script:F.Html | Should -Match 'Cabinet Exemple'
         $a = Get-Built -Machines (New-Fleet) -Client 'Cabinet Exemple' -Anonymize

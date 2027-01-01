@@ -435,7 +435,7 @@ function Get-FleetWorsenedItems {
     $list = @($Aggregation.Items[$Framework].Values | Where-Object { ($_.New.Count + $_.Regressed.Count) -ge $MinMachines })
     return @($list | Sort-Object @{ Expression = { $_.New.Count + $_.Regressed.Count }; Descending = $true },
                                 @{ Expression = { $_.MaxSeverity }; Descending = $true },
-                                @{ Expression = { $_.Item }; Descending = $false })
+                                @{ Expression = { [regex]::Replace("$($_.Item)", '\d+', { param($m) $m.Value.PadLeft(4, '0') }) }; Descending = $false })
 }
 
 Export-ModuleMember -Function Get-FleetFrameworkIds, Get-FleetMachineStates, Import-FleetFrameworkSet, Get-FleetStateRank,

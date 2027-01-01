@@ -184,6 +184,46 @@ function Get-ItemTitle {
     return $Item
 }
 
+function Get-RuleAction {
+    # What to do, in plain words: the title of the rule's card in the command
+    # guide. A rule without a card keeps its own name.
+    param([Parameter(Mandatory)][string]$Rule)
+    switch ($Rule) {
+        'R20' { return (L 'fleetDrift.html.act.wifi' 'Secure the Wi-Fi network') }
+        'R35' { return (L 'fleetDrift.html.act.windows' 'Move to a supported version of Windows') }
+    }
+    $t = Get-FleetText -Key "report.anssi.measures.$Rule.defect.card.t" -Default ''
+    if ($t) { return $t }
+    return (Get-FleetText -Key "report.anssi.rules.$Rule.name" -Default $Rule)
+}
+
+# What a defect of each rule exposes, as Kivigi ranks it. The ANSSI guide gives
+# its rules no order of urgency, and the page says whose order this is.
+#   3  a way into the workstation: open account, weak or missing password, open
+#      share, no protection, no more updates
+#   2  makes an attack go further: theft of passwords or disk, elevation,
+#      interception
+#   1  traces and organisation (every rule not listed)
+$script:RuleRisk = @{
+    R8 = 3; R9 = 3; R10 = 3; R12 = 3; R14 = 3; R17 = 3; R34 = 3; R35 = 3
+    R11 = 2; R15 = 2; R20 = 2; R21 = 2; R29 = 2; R31 = 2
+}
+
+function Get-RuleRisk {
+    param([Parameter(Mandatory)][string]$Rule)
+    if ($script:RuleRisk.ContainsKey($Rule)) { return [int]$script:RuleRisk[$Rule] }
+    return 1
+}
+
+function Get-RiskName {
+    param([int]$Risk)
+    switch ($Risk) {
+        3 { return (L 'fleetDrift.html.risk.high' 'High risk') }
+        2 { return (L 'fleetDrift.html.risk.medium' 'Medium risk') }
+        default { return (L 'fleetDrift.html.risk.low' 'Limited risk') }
+    }
+}
+
 function Get-ItemOrder {
     # R2 before R10, A.8.9 before A.8.10, Art21-2-a before Art21-2-b.
     param([string]$Item)
@@ -243,8 +283,8 @@ function Get-MachineDefectList {
     param($Drift, [hashtable]$Set)
     if ($null -eq $Drift.Latest) { return @() }
     $st = $Drift.Latest.Snapshot['anssi']
-    return @($st.Keys | Where-Object { $st[$_] -eq 'defect' } | Sort-Object { Get-ItemOrder $_ } | ForEach-Object {
-        [PSCustomObject]@{ item = $_; title = (Get-ItemTitle -Framework 'anssi' -Item $_ -Set $Set) }
+    return @($st.Keys | Where-Object { $st[$_] -eq 'defect' } | Sort-Object @{ Expression = { Get-RuleRisk $_ }; Descending = $true }, @{ Expression = { Get-ItemOrder $_ } } | ForEach-Object {
+        [PSCustomObject]@{ item = $_; action = (Get-RuleAction $_); risk = (Get-RuleRisk $_); title = (Get-ItemTitle -Framework 'anssi' -Item $_ -Set $Set) }
     })
 }
 
@@ -322,9 +362,12 @@ function New-FleetDriftModel {
 
     # Worsened items: the ones the operator acts on first.
     $worsened = [ordered]@{}
+    $worsenedItems = [ordered]@{}
     foreach ($fw in $fws) {
         $list = @()
-        foreach ($it in @(Get-FleetWorsenedItems -Aggregation $Aggregation -Framework $fw | Select-Object -First $TopItems)) {
+        $moved = @(Get-FleetWorsenedItems -Aggregation $Aggregation -Framework $fw)
+        $worsenedItems[$fw] = @($moved | ForEach-Object { $_.Item } | Sort-Object { Get-ItemOrder $_ })
+        foreach ($it in @($moved | Select-Object -First $TopItems)) {
             $list += [PSCustomObject]@{
                 item = $it.Item
                 title = (Get-ItemTitle -Framework $fw -Item $it.Item -Set $Set)
@@ -362,8 +405,8 @@ function New-FleetDriftModel {
         $heatRows += [PSCustomObject]@{ item = $key; title = (Get-ItemTitle -Framework 'anssi' -Item $key -Set $Set); cells = $cells }
     }
 
-    # What to correct first: the defects observed today on the most machines.
-    # A silent machine is left out, because its state today is not known.
+    # What to correct first: the defects observed today, by risk, then by the
+    # number of machines. A silent machine is left out, because its state today is not known.
     $current = @($heatMachines | Where-Object { $_.Drift.State -ne 'silent' })
     $priorities = @()
     foreach ($key in @($anssiItems.Keys)) {
@@ -372,13 +415,22 @@ function New-FleetDriftModel {
         if ($on.Count -eq 0) { continue }
         $moved = @(@($it.New) + @($it.Regressed))
         $priorities += [PSCustomObject]@{
-            item = $key; title = (Get-ItemTitle -Framework 'anssi' -Item $key -Set $Set)
+            item = $key; action = (Get-RuleAction $key); risk = (Get-RuleRisk $key); title = (Get-ItemTitle -Framework 'anssi' -Item $key -Set $Set)
             machinesWithDefect = $on.Count; machinesScanned = $current.Count
             worsened = @($on | Where-Object { $moved -contains $_.Id }).Count
             machines = @($on | ForEach-Object { $labels[$_.Id] } | Sort-Object)
         }
     }
-    $priorities = @($priorities | Sort-Object @{ Expression = { $_.machinesWithDefect }; Descending = $true }, @{ Expression = { $_.worsened }; Descending = $true }, @{ Expression = { Get-ItemOrder $_.item } })
+    $priorities = @($priorities | Sort-Object @{ Expression = { $_.risk }; Descending = $true }, @{ Expression = { $_.machinesWithDefect }; Descending = $true }, @{ Expression = { $_.worsened }; Descending = $true }, @{ Expression = { Get-ItemOrder $_.item } })
+
+    # The machines to start with: the lowest scores among those with a defect
+    # that opens them to an attack.
+    $exposed = @($machines | Where-Object { $_.status -eq 'active' -and $_.state -ne 'silent' } | ForEach-Object {
+        [PSCustomObject]@{
+            label = $_.label; score = $_.scores.anssi.latest; delta = $_.scores.anssi.delta
+            defects = @($_.defects).Count; highRisk = @($_.defects | Where-Object { $_.risk -eq 3 }).Count
+        }
+    } | Where-Object { $_.highRisk -gt 0 } | Sort-Object @{ Expression = { $_.score } }, @{ Expression = { $_.highRisk }; Descending = $true }, @{ Expression = { $_.label } })
 
     $series = [ordered]@{}
     foreach ($fw in $fws) {
@@ -420,10 +472,12 @@ function New-FleetDriftModel {
         severeMachines = (Get-FleetSevereCount -Aggregation $Aggregation)
         severeSilent = (Get-FleetSevereCount -Aggregation $Aggregation -SilentOnly)
         priorities = $priorities
+        exposed = $exposed
         posture = [PSCustomObject]$posture
         totals = [PSCustomObject]$totals
         series = [PSCustomObject]$series
         worsened = [PSCustomObject]$worsened
+        worsenedItems = [PSCustomObject]$worsenedItems
         heatmap = [PSCustomObject]@{ columns = $heatCols; rows = $heatRows }
         machines = $machines
     }
@@ -533,10 +587,9 @@ function Get-FleetLocalSummary {
         $joined = $joined.Substring(0, 1).ToUpperInvariant() + $joined.Substring(1) + '.'
         $out += $joined
     }
-    $top = @($Model.priorities | Select-Object -First 1)
-    if ($top.Count -gt 0) {
-        $out += (L 'fleetDrift.html.summary.top' 'The most common defect is rule {item}, on {n} {n|workstation|workstations}.' @{ item = $top[0].item; n = [int]$top[0].machinesWithDefect })
-    }
+    $at = @($Model.exposed)
+    if ($at.Count -gt 1) { $out += (L 'fleetDrift.html.summary.startTwo' 'Start with {a} and {b}.' @{ a = $at[0].label; b = $at[1].label }) }
+    elseif ($at.Count -eq 1) { $out += (L 'fleetDrift.html.summary.startOne' 'Start with {a}.' @{ a = $at[0].label }) }
     return $out
 }
 
@@ -570,7 +623,7 @@ function New-FleetLineSvg {
         its end. The axis starts at the first scan, not at an empty window.
     #>
     param([Parameter(Mandatory)]$Model)
-    $w = 1120; $h = 380; $ml = 74; $mr = 190; $mt = 14; $mb = 40
+    $w = 1120; $h = 290; $ml = 74; $mr = 190; $mt = 14; $mb = 40
     $pw = $w - $ml - $mr; $ph = $h - $mt - $mb
     $fws = $script:FleetFrameworks
     $title = ConvertTo-HtmlText (L 'fleetDrift.html.chart.lineTitle' 'Fleet posture over time, by framework')
@@ -671,10 +724,13 @@ function Get-FleetStatesHtml {
 
 function Get-RuleListHtml {
     param([object[]]$Items, [string]$Title, [switch]$Moves)
+    # A defect reads as what to do; a change reads as the rule that moved.
     if (@($Items).Count -eq 0) { return '' }
     $h = "<div><h3>$(ConvertTo-HtmlText $Title)</h3><ul>"
     foreach ($c in $Items) {
-        $h += "<li><span class=""rid"">$(ConvertTo-HtmlText $c.item)</span><span>$(ConvertTo-HtmlText (Format-FleetTypography $c.title))"
+        $t = $c.title; if (-not $Moves) { $t = $c.action }
+        $h += "<li><span class=""rid"">$(ConvertTo-HtmlText $c.item)</span><span>$(ConvertTo-HtmlText (Format-FleetTypography $t))"
+        if (-not $Moves) { $h += "<small>$(ConvertTo-HtmlText (Get-RiskName $c.risk))</small>" }
         if ($Moves) { $h += "<small>$(ConvertTo-HtmlText (Get-CellName $c.from))<i class=""ar""></i><span class=""vh""> $(ConvertTo-HtmlText (L 'fleetDrift.html.then' 'then')) </span>$(ConvertTo-HtmlText (Get-CellName $c.to))</small>" }
         $h += '</span></li>'
     }
@@ -722,9 +778,14 @@ function Get-MachineRowHtml {
             $chg = (ConvertTo-HtmlText (L 'fleetDrift.html.worse' '{n} worse' @{ n = $worse })) + '<br> ' + (ConvertTo-HtmlText (L 'fleetDrift.html.better' '{n} better' @{ n = $better }))
         }
     }
+    # "Getting worse" beside a score that held asks for a word.
+    $why = ''
+    if ($m.state -eq 'regressing' -and $better -gt 0 -and $null -ne $m.scores.anssi.delta -and [double]$m.scores.anssi.delta -ge 0) {
+        $why = "<small>$(ConvertTo-HtmlText (L 'fleetDrift.html.offset' 'score held'))</small>"
+    }
     $off = ''; if (-not $known) { $off = ' off' }
     $html = "<details class=""s-$($m.state)$off"" $attr><summary class=""mr""><span class=""nm""><b>$name</b><small>$(ConvertTo-HtmlText $last)</small></span>"
-    $html += "<span class=""st""><i class=""dot""></i>$(ConvertTo-HtmlText (Get-StateName $m.state))</span><span class=""tr"">$trk</span>"
+    $html += "<span class=""st""><i class=""dot""></i><span>$(ConvertTo-HtmlText (Get-StateName $m.state))$why</span></span><span class=""tr"">$trk</span>"
     $html += "<span class=""now r"">$now</span><span class=""dl r"">$dl</span><span class=""chg r"">$chg</span><i class=""chev cv""></i></summary><div class=""md"">"
 
     $moves = @($m.changes)
@@ -855,15 +916,25 @@ function ConvertTo-FleetDriftHtml {
     elseif ($Model.anonymized) { $kick = (L 'fleetDrift.html.anonymized' 'Anonymised version') + ' ' + [string][char]0x00B7 + ' ' + $kick }
     [void]$sb.Append("<header class=""hero""><div class=""w""><div class=""pb""><div class=""brand"">$(Get-BrandMark -Brand $brand -Size 30 -Inverse $true)$brandName</div><span>$(& $e $title)</span></div>")
     [void]$sb.Append("<div><p class=""kick"">$(& $e $kick)</p><h1>$(& $e (Get-FleetHeadline -Model $Model))</h1>")
-    [void]$sb.Append("<p class=""lead"">$(& $e (@(Get-FleetLocalSummary -Model $Model) -join ' '))</p>")
+    $lead = & $e (@(Get-FleetLocalSummary -Model $Model) -join ' ')
+    foreach ($x in @($Model.exposed | Select-Object -First 2)) { $t = & $e $x.label; $lead = $lead.Replace($t, "<span class=""nw"">$t</span>") }
+    [void]$sb.Append("<p class=""lead"">$lead</p>")
     $reason = Get-LevelReason -Model $Model
     if ($reason) { [void]$sb.Append("<p class=""lvl""><b class=""$($Model.level)"">$(& $e (Get-LevelName $Model.level))</b><span>$(& $e $reason)</span></p>") }
     [void]$sb.Append('</div><div>')
+    # One score speaks for the page, the chosen framework's; the others follow.
+    $fig = @{}
     foreach ($fw in $fws) {
         $p = $Model.posture.$fw
         $same = L 'fleetDrift.html.noCompare' 'Nothing to compare yet'
         if ($null -ne $p.delta) { $same = L 'fleetDrift.html.same' '{delta} on {n} comparable {n|workstation|workstations}' @{ delta = (Format-Delta $p.delta); n = [int]$p.sameMachines } }
-        [void]$sb.Append("<div class=""fig""><span>$(& $e (Get-FrameworkName $fw))</span><b>$(& $e (Format-Pct $p.end))</b><small>$(& $e $same)</small></div>")
+        $fig[$fw] = "<span>$(& $e (Get-FrameworkName $fw))</span><b>$(& $e (Format-Pct $p.end))</b><small>$(& $e $same)</small></div>"
+    }
+    foreach ($fw in $fws) {
+        if ($empty) { break }
+        [void]$sb.Append("<div class=""fw fw-$fw""><div class=""fig main"">$($fig[$fw])")
+        foreach ($o in $fws) { if ($o -ne $fw) { [void]$sb.Append("<div class=""fig"">$($fig[$o])") } }
+        [void]$sb.Append('</div>')
     }
     [void]$sb.Append('</div></div></header><main class="w">')
 
@@ -886,7 +957,19 @@ function ConvertTo-FleetDriftHtml {
     } elseif ($top.Count -eq 0) {
         [void]$sb.Append("<p class=""empty"">$(& $e (L 'fleetDrift.html.noDefects' 'No defect was observed on the workstations scanned recently.'))</p>")
     } else {
-        [void]$sb.Append("<p class=""sub"">$(& $e (L 'fleetDrift.html.sub.first' 'The defects present on the most workstations today. One correction, applied everywhere.'))</p><ol class=""rows"">")
+        # Ten in the headline and eight here: say where the two went.
+        $quiet = ''; if ([int]$Model.fleet.states.silent -gt 0) { $quiet = ' ' + (L 'fleetDrift.html.sub.notSilent' 'Silent workstations are not counted here.') }
+        $at = @($Model.exposed | Select-Object -First 3)
+        if ($at.Count -gt 0 -and $recent -gt 1) {
+            [void]$sb.Append("<h3 class=""lead3"">$(& $e (L 'fleetDrift.html.h.exposed' 'The workstations to start with'))</h3><p class=""sub"">$(& $e (L 'fleetDrift.html.sub.exposed' 'The lowest scores among those with a high-risk defect.'))</p><div class=""exp"">")
+            foreach ($x in $at) {
+                $d = ''; if ($null -ne $x.delta -and (Get-PointCount $x.delta) -ne 0) { $d = "<small>$(& $e (Format-Delta $x.delta))</small>" }
+                $of = L 'fleetDrift.html.exposedOf' '{total} {total|defect|defects}, {n} at high risk' @{ total = [int]$x.defects; n = [int]$x.highRisk }
+                [void]$sb.Append("<button type=""button"" data-open=""$(& $e $x.label)""><strong>$(& $e $x.label)</strong><b>$(& $e (Format-Pct $x.score))$d</b><span>$(& $e $of)</span></button>")
+            }
+            [void]$sb.Append('</div>')
+        }
+        [void]$sb.Append("<h3 class=""lead3"">$(& $e (L 'fleetDrift.html.h.actions' 'The corrections, by risk'))</h3><p class=""sub"">$(& $e (L 'fleetDrift.html.sub.first' 'Order set by Kivigi: first what opens a workstation to an attack, then what makes it worse, then traces and organisation. At equal risk, what affects the most workstations.'))$(& $e $quiet)</p><ol class=""rows"">")
         foreach ($it in $top) {
             $n = [int]$it.machinesWithDefect; $all = [int]$it.machinesScanned
             $cells = ''
@@ -895,16 +978,18 @@ function ConvertTo-FleetDriftHtml {
             else { $cells = "<i class=""on"" style=""flex:$n""></i><i style=""flex:$($all - $n)""></i>" }
             $cnt = L 'fleetDrift.html.onMachines' '{n} of {total} workstations' @{ n = $n; total = $all }
             $new = ''; if ([int]$it.worsened -gt 0) { $new = '<span class="nw"> ' + (& $e (L 'fleetDrift.html.newOn' '{n} new' @{ n = [int]$it.worsened })) + '</span>' }
-            [void]$sb.Append("<li><span class=""rid"">$(& $e $it.item)</span><div><h3>$(& $e (Format-FleetTypography $it.title))</h3><p>$(Format-MachineNames $it.machines)</p></div><div class=""cnt""><b>$(& $e $cnt)</b>$new<div class=""cells"" aria-hidden=""true"">$cells</div></div></li>")
+            [void]$sb.Append("<li><div><h3>$(& $e (Format-FleetTypography $it.action))</h3><p><b class=""k$($it.risk)"">$(& $e (Get-RiskName $it.risk))</b> <span class=""nw ref"">$(& $e (L 'fleetDrift.html.ruleRef' 'ANSSI rule {item}' @{ item = $it.item }))</span> $(Format-MachineNames $it.machines)</p></div><div class=""cnt""><b>$(& $e $cnt)</b>$new<div class=""cells"" aria-hidden=""true"">$cells</div></div></li>")
         }
         [void]$sb.Append('</ol>')
+        $rest = @($Model.priorities).Count - $top.Count
+        if ($rest -gt 0) { [void]$sb.Append("<p class=""note"">$(& $e (L 'fleetDrift.html.restFirst' '{n} other {n|defect is|defects are} in the rule by rule grid.' @{ n = $rest }))</p>") }
     }
     [void]$sb.Append('</section>')
 
     # --- workstations ---
     [void]$sb.Append("<section id=""machines"" class=""pg""><h2>$(& $e (L 'fleetDrift.html.h.machines' 'Workstation by workstation'))</h2>")
     if (@($Model.machines).Count -gt 0) {
-        [void]$sb.Append("<p class=""sub"">$(& $e (L 'fleetDrift.html.sub.machines' 'The hollow circle is the score at the start of the period, the solid one the score at the last scan.'))</p>")
+        [void]$sb.Append("<p class=""sub"">$(& $e (L 'fleetDrift.html.sub.machines' 'The hollow circle is the score at the start of the period, the solid one the score at the last scan. A workstation is getting worse as soon as one rule does, even if its score holds.'))</p>")
         [void]$sb.Append((Get-FleetStatesHtml -Model $Model))
         $head = @((L 'fleetDrift.html.col.machine' 'Workstation'), (L 'fleetDrift.html.col.state' 'State'), (L 'fleetDrift.html.col.lastScan' 'Last scan'))
         foreach ($fw in $fws) { $head += ((Get-FrameworkName $fw -Short) + ' (%)'); $head += ((Get-FrameworkName $fw -Short) + ' (' + (L 'fleetDrift.html.col.points' 'change, points') + ')') }
@@ -921,13 +1006,13 @@ function ConvertTo-FleetDriftHtml {
 
     # --- trend ---
     [void]$sb.Append("<section id=""trend""><h2>$(& $e (L 'fleetDrift.html.h.posture' 'The fleet over time'))</h2><div class=""plot"">$(New-FleetLineSvg -Model $Model)</div>")
-    [void]$sb.Append("<p class=""note"">$(& $e (L 'fleetDrift.html.note.posture' 'Average score of the workstations with a recent scan on each date. The line also moves when a workstation joins or goes silent; the change shown at the top of the page compares the same workstations.'))</p></section>")
+    [void]$sb.Append("<p class=""note"">$(& $e (L 'fleetDrift.html.note.posture' 'Average score of the workstations with a recent scan on each date. The line also moves when a workstation joins or goes silent; the change at the top of the page does not.'))</p></section>")
 
     # --- rules x workstations ---
     [void]$sb.Append("<section id=""rules"" class=""pg""><h2>$(& $e (L 'fleetDrift.html.h.heatmap' 'Rule by rule, across the fleet'))</h2><p class=""sub"">$(& $e (L 'fleetDrift.html.sub.rules' 'State at the last scan. Rules verified on every workstation, or that no workstation can show, are left out.'))</p>$(New-FleetMatrixHtml -Model $Model)</section>")
 
     # --- what got worse ---
-    [void]$sb.Append("<section id=""changes"" class=""pg""><h2>$(& $e (L 'fleetDrift.html.h.worsened' 'What got worse over the period'))</h2><p class=""sub"">$(& $e (L 'fleetDrift.html.sub.worsened' 'Between the two scans compared on each workstation, silent ones included.'))</p><div class=""print-fw"">")
+    [void]$sb.Append("<section id=""changes"" class=""pg""><h2>$(& $e (L 'fleetDrift.html.h.worsened' 'What got worse over the period'))</h2><p class=""sub"">$(& $e (L 'fleetDrift.html.sub.worsened' 'Between the two scans compared on each workstation, silent ones included.'))</p><div>")
     $compared = @($Model.machines | Where-Object { $null -ne $_.scores.anssi.delta -or $null -ne $_.scores.nis2.delta -or $null -ne $_.scores.iso27001.delta }).Count
     foreach ($fw in $fws) {
         $list = @($Model.worsened.$fw)
@@ -939,14 +1024,29 @@ function ConvertTo-FleetDriftHtml {
             $cnt = (L 'fleetDrift.html.worseOn' 'Worse on {n} {n|workstation|workstations}' @{ n = [int]$it.worsened })
             [void]$sb.Append("<li><span class=""rid"">$(& $e (Get-ItemLabel $it.item))</span><h3>$(& $e (Format-FleetTypography $it.title))</h3><div class=""cnt""><b>$(& $e $cnt)</b><p>$(Format-MachineNames $it.machines)</p></div></li>")
         }
-        [void]$sb.Append('</ul></div>')
+        [void]$sb.Append('</ul>')
+        $hid = @($Model.worsenedItems.$fw).Count - $list.Count
+        if ($hid -gt 0) { [void]$sb.Append("<p class=""note"">$(& $e (L 'fleetDrift.html.restWorse' 'And {n} more, on fewer workstations.' @{ n = $hid }))</p>") }
+        # On paper there is no switch: the two other readings of the same
+        # changes, in one line each.
+        [void]$sb.Append('<dl class="also">')
+        foreach ($o in $fws) {
+            if ($o -eq $fw) { continue }
+            $ol = @($Model.worsenedItems.$o)
+            $txt = L 'fleetDrift.html.nothingWorsened' 'Nothing got worse over the period.'
+            if ($ol.Count -gt 0) {
+                $txt = (@($ol | ForEach-Object { Get-ItemLabel $_ }) -join ', ')
+            }
+            [void]$sb.Append("<div><dt>$(& $e (L 'fleetDrift.html.alsoIn' 'Also worse under {name}' @{ name = (Get-FrameworkName $o) }))</dt><dd>$(& $e $txt)</dd></div>")
+        }
+        [void]$sb.Append('</dl></div>')
     }
     [void]$sb.Append('</div></section>')
 
     }
 
     # --- method ---
-    [void]$sb.Append("<section><h2>$(& $e (L 'fleetDrift.html.h.method' 'How to read this page'))</h2><div class=""how"">")
+    [void]$sb.Append("<section id=""method""><h2>$(& $e (L 'fleetDrift.html.h.method' 'How to read this page'))</h2><div class=""how"">")
     foreach ($t in @(
         @((L 'fleetDrift.html.method.scoresTitle' 'The scores'), (L 'fleetDrift.html.method.scores' 'ANSSI: the share of the rules readable on a workstation that were found verified. NIS2 and ISO: the share of the points covered where nothing was found, through the Kivigi cross-reference. What could not be read is left out of the score, never counted as a failure.')),
         @((L 'fleetDrift.html.method.baselineTitle' 'The comparison'), (L 'fleetDrift.html.method.baseline' 'The last scan of each workstation is compared with its last scan before the period, or with its first scan in the period.')),

@@ -82,10 +82,10 @@ logo and colour come from `CONFIG\brand.json`, as in the ANSSI report.
 
 ## What is on the page
 
-1. **The opening:** how many workstations are getting worse, the three scores,
-   the level and the reason for it.
-2. **What to correct first:** the rules in defect on the most workstations
-   today, with the workstations concerned.
+1. **The opening:** how many workstations are getting worse, which ones to
+   start with, one main score with the two others beside it, the level and why.
+2. **What to correct first:** the workstations with the lowest scores among
+   those with a high-risk defect, then the corrections by risk.
 3. **Workstation by workstation:** score at the start and at the end of the
    period. Search, filter by state, sort, export to CSV, and open a row for its
    defects and changes.
@@ -95,7 +95,21 @@ logo and colour come from `CONFIG\brand.json`, as in the ANSSI report.
 6. **What got worse over the period,** and how to read the page.
 
 The ANSSI, NIS2 and ISO 27001 buttons switch the scores, the list of
-workstations and the changes. The PDF shows the three readings.
+workstations and the changes. The PDF leads with ANSSI and lists the NIS2 and
+ISO 27001 points concerned.
+
+### How the corrections are ranked
+
+The ranking is Kivigi's own: the ANSSI guide gives its rules no order of urgency.
+
+| Risk | What it covers | Rules |
+|---|---|---|
+| High | A way into the workstation: accounts, passwords, shares, protections, updates | R8, R9, R10, R12, R14, R17, R34, R35 |
+| Medium | Makes an attack go further: stolen passwords or disk, elevation, interception | R11, R15, R20, R21, R29, R31 |
+| Limited | Traces and organisation | the others |
+
+At equal risk, the defect on the most workstations comes first. Silent
+workstations are not counted, because their state today is not known.
 
 ## Reading it
 
