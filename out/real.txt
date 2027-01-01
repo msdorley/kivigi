@@ -1,0 +1,23 @@
+﻿seconds: 161.4461992
+left: "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.EXE" -command ". 'D:\a\_temp\64df55ca-dbd0-46b7-8a4d-727d76118041.ps1'"
+eal\REPORTS\KVG-20270101-runnervm8z2it-001-commandes.txt
+eal\REPORTS\KVG-20270101-runnervm8z2it-001-guide.html
+eal\REPORTS\KVG-20270101-runnervm8z2it-001-guide.pdf
+eal\REPORTS\KVG-20270101-runnervm8z2it-001.html
+eal\REPORTS\KVG-20270101-runnervm8z2it-001.pdf
+eal\REPORTS\NetRepair_runnervm8z2it_20270101_225438.html
+eal\REPORTS\PCHealth_runnervm8z2it_20270101_225418.html
+eal\REPORTS\report-data.json
+eal\REPORTS\SecurityScan_runnervm8z2it_20270101_225400.html
+eal\REPORTS\SecurityScan_runnervm8z2it_20270101_225554.html
+eal\REPORTS\window.json
+eal\REPORTS\Fleet-Garage-Exemple\fleet-manifest.json
+eal\REPORTS\Fleet-Garage-Exemple\fleet-secret.json
+eal\REPORTS\Fleet-Garage-Exemple\machines\d45ebcca6bfa6320df5ca3604a8d4a946ba990b9a1acadabb6af7eb8817c8134\hardware\2027-01-01T22-55-25Z.hardware
+eal\REPORTS\Fleet-Garage-Exemple\machines\d45ebcca6bfa6320df5ca3604a8d4a946ba990b9a1acadabb6af7eb8817c8134\scans\2027-01-01T22-55-25Z.json
+eal\LOGS\ANSSIReport_runnervm8z2it_20270101_225357.log
+eal\LOGS\ANSSIReport_runnervm8z2it_20270101_225551.log
+eal\LOGS\NetRepair_runnervm8z2it_20270101_225438.json
+eal\LOGS\PCHealth_runnervm8z2it_20270101_225418.json
+eal\LOGS\SecurityScan_runnervm8z2it_20270101_225400.json
+eal\LOGS\SecurityScan_runnervm8z2it_20270101_225554.json
