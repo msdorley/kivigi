@@ -1,0 +1,40 @@
+﻿Pester v5.7.1
+
+Starting discovery in 5 files.
+Discovery found 231 tests in 504ms.
+Filter 'FullName' set to ('*keeps the rest*', '*reads the PC*', '*draws the PC*', '*shows both disks*', '*defect 
+before and after*').
+Filters selected 10 tests to run.
+Running tests.
+
+Running tests from 'D:\a\kivigi\kivigi\tests\unit\Core\Window.Core.Tests.ps1'
+Describing The Kivigi window (Windows), numbers as in en-US
+  [+] draws the PC with its drives, and keeps what is there now apart from the last scan
+ 17.16s (17.12s|38ms)
+  [+] shows both disks and says what to do first, as on a PC with little room
+ 30.57s (30.57s|1ms)
+  [+] shows each defect before and after its correction, and what does it
+ 19.25s (19.25s|1ms)
+  [+] keeps the rest of the page when one part cannot be drawn, and says so in plain words
+ 10.5s (10.49s|2ms)
+  [+] reads the PC it runs on by itself
+ 17.78s (17.78s|1ms)
+
+Describing The Kivigi window (Windows), numbers as in fr-FR
+  [+] draws the PC with its drives, and keeps what is there now apart from the last scan
+ 14.6s (14.6s|3ms)
+  [+] shows both disks and says what to do first, as on a PC with little room
+ 29.44s (29.44s|1ms)
+  [+] shows each defect before and after its correction, and what does it
+ 19.28s (19.27s|1ms)
+  [+] keeps the rest of the page when one part cannot be drawn, and says so in plain words
+ 10.36s (10.36s|1ms)
+  [+] reads the PC it runs on by itself
+ 18.98s (18.98s|1ms)
+Tests completed in 190.23s
+Tests Passed: 10, 
+Failed: 0, 
+Skipped: 0, 
+Inconclusive: 0, 
+
+NotRun: 221
