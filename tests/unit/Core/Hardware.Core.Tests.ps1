@@ -44,7 +44,7 @@ Describe 'The hardware of a PC' {
 
     It 'reads processor, memory, screens, printers and network drives' {
         $r = ConvertTo-HardwareRecord -Source (New-Source) -OwnLetter 'E:'
-        $r.processor.name | Should -Be '13th Gen Intel Core i5-1340P'
+        $r.processor.name | Should -Be 'Intel Core i5-1340P'
         $r.processor.cores | Should -Be 12
         $r.memory.total | Should -Be 16
         $r.memory.free | Should -Be 9.4
@@ -66,6 +66,15 @@ Describe 'The hardware of a PC' {
         $r.disks[2].volumes[0].size | Should -BeNullOrEmpty
     }
 
+    It 'keeps the useful part of the processor name: <Name>' -ForEach @(
+        @{ Name = '13th Gen Intel(R) Core(TM) i7-13620H'; Short = 'Intel Core i7-13620H' }
+        @{ Name = 'Intel(R) Core(TM) Ultra 7 155H'; Short = 'Intel Core Ultra 7 155H' }
+        @{ Name = 'Intel(R) Xeon(R) CPU E5-2673 v4 @ 2.30GHz'; Short = 'Intel Xeon E5-2673 v4' }
+        @{ Name = 'AMD Ryzen 7 5800H with Radeon Graphics         '; Short = 'AMD Ryzen 7 5800H' }
+        @{ Name = 'AMD Ryzen 5 3600 6-Core Processor'; Short = 'AMD Ryzen 5 3600' }
+    ) {
+        (ConvertTo-HardwareRecord -Source @{ Processor = @([PSCustomObject]@{ Name = $Name; NumberOfCores = 4 }) }).processor.name | Should -Be $Short
+    }
     It 'says nothing of what Windows did not answer' {
         $r = ConvertTo-HardwareRecord -Source @{ Shares = @() }
         foreach ($x in @('processor', 'memory', 'disks', 'screens', 'printers')) { $r.$x | Should -Be $null }

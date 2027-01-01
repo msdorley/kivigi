@@ -69,7 +69,7 @@ function ConvertTo-HardwareRecord {
 
     $cpu = $null
     if ($s.Processor) {
-        $name = ("$(@($s.Processor)[0].Name)" -replace '\((R|TM)\)', '' -replace '\s+(\d+-Core Processor|CPU)\b.*$', '' -replace '\s+@.*$', '' -replace '\s{2,}', ' ').Trim()
+        $name = ("$(@($s.Processor)[0].Name)" -replace '\((R|TM)\)', '' -replace '^\s*\d+\w\w Gen\s+', '' -replace '\s+(w/|with)\s+Radeon.*$', '' -replace '\s+\d+-Core Processor\b.*$', '' -replace '\s+CPU\b', '' -replace '\s+@.*$', '' -replace '\s{2,}', ' ').Trim()
         $cpu = @{ name = $name; cores = [int](@($s.Processor) | Measure-Object -Property NumberOfCores -Sum).Sum }
     }
     $memory = $null

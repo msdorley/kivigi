@@ -1,0 +1,1160 @@
+{
+  "Report": {
+    "Id": "KVG-20260513-SAMPLE-WS01-001",
+    "GeneratedAt": "2026-05-13T23:45:00+02:00",
+    "GeneratedAtHuman": "13 mai 2026, 23:45 (heure de Paris)",
+    "Technician": "Demo Technician",
+    "CustomerContact": "",
+    "Sources": [
+      {
+        "Engine": "SecurityScan",
+        "File": "SecurityScan_SAMPLE-WS01_20260402_0914.json",
+        "Sha256": "0d02b974156dce7f318ee3b46346cc93f00a03021e3436e4c822b0b1618aa680",
+        "ObservedAt": "2026-04-02T09:14:00+02:00",
+        "ObservedAtHuman": "02/04/2026 09:14",
+        "AgeDays": 41
+      },
+      {
+        "Engine": "PCHealth",
+        "File": "PCHealth_SAMPLE-WS01_20260513_2337.json",
+        "Sha256": "d87ce278af31f04daa244e875c0047f1ebaf0da3b241928453bc046b5bac2c16",
+        "ObservedAt": "2026-05-13T23:37:00+02:00",
+        "ObservedAtHuman": "13/05/2026 23:37",
+        "AgeDays": 0
+      },
+      {
+        "Engine": "NetRepair",
+        "File": "NetRepair_SAMPLE-WS01_20260508_1708.json",
+        "Sha256": "03950e1b2886fb1a6371c4c1235495462e4e56f64b7e1c5158a0b262e0e07927",
+        "ObservedAt": "2026-05-08T17:08:00+02:00",
+        "ObservedAtHuman": "08/05/2026 17:08",
+        "AgeDays": 5
+      }
+    ],
+    "VerdictDigest": "ae298af5e41d9232b4067c5ceaa8890df8c09987e2be1c4ea225d7686070a901",
+    "Client": "Demo Client",
+    "Classification": "",
+    "PrivateMarks": 1
+  },
+  "Machine": {
+    "Hostname": "SAMPLE-WS01",
+    "MakeModel": "Acer Nitro ANV15-51",
+    "Serial": "SAMPLE0000000000000000",
+    "Os": "Windows 11 Professionnel (build 26200, 25H2)",
+    "Directory": "Workplace Joined"
+  },
+  "Summary": {
+    "CountCV": 8,
+    "CountPV": 18,
+    "CountHP": 16,
+    "Total": 42
+  },
+  "TopFindings": [
+    {
+      "Title": {
+        "fr": "Activer et configurer les journaux des composants les plus importants",
+        "en": "Activate and configure logs of the most important components"
+      },
+      "RuleNote": {
+        "fr": "Règle 36 - Journalisation PowerShell (Script Block Logging) active, politique d'audit des connexions au niveau minimal — renforcement recommandé pour la traçabilité des évènements de sécurité.",
+        "en": "Rule 36 - PowerShell logging (Script Block Logging) active, connection audit policy at minimal level - reinforcement recommended for security event traceability."
+      },
+      "RuleId": "R36",
+      "Status": "pv"
+    },
+    {
+      "Title": {
+        "fr": "Limiter au strict besoin opérationnel les droits d'administration sur les postes de travail",
+        "en": "Limit administration rights on workstations to strict operational need"
+      },
+      "RuleNote": {
+        "fr": "Règle 29 - UAC actif (politique : demande de consentement). Énumération des comptes administrateurs non disponible (accès refusé).",
+        "en": "Rule 29 - UAC active (policy: prompt for consent). Administrator account enumeration not available (access denied)."
+      },
+      "RuleId": "R29",
+      "Status": "pv"
+    },
+    {
+      "Title": {
+        "fr": "Identifier nommément chaque personne accédant au système et distinguer les rôles utilisateur et administrateur",
+        "en": "Identify each person accessing the system by name and distinguish user and administrator roles"
+      },
+      "RuleNote": {
+        "fr": "Règle 8 - Compte invité désactivé (observé). Énumération des comptes administrateurs non disponible (accès refusé).",
+        "en": "Rule 8 - Guest account disabled (observed). Administrator account enumeration not available (access denied)."
+      },
+      "RuleId": "R8",
+      "Status": "pv"
+    }
+  ],
+  "Modules": [
+    {
+      "Number": "I",
+      "Title": {
+        "fr": "Sensibiliser et former",
+        "en": "Raise awareness and train"
+      },
+      "RuleCount": 3,
+      "Counts": {
+        "Cv": 0,
+        "Pv": 0,
+        "Hp": 3
+      }
+    },
+    {
+      "Number": "II",
+      "Title": {
+        "fr": "Connaître le système d'information",
+        "en": "Know the information system"
+      },
+      "RuleCount": 4,
+      "Counts": {
+        "Cv": 0,
+        "Pv": 3,
+        "Hp": 1
+      }
+    },
+    {
+      "Number": "III",
+      "Title": {
+        "fr": "Authentifier et contrôler les accès",
+        "en": "Authenticate and control access"
+      },
+      "RuleCount": 6,
+      "Counts": {
+        "Cv": 0,
+        "Pv": 6,
+        "Hp": 0
+      }
+    },
+    {
+      "Number": "IV",
+      "Title": {
+        "fr": "Sécuriser les postes",
+        "en": "Secure workstations"
+      },
+      "RuleCount": 5,
+      "Counts": {
+        "Cv": 3,
+        "Pv": 1,
+        "Hp": 1
+      }
+    },
+    {
+      "Number": "V",
+      "Title": {
+        "fr": "Sécuriser le réseau",
+        "en": "Secure the network"
+      },
+      "RuleCount": 8,
+      "Counts": {
+        "Cv": 1,
+        "Pv": 3,
+        "Hp": 4
+      }
+    },
+    {
+      "Number": "VI",
+      "Title": {
+        "fr": "Sécuriser l'administration",
+        "en": "Secure administration"
+      },
+      "RuleCount": 3,
+      "Counts": {
+        "Cv": 0,
+        "Pv": 1,
+        "Hp": 2
+      }
+    },
+    {
+      "Number": "VII",
+      "Title": {
+        "fr": "Gérer le nomadisme",
+        "en": "Manage mobility"
+      },
+      "RuleCount": 4,
+      "Counts": {
+        "Cv": 1,
+        "Pv": 2,
+        "Hp": 1
+      }
+    },
+    {
+      "Number": "VIII",
+      "Title": {
+        "fr": "Maintenir le système d'information à jour",
+        "en": "Keep the IS up to date"
+      },
+      "RuleCount": 2,
+      "Counts": {
+        "Cv": 2,
+        "Pv": 0,
+        "Hp": 0
+      }
+    },
+    {
+      "Number": "IX",
+      "Title": {
+        "fr": "Superviser, auditer, réagir",
+        "en": "Supervise, audit, react"
+      },
+      "RuleCount": 5,
+      "Counts": {
+        "Cv": 1,
+        "Pv": 1,
+        "Hp": 3
+      }
+    },
+    {
+      "Number": "X",
+      "Title": {
+        "fr": "Pour aller plus loin",
+        "en": "Going further"
+      },
+      "RuleCount": 2,
+      "Counts": {
+        "Cv": 0,
+        "Pv": 1,
+        "Hp": 1
+      }
+    }
+  ],
+  "ModuleDetails": [
+    {
+      "Number": "I",
+      "Title": {
+        "fr": "Sensibiliser et former",
+        "en": "Raise awareness and train"
+      },
+      "Rules": [
+        {
+          "Id": "R1",
+          "Name": {
+            "fr": "Former les équipes opérationnelles à la sécurité des systèmes d'information",
+            "en": "Train operational teams in information system security"
+          },
+          "Status": "hp",
+          "StatusLabel": {
+            "fr": "Hors périmètre",
+            "en": "Out of scope"
+          },
+          "Severity": 0,
+          "Meta": {
+            "fr": "Formation des équipes opérationnelles — démarche organisationnelle, non observable techniquement sur le poste.",
+            "en": "Operational team training - organisational measure, not technically observable on the workstation."
+          },
+          "Detail": "",
+          "Evidence": "",
+          "FindingClass": "hp"
+        },
+        {
+          "Id": "R2",
+          "Name": {
+            "fr": "Sensibiliser les utilisateurs aux bonnes pratiques élémentaires de sécurité informatique",
+            "en": "Raise user awareness of basic IT security practices"
+          },
+          "Status": "hp",
+          "StatusLabel": {
+            "fr": "Hors périmètre",
+            "en": "Out of scope"
+          },
+          "Severity": 0,
+          "Meta": {
+            "fr": "Sensibilisation des utilisateurs — démarche organisationnelle.",
+            "en": "User awareness - organisational measure."
+          },
+          "Detail": "",
+          "Evidence": "",
+          "FindingClass": "hp"
+        },
+        {
+          "Id": "R3",
+          "Name": {
+            "fr": "Maîtriser les risques de l'infogérance",
+            "en": "Control outsourcing risks"
+          },
+          "Status": "hp",
+          "StatusLabel": {
+            "fr": "Hors périmètre",
+            "en": "Out of scope"
+          },
+          "Severity": 0,
+          "Meta": {
+            "fr": "Maîtrise des risques de l'infogérance — disposition contractuelle.",
+            "en": "Outsourcing risk management - contractual measure."
+          },
+          "Detail": "",
+          "Evidence": "",
+          "FindingClass": "hp"
+        }
+      ]
+    },
+    {
+      "Number": "II",
+      "Title": {
+        "fr": "Connaître le système d'information",
+        "en": "Know the information system"
+      },
+      "Rules": [
+        {
+          "Id": "R4",
+          "Name": {
+            "fr": "Identifier les informations et serveurs les plus sensibles et maintenir un schéma du réseau",
+            "en": "Identify the most sensitive information and servers and maintain a network diagram"
+          },
+          "Status": "pv",
+          "StatusLabel": {
+            "fr": "Partiel",
+            "en": "Partial"
+          },
+          "Severity": 1,
+          "Meta": {
+            "fr": "Cartographie réseau locale observée (adaptateurs, adresses IP, passerelle). L'inventaire global du système d'information et la classification des données restent hors du périmètre du poste.",
+            "en": "Local network mapping observed (adapters, IP addresses, gateway). Global IS inventory and data classification remain outside the workstation scope."
+          },
+          "Detail": "",
+          "Evidence": "NetRepair - Network Configuration, sections 3-4",
+          "FindingClass": "partial"
+        },
+        {
+          "Id": "R5",
+          "Name": {
+            "fr": "Disposer d'un inventaire exhaustif des comptes privilégiés et le maintenir à jour",
+            "en": "Maintain an exhaustive inventory of privileged accounts and keep it up to date"
+          },
+          "Status": "pv",
+          "StatusLabel": {
+            "fr": "Partiel",
+            "en": "Partial"
+          },
+          "Severity": 3,
+          "Meta": {
+            "fr": "Énumération des administrateurs locaux non disponible sur ce poste (accès refusé). Vérification manuelle requise.",
+            "en": "Local administrator enumeration not available on this workstation (access denied). Manual verification required."
+          },
+          "Detail": "",
+          "Evidence": "SecurityScan Identity / Local Administrators - Cannot query",
+          "FindingClass": "blind"
+        },
+        {
+          "Id": "R6",
+          "Name": {
+            "fr": "Organiser les procédures d'arrivée, de départ et de changement de fonction des utilisateurs",
+            "en": "Organise procedures for arrival, departure, and change of role of users"
+          },
+          "Status": "hp",
+          "StatusLabel": {
+            "fr": "Hors périmètre",
+            "en": "Out of scope"
+          },
+          "Severity": 0,
+          "Meta": {
+            "fr": "Procédures d'arrivée, de départ et de changement de fonction — relèvent des ressources humaines et de la gouvernance.",
+            "en": "Arrival, departure, and role change procedures - HR and governance domain."
+          },
+          "Detail": "",
+          "Evidence": "",
+          "FindingClass": "hp"
+        },
+        {
+          "Id": "R7",
+          "Name": {
+            "fr": "Autoriser la connexion au réseau de l'entité aux seuls équipements maîtrisés",
+            "en": "Authorise network connection only to managed devices"
+          },
+          "Status": "pv",
+          "StatusLabel": {
+            "fr": "Partiel",
+            "en": "Partial"
+          },
+          "Severity": 2,
+          "Meta": {
+            "fr": "Poste rattaché à un annuaire — rattachement confirmé. Le contrôle d'admission réseau (802.1X) n'est pas observable depuis le poste.",
+            "en": "Workstation joined to a directory - join confirmed. Network admission control (802.1X) is not observable from the workstation."
+          },
+          "Detail": "",
+          "Evidence": "SecurityScan Identity / Directory Join Status",
+          "FindingClass": "gap"
+        }
+      ]
+    },
+    {
+      "Number": "III",
+      "Title": {
+        "fr": "Authentifier et contrôler les accès",
+        "en": "Authenticate and control access"
+      },
+      "Rules": [
+        {
+          "Id": "R8",
+          "Name": {
+            "fr": "Identifier nommément chaque personne accédant au système et distinguer les rôles utilisateur et administrateur",
+            "en": "Identify each person accessing the system by name and distinguish user and administrator roles"
+          },
+          "Status": "pv",
+          "StatusLabel": {
+            "fr": "Partiel",
+            "en": "Partial"
+          },
+          "Severity": 3,
+          "Meta": {
+            "fr": "Compte invité désactivé (observé). Énumération des comptes administrateurs non disponible (accès refusé).",
+            "en": "Guest account disabled (observed). Administrator account enumeration not available (access denied)."
+          },
+          "Detail": "",
+          "Evidence": "SecurityScan Identity / Guest Account, Local Administrators",
+          "FindingClass": "blind"
+        },
+        {
+          "Id": "R9",
+          "Name": {
+            "fr": "Attribuer les bons droits sur les ressources sensibles du système d'information",
+            "en": "Assign correct rights to sensitive resources of the information system"
+          },
+          "Status": "pv",
+          "StatusLabel": {
+            "fr": "Partiel",
+            "en": "Partial"
+          },
+          "Severity": 2,
+          "Meta": {
+            "fr": "2 dossier(s) partagé(s), aucun ouvert à tout le monde. L'adéquation des droits dépend du contexte métier.",
+            "en": "2 shared folder(s), none open to everyone. Whether the rights are appropriate depends on the business context."
+          },
+          "Detail": "",
+          "Evidence": "SecurityScan Surface / Shared Folders",
+          "FindingClass": "gap"
+        },
+        {
+          "Id": "R10",
+          "Name": {
+            "fr": "Définir et vérifier des règles de choix et de dimensionnement des mots de passe",
+            "en": "Define and verify rules for choosing passwords and setting their length"
+          },
+          "Status": "pv",
+          "StatusLabel": {
+            "fr": "Partiel",
+            "en": "Partial"
+          },
+          "Severity": 3,
+          "Meta": {
+            "fr": "Politique de mots de passe non relevée : la collecte précède la sonde de SecurityScan, ou la lecture a échoué. Relancer SecurityScan sur ce poste.",
+            "en": "Password policy not collected: the collection predates the SecurityScan probe, or reading it failed. Re-run SecurityScan on this machine."
+          },
+          "Detail": "",
+          "Evidence": "",
+          "FindingClass": "blind"
+        },
+        {
+          "Id": "R11",
+          "Name": {
+            "fr": "Protéger les mots de passe stockés sur les systèmes",
+            "en": "Protect passwords stored on systems"
+          },
+          "Status": "pv",
+          "StatusLabel": {
+            "fr": "Partiel",
+            "en": "Partial"
+          },
+          "Severity": 1,
+          "Meta": {
+            "fr": "Credential Manager : aucun identifiant stocké. Protection LSA (PPL) active. La couverture des vecteurs de stockage demeure partielle.",
+            "en": "Credential Manager: no stored credential. LSA (PPL) protection active. Coverage of storage vectors remains partial."
+          },
+          "Detail": "",
+          "Evidence": "SecurityScan Identity / Stored Credentials, LSA Protection",
+          "FindingClass": "partial"
+        },
+        {
+          "Id": "R12",
+          "Name": {
+            "fr": "Changer les éléments d'authentification par défaut sur les équipements et services",
+            "en": "Change default authentication elements on equipment and services"
+          },
+          "Status": "pv",
+          "StatusLabel": {
+            "fr": "Partiel",
+            "en": "Partial"
+          },
+          "Severity": 2,
+          "Meta": {
+            "fr": "Aucun auto-logon détecté dans le registre. Les authentifications par défaut d'autres composants n'ont pas été testées.",
+            "en": "No auto-logon detected in the registry. Default authentications of other components have not been tested."
+          },
+          "Detail": "",
+          "Evidence": "SecurityScan Identity",
+          "FindingClass": "gap"
+        },
+        {
+          "Id": "R13",
+          "Name": {
+            "fr": "Privilégier lorsque c'est possible une authentification forte",
+            "en": "Favour strong authentication where possible"
+          },
+          "Status": "pv",
+          "StatusLabel": {
+            "fr": "Partiel",
+            "en": "Partial"
+          },
+          "Severity": 2,
+          "Meta": {
+            "fr": "TPM présent et opérationnel — capacité d'authentification forte disponible. La configuration effective de Windows Hello n'est pas observée.",
+            "en": "TPM present and operational - strong authentication capability available. Effective Windows Hello configuration is not observed."
+          },
+          "Detail": "",
+          "Evidence": "SecurityScan Firmware / TPM",
+          "FindingClass": "gap"
+        }
+      ]
+    },
+    {
+      "Number": "IV",
+      "Title": {
+        "fr": "Sécuriser les postes",
+        "en": "Secure workstations"
+      },
+      "Rules": [
+        {
+          "Id": "R14",
+          "Name": {
+            "fr": "Mettre en place un niveau de sécurité minimal sur l'ensemble du parc informatique",
+            "en": "Establish a minimum security level across the entire IT estate"
+          },
+          "Status": "cv",
+          "StatusLabel": {
+            "fr": "Vérifié",
+            "en": "Verified"
+          },
+          "Severity": 0,
+          "Meta": {
+            "fr": "Conforme au niveau Standard : pare-feu local actif sur les profils, antivirus en protection temps réel, BitLocker actif sur le volume système.",
+            "en": "Compliant at Standard level: local firewall active on all profiles, antivirus in real-time protection, BitLocker active on the system volume."
+          },
+          "Detail": "",
+          "Evidence": "SecurityScan NetSec + Defender + Encryption",
+          "FindingClass": "ok"
+        },
+        {
+          "Id": "R15",
+          "Name": {
+            "fr": "Se protéger des menaces relatives à l'utilisation de supports amovibles",
+            "en": "Protect against threats related to removable media"
+          },
+          "Status": "pv",
+          "StatusLabel": {
+            "fr": "Partiel",
+            "en": "Partial"
+          },
+          "Severity": 3,
+          "Meta": {
+            "fr": "Politique des supports amovibles non relevée : la collecte précède la sonde de SecurityScan, ou la lecture a échoué. Relancer SecurityScan sur ce poste.",
+            "en": "Removable media policy not collected: the collection predates the SecurityScan probe, or reading it failed. Re-run SecurityScan on this machine."
+          },
+          "Detail": "",
+          "Evidence": "",
+          "FindingClass": "blind"
+        },
+        {
+          "Id": "R16",
+          "Name": {
+            "fr": "Utiliser un outil de gestion centralisée afin d'homogénéiser les politiques de sécurité",
+            "en": "Use a centralised management tool to apply consistent security policies"
+          },
+          "Status": "cv",
+          "StatusLabel": {
+            "fr": "Vérifié",
+            "en": "Verified"
+          },
+          "Severity": 0,
+          "Meta": {
+            "fr": "Poste inscrit à un outil de gestion centralisée : Microsoft Intune.",
+            "en": "Workstation enrolled in a centralised management tool: Microsoft Intune."
+          },
+          "Detail": "",
+          "Evidence": "SecurityScan Identity / Directory Join Status, Device Management",
+          "FindingClass": "ok"
+        },
+        {
+          "Id": "R17",
+          "Name": {
+            "fr": "Activer et configurer le pare-feu local des postes de travail",
+            "en": "Activate and configure the local firewall on workstations"
+          },
+          "Status": "cv",
+          "StatusLabel": {
+            "fr": "Vérifié",
+            "en": "Verified"
+          },
+          "Severity": 2,
+          "Meta": {
+            "fr": "Les 3 profils du pare-feu Windows (Domaine, Privé, Public) sont actifs. La configuration de niveau Renforcé (blocage des ports d'administration) n'est pas évaluée.",
+            "en": "All 3 Windows Firewall profiles (Domain, Private, Public) are active. Reinforced-level configuration (administration port blocking) is not evaluated."
+          },
+          "Detail": "",
+          "Evidence": "SecurityScan NetSec + PCHealth Security + NetRepair Firewall",
+          "FindingClass": "gap"
+        },
+        {
+          "Id": "R18",
+          "Name": {
+            "fr": "Chiffrer les données sensibles transmises par voie Internet",
+            "en": "Encrypt sensitive data transmitted over the Internet"
+          },
+          "Status": "hp",
+          "StatusLabel": {
+            "fr": "Hors périmètre",
+            "en": "Out of scope"
+          },
+          "Severity": 0,
+          "Meta": {
+            "fr": "Chiffrement des données en transit — dépend des usages applicatifs et de la messagerie, hors du périmètre du poste.",
+            "en": "In-transit data encryption - depends on application and messaging usage, outside the workstation scope."
+          },
+          "Detail": "",
+          "Evidence": "",
+          "FindingClass": "hp"
+        }
+      ]
+    },
+    {
+      "Number": "V",
+      "Title": {
+        "fr": "Sécuriser le réseau",
+        "en": "Secure the network"
+      },
+      "Rules": [
+        {
+          "Id": "R19",
+          "Name": {
+            "fr": "Segmenter le réseau et mettre en place un cloisonnement entre les zones d'exposition variée",
+            "en": "Segment the network and isolate zones of varying exposure"
+          },
+          "Status": "pv",
+          "StatusLabel": {
+            "fr": "Partiel",
+            "en": "Partial"
+          },
+          "Severity": 1,
+          "Meta": {
+            "fr": "Sous-réseau local et adaptateurs virtuels observés. L'architecture de segmentation réseau est hors du périmètre du poste.",
+            "en": "Local subnet and virtual adapters observed. Network segmentation architecture is outside the workstation scope."
+          },
+          "Detail": "",
+          "Evidence": "NetRepair - Configuration IP",
+          "FindingClass": "partial"
+        },
+        {
+          "Id": "R20",
+          "Name": {
+            "fr": "S'assurer de la sécurité des réseaux d'accès Wi-Fi et de la séparation des usages",
+            "en": "Ensure security of Wi-Fi access networks and the separation of uses"
+          },
+          "Status": "cv",
+          "StatusLabel": {
+            "fr": "Vérifié",
+            "en": "Verified"
+          },
+          "Severity": 0,
+          "Meta": {
+            "fr": "Connexion Wi-Fi active chiffrée en WPA2-Personal. Protocole de chiffrement conforme aux recommandations actuelles.",
+            "en": "Active Wi-Fi connection encrypted with WPA2-Personal. Encryption protocol compliant with current recommendations."
+          },
+          "Detail": "",
+          "Evidence": "SecurityScan NetSec / WiFi Security",
+          "FindingClass": "ok"
+        },
+        {
+          "Id": "R21",
+          "Name": {
+            "fr": "Utiliser des protocoles réseaux sécurisés dès qu'ils existent",
+            "en": "Use secure network protocols wherever they exist"
+          },
+          "Status": "pv",
+          "StatusLabel": {
+            "fr": "Partiel",
+            "en": "Partial"
+          },
+          "Severity": 2,
+          "Meta": {
+            "fr": "Aucun protocole obsolète majeur activé. Reste à durcir : LLMNR, NetBIOS, TLS 1.0/1.1 laissés au réglage par défaut de Windows.",
+            "en": "No major obsolete protocol switched on. Hardening left to do: LLMNR, NetBIOS, TLS 1.0/1.1 left at the Windows default."
+          },
+          "Detail": "",
+          "Evidence": "SecurityScan Surface / SMBv1 Protocol, Legacy Protocols",
+          "FindingClass": "gap"
+        },
+        {
+          "Id": "R22",
+          "Name": {
+            "fr": "Mettre en place une passerelle d'accès sécurisé à Internet",
+            "en": "Establish a secure Internet access gateway"
+          },
+          "Status": "pv",
+          "StatusLabel": {
+            "fr": "Partiel",
+            "en": "Partial"
+          },
+          "Severity": 2,
+          "Meta": {
+            "fr": "Configuration d'accès Internet : accès direct, aucun proxy configuré. Le filtrage d'URL et le DNS sécurisé ne sont pas évalués en détail.",
+            "en": "Internet access configuration: direct access, no proxy configured. URL filtering and secure DNS are not evaluated in detail."
+          },
+          "Detail": "",
+          "Evidence": "NetRepair - Proxy & WPAD",
+          "FindingClass": "gap"
+        },
+        {
+          "Id": "R23",
+          "Name": {
+            "fr": "Cloisonner les services visibles depuis Internet du reste du système d'information",
+            "en": "Isolate Internet-facing services from the rest of the information system"
+          },
+          "Status": "hp",
+          "StatusLabel": {
+            "fr": "Hors périmètre",
+            "en": "Out of scope"
+          },
+          "Severity": 0,
+          "Meta": {
+            "fr": "Cloisonnement des services exposés — relève de l'architecture réseau, hors du périmètre du poste.",
+            "en": "Isolation of exposed services - network architecture domain, outside the workstation scope."
+          },
+          "Detail": "",
+          "Evidence": "",
+          "FindingClass": "hp"
+        },
+        {
+          "Id": "R24",
+          "Name": {
+            "fr": "Protéger sa messagerie professionnelle",
+            "en": "Protect professional email"
+          },
+          "Status": "hp",
+          "StatusLabel": {
+            "fr": "Hors périmètre",
+            "en": "Out of scope"
+          },
+          "Severity": 0,
+          "Meta": {
+            "fr": "Sécurité de la messagerie — configuration côté serveur, hors du périmètre du poste.",
+            "en": "Email security - server-side configuration, outside the workstation scope."
+          },
+          "Detail": "",
+          "Evidence": "",
+          "FindingClass": "hp"
+        },
+        {
+          "Id": "R25",
+          "Name": {
+            "fr": "Sécuriser les interconnexions réseau dédiées avec les partenaires",
+            "en": "Secure dedicated network interconnections with partners"
+          },
+          "Status": "hp",
+          "StatusLabel": {
+            "fr": "Hors périmètre",
+            "en": "Out of scope"
+          },
+          "Severity": 0,
+          "Meta": {
+            "fr": "Interconnexions avec les partenaires — relèvent de l'architecture inter-entités, hors du périmètre du poste.",
+            "en": "Partner interconnections - inter-entity architecture, outside the workstation scope."
+          },
+          "Detail": "",
+          "Evidence": "",
+          "FindingClass": "hp"
+        },
+        {
+          "Id": "R26",
+          "Name": {
+            "fr": "Contrôler et protéger l'accès aux salles serveurs et aux locaux techniques",
+            "en": "Control and protect access to server rooms and technical premises"
+          },
+          "Status": "hp",
+          "StatusLabel": {
+            "fr": "Hors périmètre",
+            "en": "Out of scope"
+          },
+          "Severity": 0,
+          "Meta": {
+            "fr": "Accès physiques — mesure organisationnelle, hors du périmètre logiciel.",
+            "en": "Physical access - organisational measure, outside the software scope."
+          },
+          "Detail": "",
+          "Evidence": "",
+          "FindingClass": "hp"
+        }
+      ]
+    },
+    {
+      "Number": "VI",
+      "Title": {
+        "fr": "Sécuriser l'administration",
+        "en": "Secure administration"
+      },
+      "Rules": [
+        {
+          "Id": "R27",
+          "Name": {
+            "fr": "Interdire l'accès à Internet depuis les postes ou serveurs utilisés pour l'administration du système d'information",
+            "en": "Forbid Internet access from workstations or servers used for IS administration"
+          },
+          "Status": "hp",
+          "StatusLabel": {
+            "fr": "Hors périmètre",
+            "en": "Out of scope"
+          },
+          "Severity": 0,
+          "Meta": {
+            "fr": "Usage des postes d'administration — relève de l'architecture et de la politique d'usage, hors périmètre.",
+            "en": "Administration workstation usage - architecture and usage policy, outside scope."
+          },
+          "Detail": "",
+          "Evidence": "",
+          "FindingClass": "hp"
+        },
+        {
+          "Id": "R28",
+          "Name": {
+            "fr": "Utiliser un réseau dédié et cloisonné pour l'administration du système d'information",
+            "en": "Use a dedicated and isolated network for IS administration"
+          },
+          "Status": "hp",
+          "StatusLabel": {
+            "fr": "Hors périmètre",
+            "en": "Out of scope"
+          },
+          "Severity": 0,
+          "Meta": {
+            "fr": "Réseau dédié à l'administration — relève de l'architecture réseau, hors du périmètre du poste.",
+            "en": "Administration-dedicated network - network architecture, outside the workstation scope."
+          },
+          "Detail": "",
+          "Evidence": "",
+          "FindingClass": "hp"
+        },
+        {
+          "Id": "R29",
+          "Name": {
+            "fr": "Limiter au strict besoin opérationnel les droits d'administration sur les postes de travail",
+            "en": "Limit administration rights on workstations to strict operational need"
+          },
+          "Status": "pv",
+          "StatusLabel": {
+            "fr": "Partiel",
+            "en": "Partial"
+          },
+          "Severity": 3,
+          "Meta": {
+            "fr": "UAC actif (politique : demande de consentement). Énumération des comptes administrateurs non disponible (accès refusé).",
+            "en": "UAC active (policy: prompt for consent). Administrator account enumeration not available (access denied)."
+          },
+          "Detail": "",
+          "Evidence": "SecurityScan PrivEsc / UAC + Identity",
+          "FindingClass": "blind"
+        }
+      ]
+    },
+    {
+      "Number": "VII",
+      "Title": {
+        "fr": "Gérer le nomadisme",
+        "en": "Manage mobility"
+      },
+      "Rules": [
+        {
+          "Id": "R30",
+          "Name": {
+            "fr": "Prendre des mesures de sécurisation physique des terminaux nomades",
+            "en": "Take physical security measures for mobile devices"
+          },
+          "Status": "pv",
+          "StatusLabel": {
+            "fr": "Partiel",
+            "en": "Partial"
+          },
+          "Severity": 2,
+          "Meta": {
+            "fr": "Poste portable. Les mesures de sécurisation physique ne sont pas observables techniquement.",
+            "en": "Portable workstation. Physical security measures are not technically observable."
+          },
+          "Detail": "",
+          "Evidence": "PCHealth - System Identity, Battery",
+          "FindingClass": "gap"
+        },
+        {
+          "Id": "R31",
+          "Name": {
+            "fr": "Chiffrer les données sensibles, en particulier sur le matériel potentiellement perdable",
+            "en": "Encrypt sensitive data, particularly on hardware that may be lost"
+          },
+          "Status": "cv",
+          "StatusLabel": {
+            "fr": "Vérifié",
+            "en": "Verified"
+          },
+          "Severity": 0,
+          "Meta": {
+            "fr": "Volume système chiffré par BitLocker. Sur un poste portable, le volume système constitue le vecteur principal de perte de données.",
+            "en": "System volume encrypted by BitLocker. On a portable workstation, the system volume is the primary data-loss vector."
+          },
+          "Detail": "",
+          "Evidence": "SecurityScan Encryption / BitLocker",
+          "FindingClass": "ok"
+        },
+        {
+          "Id": "R32",
+          "Name": {
+            "fr": "Sécuriser la connexion réseau des postes utilisés en situation de nomadisme",
+            "en": "Secure the network connection of workstations used off site"
+          },
+          "Status": "pv",
+          "StatusLabel": {
+            "fr": "Partiel",
+            "en": "Partial"
+          },
+          "Severity": 1,
+          "Meta": {
+            "fr": "Client VPN installé mais inactif au moment du diagnostic (GlobalProtect, désactivé). La qualité cryptographique du tunnel n'est pas évaluable hors connexion.",
+            "en": "VPN client installed but inactive at the time of the diagnostic (GlobalProtect, disabled). Cryptographic tunnel quality is not assessable offline."
+          },
+          "Detail": "",
+          "Private": [
+            {
+              "Kind": "vpn",
+              "Value": "GlobalProtect"
+            }
+          ],
+          "Evidence": "NetRepair - Statut VPN",
+          "FindingClass": "partial"
+        },
+        {
+          "Id": "R33",
+          "Name": {
+            "fr": "Adopter des politiques de sécurité dédiées aux terminaux mobiles",
+            "en": "Adopt security policies dedicated to mobile devices"
+          },
+          "Status": "hp",
+          "StatusLabel": {
+            "fr": "Hors périmètre",
+            "en": "Out of scope"
+          },
+          "Severity": 0,
+          "Meta": {
+            "fr": "Politique des terminaux mobiles — concerne smartphones et tablettes, hors du périmètre d'un poste Windows.",
+            "en": "Mobile terminal policy - concerns smartphones and tablets, outside the scope of a Windows workstation."
+          },
+          "Detail": "",
+          "Evidence": "",
+          "FindingClass": "hp"
+        }
+      ]
+    },
+    {
+      "Number": "VIII",
+      "Title": {
+        "fr": "Maintenir le système d'information à jour",
+        "en": "Keep the IS up to date"
+      },
+      "Rules": [
+        {
+          "Id": "R34",
+          "Name": {
+            "fr": "Définir une politique de mise à jour des composants du système d'information",
+            "en": "Define a policy for updating IS components"
+          },
+          "Status": "cv",
+          "StatusLabel": {
+            "fr": "Vérifié",
+            "en": "Verified"
+          },
+          "Severity": 2,
+          "Meta": {
+            "fr": "Windows Update opérationnel. 3 échec(s) de mise à jour détecté(s) sur les 30 derniers jours, à relancer.",
+            "en": "Windows Update operational. 3 update failure(s) detected in the last 30 days, to be retried."
+          },
+          "Detail": "Échecs : Microsoft.XboxGamingOverlay (05/05), Microsoft.VCLibs.140 (05/05), définitions Defender (03/05).",
+          "Evidence": "PCHealth - Drivers & Windows Update + SecurityScan Patching",
+          "FindingClass": "defect"
+        },
+        {
+          "Id": "R35",
+          "Name": {
+            "fr": "Anticiper la fin de la maintenance des logiciels et systèmes et limiter les adhérences logicielles",
+            "en": "Anticipate the end of support of software and systems and limit software dependencies"
+          },
+          "Status": "cv",
+          "StatusLabel": {
+            "fr": "Vérifié",
+            "en": "Verified"
+          },
+          "Severity": 1,
+          "Meta": {
+            "fr": "Windows 11 25H2 sous support jusqu'au 2027-10-12. 2 pilote(s) de plus de 4 ans relevé(s).",
+            "en": "Windows 11 25H2 supported until 2027-10-12. 2 driver(s) more than 4 years old found."
+          },
+          "Detail": "",
+          "Evidence": "SecurityScan Patching / OS Lifecycle + PCHealth Drivers",
+          "FindingClass": "partial"
+        }
+      ]
+    },
+    {
+      "Number": "IX",
+      "Title": {
+        "fr": "Superviser, auditer, réagir",
+        "en": "Supervise, audit, react"
+      },
+      "Rules": [
+        {
+          "Id": "R36",
+          "Name": {
+            "fr": "Activer et configurer les journaux des composants les plus importants",
+            "en": "Activate and configure logs of the most important components"
+          },
+          "Status": "pv",
+          "StatusLabel": {
+            "fr": "Partiel",
+            "en": "Partial"
+          },
+          "Severity": 3,
+          "Meta": {
+            "fr": "Journalisation PowerShell (Script Block Logging) active, politique d'audit des connexions au niveau minimal — renforcement recommandé pour la traçabilité des évènements de sécurité.",
+            "en": "PowerShell logging (Script Block Logging) active, connection audit policy at minimal level - reinforcement recommended for security event traceability."
+          },
+          "Detail": "",
+          "Evidence": "SecurityScan WinSec / Logon Audit Policy + PSSecurity",
+          "FindingClass": "defect"
+        },
+        {
+          "Id": "R37",
+          "Name": {
+            "fr": "Définir et appliquer une politique de sauvegarde des composants critiques",
+            "en": "Define and apply a backup policy for critical components"
+          },
+          "Status": "hp",
+          "StatusLabel": {
+            "fr": "Hors périmètre",
+            "en": "Out of scope"
+          },
+          "Severity": 0,
+          "Meta": {
+            "fr": "Politique de sauvegarde — relève de l'infrastructure et des procédures, hors du périmètre du poste.",
+            "en": "Backup policy - infrastructure and procedures domain, outside the workstation scope."
+          },
+          "Detail": "",
+          "Evidence": "",
+          "FindingClass": "hp"
+        },
+        {
+          "Id": "R38",
+          "Name": {
+            "fr": "Procéder à des contrôles et audits de sécurité réguliers puis appliquer les actions correctives associées",
+            "en": "Carry out regular security controls and audits and apply associated corrective actions"
+          },
+          "Status": "cv",
+          "StatusLabel": {
+            "fr": "Vérifié",
+            "en": "Verified"
+          },
+          "Severity": 0,
+          "Meta": {
+            "fr": "L'exécution de Kivigi constitue elle-même un contrôle d'audit technique régulier, répondant directement à cette mesure.",
+            "en": "Execution of Kivigi itself constitutes a regular technical audit control, directly responding to this measure."
+          },
+          "Detail": "",
+          "Evidence": "Kivigi - current run",
+          "FindingClass": "ok"
+        },
+        {
+          "Id": "R39",
+          "Name": {
+            "fr": "Désigner un point de contact en sécurité des systèmes d'information",
+            "en": "Designate an information system security contact"
+          },
+          "Status": "hp",
+          "StatusLabel": {
+            "fr": "Hors périmètre",
+            "en": "Out of scope"
+          },
+          "Severity": 0,
+          "Meta": {
+            "fr": "Désignation d'un référent SSI — mesure organisationnelle.",
+            "en": "SSI reference designation - organisational measure."
+          },
+          "Detail": "",
+          "Evidence": "",
+          "FindingClass": "hp"
+        },
+        {
+          "Id": "R40",
+          "Name": {
+            "fr": "Définir une procédure de gestion des incidents de sécurité",
+            "en": "Define a security incident management procedure"
+          },
+          "Status": "hp",
+          "StatusLabel": {
+            "fr": "Hors périmètre",
+            "en": "Out of scope"
+          },
+          "Severity": 0,
+          "Meta": {
+            "fr": "Procédure de gestion des incidents — mesure organisationnelle.",
+            "en": "Incident management procedure - organisational measure."
+          },
+          "Detail": "",
+          "Evidence": "",
+          "FindingClass": "hp"
+        }
+      ]
+    },
+    {
+      "Number": "X",
+      "Title": {
+        "fr": "Pour aller plus loin",
+        "en": "Going further"
+      },
+      "Rules": [
+        {
+          "Id": "R41",
+          "Name": {
+            "fr": "Mener une analyse de risques formelle",
+            "en": "Conduct a formal risk analysis"
+          },
+          "Status": "hp",
+          "StatusLabel": {
+            "fr": "Hors périmètre",
+            "en": "Out of scope"
+          },
+          "Severity": 0,
+          "Meta": {
+            "fr": "Analyse de risques formelle (méthode EBIOS RM) — démarche méthodologique, hors du périmètre technique.",
+            "en": "Formal risk analysis (EBIOS RM methodology) - methodological approach, outside the technical scope."
+          },
+          "Detail": "",
+          "Evidence": "",
+          "FindingClass": "hp"
+        },
+        {
+          "Id": "R42",
+          "Name": {
+            "fr": "Privilégier l'usage de produits et de services qualifiés par l'ANSSI",
+            "en": "Favour the use of ANSSI-qualified products and services"
+          },
+          "Status": "pv",
+          "StatusLabel": {
+            "fr": "Partiel",
+            "en": "Partial"
+          },
+          "Severity": 1,
+          "Meta": {
+            "fr": "Inventaire logiciel capturé en instantané. Le croisement automatique avec le catalogue ANSSI des produits qualifiés n'est pas encore implémenté (extension G7).",
+            "en": "Software inventory captured as a snapshot. Automatic cross-referencing with the ANSSI catalogue of qualified products is not yet implemented (G7 extension)."
+          },
+          "Detail": "",
+          "Evidence": "ComplianceDiff - snapshot Software",
+          "FindingClass": "partial"
+        }
+      ]
+    }
+  ]
+}

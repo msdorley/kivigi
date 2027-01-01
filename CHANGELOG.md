@@ -49,6 +49,9 @@ only lists additions is a marketing document.
 - **The window follows the scan**: its five steps, the time so far, then how it
   ended, with the log when it failed or was closed. The console of a scan stays
   minimised, and the one the window was started from is given back.
+- **If one part of the window cannot be drawn, the rest still is.** The window says so
+  in plain words, and writes the technical detail to `LOGS\window.log`. Its tests run
+  with American and French number formats.
 - **The window says who corrects what.** It sends a defect to AutoFix only when
   AutoFix has a correction that ends it, and to its card in the command guide
   otherwise. A test proves each correction on the code that judges the rules.

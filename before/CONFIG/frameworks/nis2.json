@@ -1,0 +1,355 @@
+{
+  "schemaVersion": "1.0",
+  "framework": {
+    "id": "nis2",
+    "displayName": "NIS2",
+    "version": "Directive (EU) 2022/2555, Article 21(2); Implementing Regulation (EU) 2024/2690, Annex",
+    "publicationDate": "2022-12-27",
+    "sources": [
+      {
+        "title": "Directive (EU) 2022/2555 (NIS2)",
+        "celex": "32022L2555",
+        "url": "https://eur-lex.europa.eu/eli/dir/2022/2555/oj"
+      },
+      {
+        "title": "Commission Implementing Regulation (EU) 2024/2690",
+        "celex": "32024R2690",
+        "url": "https://eur-lex.europa.eu/eli/reg_impl/2024/2690/oj"
+      }
+    ],
+    "retrievedAt": "2026-12-13",
+    "scoringModel": "risk-based",
+    "labels": "Short labels are Kivigi paraphrases. The binding text is the Official Journal of the European Union.",
+    "scopeNotes": "Article 21(2) applies to essential and important entities. The Annex of Implementing Regulation (EU) 2024/2690 details it for DNS, TLD, cloud, data centre, CDN, managed service and managed security service providers, online marketplaces, search engines, social networks and trust service providers."
+  },
+  "controls": [
+    {
+      "id": "Art21-2-a",
+      "point": "a",
+      "titleKey": "frameworks.nis2.points.a",
+      "irSections": [
+        "1",
+        "2"
+      ]
+    },
+    {
+      "id": "Art21-2-b",
+      "point": "b",
+      "titleKey": "frameworks.nis2.points.b",
+      "irSections": [
+        "3"
+      ]
+    },
+    {
+      "id": "Art21-2-c",
+      "point": "c",
+      "titleKey": "frameworks.nis2.points.c",
+      "irSections": [
+        "4",
+        "13"
+      ]
+    },
+    {
+      "id": "Art21-2-d",
+      "point": "d",
+      "titleKey": "frameworks.nis2.points.d",
+      "irSections": [
+        "5"
+      ]
+    },
+    {
+      "id": "Art21-2-e",
+      "point": "e",
+      "titleKey": "frameworks.nis2.points.e",
+      "irSections": [
+        "6",
+        "13"
+      ]
+    },
+    {
+      "id": "Art21-2-f",
+      "point": "f",
+      "titleKey": "frameworks.nis2.points.f",
+      "irSections": [
+        "7"
+      ]
+    },
+    {
+      "id": "Art21-2-g",
+      "point": "g",
+      "titleKey": "frameworks.nis2.points.g",
+      "irSections": [
+        "8"
+      ]
+    },
+    {
+      "id": "Art21-2-h",
+      "point": "h",
+      "titleKey": "frameworks.nis2.points.h",
+      "irSections": [
+        "9"
+      ]
+    },
+    {
+      "id": "Art21-2-i",
+      "point": "i",
+      "titleKey": "frameworks.nis2.points.i",
+      "irSections": [
+        "10",
+        "11",
+        "12",
+        "13"
+      ]
+    },
+    {
+      "id": "Art21-2-j",
+      "point": "j",
+      "titleKey": "frameworks.nis2.points.j",
+      "irSections": [
+        "11"
+      ]
+    }
+  ],
+  "irSections": [
+    {
+      "id": "1",
+      "titleKey": "frameworks.nis2.ir.1"
+    },
+    {
+      "id": "1.1",
+      "titleKey": "frameworks.nis2.ir.1_1"
+    },
+    {
+      "id": "1.2",
+      "titleKey": "frameworks.nis2.ir.1_2"
+    },
+    {
+      "id": "2",
+      "titleKey": "frameworks.nis2.ir.2"
+    },
+    {
+      "id": "2.1",
+      "titleKey": "frameworks.nis2.ir.2_1"
+    },
+    {
+      "id": "2.2",
+      "titleKey": "frameworks.nis2.ir.2_2"
+    },
+    {
+      "id": "2.3",
+      "titleKey": "frameworks.nis2.ir.2_3"
+    },
+    {
+      "id": "3",
+      "titleKey": "frameworks.nis2.ir.3"
+    },
+    {
+      "id": "3.1",
+      "titleKey": "frameworks.nis2.ir.3_1"
+    },
+    {
+      "id": "3.2",
+      "titleKey": "frameworks.nis2.ir.3_2"
+    },
+    {
+      "id": "3.3",
+      "titleKey": "frameworks.nis2.ir.3_3"
+    },
+    {
+      "id": "3.4",
+      "titleKey": "frameworks.nis2.ir.3_4"
+    },
+    {
+      "id": "3.5",
+      "titleKey": "frameworks.nis2.ir.3_5"
+    },
+    {
+      "id": "3.6",
+      "titleKey": "frameworks.nis2.ir.3_6"
+    },
+    {
+      "id": "4",
+      "titleKey": "frameworks.nis2.ir.4"
+    },
+    {
+      "id": "4.1",
+      "titleKey": "frameworks.nis2.ir.4_1"
+    },
+    {
+      "id": "4.2",
+      "titleKey": "frameworks.nis2.ir.4_2"
+    },
+    {
+      "id": "4.3",
+      "titleKey": "frameworks.nis2.ir.4_3"
+    },
+    {
+      "id": "5",
+      "titleKey": "frameworks.nis2.ir.5"
+    },
+    {
+      "id": "5.1",
+      "titleKey": "frameworks.nis2.ir.5_1"
+    },
+    {
+      "id": "5.2",
+      "titleKey": "frameworks.nis2.ir.5_2"
+    },
+    {
+      "id": "6",
+      "titleKey": "frameworks.nis2.ir.6"
+    },
+    {
+      "id": "6.1",
+      "titleKey": "frameworks.nis2.ir.6_1"
+    },
+    {
+      "id": "6.2",
+      "titleKey": "frameworks.nis2.ir.6_2"
+    },
+    {
+      "id": "6.3",
+      "titleKey": "frameworks.nis2.ir.6_3"
+    },
+    {
+      "id": "6.4",
+      "titleKey": "frameworks.nis2.ir.6_4"
+    },
+    {
+      "id": "6.5",
+      "titleKey": "frameworks.nis2.ir.6_5"
+    },
+    {
+      "id": "6.6",
+      "titleKey": "frameworks.nis2.ir.6_6"
+    },
+    {
+      "id": "6.7",
+      "titleKey": "frameworks.nis2.ir.6_7"
+    },
+    {
+      "id": "6.8",
+      "titleKey": "frameworks.nis2.ir.6_8"
+    },
+    {
+      "id": "6.9",
+      "titleKey": "frameworks.nis2.ir.6_9"
+    },
+    {
+      "id": "6.10",
+      "titleKey": "frameworks.nis2.ir.6_10"
+    },
+    {
+      "id": "7",
+      "titleKey": "frameworks.nis2.ir.7"
+    },
+    {
+      "id": "8",
+      "titleKey": "frameworks.nis2.ir.8"
+    },
+    {
+      "id": "8.1",
+      "titleKey": "frameworks.nis2.ir.8_1"
+    },
+    {
+      "id": "8.2",
+      "titleKey": "frameworks.nis2.ir.8_2"
+    },
+    {
+      "id": "9",
+      "titleKey": "frameworks.nis2.ir.9"
+    },
+    {
+      "id": "10",
+      "titleKey": "frameworks.nis2.ir.10"
+    },
+    {
+      "id": "10.1",
+      "titleKey": "frameworks.nis2.ir.10_1"
+    },
+    {
+      "id": "10.2",
+      "titleKey": "frameworks.nis2.ir.10_2"
+    },
+    {
+      "id": "10.3",
+      "titleKey": "frameworks.nis2.ir.10_3"
+    },
+    {
+      "id": "10.4",
+      "titleKey": "frameworks.nis2.ir.10_4"
+    },
+    {
+      "id": "11",
+      "titleKey": "frameworks.nis2.ir.11"
+    },
+    {
+      "id": "11.1",
+      "titleKey": "frameworks.nis2.ir.11_1"
+    },
+    {
+      "id": "11.2",
+      "titleKey": "frameworks.nis2.ir.11_2"
+    },
+    {
+      "id": "11.3",
+      "titleKey": "frameworks.nis2.ir.11_3"
+    },
+    {
+      "id": "11.4",
+      "titleKey": "frameworks.nis2.ir.11_4"
+    },
+    {
+      "id": "11.5",
+      "titleKey": "frameworks.nis2.ir.11_5"
+    },
+    {
+      "id": "11.6",
+      "titleKey": "frameworks.nis2.ir.11_6"
+    },
+    {
+      "id": "11.7",
+      "titleKey": "frameworks.nis2.ir.11_7"
+    },
+    {
+      "id": "12",
+      "titleKey": "frameworks.nis2.ir.12"
+    },
+    {
+      "id": "12.1",
+      "titleKey": "frameworks.nis2.ir.12_1"
+    },
+    {
+      "id": "12.2",
+      "titleKey": "frameworks.nis2.ir.12_2"
+    },
+    {
+      "id": "12.3",
+      "titleKey": "frameworks.nis2.ir.12_3"
+    },
+    {
+      "id": "12.4",
+      "titleKey": "frameworks.nis2.ir.12_4"
+    },
+    {
+      "id": "12.5",
+      "titleKey": "frameworks.nis2.ir.12_5"
+    },
+    {
+      "id": "13",
+      "titleKey": "frameworks.nis2.ir.13"
+    },
+    {
+      "id": "13.1",
+      "titleKey": "frameworks.nis2.ir.13_1"
+    },
+    {
+      "id": "13.2",
+      "titleKey": "frameworks.nis2.ir.13_2"
+    },
+    {
+      "id": "13.3",
+      "titleKey": "frameworks.nis2.ir.13_3"
+    }
+  ]
+}

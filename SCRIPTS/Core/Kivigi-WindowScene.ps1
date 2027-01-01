@@ -274,7 +274,7 @@ function Show-Scene {
     $laptop = Test-Laptop; $pc = if ($laptop) { 'laptop' } else { 'desktop' }
     $k = [math]::Min([double]1.1, [math]::Min($w / 1372, ($h - 108) / 874)); $small = $k -lt 0.56
     $ui.Head.FontSize = [math]::Max([double]26, [math]::Min([double]46, 46 * $k))
-    Show-Strip -Room ($w - 56) -Small $small
+    Invoke-Part 'bar' { Show-Strip -Room ($w - 56) -Small $small }
 
     if ($small) {
         $ui.Titles.MaxWidth = [math]::Max(220, $w - 250); $ui.Head.FontSize = 26
@@ -343,7 +343,7 @@ function Show-Scene {
     # Names and figures, each tied to its part.
     $tag = New-Object System.Windows.Controls.Canvas; [void]$front.Children.Add($tag)
     $rightX = $dx + 1108 * $k; $rightW = [math]::Min([double]230, $w - $rightX - 14); $leftW = [math]::Max(110, [math]::Min([double]220, $lx - $left - 40 * $k))
-    $none = L 'window.fact.unknown' 'not read'
+    $none = L 'window.fact.unknown' 'not read'; $broken = L 'window.fact.broken' 'could not be shown'
     $lead = {
         param($From, $To, $Bend)
         [void](Add-Line $tag (Format-Path @('M', $From[0], $From[1], 'L', $Bend, $To[1], 'L', $To[0], $To[1])) '#6F8CB0' 1.4)
@@ -352,24 +352,35 @@ function Show-Scene {
     }
     if ($null -ne $rec) {
         $cpuY = $dy + 484 * $k; $memY = $dy + 384 * $k; $diskY = $dy + 528 * $k
-        if ($null -ne $rec.processor) { $cpu = New-Label -Title $rec.processor.name -Note (L 'window.live.cores' '{count} {count|core|cores}' @{ count = [int]$rec.processor.cores }) -Width $leftW }
-        else { $cpu = New-Label -Title (L 'window.live.processor' 'Processor') -Note $none -Width $leftW }
+        # Nothing stands between this name and the bend of its line.
+        $bend = $x - 226 * $k; $cpuW = [math]::Max($leftW, [math]::Min([double]260, $bend - $left - 24))
+        $cpu = Invoke-Part 'processor in the drawing' {
+            if ($null -ne $rec.processor) { New-Label -Title $rec.processor.name -Note (L 'window.live.cores' '{count} {count|core|cores}' @{ count = [int]$rec.processor.cores }) -Width $cpuW }
+            else { New-Label -Title (L 'window.live.processor' 'Processor') -Note $none -Width $cpuW }
+        } { New-Label -Title (L 'window.live.processor' 'Processor') -Note $broken -Width $cpuW }
         Add-At $tag $cpu $left $cpuY
-        $cpu.Measure((New-Object System.Windows.Size($leftW, 200)))
-        & $lead (& $at 100 92 (-262 + 18)) @(($left + [math]::Min($leftW, 200 * $k + 10) + 8), ($cpuY + 24)) ($x - 226 * $k)
-        if ($null -ne $rec.memory) {
-            $a = @{ Title = (L 'window.live.memory' 'Memory, {size}' @{ size = (Format-Size $rec.memory.total) }); Width = $rightW }
-            if ($null -ne $rec.memory.free) { $a.Gauge = 'memory'; $a.Free = $rec.memory.free; $a.Total = $rec.memory.total }
-            $mem = New-Label @a
-        } else { $mem = New-Label -Title (L 'window.live.memory.name' 'Memory') -Note $none -Width $rightW }
+        $cpu.Measure((New-Object System.Windows.Size($cpuW, 200))); $long = [double]0
+        foreach ($e in $cpu.Children) { $long = [math]::Max($long, [math]::Min($cpuW, $e.DesiredSize.Width)) }
+        & $lead (& $at 100 92 (-262 + 18)) @([math]::Min($bend - 6, $left + $long + 12), ($cpuY + 24)) $bend
+        $mem = Invoke-Part 'memory in the drawing' {
+            if ($null -ne $rec.memory) {
+                $a = @{ Title = (L 'window.live.memory' 'Memory, {size}' @{ size = (Format-Size $rec.memory.total) }); Width = $rightW }
+                if ($null -ne $rec.memory.free) { $a.Gauge = 'memory'; $a.Free = $rec.memory.free; $a.Total = $rec.memory.total }
+                New-Label @a
+            } else { New-Label -Title (L 'window.live.memory.name' 'Memory') -Note $none -Width $rightW }
+        } { New-Label -Title (L 'window.live.memory.name' 'Memory') -Note $broken -Width $rightW }
         Add-At $tag $mem $rightX $memY
         & $lead (& $at 330 50 (-262 + 28)) @(($rightX - 12), ($memY + 10)) ($rightX - 78 * $k)
-        if ($inside.Count -gt 0) { $disk = New-DiskLabel $inside[0] $rightW -More ($inside.Count - 1) } else { $disk = New-Label -Title (L 'window.live.disks' 'Disks') -Note $none -Width $rightW }
+        $disk = Invoke-Part 'disk in the drawing' {
+            if ($inside.Count -gt 0) { New-DiskLabel $inside[0] $rightW -More ($inside.Count - 1) } else { New-Label -Title (L 'window.live.disks' 'Disks') -Note $none -Width $rightW }
+        } { New-Label -Title (L 'window.live.disks' 'Disks') -Note $broken -Width $rightW }
         Add-At $tag $disk $rightX $diskY
         & $lead (& $at 356 143 (-262 + 14)) @(($rightX - 12), ($diskY + 10)) ($rightX - 68 * $k)
         foreach ($d in $drives) {
-            if ($d.Side -eq 'Left') { Add-At $tag (New-DiskLabel $d.Disk $leftW -Mark (Get-PlugMark $d.Disk)) $left ($dy + 596 * $k) }
-            else { $rw = [math]::Min([double]230, $w - $rx - 120 * $k - 14); Add-At $tag (New-DiskLabel $d.Disk $rw -Mark (Get-PlugMark $d.Disk) -More $slot.More) ($rx + 122 * $k) ($ry - 14 * $k) }
+            Invoke-Part 'drive in the drawing' {
+                if ($d.Side -eq 'Left') { Add-At $tag (New-DiskLabel $d.Disk $leftW -Mark (Get-PlugMark $d.Disk)) $left ($dy + 596 * $k) }
+                else { $rw = [math]::Min([double]230, $w - $rx - 120 * $k - 14); Add-At $tag (New-DiskLabel $d.Disk $rw -Mark (Get-PlugMark $d.Disk) -More $slot.More) ($rx + 122 * $k) ($ry - 14 * $k) }
+            }
         }
         if ($null -eq $slot.Right) {
             $t = New-Text $(if ($read) { L 'window.scene.empty' 'Plug in a drive: it appears here' } else { L 'window.scene.unread' 'External drives: not read' }) '#56647A' 13
