@@ -33,7 +33,8 @@ only lists additions is a marketing document.
 - The fleet dashboard draws conclusions, from the scans alone:
   - an action plan to tick, with the ANSSI, NIS2 and ISO 27001 scores to expect
     and the workstations that would still have a high-risk defect, marked as an
-    estimate, and a button to copy it as text;
+    estimate that counts only what the next scan can show as verified, and a
+    button to copy it as text;
   - signals that no single report shows: a rule lost on several workstations at
     the same time, a defect that came back, a workstation that gets worse at
     every scan, a few workstations with most of the defects, a defect shared by most, rules no scan can settle;
@@ -56,6 +57,9 @@ only lists additions is a marketing document.
 ### Fixed
 
 - A defect on a rule without a command card was named by an internal key.
+- In a French report, a compliant password policy (R10) was read as a defect,
+  because its sentence contains the word for "failures". The verdict is now
+  stated by the rule itself, as it is for R15, R20 and R32.
 
 ## [0.16.0] - 2027-01-01
 

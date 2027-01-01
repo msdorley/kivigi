@@ -92,9 +92,10 @@ function L {
         # singular below 2, English for 1 only.
         foreach ($m in @([regex]::Matches($text, '\{(\w+)\|([^|{}]*)\|([^|{}]*)\}'))) {
             if (-not $Vars.ContainsKey($m.Groups[1].Value)) { continue }
-            $n = [int]$Vars[$m.Groups[1].Value]
+            # A value may come written with decimals, in the page's language.
+            $n = [double]::Parse(([string]$Vars[$m.Groups[1].Value]).Replace(',', '.'), $script:Invariant)
             $form = $m.Groups[3].Value
-            if ($n -eq 1 -or ($n -eq 0 -and $script:PageLanguage -eq 'fr')) { $form = $m.Groups[2].Value }
+            if ($n -eq 1 -or ($n -lt 2 -and $script:PageLanguage -eq 'fr')) { $form = $m.Groups[2].Value }
             $text = $text.Replace($m.Value, $form)
         }
     }
@@ -525,7 +526,7 @@ function New-FleetDriftModel {
         $f = $look.Frameworks[$fw]
         $outlook[$fw] = [PSCustomObject]@{ verified = $f.Good; toComplete = $f.Todo; defect = $f.Bad; afterAllCorrections = $f.After }
     }
-    $outlook['machines'] = @($look.Machines | ForEach-Object { [PSCustomObject]@{ label = $labels[$_.Id]; verified = [int]$_.Good; counted = [int]$_.Ranked; defects = @($_.Defects); controls = $(
+    $outlook['machines'] = @($look.Machines | ForEach-Object { [PSCustomObject]@{ label = $labels[$_.Id]; verified = [int]$_.Good; counted = [int]$_.Ranked; defects = @($_.Defects); verifiable = @($_.Verifiable); controls = $(
         $c = [ordered]@{}; foreach ($fw in @('nis2', 'iso27001')) { if ($_.Controls.ContainsKey($fw)) { $q = $_.Controls[$fw]; $c[$fw] = [PSCustomObject]@{ verified = [int]$q.Good; counted = [int]$q.Ranked; waiting = @($q.Waiting) } } }
         [PSCustomObject]$c) } } | Sort-Object label)
     $signals = @(Get-FleetSignal -Aggregation $Aggregation | ForEach-Object {
@@ -1372,6 +1373,7 @@ function New-FleetNextHtml {
         $f = Get-FleetPlanFigure -Model $Model -Rules @($high | ForEach-Object { $_.item })
         $t = L 'fleetDrift.html.next.high' '{n} {n|correction|corrections} to leave high risk behind' @{ n = $f.Corrections }
         $x = L 'fleetDrift.html.next.highText' 'On {m} {m|workstation|workstations}. The ANSSI score would reach about {score}, an estimate.' @{ m = $f.Machines; score = (Format-Pct $f.Score) }
+        if ((Get-PointCount $f.Score) -le (Get-PointCount (Get-FleetPlanFigure -Model $Model).Score)) { $x = L 'fleetDrift.html.next.highSame' 'On {m} {m|workstation|workstations}. The risk goes down; the ANSSI score stays about the same.' @{ m = $f.Machines } }
     } elseif (@($Model.priorities).Count -gt 0) {
         $t = L 'fleetDrift.html.next.calm' 'No high-risk defect today'
         $x = L 'fleetDrift.html.next.calmText' '{n} {n|rule is|rules are} still in defect, at a lower risk.' @{ n = @($Model.priorities).Count }
@@ -1398,7 +1400,7 @@ function Get-FleetPlanFigure {
     $sum = 0.0; $n = 0; $open = 0; $visits = 0; $touched = 0
     foreach ($m in @($Model.outlook.machines)) {
         $fix = @($m.defects | Where-Object { $Rules -contains $_ })
-        if ([int]$m.counted -gt 0) { $sum += ([double]$m.verified + $fix.Count) / [double]$m.counted; $n++ }
+        if ([int]$m.counted -gt 0) { $sum += ([double]$m.verified + @($fix | Where-Object { @($m.verifiable) -contains $_ }).Count) / [double]$m.counted; $n++ }
         if (@($m.defects | Where-Object { $Rules -notcontains $_ -and (Get-RuleRisk $_) -eq 3 }).Count -gt 0) { $open++ }
         $visits += $fix.Count; if ($fix.Count -gt 0) { $touched++ }
     }
@@ -1528,6 +1530,7 @@ function New-FleetPlanHtml {
     $span = 3; if ($grid) { $span = 2 + $cols.Count }
     $base = (Get-FleetPlanFigure -Model $Model).Score
     $culture = $script:Invariant; if ($script:PageLanguage -eq 'fr') { $culture = [System.Globalization.CultureInfo]::GetCultureInfo('fr-FR') }
+    $pays = @($Model.outlook.machines | ForEach-Object { $_.verifiable })
     $paper = ''; $drawn = 0
     foreach ($it in $top) {
         $n = [int]$it.machinesWithDefect; $all = [int]$it.machinesScanned
@@ -1535,7 +1538,7 @@ function New-FleetPlanHtml {
         $new = ''; if ([int]$it.worsened -gt 0) { $new = ', ' + (L 'fleetDrift.html.newOn' '{n} new' @{ n = [int]$it.worsened }) }
         # What this correction alone brings to the score.
         $worth = ''; $gain = ''
-        if ($null -ne $base) { $gain = [math]::Round(100 * ((Get-FleetPlanFigure -Model $Model -Rules @($it.item)).Score - $base), 1); if ($gain -ge 0.1) { $worth = ', ' + (L 'fleetDrift.html.worth' '+{n} {n|pt|pts}' @{ n = $gain.ToString('0.#', $culture) }) } }
+        if ($null -ne $base) { $gain = [math]::Round(100 * ((Get-FleetPlanFigure -Model $Model -Rules @($it.item)).Score - $base), 1); if ($gain -ge 0.1) { $worth = ', ' + (L 'fleetDrift.html.worth' '+{n} {n|pt|pts}' @{ n = $gain.ToString('0.#', $culture) }) } elseif ($pays -notcontains $it.item) { $worth = ', ' + (L 'fleetDrift.html.worthNone' '0 pts') } }
         $pic = New-CorrectionPicture -Rule $it.item; $more = ''
         if ($pic) { $more = "<button type=""button"" class=""ey js-only"" aria-expanded=""false"" aria-controls=""why-$($it.item)"" title=""$(& $e (L 'fleetDrift.html.fix.see' 'See what it changes'))""><span class=""vh"">$(& $e (L 'fleetDrift.html.fix.see' 'See what it changes'))</span>$(Get-DashIcon 'chev' 16 '2.2')</button>" }
         $ck = ''; $on = ''; if ($ticked -contains $it.item) { $ck = ' checked'; $on = ' class="on"' }
@@ -1577,7 +1580,7 @@ function New-FleetPlanHtml {
     $top1 = (L 'fleetDrift.html.h.first' 'The action plan') + $who + ', ' + (Format-Day $Model.window.end)
     $last = L 'fleetDrift.html.copy.score' 'Estimated ANSSI score: {score} (today {now})' @{ now = (Format-Pct $now.Score) }
     $more += " data-head=""$(& $e $top1)"" data-foot=""$(& $e $last)"""
-    [void]$sb.Append("<aside class=""card sim""$more data-m=""$data"" data-high=""$high"" data-pct=""$pct""><h3>$(& $e (L 'fleetDrift.html.sim.title' 'With the ticked corrections'))</h3>")
+    [void]$sb.Append("<aside class=""card sim""$more data-m=""$data"" data-pays=""$(@($pays | Sort-Object -Unique) -join ' ')"" data-high=""$high"" data-pct=""$pct""><h3>$(& $e (L 'fleetDrift.html.sim.title' 'With the ticked corrections'))</h3>")
     $arc = 'M30.3 156A92 92 0 1 1 189.7 156'
     [void]$sb.Append("<div class=""gauge""><svg viewBox=""0 0 220 172"" aria-hidden=""true""><path class=""g0"" d=""$arc""/><path class=""g1"" id=""sim-bar"" pathLength=""100"" stroke-dasharray=""$b 200"" d=""$arc""/><path class=""g2"" pathLength=""100"" stroke-dasharray=""$a 200"" d=""$arc""/></svg>")
     [void]$sb.Append("<p><b id=""sim-score"" aria-live=""polite"">$(& $e (Format-Pct $f.Score))</b><span>$(& $e (L 'fleetDrift.html.sim.score' 'Estimated ANSSI score'))</span><small>$($was.Replace('{n}', (& $e (Format-Pct $now.Score))))</small></p></div>")
@@ -1590,7 +1593,7 @@ function New-FleetPlanHtml {
     [void]$sb.Append("<div><dt>$(& $e (L 'fleetDrift.html.sim.work' 'Corrections to make'))</dt><dd><b id=""sim-work"">$($f.Corrections)</b></dd></div><div><dt>$(& $e (L 'fleetDrift.html.sim.machines' 'Workstations to work on'))</dt><dd><b id=""sim-machines"">$($f.Machines)</b></dd></div></dl>")
     [void]$sb.Append("<div class=""pre js-only"" role=""group"" aria-label=""$(& $e (L 'fleetDrift.html.sim.tick' 'Tick'))""><button type=""button"" data-tick=""3"">$(& $e (L 'fleetDrift.html.sim.high' 'High risks'))</button><button type=""button"" data-tick=""1"">$(& $e (L 'fleetDrift.html.sim.all' 'All'))</button><button type=""button"" data-tick=""9"">$(& $e (L 'fleetDrift.html.sim.none' 'None'))</button></div>")
     [void]$sb.Append("<button type=""button"" class=""btn js-only"" id=""copyplan"" data-done=""$(& $e (L 'fleetDrift.html.msg.copied' 'Copied'))"">$(& $e (L 'fleetDrift.html.copy.plan' 'Copy the plan'))</button>")
-    $note = L 'fleetDrift.html.sim.note' 'An estimate: each ticked rule is counted as verified at the next scan, and the rest as it is.'
+    $note = L 'fleetDrift.html.sim.note' 'An estimate: a ticked rule counts as verified if one scan can show it. Otherwise the defect goes, but the rule stays to complete and the score does not move.'
     if ($f.Other.Count -gt 0) { $note += ' ' + (L 'fleetDrift.html.sim.xref' 'NIS2 and ISO 27001 follow through the Kivigi cross-reference.') }
     [void]$sb.Append("<p>$(& $e $note)</p></aside></div>")
     # On paper nothing opens: the first corrections are drawn below the plan.

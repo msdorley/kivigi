@@ -4754,6 +4754,7 @@
         "scan": "Scan the workstations again",
         "high": "{n} {n|correction|corrections} to leave high risk behind",
         "highText": "On {m} {m|workstation|workstations}. The ANSSI score would reach about {score}, an estimate.",
+        "highSame": "On {m} {m|workstation|workstations}. The risk goes down; the ANSSI score stays about the same.",
         "calm": "No high-risk defect today",
         "calmText": "{n} {n|rule is|rules are} still in defect, at a lower risk.",
         "clean": "Nothing to correct today"
@@ -4798,6 +4799,7 @@
       "onMachines": "{n} of {total} workstations",
       "newOn": "{n} new",
       "worth": "+{n} {n|pt|pts}",
+      "worthNone": "0 pts",
       "copy": {
         "line": "{action} ({rule}, {risk}): {names}",
         "score": "Estimated ANSSI score: {score} (today {now})",
@@ -4814,7 +4816,7 @@
         "high": "High risks",
         "all": "All",
         "none": "None",
-        "note": "An estimate: each ticked rule is counted as verified at the next scan, and the rest as it is.",
+        "note": "An estimate: a ticked rule counts as verified if one scan can show it. Otherwise the defect goes, but the rule stays to complete and the score does not move.",
         "xref": "NIS2 and ISO 27001 follow through the Kivigi cross-reference."
       },
       "msg": {

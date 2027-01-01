@@ -153,11 +153,13 @@ workstations are not counted, because their state today is not known.
 
 ### What is estimated, and what is observed
 
-The score to expect is an estimate: each ticked rule is counted as verified on
-the workstations where it is in defect, and everything else stays as it is. The
-average is then made the same way as the score. A NIS2 or ISO 27001 point follows
+The score to expect is an estimate: each ticked rule is counted as the next scan
+can show it once corrected, and everything else stays as it is. For R9, R11, R12,
+R15, R17 and R21 one scan cannot show the whole rule: the defect goes, the rule
+stays to complete, and the plan says "0 pts". The average is then made
+the same way as the score. A NIS2 or ISO 27001 point follows
 through the cross-reference: it counts once all its defects are corrected, and not
-while another of its rules is incomplete. Only a new scan can confirm it.
+while one of its rules is, or stays, incomplete. Only a new scan can confirm it.
 
 The signals come from the scans alone, with no AI and nothing sent anywhere:
 

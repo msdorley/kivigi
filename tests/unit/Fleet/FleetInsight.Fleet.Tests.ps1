@@ -73,7 +73,7 @@ Describe 'The estimate' -Tag 'Fast' {
     It 'gives the same NIS2 and ISO scores as a new scan, with only some corrections ticked' {
         $set = Import-FleetFrameworkSet -ConfigDir (Join-Path $script:RepoRoot 'CONFIG')
         $mk = { param([string[]]$Fixed)
-            $rules = @(1..42 | ForEach-Object { $c = 'ok'; if ("R$_" -in @('R8', 'R9', 'R21', 'R34', 'R36')) { $c = 'defect' }; if ($_ -in @(4, 17)) { $c = 'partial' }; if ($Fixed -contains "R$_") { $c = 'ok' }; [PSCustomObject]@{ Id = "R$_"; FindingClass = $c } })
+            $rules = @(1..42 | ForEach-Object { $c = 'ok'; if ("R$_" -in @('R8', 'R9', 'R21', 'R34', 'R36')) { $c = 'defect' }; if ($_ -in @(4, 17)) { $c = 'partial' }; if ($Fixed -contains "R$_") { $c = 'gap'; if (@(Get-FleetVerifiableRule) -contains "R$_") { $c = 'ok' } }; [PSCustomObject]@{ Id = "R$_"; FindingClass = $c } })
             $rep = [PSCustomObject]@{ ModuleDetails = @([PSCustomObject]@{ Rules = $rules }) }
             $agg = New-FleetAggregation -WindowStart $script:T0 -WindowEnd $script:T0.AddDays(60) -Machines @([PSCustomObject]@{ Id = 'A'; Label = 'A'; Status = 'active'
                 Scans = @([PSCustomObject]@{ ScanUtc = $script:T0.AddDays(50); Snapshot = (Get-ScanSnapshot -ReportData $rep -Set $set) }) })
@@ -82,6 +82,7 @@ Describe 'The estimate' -Tag 'Fast' {
         foreach ($ticked in @(@('R8', 'R9'), @('R34'), @('R8', 'R9', 'R21', 'R34', 'R36'))) {
             $f = InModuleScope Kivigi-FleetDashboard -Parameters @{ m = $today; r = $ticked } { param($m, $r) Get-FleetPlanFigure -Model $m -Rules $r }
             $real = & $mk $ticked
+            [math]::Round($f.Score, 6) | Should -Be ([math]::Round($real.outlook.anssi.verified, 6)) -Because "anssi, $ticked"
             foreach ($fw in @('nis2', 'iso27001')) { [math]::Round($f.Other[$fw], 6) | Should -Be ([math]::Round($real.outlook.$fw.verified, 6)) -Because "$fw, $ticked" }
         }
     }
@@ -94,6 +95,72 @@ Describe 'The estimate' -Tag 'Fast' {
         $html | Should -Match 'id="sim-work">1<'
         $html | Should -Match 'data-m="2/4/R8\|2/2/"'
         $html | Should -Match 'data-fix="R8" data-risk="3" checked'
+        $html | Should -Match 'data-pays="R8"'
+    }
+
+    It 'promises no point for a correction that leaves the rule to complete' {
+        $m = (New-FleetDriftModel -Aggregation (Get-Agg @((New-Pc 'A' ([ordered]@{ 40 = 'R12:defect R34:ok' }))))).Model
+        $m.outlook.anssi.afterAllCorrections | Should -Be 0.5
+        $html = ConvertTo-FleetDriftHtml -Model $m
+        $html | Should -Match 'id="sim-score"[^>]*>50%<'
+        $html | Should -Match 'id="sim-open">0<'
+        $html | Should -Match '<small>R12, [^<]*0 pts<'
+        $html | Should -Match 'The risk goes down; the ANSSI score stays about the same'
+        $html | Should -Not -Match 'we estimate that the score'
+    }
+}
+
+Describe 'The estimate against the collector' -Tag 'Fast' {
+
+    BeforeAll {
+        $build = Join-Path $script:RepoRoot 'SCRIPTS\Compliance\Build-ANSSIData.ps1'
+        . (Join-Path $script:RepoRoot 'tests\Get-EvaluatorSource.ps1')
+        . ([scriptblock]::Create((Get-EvaluatorSource -ScriptPath $build)))
+        function New-Sec { param([object[]]$Rows) return @{ Checks = @($Rows | ForEach-Object { @{ Category = $_[0]; Check = $_[1]; Value = $_[2]; Status = $_[3] } }) } }
+        function Get-Verdict {
+            # What the collector says of one rule, as the fleet history keeps it.
+            param([string]$Rule, [object[]]$Rows)
+            $x = New-Sec $Rows; $a = @{}
+            foreach ($p in (Get-Command "Get-$Rule").Parameters.Keys) { if ($p -in @('Sec', 'Pch', 'Net')) { $a[$p] = $x } }
+            $v = & "Get-$Rule" @a
+            if ($v.ContainsKey('FindingClass')) { return $v.FindingClass }
+            return (Get-RuleFindingClass $v.Status $v.Detail)
+        }
+        # For each rule: a scan in defect, then a scan once the correction of
+        # the plan is made, on an ordinary workstation.
+        $admins = @('Identity', 'Local Admin Accounts', '2 (Administrator, tech)', 'Pass')
+        $fwOn = @('NetSec', 'Firewall - Public', 'Enabled', 'Pass'); $av = @('Defender', 'Real-Time Protection', 'On', 'Pass')
+        $bl = @('Encryption', 'BitLocker C: (OperatingSystem)', 'On', 'Pass')
+        $smbOff = @('Surface', 'SMBv1 Protocol', 'Disabled', 'Pass')
+        $storage = @('Surface', 'Removable Storage Policy', 'None', 'Warning'); $creds = @('Identity', 'Stored Credentials', '2 entries', 'Info')
+        $script:Cases = [ordered]@{
+            R8  = @(@($admins, @('Identity', 'Guest Account', 'Enabled', 'Fail')), @($admins, @('Identity', 'Guest Account', 'Disabled', 'Pass')))
+            R9  = @(@(, @('Surface', 'Shared Folders', 'Shares=1; Everyone=1; Open=Docs:Full', 'Warning')), @(, @('Surface', 'Shared Folders', 'Shares=1; Everyone=0', 'Pass')))
+            R10 = @(@(, @('Identity', 'Password Policy', 'MinLength=0; Complexity=On; LockoutThreshold=0; History=0', 'Fail')), @(, @('Identity', 'Password Policy', 'MinLength=12; Complexity=On; LockoutThreshold=10; History=24', 'Pass')))
+            R11 = @(@($creds, @('Identity', 'LSA Protection', 'Disabled', 'Warning')), @($creds, @('Identity', 'LSA Protection', 'Enabled', 'Pass')))
+            R12 = @(@(, @('Identity', 'Auto-Logon', 'Enabled (user)', 'Fail')), @(, @('Identity', 'Auto-Logon', 'Disabled', 'Pass')))
+            R14 = @(@(@('NetSec', 'Firewall - Public', 'Disabled', 'Fail'), $av, $bl), @($fwOn, $av, $bl))
+            R15 = @(@($storage, @('Surface', 'AutoRun', 'Enabled', 'Warning')), @($storage, @('Surface', 'AutoRun', 'Disabled', 'Pass')))
+            R17 = @(@(, @('NetSec', 'Firewall - Public', 'Disabled', 'Fail')), @(, $fwOn))
+            R20 = @(@(, @('NetSec', 'WiFi Security', 'WEP', 'Fail')), @(, @('NetSec', 'WiFi Security', 'WPA2-Personal', 'Pass')))
+            R21 = @(@(@('Surface', 'SMBv1 Protocol', 'ENABLED (vulnerable)', 'Fail'), @('Surface', 'Legacy Protocols', 'TLS10=Default; TLS11=Default; LLMNR=On; NetBIOS=On; NTLMv1=Off', 'Warning')),
+                    @(@('Surface', 'SMBv1 Protocol', 'Disabled', 'Pass'), @('Surface', 'Legacy Protocols', 'TLS10=Default; TLS11=Default; LLMNR=Off; NetBIOS=Off; NTLMv1=Off', 'Pass')))
+            R29 = @(@($admins, @('PrivEsc', 'UAC Level', 'UAC disabled (EnableLUA=0)', 'Fail')), @($admins, @('PrivEsc', 'UAC Level', 'Always notify', 'Pass')))
+            R31 = @(@(, @('Encryption', 'BitLocker C: (OperatingSystem)', 'Off', 'Fail')), @(, $bl))
+            R34 = @(@(, @('Patching', 'Last Windows Update', '90 days ago', 'Fail')), @(, @('Patching', 'Last Windows Update', '2 days ago', 'Pass')))
+            R35 = @(@(, @('Patching', 'OS Lifecycle', 'Status=Unsupported; Product=Windows 10 22H2; EndDate=2025-10-14; DaysLeft=-435; Esu=None', 'Fail')), @(, @('Patching', 'OS Lifecycle', 'Status=Supported; Product=Windows 11 25H2; EndDate=2027-10-12; DaysLeft=290; Esu=None', 'Pass')))
+            R36 = @(@(@('WinSec', 'Logon Audit Policy', 'Minimal', 'Warning'), @('PSSecurity', 'Script Block Logging', 'Not configured', 'Warning')), @(@('WinSec', 'Logon Audit Policy', 'Success and Failure', 'Pass'), @('PSSecurity', 'Script Block Logging', 'Enabled', 'Pass')))
+        }
+    }
+
+    It 'covers every rule the collector can put in defect' {
+        @(1..42 | Where-Object { (Get-Command "Get-R$_").Definition -match "'defect'" } | ForEach-Object { "R$_" }) | Should -Be @($script:Cases.Keys)
+    }
+
+    It 'counts a point for the rules the next scan reports as verified, and no other' {
+        foreach ($r in $script:Cases.Keys) { Get-Verdict $r $script:Cases[$r][0] | Should -Be 'defect' -Because $r }
+        $now = @($script:Cases.Keys | Where-Object { (Get-Verdict $_ $script:Cases[$_][1]) -eq 'ok' })
+        @(Get-FleetVerifiableRule) | Should -Be $now
     }
 }
 

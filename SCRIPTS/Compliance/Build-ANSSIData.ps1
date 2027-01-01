@@ -464,7 +464,7 @@ function Get-R10 {
     if ($cx -ne 'On') {
         return @{ Status='pv'; FindingClass='blind'; Detail=((T 'report.anssi.rules.R10.detail.pv_complexity_unread' @{ min = $min; lockout = $lock } "Longueur minimale de $min caracteres, verrouillage apres $lock echecs. Exigence de complexite non lue (acces refuse sans droits d'administrateur).") + $entra); Evidence=$ev }
     }
-    return @{ Status='cv'; Detail=((T 'report.anssi.rules.R10.detail.cv_policy' @{ min = $min; lockout = $lock; history = $hist } "Politique locale conforme : $min caracteres minimum, complexite exigee, verrouillage apres $lock echecs, historique de $hist mots de passe.") + $entra); Evidence=$ev }
+    return @{ Status='cv'; FindingClass='ok'; Detail=((T 'report.anssi.rules.R10.detail.cv_policy' @{ min = $min; lockout = $lock; history = $hist } "Politique locale conforme : $min caracteres minimum, complexite exigee, verrouillage apres $lock echecs, historique de $hist mots de passe.") + $entra); Evidence=$ev }
 }
 # Probe values are written in English by the engines (they feed JSON, the
 # engine reports and these evaluators). The values below reach the ANSSI
@@ -701,7 +701,7 @@ function Get-R15 {
     if (-not $arOK) {
         return @{ Status='pv'; FindingClass='gap'; Detail=(T 'report.anssi.rules.R15.detail.pv_autorun_unread' @{ state = $txt } "Constate : $txt. L'etat de l'execution automatique n'a pas ete releve."); Evidence=$ev }
     }
-    return @{ Status='cv'; Detail=(T 'report.anssi.rules.R15.detail.cv_policy' @{ state = $txt } "Politique des supports amovibles appliquee : $txt."); Evidence=$ev }
+    return @{ Status='cv'; FindingClass='ok'; Detail=(T 'report.anssi.rules.R15.detail.cv_policy' @{ state = $txt } "Politique des supports amovibles appliquee : $txt."); Evidence=$ev }
 }
 # R16: a directory join is not central management. A domain applies group
 # policy; an Entra-joined machine is managed only once enrolled in an MDM. The
@@ -765,10 +765,10 @@ function Get-R20 {
     if (Test-Observed $wif) {
         $val = ConvertTo-ReportValue 'wifi' "$(Get-CheckValue $wif)"
         if ($val -match 'WPA3') {
-            return @{ Status='cv'; Detail=(T 'report.anssi.rules.R20.detail.cv_wpa3' @{} 'Connexion Wi-Fi chiffree en WPA3 - protocole conforme aux recommandations actuelles.'); Evidence='SecurityScan NetSec / WiFi Security' }
+            return @{ Status='cv'; FindingClass='ok'; Detail=(T 'report.anssi.rules.R20.detail.cv_wpa3' @{} 'Connexion Wi-Fi chiffree en WPA3 - protocole conforme aux recommandations actuelles.'); Evidence='SecurityScan NetSec / WiFi Security' }
         }
         if ($val -match 'WPA2') {
-            return @{ Status='cv'; Detail=(T 'report.anssi.rules.R20.detail.cv_wpa2' @{ algorithm=$val } "Connexion Wi-Fi active chiffree en $val. Protocole de chiffrement conforme aux recommandations actuelles."); Evidence='SecurityScan NetSec / WiFi Security' }
+            return @{ Status='cv'; FindingClass='ok'; Detail=(T 'report.anssi.rules.R20.detail.cv_wpa2' @{ algorithm=$val } "Connexion Wi-Fi active chiffree en $val. Protocole de chiffrement conforme aux recommandations actuelles."); Evidence='SecurityScan NetSec / WiFi Security' }
         }
         # The first WPA is broken too, and used to read "to be confirmed".
         if ($val -match 'WEP|Open|ouvert|\bWPA(?![23])') {
@@ -949,7 +949,7 @@ function Get-R32 {
         $isUp = ($state -eq 'Up' -and $val -match '\|\s*IP:\s*[0-9a-f]' -and $val -notmatch '\|\s*IP:\s*169\.254\.')
         if ($isUp -or $state -match '\b(?<!dis)(?<!not\s)(connected|connecte|actif)\b') {
             $name = & $nameOf $vpn
-            return @{ Status='cv'; Detail=(T 'report.anssi.rules.R32.detail.cv_connected' @{ vpnInfo=$name } "Tunnel VPN actif ($name). Connexion nomade chiffree."); Evidence='NetRepair - VPN Status'
+            return @{ Status='cv'; FindingClass='ok'; Detail=(T 'report.anssi.rules.R32.detail.cv_connected' @{ vpnInfo=$name } "Tunnel VPN actif ($name). Connexion nomade chiffree."); Evidence='NetRepair - VPN Status'
                       Private=@(@{ Kind='vpn'; Value=$name }) }
         }
     }

@@ -4754,6 +4754,7 @@
         "scan": "Relevez à nouveau les postes",
         "high": "{n} {n|correction|corrections} pour sortir du risque élevé",
         "highText": "Sur {m} {m|poste|postes}. Le score ANSSI passerait à environ {score}, selon notre estimation.",
+        "highSame": "Sur {m} {m|poste|postes}. Le risque baisse ; le score ANSSI reste à peu près le même.",
         "calm": "Aucun écart à risque élevé aujourd'hui",
         "calmText": "{n} {n|règle est|règles sont} encore en écart, à un risque moindre.",
         "clean": "Rien à corriger aujourd'hui"
@@ -4798,6 +4799,7 @@
       "onMachines": "{n} {n|poste|postes} sur {total}",
       "newOn": "dont {n} {n|nouveau|nouveaux}",
       "worth": "+{n} {n|pt|pts}",
+      "worthNone": "0 pt",
       "copy": {
         "line": "{action} ({rule}, {risk}) : {names}",
         "score": "Score ANSSI estimé : {score} (aujourd'hui {now})",
@@ -4814,7 +4816,7 @@
         "high": "Risques élevés",
         "all": "Tout",
         "none": "Rien",
-        "note": "Estimation : chaque règle cochée est comptée comme vérifiée au prochain relevé, le reste sans changement.",
+        "note": "Estimation : une règle cochée compte comme vérifiée si un relevé peut le montrer. Sinon l'écart disparaît, mais la règle reste à compléter et le score ne bouge pas.",
         "xref": "NIS2 et ISO 27001 suivent par la correspondance Kivigi."
       },
       "msg": {

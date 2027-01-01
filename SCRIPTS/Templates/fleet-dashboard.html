@@ -305,9 +305,9 @@ t.onmouseleave=hide;t.onclick=function(e){var c=e.target.closest?e.target.closes
 var sim=one('.sim');if(sim){var ms=sim.getAttribute('data-m').split('|').map(function(x){var p=x.split('/');return {v:+p[0],c:+p[1],d:p[2]?p[2].split(' '):[]};}),
 fo=['nis2','iso27001'].filter(function(k){return sim.getAttribute('data-'+k);}).map(function(k){return {id:'#sim-'+k,m:sim.getAttribute('data-'+k).split('|').map(function(x){var p=x.split('/');return {v:+p[0],c:+p[1],g:p[2]?p[2].split(',').map(function(y){return y.split(' ');}):[]};})};}),
 pct=function(v){return sim.getAttribute('data-pct').replace('{n}',v);},cb=one('#copyplan'),
-high=sim.getAttribute('data-high').split(' '),fixes=all('[data-fix]'),set=function(id,t){one(id).textContent=t;},
+high=sim.getAttribute('data-high').split(' '),pays=sim.getAttribute('data-pays').split(' '),fixes=all('[data-fix]'),set=function(id,t){one(id).textContent=t;},
 calc=function(){var on={},s=0,z=0,n=0,o=0,w=0,t=0;fixes.forEach(function(f){if(f.checked)on[f.getAttribute('data-fix')]=1;var r=f.parentNode.parentNode.parentNode;if(f.checked)r.className='on';else r.className='';});
-ms.forEach(function(m){var k=m.d.filter(function(r){return on[r];}).length;if(m.c){s+=(m.v+k)/m.c;z+=m.v/m.c;n++;}w+=k;if(k)t++;
+ms.forEach(function(m){var x=m.d.filter(function(r){return on[r];}),k=x.length;if(m.c){s+=(m.v+x.filter(function(r){return pays.indexOf(r)>=0;}).length)/m.c;z+=m.v/m.c;n++;}w+=k;if(k)t++;
 if(m.d.some(function(r){return !on[r]&&high.indexOf(r)>=0;}))o++;});
 var a=n?Math.round(z/n*100):0,b=n?Math.round(s/n*100):0;set('#sim-score',pct(b));
 // A control of NIS2 or ISO follows once every rule it waits for is ticked.

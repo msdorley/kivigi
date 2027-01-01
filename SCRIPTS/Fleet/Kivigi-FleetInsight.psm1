@@ -48,16 +48,26 @@ function Get-StateShare {
     return @{ Good = $good; Bad = $bad; Ranked = $ranked }
 }
 
+# The rules the collector reports as verified once their defect is corrected.
+# For the others (R9, R11, R12, R15, R17, R21) the defect goes, but one scan
+# cannot show the whole rule, so it stays to complete and the score does not
+# move. Tests hold this list against Build-ANSSIData.ps1.
+$script:Verifiable = @('R8', 'R10', 'R14', 'R20', 'R29', 'R31', 'R34', 'R35', 'R36')
+
+function Get-FleetVerifiableRule { return @($script:Verifiable) }
+
 function Get-FleetOutlook {
     <#
     .SYNOPSIS
         What the fleet score is made of, and where the corrections lead.
     .DESCRIPTION
-        After is an estimate: every ANSSI rule in defect counted as verified,
+        After is an estimate: every ANSSI rule in defect counted as the next
+        scan can show it once corrected, verified or left to complete, and
         everything else as it is. NIS2 and ISO follow through the same
         cross-reference as their scores, so they need -Set.
     .OUTPUTS
-        Machines: Id, Good, Ranked, Defects (rule ids) for each current one, and
+        Machines: Id, Good, Ranked, Defects (rule ids), Verifiable (those of
+        them that bring points once corrected) for each current one, and
         Controls: for NIS2 and ISO, Good, Ranked and Waiting, the rules to
         correct together for one more control to be clear.
         Frameworks: per framework Good, Todo, Bad (shares, averaged like the
@@ -70,7 +80,8 @@ function Get-FleetOutlook {
         $controls[$r.Id] = @{}
         $st = $r.Drift.Latest.Snapshot['anssi']
         $sh = Get-StateShare -States $st -Framework 'anssi'
-        $machines += [PSCustomObject]@{ Id = $r.Id; Good = $sh.Good; Ranked = $sh.Ranked; Defects = @($st.Keys | Where-Object { $st[$_] -eq 'defect' } | Sort-Object); Controls = $controls[$r.Id] }
+        $bad = @($st.Keys | Where-Object { $st[$_] -eq 'defect' } | Sort-Object)
+        $machines += [PSCustomObject]@{ Id = $r.Id; Good = $sh.Good; Ranked = $sh.Ranked; Defects = $bad; Verifiable = @($bad | Where-Object { $script:Verifiable -contains $_ }); Controls = $controls[$r.Id] }
     }
     $out = @{}
     foreach ($fw in @(Get-FleetFrameworkIds)) {
@@ -80,16 +91,18 @@ function Get-FleetOutlook {
             $sh = Get-StateShare -States $snap[$fw] -Framework $fw
             if ($sh.Ranked -eq 0) { continue }
             $g += [double]$sh.Good / $sh.Ranked; $b += [double]$sh.Bad / $sh.Ranked
-            if ($fw -eq 'anssi') { $a += [double]($sh.Good + $sh.Bad) / $sh.Ranked; continue }
+            if ($fw -eq 'anssi') { $st = $snap['anssi']; $a += [double]($sh.Good + @($st.Keys | Where-Object { $st[$_] -eq 'defect' -and $script:Verifiable -contains $_ }).Count) / $sh.Ranked; continue }
             if ($null -eq $Set -or -not $Set.Frameworks.ContainsKey($fw)) { continue }
             # A control in defect becomes clear once all its defects are
-            # corrected, unless another of its rules is incomplete.
+            # corrected, unless one of its rules is, or stays, incomplete.
             $v = $snap['anssi']; $wait = @()
             foreach ($c in @((Get-FrameworkPosture -Verdicts $v -FrameworkId $fw -Set $Set).Controls)) {
                 if ("$($c.State)" -ne 'issue') { continue }
                 $j = @($c.JudgedRules)
                 if (@($j | Where-Object { $v[$_] -in @('gap', 'partial') }).Count -gt 0) { continue }
-                $wait += (@($j | Where-Object { $v[$_] -eq 'defect' }) -join ' ')
+                $bad = @($j | Where-Object { $v[$_] -eq 'defect' })
+                if (@($bad | Where-Object { $script:Verifiable -notcontains $_ }).Count -gt 0) { continue }
+                $wait += ($bad -join ' ')
             }
             $controls[$r.Id][$fw] = [PSCustomObject]@{ Good = $sh.Good; Ranked = $sh.Ranked; Waiting = $wait }
             $a += [double]($sh.Good + $wait.Count) / $sh.Ranked
@@ -265,4 +278,4 @@ function Get-FleetSignal {
         Sort-Object A, @{ Expression = { $_.S.Count }; Descending = $true }, B | ForEach-Object { $_.S })
 }
 
-Export-ModuleMember -Function Get-FleetOutlook, Get-FleetSignal
+Export-ModuleMember -Function Get-FleetOutlook, Get-FleetSignal, Get-FleetVerifiableRule
