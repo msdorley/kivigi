@@ -1,0 +1,269 @@
+﻿Pester v5.7.1
+
+Starting discovery in 3 files.
+Discovery found 84 tests in 386ms.
+Running tests.
+
+Running tests from 'D:\a\kivigi\kivigi\tests\unit\Core\Window.Core.Tests.ps1'
+Describing The Kivigi window (Windows)
+  [+] shows a known PC in French: customer, figures, next step, past scans
+ 12.84s (12.79s|46ms)
+::error::[-] fills a large window with the rules by theme and the defects by name, and keeps the small page as it was 
+16.83s (16.83s|2ms)
+::group::Message
+Expected regular expression 'gle 36 : ' to match 'Kivigi
+test
+copie de test
+Cabinet Exemple
+PC-VENTES-03
+Changer de client
+Accueil
+1
+Diagnostiquer
+Lire le poste
+2
+Corriger
+Après le relevé
+3
+Prouver
+Rapports à remettre
+Tous les outils
+Corriger
+Dernier relevé : 4 écarts au 18 décembre.
+Chercher un outil
+Ctrl K
+3 écarts avec AutoFix
+Règle 14 : Mettre en place un niveau de sécurité minimal sur l'ensemble du parc informatique
+Dans AutoFix, choisissez NET-003, SEC-003
+Règle 17 : Activer et configurer le pare-feu local des postes de travail
+Dans AutoFix, choisissez NET-003
+Règle 36 : Activer et configurer les journaux des composants les plus importants
+Dans AutoFix, choisissez SEC-017
+1 écart à la main : AutoFix n’a pas de correction
+Règle 10 : Définir et vérifier des règles de choix et de dimensionnement des mots de passe
+Le rapport dit quoi faire
+AutoFix : aussi l’entretien et le durcissement
+A
+Correction guidée (AutoFix)
+Modifie le poste, avec votre accord
+N
+AutoFix avec plan
+Modifie le poste. Le plan demande Internet
+U
+Annuler AutoFix
+Remet le poste comme avant
+P
+Enchaîner une procédure
+Durcissement, maintenance, nouvel arrivant
+AutoFix peut aussi proposer de nettoyer des fichiers ou de durcir Windows. Ces corrections ne changent pas les écarts 
+ci-dessus.
+AutoFix garde l’ancien réglage sur la clé: la plupart des changements peuvent être annulés. Relevez ensuite le poste: 
+seul un nouveau relevé confirme une correction.
+Les 42 règles de l’ANSSI, par thème
+Sensibiliser et former
+Connaître le système d'information
+Authentifier et contrôler les accès
+Sécuriser les postes
+Sécuriser le réseau
+Sécuriser l'administration
+Gérer le nomadisme
+Maintenir le système d'information à jour
+Superviser, auditer, réagir
+Pour aller plus loin
+4 écarts
+7 vérifiées
+15 à compléter
+16 non visibles depuis un poste', but it did not match.
+at Get-Words $n.fix | Should -Match 'gle 36 : ', D:\a\kivigi\kivigi\tests\unit\Core\Window.Core.Tests.ps1:94
+at <ScriptBlock>, D:\a\kivigi\kivigi\tests\unit\Core\Window.Core.Tests.ps1:94
+::endgroup::
+  [+] draws the PC with its drives, and keeps what is there now apart from the last scan
+ 11.5s (11.5s|2ms)
+  [+] reads the PC it runs on by itself
+ 15.58s (15.58s|2ms)
+  [+] never creates a customer from a stray key, and files nothing until one is chosen
+ 6.47s (6.47s|2ms)
+  [+] suggests the customer it reads in Windows, and waits for a click
+ 10.18s (10.18s|2ms)
+  [+] passes the chosen customer to the scan, and waits for it
+ 6.58s (6.58s|1ms)
+  [+] shows the scan step by step, and says how it ended
+ 31.83s (31.83s|1ms)
+  [+] sends to AutoFix only what AutoFix can correct, and to the guide for the rest
+ 11.72s (11.72s|1ms)
+  [+] says the right step for a PC with defects, a clean one, and without administrator rights
+ 15.46s (15.46s|1ms)
+  [+] gives way to the black menu by itself: PowerShell limited by a policy
+ 3.15s (3.14s|4ms)
+  [+] gives way to the black menu by itself: a damaged window file
+ 5.54s (5.54s|3ms)
+  [+] gives way to the black menu by itself: asked for with -Console
+ 2.77s (2.77s|2ms)
+  [+] gives the console back once the window is open
+ 4.05s (4.05s|2ms)
+  [+] opens one tool of the menu for the window, then finishes
+ 1.24s (1.24s|2ms)
+
+Running tests from 'D:\a\kivigi\kivigi\tests\unit\Core\WindowModel.Core.Tests.ps1'
+Describing Customer names (window)
+  [+] never turns "r" into a customer
+ 7ms (4ms|3ms)
+  [+] never turns "H" into a customer
+ 5ms (3ms|2ms)
+  [+] never turns "" into a customer
+ 5ms (3ms|2ms)
+  [+] never turns "  " into a customer
+ 6ms (3ms|2ms)
+  [+] never turns "ab" into a customer
+ 5ms (3ms|2ms)
+  [+] never turns "..." into a customer
+ 5ms (2ms|2ms)
+  [+] never turns "-abc" into a customer
+ 6ms (4ms|3ms)
+  [+] never turns "1 2" into a customer
+ 7ms (4ms|3ms)
+  [+] never turns """"" into a customer
+ 6ms (4ms|3ms)
+  [+] accepts "SNCF"
+ 10ms (7ms|3ms)
+  [+] accepts "L'Atelier"
+ 17ms (3ms|14ms)
+  [+] accepts "3M France"
+ 6ms (3ms|2ms)
+  [+] accepts "Café Exemple"
+ 5ms (3ms|2ms)
+  [+] leaves nothing a command line would read
+ 5ms (4ms|2ms)
+  [+] finds a customer without accents or capitals, by the start of any word
+ 48ms (46ms|2ms)
+  [+] offers no second customer that would share a folder with the first
+ 17ms (15ms|2ms)
+
+Describing Next step (window)
+  [+] rule 1, admin: not administrator
+ 46ms (31ms|15ms)
+  [+] rule 2, client: no customer
+ 12ms (10ms|2ms)
+  [+] rule 3, scan: never scanned
+ 15ms (12ms|2ms)
+  [+] rule 3, scan: scan of 8 days
+ 103ms (98ms|6ms)
+  [+] rule 6, report: scan of 7 days, no defect
+ 18ms (15ms|2ms)
+  [+] rule 4, scan: changed since the scan
+ 15ms (13ms|2ms)
+  [+] rule 5, fix: defects
+ 11ms (9ms|2ms)
+  [+] rule 5, fix: changes older than history
+ 9ms (7ms|2ms)
+  [+] rule 6, report: corrections read again
+ 12ms (10ms|2ms)
+  [+] rule 5, fix: new defects, later visit
+ 11ms (9ms|2ms)
+  [+] does not call it progress when the last scan read fewer rules
+ 17ms (16ms|1ms)
+
+Describing This PC on the stick (window)
+  [+] reads the letters, the count and the figures of its scans
+ 394ms (389ms|5ms)
+  [+] asks for the customer of a PC that has the same name and another serial number
+ 71ms (70ms|1ms)
+  [+] asks for the customer when a serial number is unknown, then shows the history of the one chosen
+ 103ms (102ms|1ms)
+  [+] keeps the customer chosen, and shows none of the scans of another
+ 78ms (74ms|4ms)
+  [+] takes "no customer" as a choice
+ 18ms (17ms|2ms)
+  [+] makes no folder and no file by looking
+ 25ms (24ms|1ms)
+  [+] survives a damaged choice file and a damaged scan
+ 137ms (135ms|1ms)
+  [+] lists the files of the last scan only, and takes the guide for a guide
+ 27ms (26ms|1ms)
+
+Describing A scan in progress (window)
+  [+] tells a scan that runs from one that was closed
+ 55ms (52ms|3ms)
+  [+] reads nothing from another PC, an absent file or half a file
+ 27ms (26ms|1ms)
+
+Describing The window offers what the black menu offers
+  [+] has every key of the black menu, once
+ 31ms (24ms|8ms)
+  [+] draws the same 42 segments as the fleet dashboard
+ 59ms (58ms|1ms)
+  [+] says why no window can open
+ 8ms (7ms|1ms)
+
+Describing Kivigi window: whose PC is this?
+  [+] reads "contoso.local" as "Contoso"
+ 26ms (23ms|3ms)
+  [+] reads "corp.contoso.com" as "Contoso"
+ 7ms (5ms|1ms)
+  [+] reads "contoso.co.uk" as "Contoso"
+ 7ms (6ms|1ms)
+  [+] reads "CABINET-EXEMPLE.LAN" as "Cabinet Exemple"
+ 7ms (5ms|1ms)
+  [+] reads "CONTOSO" as "Contoso"
+ 15ms (8ms|6ms)
+  [+] takes no clue from nothing
+ 10ms (8ms|2ms)
+  [+] takes no clue from a domain any company may have
+ 7ms (5ms|1ms)
+  [+] takes no clue from a workgroup
+ 8ms (7ms|1ms)
+  [+] takes no clue from the name of the maker
+ 7ms (5ms|1ms)
+  [+] takes no clue from a default organisation
+ 11ms (10ms|1ms)
+  [+] suggests, and chooses nothing by itself
+ 404ms (403ms|1ms)
+  [+] suggests the customer whose other PC has the same clue, under the name the technician gave
+ 23ms (22ms|2ms)
+  [+] suggests nothing when two customers share the clue, or two have that name
+ 23ms (22ms|1ms)
+  [+] finds a customer already on the stick by its name
+ 12ms (10ms|1ms)
+  [+] keeps the clue out of the scan history, which reports and dashboards read
+ 43ms (42ms|1ms)
+
+Running tests from 'D:\a\kivigi\kivigi\tests\evaluators\AutoFixMap.Tests.ps1'
+Describing AutoFix ends the defect it is offered for
+  [+] rule 8, SEC-001
+ 2.61s (2.6s|4ms)
+  [+] rule 11, SEC-011
+ 140ms (139ms|1ms)
+  [+] rule 12, SEC-006
+ 135ms (133ms|1ms)
+  [+] rule 14, NET-003
+ 556ms (555ms|1ms)
+  [+] rule 14, SEC-003
+ 499ms (498ms|1ms)
+  [+] rule 17, NET-003
+ 141ms (140ms|1ms)
+  [+] rule 21, SEC-002
+ 139ms (138ms|1ms)
+  [+] rule 36, SEC-017
+ 342ms (341ms|1ms)
+  [+] lists no correction without such a proof
+ 6ms (5ms|1ms)
+  [+] sends rules 9, 10 and 15 to the command guide
+ 15ms (14ms|1ms)
+  [+] does not promise AutoFix for rule 14 when the disk is not encrypted
+ 14ms (13ms|1ms)
+  [+] offers AutoFix for rule 21 only when SMBv1 is the one thing to switch off: NTLMv1=Off; TLS10=Off; TLS11=Off; 
+LLMNR=On; NetBIOS=On
+ 83ms (82ms|1ms)
+  [+] offers AutoFix for rule 21 only when SMBv1 is the one thing to switch off: NTLMv1=On; TLS10=Off; TLS11=Off; 
+LLMNR=On; NetBIOS=On
+ 73ms (72ms|1ms)
+  [+] offers AutoFix for rule 21 only when SMBv1 is the one thing to switch off: NTLMv1=Off; TLS10=On; TLS11=Off; 
+LLMNR=Off; NetBIOS=Off
+ 74ms (72ms|1ms)
+Tests completed in 165.77s
+Tests Passed: 83, 
+Failed: 1, 
+Skipped: 0, 
+Inconclusive: 0, 
+
+NotRun: 0
