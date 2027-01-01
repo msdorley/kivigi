@@ -166,8 +166,8 @@ function Add-Pin {
     [void](Add-Line $Canvas (Format-Path @('M', $X, $Y, 'L', $X, ($Y - 20))) '#FFFFFF' 5)
     [void](Add-Line $Canvas (Format-Path @('M', $X, $Y, 'L', $X, ($Y - 20))) (Get-PointColor $n[0]) 2.4)
     $s = New-Object System.Windows.Controls.StackPanel; $s.Orientation = 'Horizontal'; $s.IsHitTestVisible = $false
-    foreach ($x in @($n | Select-Object -First 3)) {
-        $r = New-Object System.Windows.Controls.Border; $r.CornerRadius = 15; $r.Background = Get-Brush '#FFFFFF'; $r.Padding = '2.5'; $r.Margin = '-2,0'; $r.Child = New-Badge $x 24; [void]$s.Children.Add($r)
+    foreach ($one in @($n | Select-Object -First 3)) {
+        $r = New-Object System.Windows.Controls.Border; $r.CornerRadius = 15; $r.Background = Get-Brush '#FFFFFF'; $r.Padding = '2.5'; $r.Margin = '-2,0'; $r.Child = New-Badge $one 24; [void]$s.Children.Add($r)
     }
     $s.Measure((New-Object System.Windows.Size(200, 60)))
     Add-At $Canvas $s ($X - $s.DesiredSize.Width / 2) ($Y - 20 - $s.DesiredSize.Height)
