@@ -1,0 +1,116 @@
+﻿Pester v5.7.1
+
+Starting discovery in 2 files.
+Discovery found 46 tests in 333ms.
+Running tests.
+
+Running tests from 'D:\a\kivigi\kivigi\tests\unit\Core\Window.Core.Tests.ps1'
+Describing The Kivigi window (Windows)
+  [+] shows a known PC in French: customer, figures, next step, past scans
+ 14.07s (14.02s|45ms)
+  [+] never creates a customer from a stray key, and files nothing until one is chosen
+ 6.07s (6.07s|2ms)
+  [+] passes the chosen customer to the scan, and waits for it
+ 5.47s (5.47s|2ms)
+  [+] says the right step for a PC with defects, a clean one, and without administrator rights
+ 12.94s (12.94s|2ms)
+  [+] gives way to the black menu by itself: PowerShell limited by a policy
+ 2.95s (2.89s|57ms)
+  [+] gives way to the black menu by itself: a damaged window file
+ 2.92s (2.92s|2ms)
+  [+] gives way to the black menu by itself: asked for with -Console
+ 2.56s (2.56s|2ms)
+  [+] opens one tool of the menu for the window, then finishes
+ 948ms (946ms|2ms)
+
+Running tests from 'D:\a\kivigi\kivigi\tests\unit\Core\WindowModel.Core.Tests.ps1'
+Describing Customer names (window)
+  [+] never turns "r" into a customer
+ 8ms (5ms|3ms)
+  [+] never turns "H" into a customer
+ 7ms (4ms|3ms)
+  [+] never turns "" into a customer
+ 7ms (4ms|3ms)
+  [+] never turns "  " into a customer
+ 6ms (4ms|3ms)
+  [+] never turns "ab" into a customer
+ 7ms (4ms|3ms)
+  [+] never turns "..." into a customer
+ 8ms (4ms|4ms)
+  [+] never turns "-abc" into a customer
+ 8ms (5ms|3ms)
+  [+] never turns "1 2" into a customer
+ 8ms (5ms|3ms)
+  [+] never turns """"" into a customer
+ 6ms (4ms|3ms)
+  [+] accepts "SNCF"
+ 23ms (5ms|17ms)
+  [+] accepts "L'Atelier"
+ 4ms (2ms|2ms)
+  [+] accepts "3M France"
+ 4ms (2ms|2ms)
+  [+] accepts "Café Exemple"
+ 4ms (2ms|2ms)
+  [+] leaves nothing a command line would read
+ 4ms (3ms|1ms)
+  [+] finds a customer without accents or capitals, by the start of any word
+ 65ms (64ms|2ms)
+  [+] offers no second customer that would share a folder with the first
+ 16ms (14ms|2ms)
+
+Describing Next step (window)
+  [+] rule 1, admin: not administrator
+ 55ms (30ms|26ms)
+  [+] rule 2, client: no customer
+ 8ms (7ms|2ms)
+  [+] rule 3, scan: never scanned
+ 9ms (7ms|2ms)
+  [+] rule 3, scan: scan of 8 days
+ 23ms (20ms|3ms)
+  [+] rule 6, report: scan of 7 days, no defect
+ 13ms (11ms|2ms)
+  [+] rule 4, scan: changed since the scan
+ 18ms (16ms|3ms)
+  [+] rule 5, fix: defects
+ 17ms (11ms|6ms)
+  [+] rule 5, fix: changes older than history
+ 12ms (9ms|3ms)
+  [+] rule 6, report: corrections read again
+ 15ms (12ms|2ms)
+  [+] rule 5, fix: new defects, later visit
+ 15ms (13ms|3ms)
+  [+] does not call it progress when the last scan read fewer rules
+ 24ms (22ms|2ms)
+
+Describing This PC on the stick (window)
+  [+] reads the letters, the count and the figures of its scans
+ 355ms (348ms|7ms)
+  [+] asks for the customer of a PC that has the same name and another serial number
+ 61ms (60ms|2ms)
+  [+] asks for the customer when a serial number is unknown, then shows the history of the one chosen
+ 91ms (90ms|1ms)
+  [+] keeps the customer chosen, and shows none of the scans of another
+ 73ms (72ms|1ms)
+  [+] takes "no customer" as a choice
+ 20ms (18ms|2ms)
+  [+] makes no folder and no file by looking
+ 22ms (20ms|2ms)
+  [+] survives a damaged choice file and a damaged scan
+ 142ms (141ms|1ms)
+  [+] lists the files of the last scan only, and takes the guide for a guide
+ 22ms (21ms|1ms)
+
+Describing The window offers what the black menu offers
+  [+] has every key of the black menu, once
+ 26ms (23ms|3ms)
+  [+] draws the same 42 segments as the fleet dashboard
+ 62ms (60ms|1ms)
+  [+] says why no window can open
+ 10ms (9ms|1ms)
+Tests completed in 52.27s
+Tests Passed: 46, 
+Failed: 0, 
+Skipped: 0, 
+Inconclusive: 0, 
+
+NotRun: 0
