@@ -1,0 +1,139 @@
+﻿Pester v5.7.1
+
+Starting discovery in 2 files.
+Discovery found 46 tests in 192ms.
+Running tests.
+
+Running tests from 'D:\a\kivigi\kivigi\tests\unit\Core\Window.Core.Tests.ps1'
+Describing The Kivigi window (Windows)
+::error::[-] shows a known PC in French: customer, figures, next step, past scans 2.9s (2.87s|30ms)
+::group::Message
+RemoteException: C:\Users\runneradmin\AppData\Local\Temp\kv window ffdabf\SCRIPTS\Core\Kivigi-Window.ps1 : './#Inter, 
+Segoe UI' is not 
+at Open-Window, D:\a\kivigi\kivigi\tests\unit\Core\Window.Core.Tests.ps1:58
+at <ScriptBlock>, D:\a\kivigi\kivigi\tests\unit\Core\Window.Core.Tests.ps1:69
+::endgroup::
+::error::[-] never creates a customer from a stray key, and files nothing until one is chosen 546ms (545ms|1ms)
+::group::Message
+RemoteException: C:\Users\runneradmin\AppData\Local\Temp\kv window ffdabf\SCRIPTS\Core\Kivigi-Window.ps1 : './#Inter, 
+Segoe UI' is not 
+at Open-Window, D:\a\kivigi\kivigi\tests\unit\Core\Window.Core.Tests.ps1:58
+at <ScriptBlock>, D:\a\kivigi\kivigi\tests\unit\Core\Window.Core.Tests.ps1:85
+::endgroup::
+::error::[-] passes the chosen customer to the scan, and waits for it 548ms (548ms|1ms)
+::group::Message
+RemoteException: C:\Users\runneradmin\AppData\Local\Temp\kv window ffdabf\SCRIPTS\Core\Kivigi-Window.ps1 : './#Inter, 
+Segoe UI' is not 
+at Open-Window, D:\a\kivigi\kivigi\tests\unit\Core\Window.Core.Tests.ps1:58
+at <ScriptBlock>, D:\a\kivigi\kivigi\tests\unit\Core\Window.Core.Tests.ps1:96
+::endgroup::
+::error::[-] says the right step for a PC with defects, a clean one, and without administrator rights 551ms (550ms|1ms)
+::group::Message
+RemoteException: C:\Users\runneradmin\AppData\Local\Temp\kv window ffdabf\SCRIPTS\Core\Kivigi-Window.ps1 : './#Inter, 
+Segoe UI' is not 
+at Open-Window, D:\a\kivigi\kivigi\tests\unit\Core\Window.Core.Tests.ps1:58
+at <ScriptBlock>, D:\a\kivigi\kivigi\tests\unit\Core\Window.Core.Tests.ps1:106
+::endgroup::
+::error::[-] gives way to the black menu by itself: PowerShell limited by a policy 323ms (319ms|3ms)
+::group::Message
+RemoteException: Cannot create type. Only core types are supported in this language mode.
+at <ScriptBlock>, D:\a\kivigi\kivigi\tests\unit\Core\Window.Core.Tests.ps1:126
+::endgroup::
+  [+] gives way to the black menu by itself: a damaged window file
+ 2.36s (2.36s|2ms)
+  [+] gives way to the black menu by itself: asked for with -Console
+ 1.87s (1.87s|1ms)
+  [+] opens one tool of the menu for the window, then finishes
+ 536ms (536ms|1ms)
+
+Running tests from 'D:\a\kivigi\kivigi\tests\unit\Core\WindowModel.Core.Tests.ps1'
+Describing Customer names (window)
+  [+] never turns "r" into a customer
+ 8ms (6ms|1ms)
+  [+] never turns "H" into a customer
+ 3ms (2ms|1ms)
+  [+] never turns "" into a customer
+ 3ms (1ms|1ms)
+  [+] never turns "  " into a customer
+ 3ms (2ms|1ms)
+  [+] never turns "ab" into a customer
+ 3ms (2ms|1ms)
+  [+] never turns "..." into a customer
+ 3ms (2ms|1ms)
+  [+] never turns "-abc" into a customer
+ 2ms (1ms|1ms)
+  [+] never turns "1 2" into a customer
+ 2ms (1ms|1ms)
+  [+] never turns """"" into a customer
+ 2ms (1ms|1ms)
+  [+] accepts "SNCF"
+ 5ms (4ms|1ms)
+  [+] accepts "L'Atelier"
+ 3ms (2ms|1ms)
+  [+] accepts "3M France"
+ 3ms (2ms|1ms)
+  [+] accepts "Café Exemple"
+ 2ms (1ms|1ms)
+  [+] leaves nothing a command line would read
+ 7ms (6ms|1ms)
+  [+] finds a customer without accents or capitals, by the start of any word
+ 36ms (35ms|1ms)
+  [+] offers no second customer that would share a folder with the first
+ 7ms (6ms|1ms)
+
+Describing Next step (window)
+  [+] rule 1, admin: not administrator
+ 29ms (15ms|14ms)
+  [+] rule 2, client: no customer
+ 10ms (4ms|5ms)
+  [+] rule 3, scan: never scanned
+ 5ms (4ms|1ms)
+  [+] rule 3, scan: scan of 8 days
+ 18ms (16ms|2ms)
+  [+] rule 6, report: scan of 7 days, no defect
+ 4ms (3ms|1ms)
+  [+] rule 4, scan: changed since the scan
+ 6ms (5ms|1ms)
+  [+] rule 5, fix: defects
+ 6ms (5ms|1ms)
+  [+] rule 5, fix: changes older than history
+ 4ms (3ms|1ms)
+  [+] rule 6, report: corrections read again
+ 7ms (6ms|1ms)
+  [+] rule 5, fix: new defects, later visit
+ 7ms (6ms|1ms)
+  [+] does not call it progress when the last scan read fewer rules
+ 11ms (10ms|1ms)
+
+Describing This PC on the stick (window)
+  [+] reads the letters, the count and the figures of its scans
+ 201ms (198ms|3ms)
+  [+] asks for the customer of a PC that has the same name and another serial number
+ 31ms (30ms|1ms)
+  [+] asks for the customer when a serial number is unknown, then shows the history of the one chosen
+ 49ms (49ms|1ms)
+  [+] keeps the customer chosen, and shows none of the scans of another
+ 44ms (43ms|1ms)
+  [+] takes "no customer" as a choice
+ 9ms (8ms|1ms)
+  [+] makes no folder and no file by looking
+ 8ms (8ms|1ms)
+  [+] survives a damaged choice file and a damaged scan
+ 85ms (85ms|1ms)
+  [+] lists the files of the last scan only, and takes the guide for a guide
+ 12ms (11ms|1ms)
+
+Describing The window offers what the black menu offers
+  [+] has every key of the black menu, once
+ 15ms (14ms|2ms)
+  [+] draws the same 42 segments as the fleet dashboard
+ 35ms (34ms|1ms)
+  [+] says why no window can open
+ 4ms (3ms|1ms)
+Tests completed in 12.37s
+Tests Passed: 41, 
+Failed: 5, 
+Skipped: 0, 
+Inconclusive: 0, 
+
+NotRun: 0
