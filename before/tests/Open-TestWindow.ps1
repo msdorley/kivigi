@@ -91,7 +91,7 @@ $ready = {
                 'say'  {
                     $a.Window.UpdateLayout()
                     $global:KwNotes[$rest] = [ordered]@{
-                        Head = $a.Ui.Head.Text; Hero = $a.Ui.HeroTitle.Text; Button = "$($a.Ui.HeroButton.Tag)"; Ring = $a.Ui.RingCount.Text
+                        Head = $a.Ui.Head.Text; Hero = $a.Ui.HeroTitle.Text; Button = "$($a.Ui.HeroButton.Tag)"; Ring = $a.Ui.RingCount.Text; Said = $a.Ui.ToastText.Text
                         Text = [object[]]@(Get-ShownText $a.Ui.Root); Culture = [System.Globalization.CultureInfo]::CurrentCulture.Name; Bars = [object[]]@($a.Gauge.Values | ForEach-Object { [math]::Round($_.Full.ActualWidth / [math]::Max(1, $_.Full.ActualWidth + $_.Rest.ActualWidth), 2) }); Started = [object[]]@($a.Started)
                         Wide = ($a.Ui.PageHome.ActualWidth -gt $a.Ui.Scroll.ViewportWidth -or $a.Ui.PageStep.ActualWidth -gt $a.Ui.Scroll.ViewportWidth)
                     }

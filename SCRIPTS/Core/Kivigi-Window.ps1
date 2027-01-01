@@ -393,10 +393,10 @@ function New-Columns {
 # WHAT THE WINDOW SAYS
 # ============================================================
 $toastTimer = New-Object System.Windows.Threading.DispatcherTimer
-$toastTimer.Interval = [TimeSpan]::FromSeconds(6)
 $toastTimer.Add_Tick({ $toastTimer.Stop(); $ui.Toast.Visibility = 'Collapsed' })
 function Show-Toast {
-    param([string]$Text)
+    param([string]$Text, [int]$Seconds = 6)
+    $toastTimer.Interval = [TimeSpan]::FromSeconds($Seconds)
     $ui.ToastText.Text = $Text; $ui.Toast.Visibility = 'Visible'; $toastTimer.Stop(); $toastTimer.Start()
 }
 
@@ -422,7 +422,7 @@ function Invoke-Part {
         $fault = "$PartName $($_.Exception.Message)"
         if (-not $App.Faults.ContainsKey($fault)) {
             $App.Faults[$fault] = $true
-            Show-Toast ((L 'window.fault.part' 'Part of this page could not be shown. The rest works.') + ' ' + (Write-Fault $PartName $_))
+            Show-Toast ((L 'window.fault.part' 'Part of this page could not be shown. The rest works.') + ' ' + (Write-Fault $PartName $_)) 15
         }
     }
     if ($PartElse) { return (& $PartElse) }
@@ -1384,7 +1384,7 @@ function Invoke-Safely {
     # One failed click is said, and the window stays. It must not close on the
     # technician in the middle of a visit.
     param([scriptblock]$Do)
-    try { & $Do } catch { Show-Toast ((L 'window.error' 'That did not work.') + ' ' + (Write-Fault 'action' $_)) }
+    try { & $Do } catch { Show-Toast ((L 'window.error' 'That did not work.') + ' ' + (Write-Fault 'action' $_)) 15 }
 }
 
 function Watch-Elevate {
