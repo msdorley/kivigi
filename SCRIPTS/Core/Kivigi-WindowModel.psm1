@@ -276,30 +276,36 @@ $script:FixMap = @{
 }
 function Get-WindowFixMap { return $script:FixMap }
 
+function Get-RuleText {
+    # What a scan wrote for a rule. It writes both languages; a text alone is
+    # the same in both.
+    param($Detail)
+    if ($null -eq $Detail) { return $null }
+    if ($Detail -is [string]) { return [PSCustomObject]@{ fr = $Detail; en = $Detail } }
+    $names = @($Detail.PSObject.Properties.Name)
+    if ($names -notcontains 'fr' -or $names -notcontains 'en') { return $null }
+    return [PSCustomObject]@{ fr = "$($Detail.fr)"; en = "$($Detail.en)" }
+}
+
 function Get-WindowCorrection {
     <#
     .SYNOPSIS
         Every rule in defect of a scan, and the AutoFix corrections that end it.
     .OUTPUTS
         Rule (number), Fixes (AutoFix numbers, none for the command guide) and
-        Detail (what the scan found, in the language of that scan).
+        Detail (what the scan found: fr and en, or nothing).
     #>
     param([Parameter(Mandatory)]$Data, [Parameter(Mandatory)][string]$Verdicts)
-    $detail = @{}; $said = @{}
-    foreach ($r in @($Data.ModuleDetails | ForEach-Object { $_.Rules })) {
-        if (@($r.PSObject.Properties.Name) -contains 'Detail') {
-            $detail["$($r.Id)"] = $r.Detail | ConvertTo-Json -Compress
-            if ($r.Detail -is [string]) { $said["$($r.Id)"] = $r.Detail }
-        }
-    }
+    $said = Get-WindowDetail -Data $Data; $old = ''
+    if ($null -ne $said[20]) { $old = "$($said[20].fr) $($said[20].en)" }
     return @(foreach ($n in @(1..42 | Where-Object { $Verdicts[$_ - 1] -ceq 'd' })) {
         $fix = if ($script:FixMap.ContainsKey($n)) { $script:FixMap[$n] } else { @() }
         # AutoFix does not encrypt a disk: rule 14 stays in defect when the
         # system volume is not encrypted, and rule 31 is then in defect too.
         if ($n -eq 14 -and $Verdicts[30] -ceq 'd') { $fix = @() }
         # Of the old protocols of rule 21, AutoFix switches off SMBv1 only.
-        if ($n -eq 21 -and ("$($detail['R21'])" -notmatch 'SMBv1' -or "$($detail['R21'])" -match 'NTLMv1|TLS 1\.[01]')) { $fix = @() }
-        [PSCustomObject]@{ Rule = $n; Fixes = [object[]]@($fix); Detail = "$($said["R$n"])" }
+        if ($n -eq 21 -and ($old -notmatch 'SMBv1' -or $old -match 'NTLMv1|TLS 1\.[01]')) { $fix = @() }
+        [PSCustomObject]@{ Rule = $n; Fixes = [object[]]@($fix); Detail = $said[$n - 1] }
     })
 }
 
@@ -452,15 +458,15 @@ function Get-WindowVerdict {
 function Get-WindowDetail {
     <#
     .SYNOPSIS
-        What the scan wrote for each rule, in its own language: 42 texts, empty
-        when it wrote none.
+        What the scan wrote for each rule: 42 entries with fr and en, or nothing.
     #>
     param([Parameter(Mandatory)]$Data)
-    $out = [string[]]@('') * 42
+    $out = New-Object object[] 42
     foreach ($r in @($Data.ModuleDetails | ForEach-Object { $_.Rules })) {
         if ("$($r.Id)" -notmatch '^R(\d{1,2})$') { continue }
         $i = [int]$Matches[1] - 1
-        if ($i -ge 0 -and $i -le 41 -and $r.Detail -is [string]) { $out[$i] = $r.Detail }
+        if ($i -ge 0 -and $i -le 41 -and @($r.PSObject.Properties.Name) -contains 'Meta' -and $null -ne (Get-RuleText $r.Meta)) { $out[$i] = Get-RuleText $r.Meta }
+        elseif ($i -ge 0 -and $i -le 41 -and @($r.PSObject.Properties.Name) -contains 'Detail') { $out[$i] = Get-RuleText $r.Detail }
     }
     return , $out
 }

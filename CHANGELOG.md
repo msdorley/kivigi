@@ -23,7 +23,7 @@ only lists additions is a marketing document.
   menu opens from it, and the engines, verdicts, scores and reports do not
   change. Customers are picked from a list or created on purpose, so a stray key
   no longer becomes a customer. French and English, offline, nothing to install.
-  The steps Diagnose, Correct and Prove open today's tools for now.
+  The step Prove opens today's tools for now.
 - **The window suggests the customer of a new PC** from its domain, its Microsoft
   Entra organisation or the organisation registered in Windows, and says which.
   It never chooses by itself: a wrong customer would mix two histories.
@@ -63,6 +63,13 @@ only lists additions is a marketing document.
 - **The window follows the scan**: its five steps, the time so far, then how it
   ended, with the log when it failed or was closed. The console of a scan stays
   minimised, and the one the window was started from is given back.
+- **The scan has its own screen.** While it runs, Diagnose shows which tool is
+  reading, and what each one wrote once it is done. The 42 rules then stand as 42
+  blocks, by chapter: no verdict is shown before it is given. A block opens its
+  rule, with what the scan found, in the language of the window, and the verdict
+  of the scan before. The panel says what comes first, what changed and what was
+  not read. A scan can be stopped from the window, which asks first. When a scan
+  fails or is stopped, the last complete result stays, with its date.
 - **If one part of the window cannot be drawn, the rest still is.** The window says so
   in plain words, and writes the technical detail to `LOGS\window.log`. Its tests run
   with American and French number formats.
