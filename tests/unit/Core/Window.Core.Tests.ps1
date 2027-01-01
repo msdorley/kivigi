@@ -301,7 +301,7 @@ Describe 'The Kivigi window (Windows), numbers as in <Culture>' -Tag 'Slow' -Ski
             $n.live.Panel -join "`n" | Should -Match 'Il lit le r.seau'; $n.live.Panel -join "`n" | Should -Match 'Sans les droits d.administrateur'; $n.live.Blocks | Should -Be 0
             $n.rules.Board -join "`n" | Should -Match '3 .carts trouv.s'; $n.rules.Panel -join "`n" | Should -Match 'Il .crit le rapport'; $n.rules.Blocks | Should -Be 0
             # Stopping asks first.
-            $n.ask.Panel -join "`n" | Should -Match 'Arr.ter le relev. \?'; @($n.ask.Started).Count | Should -Be 1
+            $n.ask.Panel -join "`n" | Should -Match 'Arr.ter le relev..\?'; @($n.ask.Started).Count | Should -Be 1
             $n.on.Panel -join "`n" | Should -Not -Match 'Continuer le relev'; @($n.sent.Started)[-1] | Should -Be 'stop'
             $n.halted.Panel -join "`n" | Should -Match 'Vous avez arr.t. le relev. .'; $n.halted.Board -join "`n" | Should -Match 'Ce r.sultat date du'
             Test-Path -LiteralPath $progress | Should -BeFalse

@@ -274,7 +274,7 @@ function Show-Board {
             $f = Get-Spot ($longX + 12) (($y0 + $y1) / 2) 0; $t = $names[$row]
             if ($pick -gt $at -and $pick -le $m.Last) { $t.SetResourceReference([System.Windows.Controls.TextBlock]::FontFamilyProperty, 'Semi'); $t.Foreground = Get-Brush '#1A4F8A' }
             $tx = $ox + $f[0] * $size + 22 + 32 * $size; $ty = $oy + $f[1] * $size
-            [void](Add-Line $c (Format-Path @('M', ($ox + $f[0] * $size + 3), $ty, 'L', ($tx - 7), $ty)) $(if ($pick -gt $at -and $pick -le $m.Last) { '#1A6BBC' } else { '#8FA3BC' }) 1.4)
+            [void](Add-Line $c (Format-Path @('M', ($tx - 24), $ty, 'L', ($tx - 7), $ty)) $(if ($pick -gt $at -and $pick -le $m.Last) { '#1A6BBC' } else { '#8FA3BC' }) 1.4)
             $t.MaxWidth = [math]::Max([double]60, $W - $tx - 20); $t.ToolTip = $t.Text
             Add-At $c $t $tx ($ty - 9)
         }
@@ -314,7 +314,7 @@ function New-Track {
     foreach ($id in $readIcon.Keys) {
         $i++; $x = Get-StepState $App.Progress $id
         $d = New-Object System.Windows.Controls.DockPanel; $d.VerticalAlignment = 'Center'; $d.Margin = '0,0,3,0'
-        $b = New-Object System.Windows.Controls.Border; $b.Width = 26; $b.Height = 26; $b.CornerRadius = 13; $b.BorderThickness = 2; $b.Margin = '0,0,8,0'; $b.VerticalAlignment = 'Center'
+        $b = New-Object System.Windows.Controls.Border; $b.Width = 24; $b.Height = 24; $b.CornerRadius = 12; $b.BorderThickness = 2; $b.Margin = '0,0,6,0'; $b.VerticalAlignment = 'Center'
         $c = switch ($x.State) { 'done' { '#0B6B52' } 'failed' { '#8A5200' } 'running' { '#1A6BBC' } default { '#8FA3BC' } }; $b.BorderBrush = Get-Brush $c
         if ($x.State -ne 'waiting') { $b.Background = Get-Brush $c }
         if ($x.State -eq 'failed') { $b.Child = New-Icon 'x' '#FFFFFF' 15 }
@@ -351,7 +351,7 @@ function New-ResultBar {
         }
         $App.MiniRing = $keep; $rings = $r
     }
-    $l.Measure((New-Object System.Windows.Size(400, 100))); $left = $Room - $l.DesiredSize.Width; $sum = [double]0; $most = [double]0
+    $l.Measure((New-Object System.Windows.Size(400, 100))); $left = $Room - $l.DesiredSize.Width - 12; $sum = [double]0; $most = [double]0
     foreach ($e in $items) { $e.Measure((New-Object System.Windows.Size(800, 76))); $sum += $e.DesiredSize.Width; $most = [math]::Max($most, $e.DesiredSize.Width) }
     # The colours are always explained: on two lines when one is too short, and
     # before the two rings when there is no room for both.
