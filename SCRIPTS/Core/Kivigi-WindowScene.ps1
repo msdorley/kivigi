@@ -382,7 +382,7 @@ function Show-Scene {
             } else { New-Label -Title (L 'window.live.memory.name' 'Memory') -Note $none -Width $rightW }
         } { New-Label -Title (L 'window.live.memory.name' 'Memory') -Note $broken -Width $rightW }
         Add-At $tag $mem $rightX $memY
-        & $lead (& $at 330 50 (-262 + 28)) @(($rightX - 12), ($memY + 10)) ($rightX - 40 * $k)
+        & $lead (& $at 258 50 (-262 + 28)) @(($rightX - 12), ($memY + 10)) ($rightX - 40 * $k)
         # Every volume inside, as many as there is room for; the others by letter.
         $mem.Measure((New-Object System.Windows.Size($rightW, 400)))
         $diskY = [math]::Max($dy + 356 * $k, $memY + $mem.DesiredSize.Height + 14); $y2 = $diskY; $end = $ry - 18 * $k; $short = $false

@@ -30,9 +30,19 @@ only lists additions is a marketing document.
 - **The window shows this PC and what is connected to it, live.** Processor,
   memory, internal disks, USB sticks and external drives, screens, printers and
   network drives. A drive plugged in or taken out shows within a few seconds, and
-  free space and free memory follow. Short sentences say what matters: a disk that
-  reports a fault or is almost full, a drive that is not encrypted, a drive that
-  came or went since the last scan. What Windows does not answer says "not read".
+  free space and free memory follow. Drives carry the name and letter Explorer gives them. Every
+  drive with a letter is shown, including a pool of disks, a mounted disk file and
+  a volume whose disk Windows does not name. What Windows does not answer says
+  "not read".
+- **The window says what to do on this PC, in one ordered list.** Defects, disks and
+  changes stand together, each with its reason and a button to the right place. The
+  order follows written rules, with no score behind it. Defects that add up are said
+  together, such as a USB stick plugged in on a PC that lets a stick start a program.
+  It says what the last scan has new or corrected, and, from three scans that agree,
+  when a disk would be full: an estimate, and labelled as one.
+- **Free space is judged by gigabytes as well as by percentage**, and more strictly on
+  the Windows disk. The message names another disk with room, and says when that one
+  is not encrypted.
 - **Each scan records the same hardware**, beside the scan in `REPORTS`. It changes
   no verdict and no score, and stays out of the reports, their anonymised version
   and the dashboards. No serial number of a drive is read.

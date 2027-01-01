@@ -23,13 +23,28 @@ scans and **one next step**, chosen by six rules that *Why this step?* lists:
 6. Otherwise: hand over the report.
 
 The home page opens on a drawing of this PC and what is connected to it: disks, USB
-sticks and external drives, screens, printers and network drives. The drawing shows
-two external drives at most; *All the details*, below it, lists every one. This part is live. Plug a
+sticks and external drives, screens, printers and network drives. Drives carry the
+name Explorer gives them, such as *DATA (D:)*. The drawing shows two external drives
+at most and names the letters it leaves out; *All the details*, below it, lists every
+one. This part is live. Plug a
 drive in and it shows within a few seconds. The time of the last reading is written
 at the top, and what the last scan saw is on a line of its own. Each scan
 keeps this list in `REPORTS`, in the customer's history. It is for you only: it is
 not in the report, its anonymised version or the dashboards. Without administrator
 rights, Windows does not say whether a drive is encrypted, and the window says so.
+
+Beside the drawing, *To do, in this order* is one list for the whole PC. The order is
+fixed: a failing disk, a disk almost full, defects that add up, new defects, little
+room left, the other defects, drives that are not encrypted, then what changed since
+the last scan. A click opens the correction, or the right page of Windows.
+
+| Free space | Windows disk | Other internal disk |
+|---|---|---|
+| Almost full | under 10 GB, or under 10 % and 50 GB | under 5 % and 20 GB |
+| Little room | under 20 GB, or under 15 % and 100 GB | under 10 % and 100 GB |
+
+A date when a disk would be full is an estimate. It needs three scans over two weeks
+or more that agree, and it is not given beyond 180 days.
 
 The window changes nothing on the PC. Each button opens the same tool as the
 menu below, in a console of its own, and the window reads the PC again when you
