@@ -16,6 +16,50 @@ only lists additions is a marketing document.
 
 ## [Unreleased]
 
+### Added
+
+- **Undo for AutoFix** (launcher key **U**, `Invoke-AutoFixUndo.ps1`). Before
+  each change, AutoFix and AutoFix Plan record the previous state of that PC in
+  `REPORTS\Undo`, including "the setting did not exist". Undo puts it back and
+  reads the PC again to confirm. It refuses when the record is missing, damaged
+  or from another PC, and leaves alone a setting changed since. A fix whose
+  previous state cannot be recorded is not applied.
+- **The highest score a scan can show stands beside each score**, for ANSSI,
+  NIS2 and ISO 27001: on the fleet dashboard, its PDF, the curve, the estimate
+  and the message for the customer. Some rules need proof that is not on a
+  workstation, so even a perfect one never reached 100 %, and nothing said so.
+  The figure is worked out from the rules each scan read. The scores
+  themselves do not change.
+- **The ANSSI report says how many rules its diagnostic could verify at most**,
+  and how many NIS2 and ISO 27001 points it could show with nothing found.
+
+### Changed
+
+- AutoFix names the fixes that cannot be undone before you confirm. It no longer
+  calls all the SAFE fixes "fully reversible", which was not true of eight of them.
+
+### Fixed
+
+- **The fleet dashboard shows days on the technician's own clock.** They were
+  those of UTC: in France, `-AsOf 2026-07-20` read "19 July", and a page made
+  just after midnight was dated the day before. Scans, the replay, the exported
+  list and the message follow. The data keeps UTC.
+- `-AsOf` with a date alone now covers that whole day, scans included.
+- The message for the customer said "estimés, une fois corrigé" under the
+  expected score; it now says "score estimé après ces corrections".
+- The dashboard now says that the message for the customer is left out of the PDF
+  on purpose.
+- **The AutoFix rollback script did not restore the PC.** It wrote the same
+  standard values on every PC, whatever was there before. It is replaced by the
+  record above. Do not rely on `Rollback_*.ps1` files AutoFix wrote earlier;
+  the rollback script of Snapshot and Diff is another tool and does not change.
+- Two fixes, script block logging (SEC-005) and memory integrity (SEC-012),
+  emptied their registry key when it already existed, which erased the other
+  settings in it. They now change their own value only.
+- AutoFix Plan never detected an active guest account (SEC-001) or missing logon
+  auditing (SEC-017): the probes those rules need were not loaded.
+- **Q** in AutoFix Plan went on to the next fix instead of stopping.
+
 ## [0.17.0] - 2027-01-01
 
 MINOR release: a redesigned fleet dashboard that says what to do first, one

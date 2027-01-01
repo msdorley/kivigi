@@ -480,6 +480,7 @@ function Draw-Menu {
     MenuRowWide 'P' Yellow   (L 'launcher.menu.playbook'   'Run Playbook (hardware-audit, security-hardening, etc.)')
     MenuRowWide 'A' Yellow   (L 'launcher.menu.autofix'    'AutoFix (guided remediation)')
     MenuRowWide 'N' Magenta  (L 'launcher.menu.autofixplan' 'AutoFix Plan-Before-Execute (AI risk analysis per fix, full audit trail)')
+    MenuRowWide 'U' Yellow   (L 'launcher.menu.autofixundo' 'Undo AutoFix (put this PC back as it was)')
 
     Hr
 
@@ -807,6 +808,7 @@ while ($true) {
         'P' { Invoke-FieldScript 'Core\Invoke-Playbook.ps1'             (L 'launcher.menu.playbook'   'Run Playbook (hardware-audit, security-hardening, etc.)') }
         'A' { Invoke-FieldScript 'Core\Invoke-AutoFix.ps1'              (L 'launcher.menu.autofix'    'AutoFix (guided remediation)') }
         'N' { Invoke-FieldScript 'Core\Invoke-AutoFixPlan.ps1'          (L 'launcher.menu.autofixplan' 'AutoFix Plan-Before-Execute (AI risk analysis per fix, full audit trail)') }
+        'U' { Invoke-FieldScript 'Core\Invoke-AutoFixUndo.ps1'          (L 'launcher.menu.autofixundo' 'Undo AutoFix (put this PC back as it was)') }
         'T' {
             if (Get-Command Show-ToolsMenu -ErrorAction SilentlyContinue) {
                 Show-ToolsMenu

@@ -127,6 +127,10 @@ BeforeDiscovery {
            CheckDefaults = $true; CheckOrphans = $true; MinCalls = 20; Lookup = 'T' }
         @{ Name = 'AutoFix plan'; Prefix = 'autofixplan.'; Scripts = @('SCRIPTS\Core\Invoke-AutoFixPlan.ps1');
            CheckDefaults = $true; CheckOrphans = $true; MinCalls = 30 }
+        # The journal words its refusals and states through the same namespace.
+        @{ Name = 'AutoFix undo'; Prefix = 'autoFixUndo.';
+           Scripts = @('SCRIPTS\Core\Invoke-AutoFixUndo.ps1', 'SCRIPTS\Core\Kivigi-ChangeJournal.psm1');
+           CheckDefaults = $true; CheckOrphans = $true; MinCalls = 50 }
         @{ Name = 'installation self-test'; Prefix = 'testInstall.'; Scripts = @('SCRIPTS\Core\Test-Installation.ps1');
            CheckDefaults = $true; CheckOrphans = $true; MinCalls = 8 }
         # 8.2b: the dashboard page is written by the module, through the same L.

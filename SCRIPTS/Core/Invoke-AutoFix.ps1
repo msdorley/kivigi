@@ -5,8 +5,9 @@
     Kivigi - Interactive Self-Healing Engine v2.0
 .DESCRIPTION
     Scans for 25+ issues across 5 domains, presents interactive menu for
-    remediation. Each fix has detect/fix/verify/rollback commands and is
-    classified SAFE/MODERATE/RISKY. Generates change report and rollback script.
+    remediation. Each fix has detect/fix/verify commands and is classified
+    SAFE/MODERATE/RISKY. The previous state of this PC is written to
+    REPORTS\Undo before each change: Invoke-AutoFixUndo.ps1 puts it back.
 .NOTES
     Author  : Kivigi
     Version : 2.0
@@ -58,6 +59,7 @@ try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }
 
 # Probes that read the same on every Windows display language.
 Import-Module (Join-Path $ScriptRoot 'Kivigi-WindowsProbes.psm1') -Force -DisableNameChecking -ErrorAction Stop
+Import-Module (Join-Path $ScriptRoot 'Kivigi-ChangeJournal.psm1') -Force -DisableNameChecking -ErrorAction Stop
 
 function L {
     # Bundle lookup with an English default. {name} tokens are substituted
@@ -106,6 +108,10 @@ $script:SW           = [System.Diagnostics.Stopwatch]::StartNew()
 # ============================================================
 # FIX RULE DATABASE (26 rules, expandable)
 # ============================================================
+# Each rule says what it changes (Touches), so that its previous state can be
+# recorded and put back, or why it cannot be undone (NoUndo). The kinds and the
+# reasons are in Kivigi-ChangeJournal.psm1. A fix must not run New-Item -Force
+# on a registry key that exists: that empties the key.
 $script:FixRules = @(
     # ===== SECURITY DOMAIN =====
     @{Id='SEC-001'; Name='Disable Guest Account'; Domain='Security'; Level='Safe'; Impact=3; Reboot=$false
@@ -113,119 +119,119 @@ $script:FixRules = @(
       Detect={try{(Get-GuestAccount).Enabled}catch{$false}}
       Fix={Get-GuestAccount | Disable-LocalUser -EA Stop}
       Verify={try{-not (Get-GuestAccount).Enabled}catch{$false}}
-      Rollback='Get-LocalUser | Where-Object { "$($_.SID)" -like "*-501" } | Enable-LocalUser'}
+      Touches=@(@{Kind='GuestAccount'})}
 
     @{Id='SEC-002'; Name='Disable SMBv1 Protocol'; Domain='Security'; Level='Safe'; Impact=5; Reboot=$false
       Desc='SMBv1 is the WannaCry/EternalBlue attack vector.'
       Detect={try{(Get-SmbServerConfiguration -EA Stop).EnableSMB1Protocol}catch{$false}}
       Fix={Set-SmbServerConfiguration -EnableSMB1Protocol $false -Force}
       Verify={try{-not (Get-SmbServerConfiguration -EA Stop).EnableSMB1Protocol}catch{$true}}
-      Rollback='Set-SmbServerConfiguration -EnableSMB1Protocol $true -Force'}
+      Touches=@(@{Kind='Smb1Server'})}
 
     @{Id='SEC-003'; Name='Enable Defender Real-Time Protection'; Domain='Security'; Level='Safe'; Impact=8; Reboot=$false
       Desc='Core antimalware engine must be active.'
       Detect={try{$other=try{@(Get-ActiveAntivirus)}catch{@()}; ($other.Count -eq 0) -and -not (Get-MpComputerStatus -EA Stop).RealTimeProtectionEnabled}catch{$false}}
       Fix={Set-MpPreference -DisableRealtimeMonitoring $false}
       Verify={try{(Get-MpComputerStatus -EA Stop).RealTimeProtectionEnabled}catch{$false}}
-      Rollback='Set-MpPreference -DisableRealtimeMonitoring $true'}
+      NoUndo='antivirus'}
 
     @{Id='SEC-004'; Name='Update Defender Signatures'; Domain='Security'; Level='Safe'; Impact=3; Reboot=$false
       Desc='Outdated signatures miss new threats.'
       Detect={try{((Get-Date)-(Get-MpComputerStatus -EA Stop).AntivirusSignatureLastUpdated).Days -gt 3}catch{$false}}
       Fix={Update-MpSignature -EA SilentlyContinue}
       Verify={try{((Get-Date)-(Get-MpComputerStatus -EA Stop).AntivirusSignatureLastUpdated).Days -le 3}catch{$false}}
-      Rollback='# Signatures cannot be downgraded'}
+      NoUndo='signatures'}
 
     @{Id='SEC-005'; Name='Enable Script Block Logging'; Domain='Security'; Level='Safe'; Impact=2; Reboot=$false
       Desc='Logs all PowerShell script content for forensics.'
       Detect={$r=Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\PowerShell\ScriptBlockLogging' -EA SilentlyContinue; -not ($r -and $r.EnableScriptBlockLogging -eq 1)}
-      Fix={New-Item 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\PowerShell\ScriptBlockLogging' -Force -EA SilentlyContinue|Out-Null; Set-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\PowerShell\ScriptBlockLogging' -Name 'EnableScriptBlockLogging' -Value 1 -Type DWord -Force}
+      Fix={if(-not(Test-Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\PowerShell\ScriptBlockLogging')){New-Item 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\PowerShell\ScriptBlockLogging' -Force -EA SilentlyContinue|Out-Null}; Set-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\PowerShell\ScriptBlockLogging' -Name 'EnableScriptBlockLogging' -Value 1 -Type DWord -Force}
       Verify={$r=Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\PowerShell\ScriptBlockLogging' -EA SilentlyContinue; $r -and $r.EnableScriptBlockLogging -eq 1}
-      Rollback='Set-ItemProperty "HKLM:\SOFTWARE\Policies\Microsoft\Windows\PowerShell\ScriptBlockLogging" -Name "EnableScriptBlockLogging" -Value 0 -Force'}
+      Touches=@(@{Kind='Registry'; Path='HKLM:\SOFTWARE\Policies\Microsoft\Windows\PowerShell\ScriptBlockLogging'; Name='EnableScriptBlockLogging'})}
 
     @{Id='SEC-006'; Name='Disable Auto-Logon'; Domain='Security'; Level='Safe'; Impact=4; Reboot=$false
       Desc='Auto-logon bypasses authentication.'
       Detect={$r=Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon' -EA SilentlyContinue; $r -and $r.AutoAdminLogon -eq '1'}
       Fix={Set-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon' -Name 'AutoAdminLogon' -Value '0' -Force; Remove-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon' -Name 'DefaultPassword' -EA SilentlyContinue}
       Verify={$r=Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon' -EA SilentlyContinue; -not ($r -and $r.AutoAdminLogon -eq '1')}
-      Rollback='# Re-enable manually if needed'}
+      NoUndo='password'}
 
     @{Id='SEC-007'; Name='Stop Remote Registry Service'; Domain='Security'; Level='Safe'; Impact=2; Reboot=$false
       Desc='Allows remote registry modification.'
       Detect={try{$s=Get-Service RemoteRegistry -EA Stop; $s.Status -eq 'Running'}catch{$false}}
       Fix={Stop-Service RemoteRegistry -Force -EA SilentlyContinue; Set-Service RemoteRegistry -StartupType Disabled -EA SilentlyContinue}
       Verify={try{$s=Get-Service RemoteRegistry -EA Stop; $s.Status -ne 'Running'}catch{$true}}
-      Rollback='Set-Service RemoteRegistry -StartupType Manual; Start-Service RemoteRegistry'}
+      Touches=@(@{Kind='Service'; Name='RemoteRegistry'})}
 
     @{Id='SEC-008'; Name='Enable Network Protection'; Domain='Security'; Level='Safe'; Impact=2; Reboot=$false
       Desc='Blocks connections to malicious domains.'
       Detect={try{(Get-MpPreference -EA Stop).EnableNetworkProtection -ne 1}catch{$false}}
       Fix={Set-MpPreference -EnableNetworkProtection Enabled}
       Verify={try{(Get-MpPreference -EA Stop).EnableNetworkProtection -eq 1}catch{$false}}
-      Rollback='Set-MpPreference -EnableNetworkProtection Disabled'}
+      Touches=@(@{Kind='MpPreference'; Name='EnableNetworkProtection'})}
 
     @{Id='SEC-009'; Name='Enable Controlled Folder Access'; Domain='Security'; Level='Safe'; Impact=3; Reboot=$false
       Desc='Ransomware protection for user folders.'
       Detect={try{(Get-MpPreference -EA Stop).EnableControlledFolderAccess -ne 1}catch{$false}}
       Fix={Set-MpPreference -EnableControlledFolderAccess Enabled}
       Verify={try{(Get-MpPreference -EA Stop).EnableControlledFolderAccess -eq 1}catch{$false}}
-      Rollback='Set-MpPreference -EnableControlledFolderAccess Disabled'}
+      Touches=@(@{Kind='MpPreference'; Name='EnableControlledFolderAccess'})}
 
     @{Id='SEC-010'; Name='Enable PUA Protection'; Domain='Security'; Level='Safe'; Impact=1; Reboot=$false
       Desc='Blocks potentially unwanted applications.'
       Detect={try{(Get-MpPreference -EA Stop).PUAProtection -ne 1}catch{$false}}
       Fix={Set-MpPreference -PUAProtection Enabled}
       Verify={try{(Get-MpPreference -EA Stop).PUAProtection -eq 1}catch{$false}}
-      Rollback='Set-MpPreference -PUAProtection Disabled'}
+      Touches=@(@{Kind='MpPreference'; Name='PUAProtection'})}
 
     @{Id='SEC-011'; Name='Enable LSA Protection (RunAsPPL)'; Domain='Security'; Level='Moderate'; Impact=4; Reboot=$true
       Desc='Protects LSASS from credential dumping (Mimikatz).'
       Detect={$r=Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Lsa' -EA SilentlyContinue; -not ($r -and $r.RunAsPPL -in @(1,2))}
       Fix={Set-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Lsa' -Name 'RunAsPPL' -Value 1 -Type DWord -Force}
       Verify={$r=Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Lsa' -EA SilentlyContinue; $r -and $r.RunAsPPL -in @(1,2)}
-      Rollback='Set-ItemProperty "HKLM:\SYSTEM\CurrentControlSet\Control\Lsa" -Name "RunAsPPL" -Value 0 -Force'}
+      Touches=@(@{Kind='Registry'; Path='HKLM:\SYSTEM\CurrentControlSet\Control\Lsa'; Name='RunAsPPL'}); UndoNote='Firmware'}
 
     @{Id='SEC-012'; Name='Enable HVCI (Memory Integrity)'; Domain='Security'; Level='Moderate'; Impact=3; Reboot=$true
       Desc='Hypervisor-enforced code integrity. May cause driver issues.'
       Detect={try{$dg=Get-CimInstance -Class Win32_DeviceGuard -Namespace 'root\Microsoft\Windows\DeviceGuard' -EA Stop; -not ($dg.SecurityServicesRunning -contains 1)}catch{$false}}
-      Fix={$p='HKLM:\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity'; New-Item $p -Force -EA SilentlyContinue|Out-Null; Set-ItemProperty $p -Name 'Enabled' -Value 1 -Type DWord -Force}
+      Fix={$p='HKLM:\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity'; if(-not(Test-Path $p)){New-Item $p -Force -EA SilentlyContinue|Out-Null}; Set-ItemProperty $p -Name 'Enabled' -Value 1 -Type DWord -Force}
       Verify={$r=Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity' -EA SilentlyContinue; $r -and $r.Enabled -eq 1}
-      Rollback='Set-ItemProperty "HKLM:\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity" -Name "Enabled" -Value 0 -Force'}
+      Touches=@(@{Kind='Registry'; Path='HKLM:\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity'; Name='Enabled'})}
 
     @{Id='SEC-013'; Name='Remove PowerShell v2 (Downgrade Attack)'; Domain='Security'; Level='Moderate'; Impact=2; Reboot=$false
       Desc='PS v2 bypasses AMSI and Script Block Logging.'
       Detect={try{$f=Get-WindowsOptionalFeature -Online -FeatureName MicrosoftWindowsPowerShellV2 -EA Stop; $f.State -eq 'Enabled'}catch{$false}}
       Fix={Disable-WindowsOptionalFeature -Online -FeatureName MicrosoftWindowsPowerShellV2Root -NoRestart -EA SilentlyContinue|Out-Null}
       Verify={try{$f=Get-WindowsOptionalFeature -Online -FeatureName MicrosoftWindowsPowerShellV2 -EA Stop; $f.State -ne 'Enabled'}catch{$true}}
-      Rollback='Enable-WindowsOptionalFeature -Online -FeatureName MicrosoftWindowsPowerShellV2Root -NoRestart'}
+      Touches=@(@{Kind='OptionalFeature'; Name='MicrosoftWindowsPowerShellV2Root'}, @{Kind='OptionalFeature'; Name='MicrosoftWindowsPowerShellV2'})}
 
     @{Id='SEC-014'; Name='ASR: Block LSASS Credential Theft'; Domain='Security'; Level='Safe'; Impact=3; Reboot=$false
       Desc='Blocks credential stealing from LSASS.'
       Detect={try{$p=Get-MpPreference -EA Stop; $ids=@($p.AttackSurfaceReductionRules_Ids); $acts=@($p.AttackSurfaceReductionRules_Actions); $i=-1; for($x=0;$x -lt $ids.Count;$x++){if($ids[$x] -eq '9e6c4e1f-7d60-472f-ba1a-a39ef669e4b2'){$i=$x;break}}; $i -lt 0 -or $acts[$i] -ne 1}catch{$false}}
       Fix={Add-MpPreference -AttackSurfaceReductionRules_Ids '9e6c4e1f-7d60-472f-ba1a-a39ef669e4b2' -AttackSurfaceReductionRules_Actions Enabled}
       Verify={try{$p=Get-MpPreference -EA Stop; $ids=@($p.AttackSurfaceReductionRules_Ids); $acts=@($p.AttackSurfaceReductionRules_Actions); $i=-1; for($x=0;$x -lt $ids.Count;$x++){if($ids[$x] -eq '9e6c4e1f-7d60-472f-ba1a-a39ef669e4b2'){$i=$x;break}}; $i -ge 0 -and $acts[$i] -eq 1}catch{$false}}
-      Rollback='Add-MpPreference -AttackSurfaceReductionRules_Ids "9e6c4e1f-7d60-472f-ba1a-a39ef669e4b2" -AttackSurfaceReductionRules_Actions Disabled'}
+      Touches=@(@{Kind='AsrRule'; Name='9e6c4e1f-7d60-472f-ba1a-a39ef669e4b2'})}
 
     @{Id='SEC-015'; Name='ASR: Ransomware Protection'; Domain='Security'; Level='Safe'; Impact=3; Reboot=$false
       Desc='Advanced protection against ransomware.'
       Detect={try{$p=Get-MpPreference -EA Stop; $ids=@($p.AttackSurfaceReductionRules_Ids); $acts=@($p.AttackSurfaceReductionRules_Actions); $i=-1; for($x=0;$x -lt $ids.Count;$x++){if($ids[$x] -eq 'c1db55ab-c21a-4637-bb3f-a12568109d35'){$i=$x;break}}; $i -lt 0 -or $acts[$i] -ne 1}catch{$false}}
       Fix={Add-MpPreference -AttackSurfaceReductionRules_Ids 'c1db55ab-c21a-4637-bb3f-a12568109d35' -AttackSurfaceReductionRules_Actions Enabled}
       Verify={try{$p=Get-MpPreference -EA Stop; $ids=@($p.AttackSurfaceReductionRules_Ids); $acts=@($p.AttackSurfaceReductionRules_Actions); $i=-1; for($x=0;$x -lt $ids.Count;$x++){if($ids[$x] -eq 'c1db55ab-c21a-4637-bb3f-a12568109d35'){$i=$x;break}}; $i -ge 0 -and $acts[$i] -eq 1}catch{$false}}
-      Rollback='Add-MpPreference -AttackSurfaceReductionRules_Ids "c1db55ab-c21a-4637-bb3f-a12568109d35" -AttackSurfaceReductionRules_Actions Disabled'}
+      Touches=@(@{Kind='AsrRule'; Name='c1db55ab-c21a-4637-bb3f-a12568109d35'})}
 
     @{Id='SEC-016'; Name='ASR: Block Office Child Processes'; Domain='Security'; Level='Safe'; Impact=2; Reboot=$false
       Desc='Prevents Office from spawning malicious child processes.'
       Detect={try{$p=Get-MpPreference -EA Stop; $ids=@($p.AttackSurfaceReductionRules_Ids); $acts=@($p.AttackSurfaceReductionRules_Actions); $i=-1; for($x=0;$x -lt $ids.Count;$x++){if($ids[$x] -eq 'd4f940ab-401b-4efc-aadc-ad5f3c50688a'){$i=$x;break}}; $i -lt 0 -or $acts[$i] -ne 1}catch{$false}}
       Fix={Add-MpPreference -AttackSurfaceReductionRules_Ids 'd4f940ab-401b-4efc-aadc-ad5f3c50688a' -AttackSurfaceReductionRules_Actions Enabled}
       Verify={try{$p=Get-MpPreference -EA Stop; $ids=@($p.AttackSurfaceReductionRules_Ids); $acts=@($p.AttackSurfaceReductionRules_Actions); $i=-1; for($x=0;$x -lt $ids.Count;$x++){if($ids[$x] -eq 'd4f940ab-401b-4efc-aadc-ad5f3c50688a'){$i=$x;break}}; $i -ge 0 -and $acts[$i] -eq 1}catch{$false}}
-      Rollback='Add-MpPreference -AttackSurfaceReductionRules_Ids "d4f940ab-401b-4efc-aadc-ad5f3c50688a" -AttackSurfaceReductionRules_Actions Disabled'}
+      Touches=@(@{Kind='AsrRule'; Name='d4f940ab-401b-4efc-aadc-ad5f3c50688a'})}
 
     @{Id='SEC-017'; Name='Enable Logon Auditing'; Domain='Security'; Level='Safe'; Impact=2; Reboot=$false
       Desc='Audit login attempts for security monitoring.'
       Detect={try{(Get-LogonAuditSetting) -ne 'Full'}catch{$false}}
       Fix={auditpol /set "/subcategory:{0CCE9215-69AE-11D9-BED3-505054503030}" /success:enable /failure:enable|Out-Null}
       Verify={try{(Get-LogonAuditSetting) -eq 'Full'}catch{$false}}
-      Rollback='auditpol /set "/subcategory:{0CCE9215-69AE-11D9-BED3-505054503030}" /success:enable /failure:disable'}
+      Touches=@(@{Kind='LogonAudit'})}
 
     # ===== NETWORK DOMAIN =====
     # Moderate: the private profile opens more of the firewall than the public one.
@@ -234,35 +240,35 @@ $script:FixRules = @(
       Detect={try{$p=Get-NetConnectionProfile -EA Stop|Where-Object{$_.IPv4Connectivity -eq 'Internet' -and $_.NetworkCategory -eq 'Public'}; $p -ne $null}catch{$false}}
       Fix={Get-NetConnectionProfile|Where-Object{$_.IPv4Connectivity -eq 'Internet' -and $_.NetworkCategory -eq 'Public'}|Set-NetConnectionProfile -NetworkCategory Private -EA SilentlyContinue}
       Verify={try{$p=Get-NetConnectionProfile -EA Stop|Where-Object{$_.IPv4Connectivity -eq 'Internet' -and $_.NetworkCategory -eq 'Public'}; $p -eq $null}catch{$true}}
-      Rollback='Get-NetConnectionProfile | Set-NetConnectionProfile -NetworkCategory Public'}
+      Touches=@(@{Kind='NetworkProfiles'})}
 
     @{Id='NET-002'; Name='Flush DNS Cache'; Domain='Network'; Level='Safe'; Impact=1; Reboot=$false
       Desc='Clear stale DNS entries.'
       Detect={$true}
       Fix={Clear-DnsClientCache}
       Verify={$true}
-      Rollback='# DNS cache rebuilds automatically'}
+      NoUndo='cache'}
 
     @{Id='NET-003'; Name='Enable All Firewall Profiles'; Domain='Network'; Level='Safe'; Impact=4; Reboot=$false
       Desc='Firewall must be enabled on all profiles.'
       Detect={try{$fw=Get-NetFirewallProfile -EA Stop; @($fw|Where-Object{-not $_.Enabled}).Count -gt 0}catch{$false}}
       Fix={Set-NetFirewallProfile -Profile Domain,Private,Public -Enabled True -EA SilentlyContinue}
       Verify={try{$fw=Get-NetFirewallProfile -EA Stop; @($fw|Where-Object{-not $_.Enabled}).Count -eq 0}catch{$false}}
-      Rollback='# Use: Set-NetFirewallProfile -Profile X -Enabled False'}
+      Touches=@(@{Kind='FirewallProfiles'})}
 
     @{Id='NET-004'; Name='Sync System Clock (NTP)'; Domain='Network'; Level='Safe'; Impact=2; Reboot=$false
       Desc='Clock skew breaks authentication tokens.'
       Detect={try{$n=w32tm /stripchart /computer:time.windows.com /dataonly /samples:1 2>$null|Select-Object -Last 1; if($n -match '([+-]?\d+[\.,]\d+)s'){[math]::Abs([double]($Matches[1]-replace',','.'))-gt 60}else{$false}}catch{$false}}
       Fix={w32tm /resync /force 2>$null|Out-Null}
       Verify={try{$n=w32tm /stripchart /computer:time.windows.com /dataonly /samples:1 2>$null|Select-Object -Last 1; if($n -match '([+-]?\d+[\.,]\d+)s'){[math]::Abs([double]($Matches[1]-replace',','.'))-lt 60}else{$true}}catch{$true}}
-      Rollback='# Clock sync is always safe'}
+      NoUndo='clock'}
 
     @{Id='NET-005'; Name='Reset Winsock Catalog'; Domain='Network'; Level='Moderate'; Impact=2; Reboot=$true
       Desc='Fixes corrupted network stack. Requires reboot.'
       Detect={$false}
       Fix={netsh winsock reset|Out-Null}
       Verify={$true}
-      Rollback='# Cannot be rolled back. Reboot required.'}
+      NoUndo='winsock'}
 
     # ===== HARDWARE DOMAIN =====
     @{Id='HW-001'; Name='Clear Temp Files'; Domain='Hardware'; Level='Safe'; Impact=1; Reboot=$false
@@ -270,21 +276,21 @@ $script:FixRules = @(
       Detect={try{$sz=0; @("$env:TEMP","$env:SystemRoot\Temp")|ForEach-Object{if(Test-Path $_){$sz+=(Get-ChildItem $_ -Recurse -Force -EA SilentlyContinue|Measure-Object -Property Length -Sum -EA SilentlyContinue).Sum}}; $sz -gt 500MB}catch{$false}}
       Fix={@("$env:TEMP","$env:SystemRoot\Temp")|ForEach-Object{if(Test-Path $_){Get-ChildItem $_ -Recurse -Force -EA SilentlyContinue|Remove-Item -Recurse -Force -EA SilentlyContinue}}}
       Verify={try{$sz=0; @("$env:TEMP","$env:SystemRoot\Temp")|ForEach-Object{if(Test-Path $_){$sz+=(Get-ChildItem $_ -Recurse -Force -EA SilentlyContinue|Measure-Object -Property Length -Sum -EA SilentlyContinue).Sum}}; $sz -lt 500MB}catch{$true}}
-      Rollback='# Temp files cannot be recovered'}
+      NoUndo='files'}
 
     @{Id='HW-002'; Name='Clear Windows Update Cache'; Domain='Hardware'; Level='Safe'; Impact=1; Reboot=$false
       Desc='Frees space used by old update downloads.'
       Detect={try{$p="$env:SystemRoot\SoftwareDistribution\Download"; if(Test-Path $p){(Get-ChildItem $p -Recurse -Force -EA SilentlyContinue|Measure-Object -Property Length -Sum -EA SilentlyContinue).Sum -gt 200MB}else{$false}}catch{$false}}
       Fix={Stop-Service wuauserv -Force -EA SilentlyContinue; Remove-Item "$env:SystemRoot\SoftwareDistribution\Download\*" -Recurse -Force -EA SilentlyContinue; Start-Service wuauserv -EA SilentlyContinue}
       Verify={try{$p="$env:SystemRoot\SoftwareDistribution\Download"; (Get-ChildItem $p -Recurse -Force -EA SilentlyContinue|Measure-Object -Property Length -Sum -EA SilentlyContinue).Sum -lt 200MB}catch{$true}}
-      Rollback='# Updates will re-download if needed'}
+      NoUndo='files'}
 
     @{Id='HW-003'; Name='Clear Browser Caches'; Domain='Hardware'; Level='Safe'; Impact=1; Reboot=$false
       Desc='Frees disk space from browser caches.'
       Detect={try{$sz=0; $paths=@("$env:LOCALAPPDATA\Google\Chrome\User Data\Default\Cache","$env:LOCALAPPDATA\Microsoft\Edge\User Data\Default\Cache"); foreach($p in $paths){if(Test-Path $p){$sz+=(Get-ChildItem $p -Recurse -Force -EA SilentlyContinue|Measure-Object -Property Length -Sum -EA SilentlyContinue).Sum}}; $sz -gt 300MB}catch{$false}}
       Fix={$paths=@("$env:LOCALAPPDATA\Google\Chrome\User Data\Default\Cache\Cache_Data","$env:LOCALAPPDATA\Microsoft\Edge\User Data\Default\Cache\Cache_Data"); foreach($p in $paths){if(Test-Path $p){Remove-Item "$p\*" -Force -EA SilentlyContinue}}}
       Verify={$true}
-      Rollback='# Browser caches rebuild automatically'}
+      NoUndo='files'}
 
     # ===== IDENTITY DOMAIN =====
     @{Id='ID-001'; Name='NTP Sync for Token Validation'; Domain='Identity'; Level='Safe'; Impact=2; Reboot=$false
@@ -293,7 +299,7 @@ $script:FixRules = @(
       # A domain member takes its time from the domain; changing that source breaks sign-in.
       Fix={if(-not (Get-CimInstance Win32_ComputerSystem -EA Stop).PartOfDomain){w32tm /config /manualpeerlist:"time.windows.com" /syncfromflags:manual /update 2>$null|Out-Null}; w32tm /resync /force 2>$null|Out-Null}
       Verify={try{$n=w32tm /stripchart /computer:time.windows.com /dataonly /samples:1 2>$null|Select-Object -Last 1; if($n -match '([+-]?\d+[\.,]\d+)s'){[math]::Abs([double]($Matches[1]-replace',','.'))-lt 30}else{$true}}catch{$true}}
-      Rollback='# Time sync is always safe'}
+      Touches=@(@{Kind='Registry'; Path='HKLM:\SYSTEM\CurrentControlSet\Services\W32Time\Parameters'; Name='NtpServer'}, @{Kind='Registry'; Path='HKLM:\SYSTEM\CurrentControlSet\Services\W32Time\Parameters'; Name='Type'}); UndoThen='TimeService'}
 )
 
 # ============================================================
@@ -335,7 +341,7 @@ $totalImpact   = ($script:DetectedIssues | ForEach-Object {$_.Impact} | Measure-
 if (-not $totalImpact) { $totalImpact = 0 }
 
 Write-Host ('  ' + (L 'autoFix.detectedIssueS' 'Detected {count} issue(s):' @{ count = $script:DetectedIssues.Count })) -ForegroundColor White
-Write-Host ('    ' + (L 'autoFix.safeNoRiskReversible' 'SAFE:     {safeCount} (no risk, reversible)' @{ safeCount = $safeCount })) -ForegroundColor Green
+Write-Host ('    ' + (L 'autoFix.safeLowRisk' 'SAFE:     {safeCount} (low risk)' @{ safeCount = $safeCount })) -ForegroundColor Green
 Write-Host ('    ' + (L 'autoFix.moderateMayNeedReboot' 'MODERATE: {moderateCount} (may need reboot)' @{ moderateCount = $moderateCount })) -ForegroundColor Yellow
 Write-Host ('    ' + (L 'autoFix.riskyCouldAffectCompatibility' 'RISKY:    {riskyCount} (could affect compatibility)' @{ riskyCount = $riskyCount })) -ForegroundColor Red
 Write-Host ('    ' + (L 'autoFix.impactGradePointsIf' 'IMPACT:   +{totalImpact} grade points if all fixed' @{ totalImpact = $totalImpact })) -ForegroundColor Cyan
@@ -363,7 +369,7 @@ Write-Host ''
 # INTERACTIVE FIX MENU
 # ============================================================
 function Apply-Fixes {
-    param([array]$Fixes, [bool]$DryRun)
+    param([array]$Fixes, [bool]$DryRun, [hashtable]$Journal)
 
     $applied = 0; $verified = 0; $failed = 0; $needsReboot = $false
     $sortedFixes = @($Fixes | Sort-Object Impact -Descending)
@@ -383,8 +389,19 @@ function Apply-Fixes {
 
         if ($DryRun) {
             Write-Host ('    ' + (L 'autoFix.dryRunWouldApply' '[DRY RUN] Would apply this fix')) -ForegroundColor Cyan
-            $null = $script:FixResults.Add([PSCustomObject]@{Id=$fix.Id;Name=$fix.Name;Domain=$fix.Domain;Level=$fix.Level;Status='DryRun';Verified=$false;Reboot=$fix.Reboot;Impact=$fix.Impact;Rollback=$fix.Rollback})
+            $null = $script:FixResults.Add([PSCustomObject]@{Id=$fix.Id;Name=$fix.Name;Domain=$fix.Domain;Level=$fix.Level;Status='DryRun';Verified=$false;Reboot=$fix.Reboot;Impact=$fix.Impact})
         } else {
+            # No record of the previous state, no change.
+            try { $entry = Add-JournalEntry -Journal $Journal -Rule $fix }
+            catch {
+                $failed++
+                Write-Host ('    ' + (L 'autoFix.notRecorded' 'NOT APPLIED: the previous state could not be recorded. {message}' @{ message = $_.Exception.Message })) -ForegroundColor Red
+                $null = $script:FixResults.Add([PSCustomObject]@{Id=$fix.Id;Name=$fix.Name;Domain=$fix.Domain;Level=$fix.Level;Status='Failed';Verified=$false;Reboot=$fix.Reboot;Impact=$fix.Impact})
+                $null = $script:ChangeLog.Add([PSCustomObject]@{Time=(Get-Date -Format 'HH:mm:ss');Id=$fix.Id;Name=$fix.Name;Result="Failed: not applied, no record. $($_.Exception.Message)"})
+                Write-Host ''
+                continue
+            }
+            $vResult = $false
             try {
                 & $fix.Fix
                 $applied++
@@ -395,23 +412,25 @@ function Apply-Fixes {
                     if ($vResult) {
                         $verified++
                         Write-Host ('    ' + (L 'autoFix.appliedVerified' 'APPLIED + VERIFIED')) -ForegroundColor Green
-                        $null = $script:FixResults.Add([PSCustomObject]@{Id=$fix.Id;Name=$fix.Name;Domain=$fix.Domain;Level=$fix.Level;Status='Verified';Verified=$true;Reboot=$fix.Reboot;Impact=$fix.Impact;Rollback=$fix.Rollback})
+                        $null = $script:FixResults.Add([PSCustomObject]@{Id=$fix.Id;Name=$fix.Name;Domain=$fix.Domain;Level=$fix.Level;Status='Verified';Verified=$true;Reboot=$fix.Reboot;Impact=$fix.Impact})
                         $null = $script:ChangeLog.Add([PSCustomObject]@{Time=(Get-Date -Format 'HH:mm:ss');Id=$fix.Id;Name=$fix.Name;Result='Verified'})
                     } else {
                         Write-Host ('    ' + (L 'autoFix.appliedUnverified' 'APPLIED (unverified)')) -ForegroundColor Yellow
-                        $null = $script:FixResults.Add([PSCustomObject]@{Id=$fix.Id;Name=$fix.Name;Domain=$fix.Domain;Level=$fix.Level;Status='Applied';Verified=$false;Reboot=$fix.Reboot;Impact=$fix.Impact;Rollback=$fix.Rollback})
+                        $null = $script:FixResults.Add([PSCustomObject]@{Id=$fix.Id;Name=$fix.Name;Domain=$fix.Domain;Level=$fix.Level;Status='Applied';Verified=$false;Reboot=$fix.Reboot;Impact=$fix.Impact})
                         $null = $script:ChangeLog.Add([PSCustomObject]@{Time=(Get-Date -Format 'HH:mm:ss');Id=$fix.Id;Name=$fix.Name;Result='Applied'})
                     }
                 } catch {
                     Write-Host ('    ' + (L 'autoFix.appliedVerifyError' 'APPLIED (verify error)')) -ForegroundColor Yellow
-                    $null = $script:FixResults.Add([PSCustomObject]@{Id=$fix.Id;Name=$fix.Name;Domain=$fix.Domain;Level=$fix.Level;Status='Applied';Verified=$false;Reboot=$fix.Reboot;Impact=$fix.Impact;Rollback=$fix.Rollback})
+                    $null = $script:FixResults.Add([PSCustomObject]@{Id=$fix.Id;Name=$fix.Name;Domain=$fix.Domain;Level=$fix.Level;Status='Applied';Verified=$false;Reboot=$fix.Reboot;Impact=$fix.Impact})
                 }
             } catch {
                 $failed++
                 Write-Host ('    ' + (L 'autoFix.failed' 'FAILED: {message}' @{ message = $_.Exception.Message })) -ForegroundColor Red
-                $null = $script:FixResults.Add([PSCustomObject]@{Id=$fix.Id;Name=$fix.Name;Domain=$fix.Domain;Level=$fix.Level;Status='Failed';Verified=$false;Reboot=$fix.Reboot;Impact=$fix.Impact;Rollback=$fix.Rollback})
+                $null = $script:FixResults.Add([PSCustomObject]@{Id=$fix.Id;Name=$fix.Name;Domain=$fix.Domain;Level=$fix.Level;Status='Failed';Verified=$false;Reboot=$fix.Reboot;Impact=$fix.Impact})
                 $null = $script:ChangeLog.Add([PSCustomObject]@{Time=(Get-Date -Format 'HH:mm:ss');Id=$fix.Id;Name=$fix.Name;Result="Failed: $($_.Exception.Message)"})
             }
+            try { Complete-JournalEntry -Journal $Journal -Entry $entry -Rule $fix -Verified ([bool]$vResult) }
+            catch { Write-Host ('    ' + (L 'autoFix.recordIncomplete' '[WARN] The record could not be completed: {message}' @{ message = $_.Exception.Message })) -ForegroundColor Yellow }
         }
         Write-Host ''
     }
@@ -425,7 +444,7 @@ function Show-Menu {
     Write-Host ('=' * 64) -ForegroundColor Cyan
     Write-Host ''
     Write-Host ('  [1] ' + (L 'autoFix.previewAllFixesDry' 'Preview ALL fixes (DRY RUN, no changes)')) -ForegroundColor White
-    Write-Host ('  [2] ' + (L 'autoFix.applySafeFixesOnly' 'Apply SAFE fixes only ({safeCount} fix(es), fully reversible)' @{ safeCount = $safeCount })) -ForegroundColor Green
+    Write-Host ('  [2] ' + (L 'autoFix.applySafeFixesOnly' 'Apply SAFE fixes only ({safeCount} fix(es))' @{ safeCount = $safeCount })) -ForegroundColor Green
     Write-Host ('  [3] ' + (L 'autoFix.applySafeModerateFix' 'Apply SAFE + MODERATE ({count} fix(es), may need reboot)' @{ count = ($safeCount + $moderateCount) })) -ForegroundColor Yellow
     Write-Host ('  [4] ' + (L 'autoFix.applyAllFixesFix' 'Apply ALL fixes ({count} fix(es), includes risky)' @{ count = $script:DetectedIssues.Count })) -ForegroundColor Red
     Write-Host ('  [5] ' + (L 'autoFix.fixByDomainSecurity' 'Fix by domain (Security/Network/Hardware/Identity)')) -ForegroundColor Magenta
@@ -501,13 +520,27 @@ while ($menuActive) {
 
     # Confirm before applying (non-dry-run)
     if (-not $isDry) {
+        $noUndo = @($fixesToApply | Where-Object { $_.NoUndo })
+        if ($noUndo.Count -gt 0) {
+            Write-Host ''
+            Write-Host ('  ' + (L 'autoFix.cannotBeUndone' 'These fixes cannot be undone:')) -ForegroundColor Yellow
+            foreach ($nu in $noUndo) { Write-Host "    $($nu.Id) $($nu.Name). $(Get-NoUndoReason -Code $nu.NoUndo)" -ForegroundColor Gray }
+        }
         Write-Host ''
         Write-Host ('  ' + (L 'autoFix.aboutToApplyFix' 'About to apply {count} fix(es). Continue? (Y/N)' @{ count = $fixesToApply.Count })) -ForegroundColor Yellow
         $conf = Read-Host '  '
         if ($conf.Trim() -notmatch '^[YyOo]') { Write-Host ('  ' + (L 'autoFix.cancelled' 'Cancelled.')) -ForegroundColor Gray; continue }
     }
 
-    $result = Apply-Fixes -Fixes $fixesToApply -DryRun $isDry
+    $script:Journal = $null
+    if (-not $isDry) {
+        try { $script:Journal = New-ChangeJournal -Folder (Join-Path $ReportsPath 'Undo') -Tool 'AutoFix' -Technician $script:TechName }
+        catch {
+            Write-Host ('  [FAIL] ' + (L 'autoFix.noJournal' 'Nothing was applied: the previous state of this PC cannot be recorded. {message}' @{ message = $_.Exception.Message })) -ForegroundColor Red
+            continue
+        }
+    }
+    $result = Apply-Fixes -Fixes $fixesToApply -DryRun $isDry -Journal $script:Journal
     $menuActive = $false
 }
 
@@ -545,30 +578,17 @@ if ($needsReboot) { Write-Host ('  ' + (L 'autoFix.rebootRequiredForSome' 'REBOO
 Write-Host ''
 
 # ============================================================
-# GENERATE REPORT + ROLLBACK
+# GENERATE REPORT
 # ============================================================
 $ChangeReportFile = Join-Path $ReportsPath "AutoFix_${Hostname}_${Timestamp}.html"
 
-# Rollback script (only for actual applied fixes, not dry run)
-if ($dryCount -eq 0 -and @($script:FixResults | Where-Object {$_.Status -in @('Verified','Applied')}).Count -gt 0) {
-    $rollbackFile = Join-Path $ReportsPath "Rollback_${Hostname}_${Timestamp}.ps1"
-    $rbLines = [System.Collections.ArrayList]::new()
-    $null = $rbLines.Add("# Kivigi - Rollback Script")
-    $null = $rbLines.Add("# Generated: $DateHuman | Host: $Hostname | Tech: $script:TechName")
-    $null = $rbLines.Add("# WARNING: Only run if fixes caused problems.")
-    $null = $rbLines.Add("#Requires -RunAsAdministrator")
-    $null = $rbLines.Add('')
-    foreach ($fr in ($script:FixResults | Where-Object {$_.Status -in @('Verified','Applied')})) {
-        $null = $rbLines.Add("# Rollback: $($fr.Id) - $($fr.Name)")
-        $null = $rbLines.Add($fr.Rollback)
-        $null = $rbLines.Add('')
-    }
-    ($rbLines -join "`r`n") | Out-File $rollbackFile -Encoding UTF8 -Force
-    Write-Host ('  ' + (L 'autoFix.rollbackScript' 'Rollback script: {rollbackFile}' @{ rollbackFile = $rollbackFile })) -ForegroundColor DarkGray
+# The record of the previous state, written fix by fix during the run.
+if ($script:Journal -and (Test-Path -LiteralPath $script:Journal.Path)) {
+    Write-Host ('  ' + (L 'autoFix.undoRecord' 'To undo: key U of the Kivigi menu, or SCRIPTS\Core\Invoke-AutoFixUndo.ps1. Record: {path}' @{ path = $script:Journal.Path })) -ForegroundColor Cyan
 }
 
 # HTML report. Fix names stay English (they are the rule identifiers in the
-# JSON log and the rollback script); the report's own wording follows the
+# JSON log and the undo record); the report's own wording follows the
 # operator's language.
 $reportLang = 'en'
 if ($script:AfLocaleReady) { try { $reportLang = Get-CurrentLocale } catch { } }
@@ -615,7 +635,7 @@ table{width:100%;border-collapse:collapse;font-size:.82em;margin-bottom:16px}th{
 .ftr{text-align:center;padding:18px;color:#1a2848;font-size:.75em;margin-top:24px;border-top:1px solid #0c1020}
 @media print{body{background:#fff!important;color:#222!important}.hdr,.summary{background:#f8f8fc!important;border-color:#ddd!important;color:#222!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}.hdr::before{display:none}th{background:#eef!important;color:#333!important}td{border-color:#ddd!important;color:#333!important}}
 </style></head><body><div class="rc">
-<div class="hdr"><h1>$(L 'autoFix.html.title' 'KIVIGI -- SELF-HEALING CHANGE REPORT')</h1><p>$(L 'autoFix.html.subtitle' 'Interactive automated remediation with verification and rollback')</p>
+<div class="hdr"><h1>$(L 'autoFix.html.title' 'KIVIGI -- SELF-HEALING CHANGE REPORT')</h1><p>$(L 'autoFix.html.subtitle' 'Each fix is checked after it is applied, and the previous state of the PC is recorded first')</p>
 <div class="hdr-bar"><div class="it"><span class="lb">$(L 'autoFix.html.meta.host' 'Host')</span><span class="vl">$Hostname</span></div><div class="it"><span class="lb">$(L 'autoFix.html.meta.technician' 'Technician')</span><span class="vl">$script:TechName</span></div><div class="it"><span class="lb">$(L 'autoFix.html.meta.date' 'Date')</span><span class="vl">$DateHuman</span></div><div class="it"><span class="lb">$(L 'autoFix.html.meta.mode' 'Mode')</span><span class="vl">$(if($dryCount -gt 0){L 'autoFix.html.mode.dryRun' 'Dry Run'}else{L 'autoFix.html.mode.live' 'Live'})</span></div><div class="it"><span class="lb">$(L 'autoFix.html.meta.duration' 'Duration')</span><span class="vl">${elapsed}s</span></div></div></div>
 <div class="summary">
 <div class="sum-item"><div class="sum-big" style="color:#64b5f6">$($script:FixRules.Count)</div><div class="sum-label">$(L 'autoFix.html.sum.rules' 'Rules')</div></div>

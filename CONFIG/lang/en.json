@@ -1128,6 +1128,10 @@
     }
   },
   "autoFix": {
+    "notRecorded": "NOT APPLIED: the previous state could not be recorded. {message}",
+    "recordIncomplete": "[WARN] The record could not be completed: {message}",
+    "cannotBeUndone": "These fixes cannot be undone:",
+    "noJournal": "Nothing was applied: the previous state of this PC cannot be recorded. {message}",
     "aboutToApplyFix": "About to apply {count} fix(es). Continue? (Y/N)",
     "appliedUnverified": "APPLIED (unverified)",
     "appliedVerified": "APPLIED + VERIFIED",
@@ -1135,7 +1139,7 @@
     "appliedVerifyError": "APPLIED (verify error)",
     "applyAllFixesFix": "Apply ALL fixes ({count} fix(es), includes risky)",
     "applyAllFixesFor": "Apply all fixes for '{name}'? (S=Safe only | A=All | N=No)",
-    "applySafeFixesOnly": "Apply SAFE fixes only ({safeCount} fix(es), fully reversible)",
+    "applySafeFixesOnly": "Apply SAFE fixes only ({safeCount} fix(es))",
     "applySafeModerateFix": "Apply SAFE + MODERATE ({count} fix(es), may need reboot)",
     "applyingFixes": "APPLYING FIXES",
     "back": "Back",
@@ -1183,8 +1187,8 @@
     "rebootYes": "YES",
     "report": "Report: {changeReportFile}",
     "riskyCouldAffectCompatibility": "RISKY:    {riskyCount} (could affect compatibility)",
-    "rollbackScript": "Rollback script: {rollbackFile}",
-    "safeNoRiskReversible": "SAFE:     {safeCount} (no risk, reversible)",
+    "undoRecord": "To undo: key U of the Kivigi menu, or SCRIPTS\\Core\\Invoke-AutoFixUndo.ps1. Record: {path}",
+    "safeLowRisk": "SAFE:     {safeCount} (low risk)",
     "scanningFixRules": "SCANNING {count} fix rules...",
     "selectDomain": "Select domain:",
     "sessionComplete": "SESSION COMPLETE",
@@ -1211,7 +1215,7 @@
       "no": "No",
       "htmlTitle": "AutoFix | {host}",
       "title": "KIVIGI -- SELF-HEALING CHANGE REPORT",
-      "subtitle": "Interactive automated remediation with verification and rollback",
+      "subtitle": "Each fix is checked after it is applied, and the previous state of the PC is recorded first",
       "meta": {
         "host": "Host",
         "technician": "Technician",
@@ -2309,6 +2313,7 @@
       "logsuffix": "log files on USB",
       "quit": "Quit / Reboot / Shutdown",
       "invalid": "Invalid option.",
+      "autofixundo": "Undo AutoFix (put this PC back as it was)",
       "autofixplan": "AutoFix Plan-Before-Execute (AI risk analysis per fix, full audit trail)",
       "fleetdrift": "Fleet dashboard (every workstation, over time)",
       "anssi": "ANSSI Report (42 hygiene rules, HTML and PDF)"
@@ -2369,7 +2374,79 @@
       "more": "... and {count} more"
     }
   },
+  "autoFixUndo": {
+    "nothingChanged": "Nothing was changed on this PC.",
+    "beforeNow": "{name}: before AutoFix {before}, now {now}",
+    "title": "KIVIGI -- UNDO AUTOFIX CHANGES",
+    "noIdentity": "This PC could not be identified, so no record can be matched to it: {message}",
+    "nothingLeft": "Nothing left to undo on this PC.",
+    "onlyOthers": "This stick has no record for this PC. Its records are for: {computers}",
+    "noRecord": "There is no record of AutoFix changes for this PC in {folder}",
+    "otherPc": "This record belongs to another PC: {computer}. This PC is {here}.",
+    "session": "AutoFix session of {date} on {computer}",
+    "recordFile": "Record: {path}",
+    "notInRecord": "Not in this record: {ids}",
+    "alreadyUndone": "Already undone on {date}.",
+    "canUndo": "Can be undone:",
+    "unconfirmedFix": "AutoFix could not confirm this fix, so check that nobody changed this setting since.",
+    "alreadyBack": "Already as it was before AutoFix.",
+    "changedSince": "Changed again after AutoFix, so Kivigi leaves it alone:",
+    "cannotUndo": "Cannot be undone.",
+    "skipped": "Left as it is.",
+    "nothingToDo": "There is nothing to put back.",
+    "needAdmin": "Administrator rights are needed to undo. Open Kivigi as administrator.",
+    "confirm": "Put {count} fix(es) back as they were? This removes the protection they added. (Y/N)",
+    "restored": "Back as it was before AutoFix. Checked on the PC.",
+    "firmware": "Windows may have locked this protection in the firmware (UEFI). If it is still on after the restart, only the Microsoft LSA Protected Process Opt-out tool removes it.",
+    "notNoted": "The undo worked but could not be noted in the record: {message}",
+    "notConfirmed": "Not confirmed: the PC does not read back as it was.",
+    "summary": "Put back: {restored} | Not put back: {problems}",
+    "reboot": "Restart this PC to finish.",
+    "error": {
+      "identity": "This PC could not be identified.",
+      "registry": "The registry could not be read: {path}",
+      "type": "Unexpected registry type {type} for {name}.",
+      "service": "The start mode of the service {name} could not be read.",
+      "defender": "Microsoft Defender gave no readable value for {name}.",
+      "smb": "The SMB server configuration could not be read.",
+      "feature": "The Windows feature {name} is in an unexpected state: {state}",
+      "firewall": "The firewall profile {name} could not be read.",
+      "network": "The network \"{name}\" is not connected on {interface} now. Connect it, then try again.",
+      "value": "The recorded value of {name} is not valid.",
+      "missing": "There is no record at {path}",
+      "damaged": "This record is damaged or was modified: {path}",
+      "schema": "This record comes from another version of Kivigi: {path}",
+      "readback": "The record does not read back as it was written.",
+      "mismatch": "This record does not match what this version of Kivigi changes."
+    },
+    "state": {
+      "unknown": "unknown",
+      "on": "on",
+      "off": "off",
+      "notSet": "not set",
+      "notPresent": "not present on this PC",
+      "automatic": "starts automatically",
+      "manual": "starts on demand",
+      "disabled": "disabled",
+      "running": "running",
+      "stopped": "stopped",
+      "audit": "success {success}, failure {failure}",
+      "auditOnly": "audit only",
+      "warn": "warning only"
+    },
+    "reason": {
+      "antivirus": "Kivigi never turns the antivirus off.",
+      "signatures": "Antivirus signatures do not go back to an older version.",
+      "password": "The stored password is erased, and Kivigi does not keep a copy.",
+      "cache": "The cache is emptied. Windows fills it again by itself.",
+      "clock": "The clock is set to the right time. There is nothing to put back.",
+      "winsock": "The network stack is reset. The old configuration is lost.",
+      "files": "The files are deleted for good.",
+      "other": "This fix cannot be undone."
+    }
+  },
   "autofixplan": {
+    "noundo": "This fix cannot be undone.",
     "banner": {
       "title": "KIVIGI  --  AUTOFIX  PLAN-BEFORE-EXECUTE"
     },
@@ -2419,6 +2496,8 @@
       "choice": "Choice"
     },
     "apply": {
+      "notrecorded": "Not applied: the previous state of this PC could not be recorded",
+      "recordincomplete": "The record could not be completed",
       "applying": "Applying",
       "verified": "Verified -- fix took effect",
       "unverified": "Applied but verification did not confirm",
@@ -2432,6 +2511,7 @@
       "failed": "Failed",
       "skipped": "Skipped",
       "reboot": "A reboot is required to complete one or more applied fixes.",
+      "undo": "To undo: key U of the Kivigi menu. Record",
       "logwritten": "Session log",
       "lognofail": "Could not write session log"
     },
@@ -2649,6 +2729,7 @@
           "gainedVisibility": "now readable"
         },
         "keyFigureBodyFull": "A workstation diagnostic can evaluate {evaluable} of the 42 rules; all of them could be read.",
+        "highest": "Even with no defect, this diagnostic could verify {max} at most: some also need proof that a workstation does not show.",
         "path": {
           "title": "The path to a fix",
           "lead": "What to deal with first, sorted by duration. The first group fits in a single visit.",
@@ -3974,6 +4055,7 @@
         "isoVersion": "Certification also depends on clauses 4 to 10 of the standard, which no endpoint scan can assess.",
         "isoMapped": "{mapped} of the {total} Annex A controls are backed by at least one ANSSI rule; they are listed below.",
         "counts": "Defect: {issue} · To complete: {partial} · Nothing found: {clear} · Not assessed on this workstation: {notAssessed}",
+        "highest": "At best, this diagnostic could show {max} with nothing found: some also need proof it cannot see.",
         "thPoint": "Point",
         "thControl": "Control",
         "thRequirement": "Requirement",
@@ -4618,6 +4700,7 @@
         "heatEmpty": "Nothing to show: no rule read on these workstations is in defect or left to complete.",
         "heatTitle": "Latest state of each ANSSI rule on each workstation",
         "heatCapped": "The first {shown} of {total} workstations are shown; the full list is in fleet-drift.json.",
+        "highest": "Highest a scan can show: {max}",
         "plan": "With the plan",
         "allDone": "All corrected",
         "days": "last {n} days"
@@ -4750,6 +4833,8 @@
       "sameHeld": "Unchanged on {n} comparable {n|workstation|workstations}",
       "same": "{delta} on {n} comparable {n|workstation|workstations}",
       "madeOf": "{a}% verified, {b}% to complete, {c}% in defect",
+      "ofHighest": "of a possible {max}",
+      "whyHighest": "Beyond {max}, it takes proof that a workstation cannot show.",
       "next": {
         "scan": "Scan the workstations again",
         "high": "{n} {n|correction|corrections} to leave high risk behind",
@@ -4780,7 +4865,7 @@
         "notSilent": "Silent workstations are not counted here.",
         "first": "Order set by Kivigi: first what opens a workstation to an attack, then what makes it worse, then traces and organisation. At equal risk, what affects the most workstations.",
         "signals": "Read across the workstations and over time. What was observed comes first; a likely cause is marked as one to check.",
-        "send": "Written from the figures on this page. Read it, change what you like, then copy it into your email.",
+        "send": "Written from the figures on this page. Read it, change what you like, then copy it into your email. It is left out of the PDF on purpose.",
         "machines": "The hollow circle is the score at the start of the period, the solid one the score at the last scan. A workstation is getting worse as soon as one rule does, even if its score holds.",
         "rules": "State at the last scan. Rules verified on every workstation, or that no workstation can show, are left out.",
         "worsened": "Between the two scans compared on each workstation, silent ones included."
@@ -4808,6 +4893,7 @@
       "sim": {
         "was": "today {n}",
         "title": "With the ticked corrections",
+        "highest": "{max} at most",
         "score": "Estimated ANSSI score",
         "open": "Workstations with a high-risk defect",
         "work": "Corrections to make",
@@ -4827,6 +4913,7 @@
         "up": "It rose by {n} {n|point|points} on the {m} {m|workstation|workstations} we can compare.",
         "down": "It fell by {n} {n|point|points} on the {m} {m|workstation|workstations} we can compare.",
         "same": "It has not changed on the {m} {m|workstation|workstations} we can compare.",
+        "highest": "Our scans can show {max} at most: some rules need proof that a workstation cannot show.",
         "plan": "We suggest starting with:",
         "item": "{action} ({n} {n|workstation|workstations})",
         "after": "Once these corrections are made and confirmed by a new scan, we estimate that the score would be about {score}.",
@@ -4834,7 +4921,7 @@
         "silent": "{n} {n|workstation has|workstations have} not been scanned for more than {days} days: {names}. Please tell us when we can reach {n|it|them}, or whether {n|it is|they are} no longer used.",
         "bye": "Kind regards,",
         "today": "ANSSI score today",
-        "then": "estimated, once corrected",
+        "then": "estimated after these corrections",
         "someone": "Your customer",
         "subject": "The security of your workstations, as of {date}",
         "copy": "Copy the message",
@@ -4916,7 +5003,7 @@
       "alsoIn": "Also worse under {name}",
       "method": {
         "scoresTitle": "The scores",
-        "scores": "ANSSI: the share of the rules readable on a workstation that were found verified. NIS2 and ISO: the share of the points covered where nothing was found, through the Kivigi cross-reference. What could not be read is left out of the score, never counted as a failure.",
+        "scores": "ANSSI: the share of the rules readable on a workstation that were found verified. NIS2 and ISO: the share of the points covered where nothing was found, through the Kivigi cross-reference. What could not be read is left out of the score, never counted as a failure. The highest possible score is what one scan of the same workstations could confirm.",
         "baselineTitle": "The comparison",
         "baseline": "The last scan of each workstation is compared with its last scan before the period, or with its first scan in the period.",
         "statesTitle": "The states",
@@ -4935,7 +5022,7 @@
       "failed": "No PDF: neither Edge nor Chrome could print it. Open the page and use its Print button."
     },
     "states": "States        : {regressing} regressing, {improving} improving, {stable} stable, {baseline} first scan only, {silent} silent",
-    "posture": "Posture {framework}: {end} ({delta} pts on the same machines)",
+    "posture": "Posture {framework}: {end} of a possible {max} ({delta} pts on the same machines)",
     "written": "Dashboard written: {path}",
     "mapWarning": "The anonymisation map is in {path}. It names every machine: do not send it with the dashboard."
   },

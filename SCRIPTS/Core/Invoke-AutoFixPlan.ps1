@@ -12,7 +12,7 @@
     risk analysis BEFORE any change is made:
         - What the fix does and what it changes
         - What could go wrong on this specific machine
-        - Reversibility analysis
+        - Whether it can be undone
         - Reboot requirement and downtime estimate
         - Per-machine recommendation
 
@@ -124,6 +124,10 @@ if (-not (Test-Path $PlannerMod)) {
     return
 }
 Import-Module $PlannerMod -Force -DisableNameChecking -ErrorAction Stop
+# The fix rules call these probes: without them the guest account (SEC-001) and
+# the logon audit (SEC-017) were never detected here.
+Import-Module (Join-Path $ScriptRoot 'Kivigi-WindowsProbes.psm1') -Force -DisableNameChecking -ErrorAction Stop
+Import-Module (Join-Path $ScriptRoot 'Kivigi-ChangeJournal.psm1') -Force -DisableNameChecking -ErrorAction Stop
 
 # Resolve current locale (whatever Initialize-Locale ended up at)
 $currentLocale = if ($localeOk) {
@@ -243,6 +247,14 @@ function Find-DetectedFixes {
 # ==============================================================================
 # APPLY ONE FIX
 # ==============================================================================
+$script:Journal = $null
+
+function Complete-PlanRecord {
+    param($Entry, [hashtable]$Rule, [bool]$Verified)
+    try { Complete-JournalEntry -Journal $script:Journal -Entry $Entry -Rule $Rule -Verified $Verified }
+    catch { Write-Host "  [WARN] $(L 'autofixplan.apply.recordincomplete' 'The record could not be completed'): $_" -ForegroundColor Yellow }
+}
+
 function Invoke-OneFix {
     param([hashtable]$Rule)
 
@@ -257,6 +269,16 @@ function Invoke-OneFix {
     }
 
     Write-Host ''
+    # No record of the previous state, no change.
+    try {
+        if (-not $script:Journal) { $script:Journal = New-ChangeJournal -Folder (Join-Path $ReportsPath 'Undo') -Tool 'AutoFixPlan' }
+        $entry = Add-JournalEntry -Journal $script:Journal -Rule $Rule
+    } catch {
+        $result.Outcome = 'Failed'
+        $result.Error   = "Not applied, no record: $_"
+        Write-Host "  [FAIL] $(L 'autofixplan.apply.notrecorded' 'Not applied: the previous state of this PC could not be recorded'): $_" -ForegroundColor Red
+        return $result
+    }
     Write-Host "  $(L 'autofixplan.apply.applying' 'Applying')..." -ForegroundColor Yellow
     try {
         & $Rule.Fix
@@ -265,6 +287,7 @@ function Invoke-OneFix {
         $result.Outcome = 'Failed'
         $result.Error   = "$_"
         Write-Host "  [X] $(L 'autofixplan.apply.failed' 'Fix command failed'): $_" -ForegroundColor Red
+        Complete-PlanRecord -Entry $entry -Rule $Rule -Verified $false
         return $result
     }
 
@@ -280,6 +303,7 @@ function Invoke-OneFix {
     } catch {
         Write-Host "  [!] $(L 'autofixplan.apply.verifyerror' 'Verify check threw'): $_" -ForegroundColor Yellow
     }
+    Complete-PlanRecord -Entry $entry -Rule $Rule -Verified $result.Verified
 
     return $result
 }
@@ -345,7 +369,9 @@ $session = [PSCustomObject]@{
 }
 
 $idx = 0
+$quit = $false
 foreach ($rule in $detected) {
+    if ($quit) { break }
     $idx++
     Clear-Host
     _Banner
@@ -357,6 +383,9 @@ foreach ($rule in $detected) {
     # them already as hashtables, so this is effectively pass-through).
     $ruleHash = @{}
     foreach ($k in $rule.Keys) { $ruleHash[$k] = $rule[$k] }
+    # What the planner says about going back: a leading '#' means it cannot.
+    $ruleHash.Rollback = if ($rule.NoUndo) { "# Cannot be undone ($($rule.NoUndo))" }
+                         else { 'Invoke-AutoFixUndo.ps1 -FixId ' + $rule.Id }
 
     # Get the plan
     Write-Host "  $(L 'autofixplan.plan.generating' 'Generating risk plan')..." -ForegroundColor DarkGray
@@ -372,6 +401,7 @@ foreach ($rule in $detected) {
 
     # Show
     Show-FixRiskPlan -FixRule $ruleHash -Plan $plan
+    if ($rule.NoUndo) { Write-Host "  [WARN] $(L 'autofixplan.noundo' 'This fix cannot be undone.') $(Get-NoUndoReason -Code $rule.NoUndo)" -ForegroundColor Yellow }
 
     # Prompt
     if ($DryRun) {
@@ -403,7 +433,8 @@ foreach ($rule in $detected) {
             [void]$session.Decisions.Add(@{ FixId=$rule.Id; Decision='aborted' })
             Write-Host ''
             Write-Host "  $(L 'autofixplan.flow.aborted' 'Aborted by operator. No further fixes will be applied.')" -ForegroundColor Yellow
-            break
+            # A break here leaves the switch, not the loop.
+            $quit = $true
         }
         default {
             [void]$session.Decisions.Add(@{ FixId=$rule.Id; Decision='skipped' })
@@ -434,6 +465,10 @@ Write-Host "  $(L 'autofixplan.summary.skipped' 'Skipped'):    $skipCount"      
 if ($session.RebootRecommended) {
     Write-Host ''
     Write-Host "  [!] $(L 'autofixplan.summary.reboot' 'A reboot is required to complete one or more applied fixes.')" -ForegroundColor Yellow
+}
+if ($script:Journal -and (Test-Path -LiteralPath $script:Journal.Path)) {
+    Write-Host ''
+    Write-Host "  $(L 'autofixplan.summary.undo' 'To undo: key U of the Kivigi menu. Record'): $($script:Journal.Path)" -ForegroundColor Cyan
 }
 
 # Persist log

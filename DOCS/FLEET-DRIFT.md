@@ -201,6 +201,11 @@ left out of every score. A probe that stops seeing something is a change of
 visibility, never drift. A score with nothing observable is shown as a dash,
 not 0.
 
+**The highest score.** Beside each score stands the most one scan of the same
+workstations could show. Some rules always need proof that is not on a
+workstation, so a scan cannot reach 100 %. Kivigi works the figure out from the
+rules each scan read: it is not a fixed number, and it is never below the score.
+
 **The change of a score.** It compares the same workstations at both ends of the
 period, those with a score on each date. The average of the fleet also moves when
 a workstation joins or goes silent, which is not progress. The page says how many
