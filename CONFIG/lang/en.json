@@ -5475,18 +5475,17 @@
     "fix.previous": "Previous defect",
     "fix.next": "Next defect",
     "fix.kicker": "The correction",
+    "fix.go.auto": "Correct with AutoFix",
+    "fix.go.guide": "Open its command card",
+    "fix.go.report": "Open the report",
     "fix.step.auto": "In AutoFix, choose {ids}. It asks before each change: without your yes, nothing changes.",
     "fix.step.guide": "AutoFix has no correction here. The command guide gives the commands, one after the other.",
     "fix.step.scan": "Only a new scan confirms the correction.",
-    "fix.step.see": "See",
     "fix.step.agree": "Agree",
     "fix.step.do": "Correct",
     "fix.time": "Time",
     "fix.who": "By",
     "fix.undo": "Undo",
-    "fix.go.auto": "Correct with AutoFix",
-    "fix.go.guide": "Open its command card",
-    "fix.go.report": "Open the report",
     "fix.all": "All corrections and tools"
   }
 }

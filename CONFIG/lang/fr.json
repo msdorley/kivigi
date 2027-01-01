@@ -5475,18 +5475,17 @@
     "fix.previous": "Écart précédent",
     "fix.next": "Écart suivant",
     "fix.kicker": "La correction",
+    "fix.go.auto": "Corriger avec AutoFix",
+    "fix.go.guide": "Ouvrir sa fiche",
+    "fix.go.report": "Ouvrir le rapport",
     "fix.step.auto": "Dans AutoFix, choisissez {ids}. Il demande avant chaque changement : sans votre oui, rien ne change.",
     "fix.step.guide": "AutoFix n’a pas de correction ici. Le guide donne les commandes, l’une après l’autre.",
     "fix.step.scan": "Seul un nouveau relevé confirme la correction.",
-    "fix.step.see": "Voir",
     "fix.step.agree": "Accepter",
     "fix.step.do": "Corriger",
     "fix.time": "Durée",
     "fix.who": "Par",
     "fix.undo": "Retour",
-    "fix.go.auto": "Corriger avec AutoFix",
-    "fix.go.guide": "Ouvrir sa fiche",
-    "fix.go.report": "Ouvrir le rapport",
     "fix.all": "Toutes les corrections et les outils"
   }
 }

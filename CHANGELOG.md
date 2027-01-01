@@ -36,7 +36,16 @@ only lists additions is a marketing document.
 - **Each scan records the same hardware**, beside the scan in `REPORTS`. It changes
   no verdict and no score, and stays out of the reports, their anonymised version
   and the dashboards. No serial number of a drive is read.
-- On a large screen the window adds the 42 rules by theme and the defects by name.
+- **The home page opens on a drawing of this PC**: a laptop or a desktop, opened
+  over its processor, memory and disk, with the drives plugged into it, each with
+  its name, its free space and its encryption. Kivigi's own drive stands on the
+  left and the last one plugged in on the right. The drawing illustrates; every
+  word and figure beside it was read on the PC. The details are below it, with the
+  42 rules by theme and the defects by name.
+- **The page Correct shows one defect at a time**, the PC as the scan found it and
+  as it will be once corrected, with what the scan read, the tool that corrects
+  it, how long it takes, who does it and what will prove it. Left and right go
+  from one defect to the next.
 - **The window follows the scan**: its five steps, the time so far, then how it
   ended, with the log when it failed or was closed. The console of a scan stays
   minimised, and the one the window was started from is given back.

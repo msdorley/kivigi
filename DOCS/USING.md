@@ -22,10 +22,11 @@ scans and **one next step**, chosen by six rules that *Why this step?* lists:
 5. Defects not yet handled: correct them.
 6. Otherwise: hand over the report.
 
-The home page also draws this PC and what is connected to it: disks, USB sticks and
-external drives, screens, printers and network drives. This part is live. Plug a
+The home page opens on a drawing of this PC and what is connected to it: disks, USB
+sticks and external drives, screens, printers and network drives. The drawing shows
+two external drives at most; *All the details*, below it, lists every one. This part is live. Plug a
 drive in and it shows within a few seconds. The time of the last reading is written
-beside the title, and what the last scan saw is on a line of its own. Each scan
+at the top, and what the last scan saw is on a line of its own. Each scan
 keeps this list in `REPORTS`, in the customer's history. It is for you only: it is
 not in the report, its anonymised version or the dashboards. Without administrator
 rights, Windows does not say whether a drive is encrypted, and the window says so.
@@ -51,7 +52,10 @@ of the scan is minimised: closing it stops the scan. The home page then says
 whether the scan finished, failed or was stopped, and links to its log. If you
 close the window during a scan, open Kivigi again: it finds the scan.
 
-For each defect, the page Correct says what ends it: an AutoFix fix, by its
+The page Correct shows one defect at a time, as the scan found it and as it will be
+once corrected. Click another one below, or press the left and right arrows. The
+picture after the correction is a promise, not a result: only a new scan confirms it.
+For each defect, the page says what ends it: an AutoFix fix, by its
 number, or a card of the command guide when AutoFix has none. Cleaning files or
 hardening Windows with AutoFix does not change those defects.
 

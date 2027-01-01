@@ -379,6 +379,7 @@ Describe 'No record, no change' -Tag 'Fast' {
             $ast.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq $Name }.GetNewClosure(), $true).Extent.Text
         }
         function L { param($Key, $Default, $Vars) $Default }
+        function Get-FixText { param($Rule, [switch]$Desc) $Rule.Name }
     }
     BeforeEach {
         Install-Fakes; New-FakePc
