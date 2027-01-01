@@ -114,7 +114,7 @@ Describe 'The Kivigi window (Windows), numbers as in <Culture>' -Tag 'Slow' -Ski
         Get-Words $n.home | Should -Match '\nSN-1\n'
         foreach ($p in $n.PSObject.Properties) { $p.Value.Wide | Should -BeFalse -Because "$($p.Name) must fit in the window" }
         $n = Open-Window -Language 'fr' -Name 'PC-NOUVEAU' -Serial 'SN-9' -Steps 'view:1920x1040|say:new|shot:37-grand-nouveau|page:read|say:read'
-        Get-Words $n.new | Should -Match '42 non lues'
+        Get-Words $n.new | Should -Match '42 r.gles . lire'; Get-Words $n.new | Should -Match 'Ce que le premier relev. apporte'; Get-Words $n.new | Should -Not -Match '42 non lues|42 .carts'
         Get-Words $n.new | Should -Not -Match '\d .cart'
         $n = Open-Window -Name 'PC-DIRECTION' -Serial 'SN-3' -Steps 'view:1920x1040|say:clean|shot:38-large-clean-en'
         Get-Words $n.clean | Should -Match 'Files of the last scan'
@@ -173,6 +173,24 @@ Describe 'The Kivigi window (Windows), numbers as in <Culture>' -Tag 'Slow' -Ski
         $n = Open-Window @a -Steps 'view:1305x900|plug:WDC WD10,F:,ARCHIVES,931,300|plug:USB DISK 3.0,E:,GIGASTONE,117,80|plug:Kingston,G:,VENTES,57,20|say:many|shot:74-beaucoup'
         foreach ($x in @('ARCHIVES \(F:\)', 'GIGASTONE \(E:\)', 'VENTES \(G:\)')) { Get-Words $n.many | Should -Match $x }
         Get-Words $n.many | Should -Match 'Aussi, plus bas.: .:'
+    }
+
+    It 'opens a part of the PC from the drawing: what it is, how it is, what to do' {
+        $a = @{ Language = 'fr'; Name = 'PC-NOUVEAU'; Serial = 'SN-9'; Desk = $true }
+        $n = Open-Window @a -Steps 'view:1305x900|plug:USB DISK 3.0,E:,GIGASTONE,117,80|say:home|shot:80-accueil|part:C:|wait:3|say:c|shot:81-disque-c|part:D:|wait:3|say:d|shot:82-disque-d|part:E:|wait:3|say:e|shot:83-cle|part:cpu|wait:3|say:cpu|shot:84-processeur|part:memory|wait:3|say:memory|shot:85-memoire|part:pc|wait:3|say:pc|shot:86-poste|part:|say:back|view:1920x1040|say:big|shot:87-accueil-grand|part:D:|wait:3|shot:88-disque-grand|down|wait:2|shot:89-bas-grand|view:1100x700|say:small|shot:90-petit|unplug:USB DISK 3.0|part:E:|say:gone'
+        # Every disk inside is a part of its own, and so is the stick.
+        foreach ($p in @('home', 'big')) { foreach ($k in @('cpu', 'memory', 'C:', 'D:', 'E:', 'pc')) { @($n.$p.Parts) | Should -Contain "part:$k" } }
+        # The first line of the list is about C:, and C: carries its number.
+        $n.home.Pins | Should -Contain 'C: 1'
+        Get-Words $n.c | Should -Match 'Disque interne\nAcer \(C:\)\n1 point . traiter'
+        Get-Words $n.c | Should -Match 'NVMe HFS512GEJ9X125N'; Get-Words $n.c | Should -Match 'Ouvrir le stockage de Windows'
+        Get-Words $n.d | Should -Match 'Disque interne\nPISO \(D:\)'; Get-Words $n.d | Should -Match 'ST2000LM015'
+        Get-Words $n.e | Should -Match 'Support externe\nGIGASTONE \(E:\)'; Get-Words $n.e | Should -Match 'GIGASTONE \(E:\) n.est pas chiffr'
+        Get-Words $n.cpu | Should -Match 'Intel Core i7-13620H\nC.urs\n10\n'
+        Get-Words $n.memory | Should -Match '43,7 Go libres sur 64 Go'
+        foreach ($x in @('Num.ro de s.rie\nSN-9', 'Copier la fiche', 'Ses r.glages ne sont pas encore lus')) { Get-Words $n.pc | Should -Match $x }
+        $n.back.Hero | Should -Match 'Choisissez'; $n.back.Part | Should -Be ''; $n.gone.Part | Should -Be ''
+        foreach ($p in $n.PSObject.Properties) { $p.Value.Wide | Should -BeFalse -Because "$($p.Name) must fit in the window"; Get-Words $p.Value | Should -Not -Match '\{\w+[}|]|window\.\w' }
     }
 
     It 'shows each defect before and after its correction, and what does it' {

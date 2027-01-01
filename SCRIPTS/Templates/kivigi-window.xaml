@@ -200,6 +200,22 @@
         </ControlTemplate.Triggers>
       </ControlTemplate></Setter.Value></Setter>
     </Style>
+    <!-- A part of the drawing: what is written beside it, then its shape. -->
+    <Style x:Key="Part" TargetType="Button">
+      <Setter Property="Background" Value="Transparent"/><Setter Property="BorderBrush" Value="Transparent"/><Setter Property="Padding" Value="10,6"/><Setter Property="FontFamily" Value="{DynamicResource Body}"/>
+      <Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/><Setter Property="HorizontalContentAlignment" Value="Left"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+        <Grid>
+          <Border x:Name="B" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="2" CornerRadius="11" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/></Border>
+          <Border x:Name="F" CornerRadius="13" Margin="-3" BorderThickness="2.5" BorderBrush="Transparent" IsHitTestVisible="False"/>
+        </Grid>
+        <ControlTemplate.Triggers><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="F" Property="BorderBrush" Value="#1A6BBC"/></Trigger></ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="Spot" TargetType="Button">
+      <Setter Property="Focusable" Value="False"/><Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><ContentPresenter/></ControlTemplate></Setter.Value></Setter>
+    </Style>
     <Style x:Key="Link" TargetType="Button">
       <Setter Property="Foreground" Value="#1A6BBC"/><Setter Property="FontSize" Value="13"/><Setter Property="FontFamily" Value="{DynamicResource Semi}"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/>
       <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
@@ -297,7 +313,7 @@
               <Grid.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Offset="0" Color="#F9FBFD"/><GradientStop Offset="0.55" Color="#EAF0F7"/><GradientStop Offset="1" Color="#DAE4F0"/></LinearGradientBrush></Grid.Background>
               <Grid x:Name="StageHome" VerticalAlignment="Top" Height="{Binding MinHeight, ElementName=Scene}">
                 <Canvas x:Name="SceneBack"/>
-                <Canvas><Canvas x:Name="Glass" Width="410" Height="250" Visibility="Collapsed">
+                <Canvas><Canvas x:Name="Glass" Width="410" Height="250" Background="Transparent" Cursor="Hand" Visibility="Collapsed">
                   <Grid x:Name="RingBox" Width="190" Height="190"><Viewbox><Canvas x:Name="Ring" Width="200" Height="200"/></Viewbox><TextBlock x:Name="RingCount" FontSize="54" FontFamily="{DynamicResource Semi}" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/></Grid>
                   <StackPanel x:Name="LegendBox" Canvas.Left="238" Canvas.Top="50" Width="160"><TextBlock x:Name="RingText" FontSize="14" Foreground="#CADBED" TextWrapping="Wrap" Margin="0,0,0,8"/><StackPanel x:Name="Legend"/></StackPanel>
                 </Canvas></Canvas>
@@ -332,6 +348,7 @@
               <Border x:Name="Why" Background="#1E4270" CornerRadius="11" Padding="15,11" Margin="0,14,0,0" Visibility="Collapsed"><StackPanel x:Name="WhyList"/></Border>
               <StackPanel x:Name="Todo" Margin="0,18,0,0" AutomationProperties.LiveSetting="Polite"/>
             </StackPanel>
+            <StackPanel x:Name="PartPanel" Grid.Column="1" Margin="32,28,32,24" Visibility="Collapsed"/>
             <StackPanel x:Name="FixPanel" Grid.Column="1" Margin="32,28,32,24" Visibility="Collapsed"/>
           </Grid>
 
@@ -339,29 +356,20 @@
             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
             <StackPanel x:Name="StepTitles" Margin="0,0,0,18"><TextBlock x:Name="StepHead" FontSize="30" FontFamily="{DynamicResource Semi}" Foreground="#0F1E36" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/><TextBlock x:Name="StepSub" Margin="0,5,0,0" FontSize="15" TextWrapping="Wrap"/></StackPanel>
             <StackPanel x:Name="PageHome" Grid.Row="1">
-              <ContentControl Style="{StaticResource Card}" Padding="20,15">
+              <ContentControl x:Name="FirstCard" Style="{StaticResource Card}" Margin="0,0,0,16" Visibility="Collapsed"><StackPanel><TextBlock x:Name="FirstTitle" Style="{StaticResource H2}"/><TextBlock x:Name="FirstNote" Margin="0,4,0,0" TextWrapping="Wrap"/><Grid x:Name="FirstScan" Margin="0,18,0,0"/></StackPanel></ContentControl>
+              <Grid x:Name="Known" Margin="0,0,0,16"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="16"/><ColumnDefinition/></Grid.ColumnDefinitions>
                 <StackPanel>
-                  <TextBlock x:Name="LiveTitle" Style="{StaticResource H2}"/>
-                  <Grid Margin="0,12,0,0"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="150"/><ColumnDefinition/></Grid.ColumnDefinitions>
-                    <Rectangle x:Name="Cable" Grid.ColumnSpan="3" Height="2" Fill="#C3D0E2" VerticalAlignment="Center" Margin="40,0,40,24"/>
-                    <Grid x:Name="Inside" VerticalAlignment="Center"/>
-                    <StackPanel x:Name="PcPicture" Grid.Column="1" VerticalAlignment="Center"/>
-                    <Grid x:Name="Outside" Grid.Column="2" VerticalAlignment="Center"/>
-                  </Grid>
-                  <TextBlock x:Name="ThenText" Foreground="#56647A" FontSize="13" TextWrapping="Wrap" Margin="0,10,0,0"/>
-                </StackPanel>
-              </ContentControl>
-              <Grid Margin="0,16,0,0"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="16"/><ColumnDefinition/></Grid.ColumnDefinitions>
-                <StackPanel>
-                  <ContentControl Style="{StaticResource Card}"><StackPanel><TextBlock x:Name="PastTitle" Style="{StaticResource H2}"/><TextBlock x:Name="PastNone" Margin="0,10,0,0" TextWrapping="Wrap"/>
-                    <Grid x:Name="PastBox" Margin="0,12,0,0"><Rectangle Height="2" Fill="#E2E8F1" VerticalAlignment="Top" Margin="60,41,60,0"/><UniformGrid x:Name="Past" Rows="1"/></Grid><UniformGrid x:Name="FirstScan" Rows="1" Margin="0,18,0,0"/></StackPanel></ContentControl>
+                  <ContentControl Style="{StaticResource Card}"><StackPanel><TextBlock x:Name="PastTitle" Style="{StaticResource H2}"/>
+                    <Grid x:Name="PastBox" Margin="0,12,0,0"><Rectangle Height="2" Fill="#E2E8F1" VerticalAlignment="Top" Margin="60,41,60,0"/><UniformGrid x:Name="Past" Rows="1"/></Grid></StackPanel></ContentControl>
                   <ContentControl x:Name="ListCard" Style="{StaticResource Card}" Margin="0,16,0,0" Visibility="Collapsed"><StackPanel><TextBlock x:Name="ListTitle" Style="{StaticResource H2}"/><StackPanel x:Name="List" Margin="0,8,0,0"/></StackPanel></ContentControl>
                 </StackPanel>
-                <StackPanel Grid.Column="2">
-                  <ContentControl Style="{StaticResource Card}"><StackPanel x:Name="Rules"/></ContentControl>
-                  <ContentControl Style="{StaticResource Card}" Margin="0,16,0,0"><StackPanel><DockPanel><Button x:Name="CopySheet" DockPanel.Dock="Right" Style="{StaticResource Link}" Tag="copy"/><TextBlock x:Name="PcTitle" Style="{StaticResource H2}"/></DockPanel><StackPanel x:Name="PcFacts" Margin="0,8,0,0"/></StackPanel></ContentControl>
-                </StackPanel>
+                <ContentControl Grid.Column="2" Style="{StaticResource Card}" VerticalAlignment="Top"><StackPanel x:Name="Rules"/></ContentControl>
               </Grid>
+              <ContentControl Style="{StaticResource Card}"><StackPanel>
+                <DockPanel><Button x:Name="CopySheet" DockPanel.Dock="Right" Style="{StaticResource Link}" Tag="copy"/><TextBlock x:Name="FullTitle" Style="{StaticResource H2}"/></DockPanel>
+                <Grid x:Name="Full" Margin="0,10,0,0"/>
+                <TextBlock x:Name="ThenText" Foreground="#56647A" FontSize="13" TextWrapping="Wrap" Margin="0,12,0,0"/>
+              </StackPanel></ContentControl>
             </StackPanel>
             <StackPanel x:Name="PageStep" Grid.Row="1" Visibility="Collapsed"/>
           </Grid>
