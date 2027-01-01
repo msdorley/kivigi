@@ -429,6 +429,35 @@ function Get-Measure {
     return $m
 }
 
+function Get-Proof {
+    # What a technician sees once it is corrected, without the command the report
+    # asks them to run. Empty: the sentence of the report already says it.
+    param([int]$Rule)
+    switch ($Rule) {
+        8  { return (L 'window.fix.proof.r8' 'The Guest account is disabled.') }
+        9  { return (L 'window.fix.proof.r9' 'No share is open to "Everyone" any more.') }
+        10 { return (L 'window.fix.proof.r10' 'A password needs 12 characters, and the account locks after 10 failures.') }
+        11 { return (L 'window.fix.proof.r11' 'After a restart, LSA protection is on.') }
+        17 { return (L 'window.fix.proof.r17' 'The firewall is on for the three kinds of network: domain, private and public.') }
+        21 { return (L 'window.fix.proof.r21' 'The old protocols found by the scan are off.') }
+        31 { return (L 'window.fix.proof.r31' 'BitLocker protects every volume.') }
+        36 { return (L 'window.fix.proof.r36' 'Windows keeps a trace of every sign-in, accepted or refused.') }
+    }
+    return ''
+}
+function Get-Return {
+    # How to go back. AutoFix keeps the previous state and key U puts it back,
+    # except for what Invoke-AutoFix.ps1 marks NoUndo: the stored password of
+    # SEC-006 and the antivirus of SEC-003. By hand, the report says it.
+    param([int]$Rule, [bool]$Auto, [string]$Said)
+    if (-not $Auto) { if (@(14, 17, 34) -contains $Rule) { return '' }; return $Said }
+    switch ($Rule) {
+        11 { return (L 'window.fix.undo.lock' 'Undo AutoFix (U), unless the PC firmware locked it') }
+        12 { return (L 'window.fix.undo.none' 'None: the stored password is erased') }
+        14 { return (L 'window.fix.undo.half' 'Undo AutoFix (U) for the firewall. The antivirus stays on') }
+    }
+    return (L 'window.fix.undo.key' 'Undo AutoFix (U)')
+}
 function Get-DefectRule {
     # The rules in defect at the last scan. Empty: there is nothing to correct.
     if ($null -eq $App.State -or @($App.State.Scans).Count -eq 0) { return @() }
@@ -555,7 +584,9 @@ function Show-FixPanel {
     $how = if ($fix.Count -gt 0) { L 'window.fix.step.auto' 'In AutoFix, choose {ids}. It asks before each change: without your yes, nothing changes.' @{ ids = ($fix[0].Fixes -join ', ') } }
         elseif ($card) { (L 'window.fix.step.guide' 'AutoFix has no correction here. The command guide gives the commands, one after the other.') + " $($m.Act)" }
         else { "$($m.Act)" }
-    $check = (@($m.Check, (L 'window.fix.step.scan' 'Only a new scan confirms the correction.')) | Where-Object { $_ }) -join ' '
+    $seen = Get-Proof $Rule; if (-not $seen) { $seen = $m.Check }
+    $back = Get-Return -Rule $Rule -Auto ($fix.Count -gt 0) -Said $m.Undo
+    $check = (@($seen, (L 'window.fix.step.scan' 'Only a new scan confirms the correction.')) | Where-Object { $_ }) -join ' '
     $steps = @(
         @($(if ($fix.Count -gt 0) { L 'window.fix.step.agree' 'Agree' } else { L 'window.fix.step.do' 'Correct' }), $how),
         @((L 'window.prove.head' 'Prove'), $check))
@@ -571,7 +602,7 @@ function Show-FixPanel {
         [void]$p.Children.Add($g)
     }
     $facts = New-Object System.Windows.Controls.WrapPanel; $facts.Margin = '0,2,0,18'
-    foreach ($x in @(@((L 'window.fix.time' 'Time'), $m.Time), @((L 'window.fix.who' 'By'), $m.Who), @((L 'window.fix.undo' 'Undo'), $m.Undo))) {
+    foreach ($x in @(@((L 'window.fix.time' 'Time'), $m.Time), @((L 'window.fix.who' 'By'), $m.Who), @((L 'window.fix.undo' 'Undo'), $back))) {
         if (-not $x[1]) { continue }
         $s = New-Object System.Windows.Controls.StackPanel; $s.Margin = '0,0,26,6'
         [void]$s.Children.Add((New-Text $x[0] '#A9C1E2' 13)); [void]$s.Children.Add((New-Text $x[1] '#FFFFFF' 15 'Semi' '0,1,0,0')); [void]$facts.Children.Add($s)

@@ -5468,6 +5468,18 @@
     "fix.about": "{how}, environ {time}",
     "fix.one": "Corriger la règle {number}",
     "fix.after.default": "La règle est vérifiée",
+    "fix.proof.r8": "Le compte Invité est désactivé.",
+    "fix.proof.r9": "Aucun partage n’est plus ouvert à « Tout le monde ».",
+    "fix.proof.r10": "Un mot de passe demande 12 caractères, et le compte se verrouille après 10 échecs.",
+    "fix.proof.r11": "Après un redémarrage, la protection LSA est active.",
+    "fix.proof.r17": "Le pare-feu est actif sur les trois types de réseau : domaine, privé et public.",
+    "fix.proof.r21": "Les anciens protocoles relevés sont désactivés.",
+    "fix.proof.r31": "BitLocker protège chaque volume.",
+    "fix.proof.r36": "Windows garde la trace de chaque ouverture de session, acceptée ou refusée.",
+    "fix.undo.lock": "Annuler AutoFix (U), sauf si le firmware du poste l’a verrouillé",
+    "fix.undo.none": "Aucun : le mot de passe conservé est effacé",
+    "fix.undo.half": "Annuler AutoFix (U) pour le pare-feu. L’antivirus reste actif",
+    "fix.undo.key": "Annuler AutoFix (U)",
     "fix.place": "Écart {at} sur {count}",
     "fix.then": "Après la correction",
     "fix.now": "Au dernier relevé",
@@ -5485,7 +5497,7 @@
     "fix.step.do": "Corriger",
     "fix.time": "Durée",
     "fix.who": "Par",
-    "fix.undo": "Retour",
+    "fix.undo": "Retour en arrière",
     "fix.all": "Toutes les corrections et les outils"
   }
 }
