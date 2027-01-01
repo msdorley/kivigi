@@ -177,7 +177,7 @@ function Add-BoardPart {
     # One part on the board: its drawing, its place for the mouse, its numbers.
     # -Box: from x to x, from y to y, height. Called by Show-Scene, whose $at,
     # $x, $y and $s it uses.
-    param($Canvas, [string]$Key, [string]$Art, [double[]]$Box, [object[]]$Slot, [string]$Name, [string]$Word = '', [object[]]$WordAt)
+    param($Canvas, [string]$Key, [string]$Shape, [double[]]$Box, [object[]]$Slot, [string]$Name, [string]$Word = '', [object[]]$WordAt)
     $up = if ($Key -eq $App.Part) { $liftBy } else { 0 }
     $x0, $x1, $y0, $y1, $z = $Box; $x0 += $Slot[0]; $x1 += $Slot[0]; $y0 += $Slot[1]; $y1 += $Slot[1]; $low = -262 + $up; $z += $low
     $out = { param($List) $a = @('M'); foreach ($q in $List) { $a += & $at $q[0] $q[1] $q[2]; $a += 'L' }; $a[-1] = 'Z'; Format-Path $a }
@@ -188,7 +188,7 @@ function Add-BoardPart {
     $c = New-Object System.Windows.Controls.Canvas; [void]$Canvas.Children.Add($c)
     if ($App.Part -and -not $up -and $null -ne (Get-BoardKey $App.Part)) { $c.Opacity = 0.6 }
     $p = Get-Spot $Slot[0] $Slot[1] $up
-    [void](Add-Art $c $Art ($x + $p[0] * $s) ($y + $p[1] * $s) $s)
+    [void](Add-Art $c $Shape ($x + $p[0] * $s) ($y + $p[1] * $s) $s)
     if ($Word) { $p = & $at ($WordAt[0] + $Slot[0]) ($WordAt[1] + $Slot[1]) ($low + $WordAt[2]); Add-TopText $c $Word $p[0] $p[1] $s $WordAt[3] $WordAt[4] }
     Add-Spot $c $Key (& $out @(@($x0, $y0, $z), @($x1, $y0, $z), @($x1, $y0, $low), @($x1, $y1, $low), @($x0, $y1, $low), @($x0, $y1, $z))) $Name 0 0 1
     $p = & $at (($x0 * 2 + $x1) / 3) (($y0 + $y1) / 2) $z; Add-Pin $c (Get-PartPoint $Key) $p[0] $p[1]
