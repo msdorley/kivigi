@@ -34,6 +34,10 @@ only lists additions is a marketing document.
   drive with a letter is shown, including a pool of disks, a mounted disk file and
   a volume whose disk Windows does not name. What Windows does not answer says
   "not read".
+- **When the encryption of a drive is not known, the window says why**: no administrator
+  rights, no answer from Windows, a drive BitLocker does not list, or a dynamic disk,
+  which BitLocker cannot protect. A suspended BitLocker is no longer called "not
+  encrypted".
 - **The window says what to do on this PC, in one ordered list.** Defects, disks and
   changes stand together, each with its reason and a button to the right place. The
   order follows written rules, with no score behind it. Defects that add up are said

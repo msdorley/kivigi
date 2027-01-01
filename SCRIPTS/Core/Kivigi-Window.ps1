@@ -751,17 +751,32 @@ function New-Gauge {
     return $line
 }
 
+function Get-LockKey {
+    # The encryption of a volume, and why it is not known when it is not.
+    param($Volume)
+    $why = "$($Volume.why)"
+    if ($Volume.encryption -ne 'unread' -or -not $why) { return "$($Volume.encryption)" }
+    if ($why -eq 'refused' -and -not $App.State.Fact.IsAdmin) { $why = 'rights' }
+    return "unread-$why"
+}
+
 function New-LockLine {
     param([string]$Lock)
     $text = switch ($Lock) {
         'on'     { L 'window.live.crypt.on' 'Encrypted' }
         'off'    { L 'window.live.crypt.off' 'Not encrypted' }
         'locked' { L 'window.live.crypt.locked' 'Encrypted and locked' }
+        'paused' { L 'window.live.crypt.paused' 'Encrypted, protection suspended' }
+        'busy'   { L 'window.live.crypt.busy' 'Encryption not finished' }
+        'unread-rights'   { L 'window.live.crypt.rights' 'Encryption not read: administrator rights needed' }
+        'unread-refused'  { L 'window.live.crypt.refused' 'Encryption not read: Windows did not answer' }
+        'unread-dynamic'  { L 'window.live.crypt.dynamic' 'No BitLocker on a dynamic disk' }
+        'unread-unlisted' { L 'window.live.crypt.unlisted' 'Encryption not read: not in the BitLocker list' }
         default  { L 'window.live.crypt.unread' 'Encryption not read' }
     }
-    $row = New-Object System.Windows.Controls.StackPanel; $row.Orientation = 'Horizontal'; $row.Margin = '0,3,0,0'
-    $color = $(if ($Lock -eq 'off') { '#8A5200' } elseif ($Lock -in @('on', 'locked')) { '#0B6B52' } else { '#56647A' })
-    $k = New-Icon $(if ($Lock -eq 'off') { 'lock-open' } else { 'lock-keyhole' }) $color 13; $k.Margin = '0,0,5,0'
+    $row = New-Object System.Windows.Controls.DockPanel; $row.Margin = '0,3,0,0'
+    $color = $(if ($Lock -in @('off', 'paused', 'busy', 'unread-dynamic')) { '#8A5200' } elseif ($Lock -in @('on', 'locked')) { '#0B6B52' } else { '#56647A' })
+    $k = New-Icon $(if ($Lock -eq 'off') { 'lock-open' } else { 'lock-keyhole' }) $color 13; $k.Margin = '0,2,5,0'; $k.VerticalAlignment = 'Top'; [System.Windows.Controls.DockPanel]::SetDock($k, 'Left')
     [void]$row.Children.Add($k); [void]$row.Children.Add((New-Text $text $color 12.5))
     return $row
 }
@@ -806,7 +821,7 @@ function New-DiskTile {
     $gauges = @($read | ForEach-Object { @{ Key = $_.letter; Name = $(if ($v.Count -gt 1) { $_.letter } else { '' }); Free = $_.free; Total = $_.size } })
     # One word for the disk: the weakest of its volumes.
     $lock = ''
-    foreach ($x in @('on', 'locked', 'unread', 'off')) { if (@($v | Where-Object { $_.encryption -eq $x }).Count -gt 0) { $lock = $x } }
+    foreach ($x in @('on', 'locked', 'unread', 'busy', 'paused', 'off')) { $q = @($v | Where-Object { $_.encryption -eq $x }); if ($q.Count -gt 0) { $lock = Get-LockKey $q[0] } }
     $mark = ''
     if ($Disk.own) { $mark = L 'window.live.own' 'The Kivigi drive' }
     elseif ($Added -contains $Disk) { $mark = L 'window.live.new' 'New since the scan' }
@@ -895,7 +910,9 @@ function Get-AdviceText {
             if ($null -ne $r) {
                 $a = @{ disk = (Get-VolumeName $r $false); free = (& $gb $r.free) }
                 # Files must not leave an encrypted disk for an open one unnoticed.
-                $why += ' ' + $(if ($v.encryption -eq 'on' -and $r.encryption -eq 'off') { L 'window.advice.room.open' '{disk} has {free} free, but it is not encrypted.' $a } else { L 'window.advice.room.other' '{disk} has {free} free: files can move there.' $a })
+                $why += ' ' + $(if ($v.encryption -eq 'on' -and $r.why -eq 'dynamic') { L 'window.advice.room.dynamic' '{disk} has {free} free, but BitLocker cannot protect it.' $a }
+                    elseif ($v.encryption -eq 'on' -and $r.encryption -eq 'off') { L 'window.advice.room.open' '{disk} has {free} free, but it is not encrypted.' $a }
+                    elseif ($v.encryption -eq 'on' -and $r.encryption -eq 'unread') { L 'window.advice.room.unread' '{disk} has {free} free, but Kivigi does not know if it is encrypted.' $a } else { L 'window.advice.room.other' '{disk} has {free} free: files can move there.' $a })
             }
             $go = $space
         }
