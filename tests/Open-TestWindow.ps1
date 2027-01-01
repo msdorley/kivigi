@@ -10,6 +10,7 @@
       page:tools, client:Name, ...   what a button does (its Tag)
       type:text                      what is typed in the open dialog
       size:1093x614                  size of the window
+      view:1920x1040                 size of the page, even larger than this screen
       say:name                       note every text shown now
       shot:name                      picture in -Pictures, when given
 .PARAMETER Out
@@ -53,6 +54,11 @@ $ready = {
             switch ($verb) {
                 'type' { $a.Ui.DialogInput.Text = $rest }
                 'size' { $w, $h = $rest.Split('x'); $a.Window.Width = [double]$w; $a.Window.Height = [double]$h }
+                'view' {
+                    $w, $h = $rest.Split('x'); $r = $a.Ui.Root
+                    if ($r.Parent -is [System.Windows.Window]) { $c = New-Object System.Windows.Controls.Canvas; $a.Window.Content = $c; [void]$c.Children.Add($r) }
+                    $r.Width = [double]$w; $r.Height = [double]$h; $a.Window.UpdateLayout()
+                }
                 'say'  {
                     $a.Window.UpdateLayout()
                     $global:KwNotes[$rest] = [ordered]@{

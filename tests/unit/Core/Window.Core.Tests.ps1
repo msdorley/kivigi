@@ -82,6 +82,25 @@ Describe 'The Kivigi window (Windows)' -Tag 'Slow' -Skip:(-not $script:OnWindows
         (@($n.PSObject.Properties.Value | ForEach-Object { $_.Text }) -join "`n") | Should -Not -Match '\{\w+[}|]|\b(scan|scans|defects?|customer|report)\b'
     }
 
+    It 'fills a large window with the rules by theme and the defects by name, and keeps the small page as it was' {
+        $n = Open-Window -Language 'fr' -Steps 'say:small|view:1920x1040|say:home|shot:30-grand|page:read|shot:31-grand-lire|page:fix|say:fix|shot:32-grand-corriger|page:prove|shot:33-grand-prouver|page:tools|say:tools|shot:34-grand-outils|page:home|view:1536x824|say:middle|shot:35-moyen|view:2560x1400|say:huge|shot:36-tres-grand|view:1100x700|say:back'
+        foreach ($p in @('home', 'middle', 'huge')) {
+            Get-Words $n.$p | Should -Match 'par th.me'
+            Get-Words $n.$p | Should -Match '\nR10\n'
+            Get-Words $n.$p | Should -Match '4 .carts'
+        }
+        Get-Words $n.fix | Should -Match '\nR36\n'
+        Get-Words $n.home | Should -Match 'copie de test'
+        Get-Words $n.home | Should -Match '\nSN-1\n'
+        foreach ($p in @('small', 'back')) { Get-Words $n.$p | Should -Not -Match 'par th.me' }
+        foreach ($p in $n.PSObject.Properties) { $p.Value.Wide | Should -BeFalse -Because "$($p.Name) must fit in the window" }
+        $n = Open-Window -Language 'fr' -Name 'PC-NOUVEAU' -Serial 'SN-9' -Steps 'view:1920x1040|say:new|shot:37-grand-nouveau|page:read|say:read'
+        Get-Words $n.new | Should -Match '42 non lues'
+        Get-Words $n.new | Should -Not -Match '\d .cart'
+        $n = Open-Window -Name 'PC-DIRECTION' -Serial 'SN-3' -Steps 'view:1920x1040|say:clean|shot:38-large-clean-en'
+        Get-Words $n.clean | Should -Match 'Files of the last scan'
+    }
+
     It 'never creates a customer from a stray key, and files nothing until one is chosen' {
         $n = Open-Window -Name 'PC-NOUVEAU' -Serial 'SN-9' -Steps 'say:new|tool:SCAN|say:asked|type:r|say:stray|type:zz|say:zz|type:Menuiserie Exemple|say:typed|shot:8-client-en'
         $n.new.Hero    | Should -Be 'Choose the customer.'

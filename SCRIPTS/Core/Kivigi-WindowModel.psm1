@@ -453,13 +453,22 @@ function Get-WindowToolGroup {
     )
 }
 
+function Get-WindowChapter {
+    <#
+    .SYNOPSIS
+        The ten chapters of the ANSSI guide, each with its last rule.
+    #>
+    $id = @('I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'); $last = @(3, 7, 13, 18, 26, 29, 33, 35, 40, 42)
+    return @(0..9 | ForEach-Object { [PSCustomObject]@{ Id = $id[$_]; Last = $last[$_] } })
+}
+
 function Get-WindowRingArc {
     <#
     .SYNOPSIS
         The 42 segments of the ring, as path data in a 200 by 200 square: the
         same drawing as the fleet dashboard.
     #>
-    $ends = @(3, 7, 13, 18, 26, 29, 33, 35, 40, 42)   # last rule of each chapter
+    $ends = @(Get-WindowChapter | ForEach-Object { $_.Last })
     $gap = 3.0; $w = (360.0 - 10 * $gap) / 42; $at = $gap / 2
     $pt = {
         param([double]$R, [double]$Deg)
@@ -478,4 +487,4 @@ function Get-WindowRingArc {
 Export-ModuleMember -Function Get-WindowBlocker, ConvertTo-WindowSearchText, Format-WindowClientName, Test-WindowClientName,
     Get-WindowClientList, Find-WindowClient, Get-WindowChoice, Save-WindowChoice, Get-WindowVerdict, Get-WindowScanList,
     Find-WindowMachine, Get-WindowTrend, Get-WindowChange, Get-WindowNextStep, Test-WindowAdmin, Get-WindowFact,
-    Get-WindowReportFile, Get-WindowState, Get-WindowToolGroup, Get-WindowRingArc
+    Get-WindowReportFile, Get-WindowState, Get-WindowToolGroup, Get-WindowChapter, Get-WindowRingArc
