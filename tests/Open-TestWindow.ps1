@@ -14,7 +14,9 @@
       wait:20                        waits that many quarters of a second
       say:name                       note every text shown now
       shot:name                      picture in -Pictures, when given
-      scan:running                   the scan says it is at its third step
+      scan:running                   the scan says it is at its third step, and two
+                                     tools have written what they read
+      scan:rules                     the 42 rules are judged, the report is next
       scan:done|failed|stopped       the scan ends that way
       plug:USB name                  an external drive is plugged in
       plug:USB name,E:,LABEL,117,80  the same, with its letter, label, size and free space
@@ -63,6 +65,16 @@ if ($Desk) {
     $global:KwHardware.disks = [object[]]@((& $global:KwDisk 'NVMe HFS512GEJ9X125N' 476 'SSD NVMe' $false 'C:' 52.4 'on' $false 'Acer'), (& $global:KwDisk 'ST2000LM015' 1863 'HDD' $false 'D:' 464 $DataLock $false 'PISO'))
     $global:KwHardware.screens = [object[]]@(@{ name = ''; inside = $true }); $global:KwHardware.shares = [object[]]@()
 }
+# What the three tools write, by the names they really use.
+$global:KwLogs = { param($Name, [datetime]$At, [int]$Count)
+    $c = { param($Key, $List) [object[]]@(foreach ($x in $List) { @{ $Key = $x[0]; Status = $x[1]; Value = "$($x[2])"; Detail = "$($x[2])" } }) }
+    $all = @(
+        @('SecurityScan', (& $c 'Check' @(@('Secure Boot', 'Pass'), @('Real-Time Protection', 'Pass'), @('BitLocker C: (OperatingSystem)', 'Fail'), @('Guest Account', 'Pass'), @('Audit Policy', 'Undetermined')))),
+        @('PCHealth', (& $c 'Item' @(@('SMART - Disk 0', 'Pass'), @('Battery Health', 'Pass', '88% capacity'), @('Uptime', 'Pass', '6.2 days')))),
+        @('NetRepair', (& $c 'Check' @(@('Internet (HTTP)', 'Pass'), @('Firewall (Domain)', 'Pass'), @('Firewall (Private)', 'Pass'), @('Firewall (Public)', 'Fail'), @('DNS - www.microsoft.com', 'Pass')))))
+    $null = New-Item -ItemType Directory -Path (Join-Path $Root 'LOGS') -Force
+    foreach ($x in @($all | Select-Object -First $Count)) { @{ Hostname = $Name; Checks = $x[1] } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $Root "LOGS\$($x[0])_${Name}_$($At.ToString('yyyyMMdd_HHmmss', [System.Globalization.CultureInfo]::InvariantCulture)).json") -Encoding UTF8 }
+}
 $global:KwNotes = [ordered]@{}; $global:KwQueue = New-Object System.Collections.Queue; $global:KwPictures = $Pictures; $global:KwWait = 0; $global:KwEnding = $false
 $global:KwPause = $(if ($Pictures) { 8 } else { 0 })   # the first drawing comes in gently
 foreach ($s in $Steps.Split('|')) { $global:KwQueue.Enqueue($s.Trim()) }
@@ -102,7 +114,7 @@ $ready = {
                     $a.Window.UpdateLayout()
                     $global:KwNotes[$rest] = [ordered]@{
                         Head = $a.Ui.Head.Text; Hero = $a.Ui.HeroTitle.Text; Button = "$($a.Ui.HeroButton.Tag)"; Ring = $a.Ui.RingCount.Text; Said = $a.Ui.ToastText.Text; Drawn = [object[]]@(Get-ShownText $a.Ui.SceneFront); Todo = [object[]]@($a.Ui.Todo.Children | Where-Object { $_ -is [System.Windows.Controls.Button] } | ForEach-Object { "$($_.Tag)" })
-                        Part = $a.Part; Parts = [object[]]@($a.Spot.Keys | Where-Object { $a.Spot[$_].Name.Count -gt 0 } | ForEach-Object { "part:$_" }); Pins = [object[]]@($a.Advice | Where-Object { $_.Part } | ForEach-Object { "$($_.Part) $($_.Number)" })
+                        Part = $a.Part; Page = $a.Page; Pick = $a.Pick; Panel = [object[]]@(Get-ShownText $a.Ui.ReadPanel); Board = [object[]]@(Get-ShownText $a.Ui.StageRead); Blocks = @($a.Ui.ReadArt.Children | ForEach-Object { if ($_ -is [System.Windows.Controls.Canvas]) { $_.Children } } | Where-Object { $_ -is [System.Windows.Controls.Button] -and "$($_.Tag)" -like 'pick:*' }).Count; Parts = [object[]]@($a.Spot.Keys | Where-Object { $a.Spot[$_].Name.Count -gt 0 } | ForEach-Object { "part:$_" }); Pins = [object[]]@($a.Advice | Where-Object { $_.Part } | ForEach-Object { "$($_.Part) $($_.Number)" })
                         Text = [object[]]@(Get-ShownText $a.Ui.Root); Culture = [System.Globalization.CultureInfo]::CurrentCulture.Name; Bars = [object[]]@($a.Gauge.Values | Where-Object { $_.Bar } | ForEach-Object { [math]::Round($_.Full.ActualWidth / [math]::Max(1, $_.Full.ActualWidth + $_.Rest.ActualWidth), 2) }); Started = [object[]]@($a.Started)
                         Wide = ($a.Ui.PageHome.ActualWidth -gt $a.Ui.Scroll.ViewportWidth -or $a.Ui.PageStep.ActualWidth -gt $a.Ui.Scroll.ViewportWidth)
                     }
@@ -133,13 +145,18 @@ $ready = {
                 }
                 'scan' {
                     # What Invoke-ANSSIReport.ps1 writes, without a scan.
-                    $now = Get-Date; $ended = $rest -ne 'running'
+                    $now = Get-Date; $ended = $rest -notin @('running', 'rules')
                     $gone = Start-Process -FilePath 'cmd.exe' -ArgumentList '/c exit' -WindowStyle Hidden -PassThru; $gone.WaitForExit()
-                    $states = if ($rest -eq 'done') { @('done', 'done', 'done', 'done', 'done') } elseif ($rest -eq 'failed') { @('done', 'failed', 'done', 'failed', 'waiting') } else { @('done', 'done', 'running', 'waiting', 'waiting') }
+                    $states = if ($rest -eq 'rules') { @('done', 'done', 'done', 'done', 'running') } elseif ($rest -eq 'done') { @('done', 'done', 'done', 'done', 'done') } elseif ($rest -eq 'failed') { @('done', 'failed', 'done', 'failed', 'waiting') } else { @('done', 'done', 'running', 'waiting', 'waiting') }
+                    & $global:KwLogs ([Environment]::MachineName) $now $(if ($rest -eq 'running') { 2 } else { 3 })
+                    if ($rest -eq 'rules') {
+                        $k = 0; $rules = @(foreach ($x in '---po-pppdppodpod-popp------opop-ppo-o---p'.ToCharArray()) { $k++; $y = switch ("$x") { 'o' { 'cv', 'ok' } 'd' { 'pv', 'defect' } 'p' { 'pv', 'gap' } default { 'hp', 'hp' } }; @{ Id = "R$k"; Status = $y[0]; FindingClass = $y[1] } })
+                        @{ ModuleDetails = @(@{ Rules = $rules }) } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $Root 'REPORTS\report-data.json') -Encoding UTF8
+                    }
                     $i = 0; $log = Join-Path $Root 'REPORTS\scan-test.log'; Set-Content -LiteralPath $log -Value 'test'
                     @{
                         hostname = [Environment]::MachineName; process = $(if ($ended) { $gone.Id } else { $PID }); startedAt = $now.AddSeconds(-95).ToString('o')
-                        endedAt = $(if ($rest -in @('done', 'failed')) { $now.ToString('o') } else { '' }); state = $(if ($rest -eq 'stopped') { 'running' } else { $rest }); log = $log
+                        endedAt = $(if ($rest -in @('done', 'failed')) { $now.ToString('o') } else { '' }); state = $(if ($rest -in @('stopped', 'rules')) { 'running' } else { $rest }); log = $log
                         steps = @(foreach ($id in @('security', 'health', 'network', 'rules', 'report')) { @{ id = $id; state = $states[$i++]; at = ''; seconds = 41 } })
                     } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $Root 'REPORTS\window-scan.json') -Encoding UTF8
                     if ($ended) { $a.Busy = $gone; $global:KwEnding = $true } else { $global:KwEnding = $false; $a.LookAt = [datetime]::MinValue; $global:KwPause = 6 }

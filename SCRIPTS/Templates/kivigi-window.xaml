@@ -328,6 +328,11 @@
                 <StackPanel x:Name="FixTitles" VerticalAlignment="Top" Margin="32,26,32,0"/>
                 <Grid x:Name="FixTabs" VerticalAlignment="Bottom" Margin="28,0,28,24"/>
               </Grid>
+              <Grid x:Name="StageRead" VerticalAlignment="Top" Height="{Binding MinHeight, ElementName=Scene}" Visibility="Collapsed">
+                <Canvas x:Name="ReadArt"/>
+                <StackPanel x:Name="ReadTitles" VerticalAlignment="Top" Margin="32,26,0,0"/>
+                <Border x:Name="ReadStrip" VerticalAlignment="Bottom" Margin="28,0,28,24" Height="76" Background="#FFFFFF" CornerRadius="16" Padding="22,0"><Border.Effect><DropShadowEffect BlurRadius="24" ShadowDepth="6" Direction="270" Opacity="0.12" Color="#173658"/></Border.Effect></Border>
+              </Grid>
             </Grid>
             <Border Grid.Column="1" Background="#12305A"><Border.Effect><DropShadowEffect BlurRadius="40" ShadowDepth="0" Opacity="0.22" Color="#0F2746"/></Border.Effect></Border>
             <StackPanel x:Name="Hero" Grid.Column="1" Margin="32,28,32,24">
@@ -340,6 +345,7 @@
               <TextBlock x:Name="HeroText" Foreground="#C5D5EA" FontSize="15" LineHeight="23" TextWrapping="Wrap"/>
               <ProgressBar x:Name="HeroBusy" IsIndeterminate="True" Height="4" Margin="0,20,0,0" Background="#2B4D74" Foreground="#75BAFF" BorderThickness="0" Visibility="Collapsed"/>
               <StackPanel x:Name="HeroSteps" Margin="0,16,0,0" Visibility="Collapsed"/>
+              <Button x:Name="FollowButton" Style="{StaticResource LinkOnDark}" Tag="page:read" HorizontalAlignment="Left" Margin="0,16,0,0" Visibility="Collapsed"/>
               <StackPanel x:Name="HeroAct" Margin="0,20,0,0">
                 <Button x:Name="HeroButton" Style="{StaticResource Hero}" HorizontalContentAlignment="Stretch" Padding="20,14"><DockPanel><Viewbox DockPanel.Dock="Right" Width="19" Height="19" Margin="9,1,0,0"><Canvas Width="24" Height="24"><Path Data="{StaticResource i-arrow-right}" Stroke="#0F1E36" StrokeThickness="2"/></Canvas></Viewbox><TextBlock x:Name="HeroButtonText" TextWrapping="Wrap"/></DockPanel></Button>
                 <Button x:Name="OtherButton" Style="{StaticResource LinkOnDark}" Tag="client" HorizontalAlignment="Center" Margin="0,15,0,0" Visibility="Collapsed"/>
@@ -350,6 +356,7 @@
             </StackPanel>
             <StackPanel x:Name="PartPanel" Grid.Column="1" Margin="32,28,32,24" Visibility="Collapsed"/>
             <StackPanel x:Name="FixPanel" Grid.Column="1" Margin="32,28,32,24" Visibility="Collapsed"/>
+            <StackPanel x:Name="ReadPanel" Grid.Column="1" Margin="32,28,32,24" Visibility="Collapsed"/>
           </Grid>
 
           <Grid x:Name="Below" Margin="28,24,28,28">

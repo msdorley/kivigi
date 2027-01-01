@@ -348,6 +348,78 @@ function Get-WindowProgress {
     return [PSCustomObject]@{ State = $state; Steps = [object[]]$steps; Started = $start; Ended = $end; Log = "$($d.log)"; Process = [int]$d.process }
 }
 
+function Get-WindowLog {
+    <#
+    .SYNOPSIS
+        The latest result of each of the three tools for one PC: security,
+        health, network -> path. Nothing older than -Since.
+    #>
+    param([Parameter(Mandatory)][string]$LogsDir, [Parameter(Mandatory)][string]$Hostname, [datetime]$Since = [datetime]::MinValue)
+    $out = @{}
+    foreach ($x in @(@('security', 'SecurityScan'), @('health', 'PCHealth'), @('network', 'NetRepair'))) {
+        $rx = '^' + $x[1] + '_' + [regex]::Escape($Hostname) + '_\d{8}_\d{6}\.json$'
+        $f = @(Get-ChildItem -LiteralPath $LogsDir -Filter "$($x[1])_*.json" -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -match $rx -and $_.LastWriteTime -ge $Since } | Sort-Object LastWriteTime -Descending)
+        if ($f.Count -gt 0) { $out[$x[0]] = $f[0].FullName }
+    }
+    return $out
+}
+
+function Get-WindowReading {
+    <#
+    .SYNOPSIS
+        What one of the three tools read, as facts and without a verdict.
+    .OUTPUTS
+        Total and Unread (how many points), and Facts: Id, State (on, off,
+        other, none, unread) and Value, a number or a text, when there is one.
+        $null when the file is not there, or not written to its end.
+    #>
+    param([Parameter(Mandatory)][ValidateSet('security', 'health', 'network')][string]$Id, [AllowEmptyString()][string]$Path = '')
+    if (-not $Path -or -not (Test-Path -LiteralPath $Path)) { return $null }
+    try { $d = Get-Content -LiteralPath $Path -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json } catch { return $null }
+    if ($null -eq $d -or @($d.PSObject.Properties.Name) -notcontains 'Checks') { return $null }
+    $all = @($d.Checks | Where-Object { $null -ne $_ })
+    $name = if ($Id -eq 'health') { 'Item' } else { 'Check' }
+    $find = { param([string]$Like) @($all | Where-Object { "$($_.$name)" -like $Like }) }
+    $fact = { param([string]$Key, [string]$State, $Value = $null) [PSCustomObject]@{ Id = $Key; State = $State; Value = $Value } }
+    # Pass and the named bad status are a yes and a no. Anything else was not read.
+    $yes = { param([string]$Key, $Hit, [string[]]$Bad) & $fact $Key $(if ($null -eq $Hit) { 'unread' } elseif ($Hit.Status -eq 'Pass') { 'on' } elseif ($Bad -contains $Hit.Status) { 'off' } else { 'unread' }) }
+    $facts = @(switch ($Id) {
+        'security' {
+            & $yes 'secureboot' (@(& $find 'Secure Boot')[0]) @('Fail')
+            $a = @(& $find 'Real-Time Protection')[0]
+            if ($null -ne $a -and $a.Status -eq 'Info') { & $fact 'antivirus' 'other' } else { & $yes 'antivirus' $a @('Fail') }
+            & $yes 'encryption' (@(& $find 'BitLocker *(OperatingSystem)')[0]) @('Fail')
+        }
+        'health' {
+            $s = @(& $find 'SMART*')
+            & $fact 'smart' $(if (@($s | Where-Object { $_.Status -eq 'Critical' }).Count -gt 0) { 'off' } elseif (@($s | Where-Object { $_.Status -eq 'Pass' }).Count -gt 0) { 'on' } else { 'unread' })
+            $b = @(& $find 'Battery Health')[0]
+            if (@(& $find 'Battery').Count -gt 0) { & $fact 'battery' 'none' }
+            elseif ("$($b.Detail)" -match '(\d+)(?:[.,]\d+)?% capacity') { & $fact 'battery' 'on' ([int]$Matches[1]) } else { & $fact 'battery' 'unread' }
+            if ("$(@(& $find 'Uptime')[0].Detail)" -match '^(\d+)(?:[.,]\d+)? days') { & $fact 'uptime' 'on' ([int]$Matches[1]) } else { & $fact 'uptime' 'unread' }
+        }
+        'network' {
+            & $yes 'internet' (@(& $find 'Internet (HTTP)')[0]) @('Fail')
+            $w = @(& $find 'Firewall (*')
+            if ($w.Count -gt 0) { & $fact 'firewall' $(if (@($w | Where-Object { $_.Status -ne 'Pass' }).Count -eq 0) { 'on' } else { 'off' }) "$(@($w | Where-Object { $_.Status -eq 'Pass' }).Count)/$($w.Count)" } else { & $fact 'firewall' 'unread' }
+            $n = @(& $find 'DNS - *')
+            & $fact 'dns' $(if ($n.Count -eq 0) { 'unread' } elseif (@($n | Where-Object { $_.Status -eq 'Fail' }).Count -eq 0) { 'on' } else { 'off' })
+        }
+    })
+    return [PSCustomObject]@{ Id = $Id; Total = $all.Count; Unread = @($all | Where-Object { $_.Status -eq 'Undetermined' }).Count; Facts = [object[]]$facts; At = (Get-Item -LiteralPath $Path).LastWriteTime }
+}
+
+function Get-WindowFreshVerdict {
+    <#
+    .SYNOPSIS
+        The verdicts of the scan in progress once they are really given, before
+        its report is written: the data file, when it is newer than the start.
+    #>
+    param([Parameter(Mandatory)][string]$Path, [Parameter(Mandatory)][datetime]$Since)
+    if (-not (Test-Path -LiteralPath $Path) -or (Get-Item -LiteralPath $Path).LastWriteTime -lt $Since) { return '' }
+    try { return (Get-WindowVerdict -Data (Read-ReportData -Path $Path)) } catch { return '' }
+}
+
 # ============================================================
 # PAST SCANS OF THIS PC
 # ============================================================
@@ -377,6 +449,22 @@ function Get-WindowVerdict {
     return ($letters -join '')
 }
 
+function Get-WindowDetail {
+    <#
+    .SYNOPSIS
+        What the scan wrote for each rule, in its own language: 42 texts, empty
+        when it wrote none.
+    #>
+    param([Parameter(Mandatory)]$Data)
+    $out = [string[]]@('') * 42
+    foreach ($r in @($Data.ModuleDetails | ForEach-Object { $_.Rules })) {
+        if ("$($r.Id)" -notmatch '^R(\d{1,2})$') { continue }
+        $i = [int]$Matches[1] - 1
+        if ($i -ge 0 -and $i -le 41 -and $r.Detail -is [string]) { $out[$i] = $r.Detail }
+    }
+    return , $out
+}
+
 function Get-WindowScanList {
     <#
     .SYNOPSIS
@@ -404,6 +492,8 @@ function Get-WindowScanList {
         $scans += [PSCustomObject]@{
             At = $f.Utc.ToLocalTime(); Verdicts = $v; ReportId = "$($d.Report.Id)"; Path = $f.Path
             Corrections = [object[]]@(Get-WindowCorrection -Data $d -Verdicts $v)
+            Details = (Get-WindowDetail -Data $d)
+            Sources = [object[]]@($d.Report.Sources | Where-Object { $_ } | ForEach-Object { "$($_.File)" }); Missing = [object[]]@($d.Report.MissingSources | Where-Object { $_ } | ForEach-Object { "$_" })
             Defects = ($v.ToCharArray() | Where-Object { $_ -eq 'd' } | Measure-Object).Count
             Read    = ($v.ToCharArray() | Where-Object { 'opd'.IndexOf($_) -ge 0 } | Measure-Object).Count
         }
@@ -500,17 +590,19 @@ function Get-WindowDifference {
         Lost: rules read before and not in defect then, in defect now.
         Fixed: rules in defect then, verified now. A rule that one of the two
         scans did not read is in neither.
+        Other: rules read both times, with another verdict that is neither.
     #>
     param([AllowNull()][object[]]$Scans = @())
-    $s = @($Scans | Where-Object { $null -ne $_ }); $lost = @(); $fixed = @()
+    $s = @($Scans | Where-Object { $null -ne $_ }); $lost = @(); $fixed = @(); $other = @()
     if ($s.Count -ge 2) {
         $a = "$($s[-2].Verdicts)"; $b = "$($s[-1].Verdicts)"
         for ($i = 0; $i -lt [math]::Min($a.Length, $b.Length); $i++) {
             if ($b[$i] -ceq 'd' -and ($a[$i] -ceq 'o' -or $a[$i] -ceq 'p')) { $lost += $i + 1 }
-            if ($a[$i] -ceq 'd' -and $b[$i] -ceq 'o') { $fixed += $i + 1 }
+            elseif ($a[$i] -ceq 'd' -and $b[$i] -ceq 'o') { $fixed += $i + 1 }
+            elseif ($a[$i] -cne $b[$i] -and 'opd'.IndexOf($a[$i]) -ge 0 -and 'opd'.IndexOf($b[$i]) -ge 0) { $other += $i + 1 }
         }
     }
-    return [PSCustomObject]@{ Lost = [object[]]$lost; Fixed = [object[]]$fixed }
+    return [PSCustomObject]@{ Lost = [object[]]$lost; Fixed = [object[]]$fixed; Other = [object[]]$other }
 }
 
 function Get-WindowAdvice {
@@ -785,6 +877,6 @@ function Get-WindowRingArc {
 }
 
 Export-ModuleMember -Function Get-WindowBlocker, ConvertTo-WindowSearchText, Format-WindowClientName, Test-WindowClientName,
-    Get-WindowClientList, Find-WindowClient, Get-WindowChoice, Save-WindowChoice, ConvertTo-WindowClue, Get-WindowClue, Get-WindowSuggestion, Get-WindowProgress, Get-WindowFixMap, Get-WindowCorrection, Get-WindowGuideCard, Get-WindowVerdict, Get-WindowScanList,
+    Get-WindowClientList, Find-WindowClient, Get-WindowChoice, Save-WindowChoice, ConvertTo-WindowClue, Get-WindowClue, Get-WindowSuggestion, Get-WindowProgress, Get-WindowLog, Get-WindowReading, Get-WindowFreshVerdict, Get-WindowDetail, Get-WindowFixMap, Get-WindowCorrection, Get-WindowGuideCard, Get-WindowVerdict, Get-WindowScanList,
     Find-WindowMachine, Get-WindowTrend, Get-WindowChange, Get-WindowChain, Get-WindowDifference, Get-WindowAdvice, Get-WindowNextStep, Test-WindowAdmin, Get-WindowFact,
     Get-WindowReportFile, Get-WindowState, Get-WindowToolGroup, Get-WindowChapter, Get-WindowRingArc

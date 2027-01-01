@@ -283,7 +283,8 @@ function Get-PartRecord {
             $d = Get-PartDisk $Key; if ($null -eq $d) { return $r }
             $v = @($d.volumes | Where-Object { $_ }); $r.Title = Get-DiskName $d
             $r.Icon = if ($d.outside) { 'usb' } else { 'hard-drive' }; $r.Kind = if ($d.outside) { L 'window.part.outside' 'External drive' } else { L 'window.part.inside' 'Disk inside' }
-            $r.Mark = if ($d.own) { L 'window.live.own' 'The Kivigi drive' } elseif (Get-PlugMark $d) { Get-PlugMark $d } elseif (@($App.Added | Where-Object { [object]::ReferenceEquals($_, $d) }).Count -gt 0) { L 'window.live.new' 'New since the scan' } else { '' }
+            $new = if (@($App.Added | Where-Object { [object]::ReferenceEquals($_, $d) }).Count -gt 0) { L 'window.live.new' 'New since the scan' }
+            $r.Mark = if ($d.own) { L 'window.live.own' 'The Kivigi drive' } else { @(@((Get-PlugMark $d), $new) | Where-Object { $_ }) -join '. ' }
             foreach ($x in $v) {
                 $label = if ($v.Count -gt 1) { $x.letter } else { L 'window.part.free' 'Free' }
                 if ($x.size) { $r.Rows += @(& $row $label (L 'window.live.free' '{free} free of {total}' @{ free = (Format-Size $x.free); total = (Format-Size $x.size) }) $x.letter) }
