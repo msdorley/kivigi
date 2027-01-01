@@ -79,7 +79,7 @@ BeforeAll {
             $f = "$($args[1])" -replace '^/file:', ''
             Set-Content -LiteralPath $f -Value ('PC,System,Ouvrir la session,{0CCE9215-69AE-11D9-BED3-505054503030},x,,' + $global:KvPc.Audit) }
     }
-    function Remove-Fakes { foreach ($n in $script:FakeNames) { Remove-Item -LiteralPath "function:global:$n" -ErrorAction SilentlyContinue } }
+    function Remove-Fakes { foreach ($n in $script:FakeNames) { Remove-Item -LiteralPath "function:\$n" -ErrorAction SilentlyContinue } }
 
     function New-TestJournal { New-ChangeJournal -Folder (Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))) -Tool 'test' -Technician 'T' }
     # A record re-read from disk, as undo gets it.
@@ -349,8 +349,8 @@ Describe 'The record' -Tag 'Fast' {
 }
 
 Describe 'Which PC' -Tag 'Fast' {
-    BeforeAll { if (-not (Get-Command Get-CimInstance -ErrorAction SilentlyContinue)) { function global:Get-CimInstance { }; $script:CimStub = $true } }
-    AfterAll  { if ($script:CimStub) { Remove-Item function:global:Get-CimInstance } }
+    BeforeAll { $script:CimStub = $false; if (-not (Get-Command Get-CimInstance -ErrorAction SilentlyContinue)) { function global:Get-CimInstance { }; $script:CimStub = $true } }
+    AfterAll  { if ($script:CimStub) { Remove-Item function:\Get-CimInstance } }
     BeforeEach {
         $global:KvId = @{ Guid = 'g-1'; Uuid = 'u-1' }
         Mock Get-ItemProperty -ModuleName Kivigi-ChangeJournal { [PSCustomObject]@{ MachineGuid = $global:KvId.Guid } }
@@ -448,7 +448,11 @@ Describe 'Invoke-AutoFixUndo.ps1' -Tag 'Slow' -Skip:(-not $script:OnWindows) {
             try {
                 $out = & (Join-Path $script:Stick 'SCRIPTS\Core\Invoke-AutoFixUndo.ps1') @With 6>&1 | Out-String
                 return [PSCustomObject]@{ Code = $LASTEXITCODE; Text = $out }
-            } finally { Remove-Item function:global:Read-Host; Remove-Variable KvAnswer -Scope Global }
+            } finally {
+                # The script loaded the copy of the journal that is on the fake stick.
+                Get-Module Kivigi-ChangeJournal | Remove-Module
+                Import-Module (Join-Path $script:Core 'Kivigi-ChangeJournal.psm1') -Force -DisableNameChecking
+                Remove-Item function:\Read-Host; Remove-Variable KvAnswer -Scope Global }
         }
         function New-Session {
             $j = New-ChangeJournal -Folder $script:Undo -Tool 'AutoFix'
@@ -507,12 +511,25 @@ Describe 'Invoke-AutoFixUndo.ps1' -Tag 'Slow' -Skip:(-not $script:OnWindows) {
 Describe 'Real settings, on a disposable GitHub machine only' -Tag 'Slow' -Skip:(-not $script:Hosted) {
     BeforeAll { Remove-Fakes }
 
+    It 'uses the real Windows commands, not the fakes' {
+        # Some real commands are functions too, but those belong to a module.
+        $fake = @($script:FakeNames | Where-Object { $c = Get-Command $_ -ErrorAction SilentlyContinue; $c -and "$($c.CommandType)" -eq 'Function' -and -not $c.Source })
+        $fake | Should -BeNullOrEmpty
+    }
+
     It 'identifies the machine, twice the same' { Get-PcIdentity | Should -Be (Get-PcIdentity) }
 
     # Not here: NET-001 and NET-003 (the machine's own connection), SEC-013
     # (slow, and absent from Windows Server 2025).
+    # Some settings are first put in a state the fix has to change.
     It 'applies and undoes <_> for real' -ForEach @('SEC-001', 'SEC-002', 'SEC-005', 'SEC-007', 'SEC-008', 'SEC-009', 'SEC-010', 'SEC-011', 'SEC-012', 'SEC-014', 'SEC-017', 'ID-001') {
         $rule = $script:Rules[$_]
+        switch ($_) {
+            'SEC-001' { Get-LocalUser | Where-Object { "$($_.SID)" -like '*-501' } | Enable-LocalUser }
+            'SEC-007' { Set-Service RemoteRegistry -StartupType Manual; Start-Service RemoteRegistry }
+            'SEC-008' { Set-MpPreference -EnableNetworkProtection AuditMode -ErrorAction SilentlyContinue }
+            'SEC-017' { $null = auditpol.exe /set '/subcategory:{0CCE9215-69AE-11D9-BED3-505054503030}' /success:enable /failure:disable }
+        }
         $j = New-TestJournal
         try { $e = Add-JournalEntry -Journal $j -Rule $rule }
         catch { Write-Host "    [INFO] $($rule.Id) not readable here: $($_.Exception.Message)"; Set-ItResult -Skipped -Because 'this machine does not have the setting'; return }
