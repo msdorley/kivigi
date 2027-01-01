@@ -18,6 +18,15 @@ only lists additions is a marketing document.
 
 ### Added
 
+- **The launcher opens a window.** Its home page shows this PC, its customer, its
+  past scans and one next step, chosen by six written rules. Every tool of the
+  menu opens from it, and the engines, verdicts, scores and reports do not
+  change. Customers are picked from a list or created on purpose, so a stray key
+  no longer becomes a customer. French and English, offline, nothing to install.
+  The steps Diagnose, Correct and Prove open today's tools for now.
+- **The black menu stays**, and opens by itself where a window cannot: in WinPE,
+  or where a company policy limits PowerShell. `-Console` asks for it, and
+  `-Tool <key>` runs one tool of the menu and ends.
 - **Undo for AutoFix** (launcher key **U**, `Invoke-AutoFixUndo.ps1`). Before
   each change, AutoFix and AutoFix Plan record the previous state of that PC in
   `REPORTS\Undo`, including "the setting did not exist". Undo puts it back and
@@ -40,6 +49,12 @@ only lists additions is a marketing document.
 
 ### Fixed
 
+- A text with a count of zero showed its raw form, such as
+  `{count} {count|defect|defects}`.
+- Where a company policy limits PowerShell, the launcher filled the screen with
+  red errors and lost its French texts.
+- A long model or processor name pushed the right border of the menu's header out
+  of line.
 - **The fleet dashboard shows days on the technician's own clock.** They were
   those of UTC: in France, `-AsOf 2026-07-20` read "19 July", and a page made
   just after midnight was dated the day before. Scans, the replay, the exported

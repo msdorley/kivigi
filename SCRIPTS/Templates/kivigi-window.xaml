@@ -286,7 +286,7 @@
         <Grid Margin="24,20,24,24" MinHeight="{Binding Tag, ElementName=Scroll}">
           <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
           <Grid Margin="0,0,0,16"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-            <StackPanel><TextBlock x:Name="Head" FontSize="25" FontFamily="{DynamicResource Semi}" Foreground="#0F1E36" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/><TextBlock x:Name="Sub" Margin="0,5,0,0" TextWrapping="Wrap"/></StackPanel>
+            <StackPanel><TextBlock x:Name="Head" FontSize="24" FontFamily="{DynamicResource Semi}" Foreground="#0F1E36" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/><TextBlock x:Name="Sub" Margin="0,5,0,0" TextWrapping="Wrap"/></StackPanel>
             <Button x:Name="FindTool" Grid.Column="1" Style="{StaticResource Find}" Tag="palette" VerticalAlignment="Top" Margin="20,0,0,0"><StackPanel Orientation="Horizontal">
               <Viewbox Width="16" Height="16"><Canvas Width="24" Height="24"><Path Data="{StaticResource i-search}" Stroke="#56647A" StrokeThickness="2"/></Canvas></Viewbox><TextBlock x:Name="FindText" Margin="9,0"/><Border Background="#E8EEF6" CornerRadius="5" Padding="6,2"><TextBlock Text="Ctrl K" FontFamily="Consolas" FontSize="11.5" Foreground="#40516A"/></Border></StackPanel></Button>
           </Grid>

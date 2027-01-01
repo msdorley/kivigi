@@ -140,8 +140,10 @@ BeforeDiscovery {
         @{ Name = 'ANSSI report'; Prefix = 'anssiReport.'; Scripts = @('SCRIPTS\Compliance\Invoke-ANSSIReport.ps1');
            CheckDefaults = $true; CheckOrphans = $true; MinCalls = 20 }
         # The window: its XAML holds no text, so every word is in this script.
+        # Body, Medium and Semi name its fonts.
         @{ Name = 'window'; Prefix = 'window.'; Scripts = @('SCRIPTS\Core\Kivigi-Window.ps1');
-           CheckDefaults = $true; CheckOrphans = $true; MinCalls = 120; Output = @('Show-Toast', 'New-Text', 'New-Notice', 'New-Card', 'New-RowButton') }
+           CheckDefaults = $true; CheckOrphans = $true; MinCalls = 120; Output = @('Show-Toast', 'New-Text', 'New-Notice', 'New-Card', 'New-RowButton');
+           Keep = @('Body', 'Medium', 'Semi') }
         # The launcher's [T] menu, dot-sourced into the launcher: its lookup is TL
         # so that it does not replace the launcher's own L. hdr prints titles.
         @{ Name = 'portable tools menu'; Prefix = 'portableTools.'; Scripts = @('SCRIPTS\Core\Kivigi-Tools.ps1');

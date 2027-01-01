@@ -12,6 +12,29 @@ What each tool does, when to reach for it, and what it leaves behind.
 powershell.exe -ExecutionPolicy Bypass -File E:\SCRIPTS\Kivigi-Launcher.ps1
 ```
 
+It opens the Kivigi window. The home page shows this PC, its customer, its past
+scans and **one next step**, chosen by six rules that *Why this step?* lists:
+
+1. Not administrator: reopen Kivigi with those rights.
+2. No customer: choose one.
+3. No scan, or one more than 7 days old: scan.
+4. Changed by AutoFix since the scan: scan again.
+5. Defects not yet handled: correct them.
+6. Otherwise: hand over the report.
+
+The window changes nothing on the PC. Each button opens the same tool as the
+menu below, in a console of its own, and the window reads the PC again when you
+close it. **Ctrl+K** finds a tool by its name, **F5** reads the PC again, and on
+the *All tools* page the keys below work too. The customer you choose for a PC is
+kept in `REPORTS\window.json`, and the next scan is filed under that name.
+
+The black menu opens by itself where the window cannot: in WinPE, or on a PC
+whose company policy limits PowerShell. To ask for it:
+
+```powershell
+powershell.exe -ExecutionPolicy Bypass -File E:\SCRIPTS\Kivigi-Launcher.ps1 -Console
+```
+
 | Key | Tool |
 |-----|------|
 | **1** | PC Health Diagnostic |
@@ -25,6 +48,7 @@ powershell.exe -ExecutionPolicy Bypass -File E:\SCRIPTS\Kivigi-Launcher.ps1
 | **9** | Compliance Snapshot & Diff |
 | **D** | Build HTML Dashboard |
 | **F** | Fleet Report |
+| **R** | Fleet dashboard |
 | **H** | ANSSI Hygiene Report (HTML + PDF) |
 | **P** | Run Playbook |
 | **A** | AutoFix (guided remediation) |

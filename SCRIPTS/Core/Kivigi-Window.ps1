@@ -179,7 +179,8 @@ function Format-Day {
     param([datetime]$At)
     $f = if ($script:French) { if ($At.Day -eq 1) { "'1er' MMMM" } else { 'd MMMM' } } else { 'MMMM d' }
     if (((Get-Date) - $At).TotalDays -gt 180) { $f += if ($script:French) { ' yyyy' } else { ', yyyy' } }
-    return $At.ToString($f, $script:Culture)
+    # A day and its month stay on one line.
+    return $At.ToString($f, $script:Culture).Replace(' ', [string][char]0x00A0)
 }
 
 # ============================================================
