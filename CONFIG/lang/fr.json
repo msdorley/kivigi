@@ -4648,6 +4648,41 @@
         "advisory": "Certains constats sont nouveaux, mais les plus graves touchent moins de 10 % des postes.",
         "informational": "Aucun constat ne s'est aggravé sur la période."
       },
+      "lane": {
+        "new": "Nouveaux écarts",
+        "fixed": "Écarts corrigés",
+        "pcs": "Postes comptés",
+        "all": "{n} en tout"
+      },
+      "why": {
+        "points": "{s}{n} {n|pt|pts}",
+        "title": "Pourquoi le score a bougé",
+        "lead": "{delta} sur les {n} {n|poste vu|postes vus} au début et à la fin. La part de chacun :",
+        "better": "{n} {n|règle|règles} en progrès",
+        "rest": "Les {n} autres : {delta}.",
+        "flat": "{n} {n|poste garde|postes gardent} le même score qu'au début."
+      },
+      "noCompare": "Pas encore de comparaison possible",
+      "more": "et {n} de plus",
+      "col": {
+        "risk": "Risque",
+        "rule": "Règle",
+        "fix": "Correction",
+        "machine": "Poste",
+        "state": "État",
+        "lastScan": "Dernier relevé",
+        "points": "évolution, points",
+        "worse": "Règles en recul",
+        "better": "Règles en progrès",
+        "score": "Score",
+        "change": "Évolution",
+        "rules": "Règles ANSSI"
+      },
+      "loss": {
+        "what": "Ce que montre le relevé",
+        "when": "Apparu entre deux relevés",
+        "who": "Vu la première fois"
+      },
       "then": "puis",
       "unchanged": "Inchangé",
       "worse": "{n} en recul",
@@ -4663,21 +4698,8 @@
         "id": "Identifiant {id}."
       },
       "matrix": {
-        "only": "Seulement les règles en écart"
-      },
-      "col": {
-        "rule": "Règle",
-        "fix": "Correction",
-        "risk": "Risque",
-        "machine": "Poste",
-        "state": "État",
-        "lastScan": "Dernier relevé",
-        "points": "évolution, points",
-        "worse": "Règles en recul",
-        "better": "Règles en progrès",
-        "score": "Score",
-        "change": "Évolution",
-        "rules": "Règles ANSSI"
+        "rest": "Afficher aussi {n} {n|règle|règles} sans écart",
+        "count": "En écart"
       },
       "replay": {
         "lost": "{pc} : nouvel écart, {rules}",
@@ -4725,7 +4747,6 @@
         "defects": "{n} {n|écart|écarts}",
         "rest": "Les autres postes"
       },
-      "noCompare": "Pas encore de comparaison possible",
       "sameHeld": "Inchangé sur {n} {n|poste comparable|postes comparables}",
       "same": "{delta} sur {n} {n|poste comparable|postes comparables}",
       "madeOf": "{a} % vérifié, {b} % à compléter, {c} % en écart",
@@ -4810,10 +4831,16 @@
         "clean": "Aucun écart n'a été constaté sur les postes relevés récemment.",
         "silent": "{n} {n|poste n'a|postes n'ont} pas été {n|relevé|relevés} depuis plus de {days} jours : {names}. Dites-nous quand nous pouvons y accéder, ou {n|s'il ne sert|s'ils ne servent} plus.",
         "bye": "Cordialement,",
-        "copy": "Copier le message"
+        "today": "score ANSSI aujourd'hui",
+        "then": "estimés, une fois corrigé",
+        "someone": "Votre client",
+        "subject": "Sécurité de vos postes : le point au {date}",
+        "copy": "Copier le message",
+        "note": "Copié avec sa mise en page. Rien n'est envoyé d'ici.",
+        "to": "À",
+        "re": "Objet"
       },
       "restFirst": "{n} {n|autre écart figure|autres écarts figurent} dans la grille règle par règle.",
-      "more": "et {n} de plus",
       "sig": {
         "together": {
           "t": "{n} postes ont perdu la règle {rule} en même temps",

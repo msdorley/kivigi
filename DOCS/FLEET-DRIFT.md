@@ -118,15 +118,21 @@ changed on which workstation. **Q** stops it, and the page then says so.
    what the defect exposes and what the correction changes.
 3. **What the scans reveal:** what no single report shows, each with a small
    drawing made from the scans (see below).
-4. **The fleet over time.**
+4. **The fleet over time:** the scores, and under each date the defects that
+   appeared, those corrected and the workstations counted. Beside it, **Why the
+   score moved**: the part of each workstation in the change shown at the top of
+   the page, which compares only the workstations seen at both ends.
 5. **Workstation by workstation:** score at the start and at the end of the
    period. Search, filter by state, sort, export to CSV, and open a row for its
    defects and changes.
 6. **Rule by rule:** each rule on each workstation, with the four states of the
-   ANSSI report. A cell opens the workstation.
-7. **What got worse over the period.**
-8. **The update for your customer:** a short message written from the same
-   figures, to edit and copy. It is not in the PDF.
+   ANSSI report. The rules in defect come first, by risk, with the number of
+   workstations concerned; a box shows the others. A cell opens the workstation.
+7. **What got worse over the period:** the defect in plain words, its risk, and
+   the two scans between which it appeared on each workstation.
+8. **The update for your customer:** a short email written from the same
+   figures. Change the text in place, then copy it with its layout into your
+   mail program. It is not in the PDF, and nothing is sent from the page.
 
 The ANSSI, NIS2 and ISO 27001 buttons switch the scores, the list of
 workstations and the changes. The PDF leads with ANSSI and lists the NIS2 and

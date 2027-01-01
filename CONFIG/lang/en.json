@@ -4648,6 +4648,41 @@
         "advisory": "Some findings are new, but serious ones stay below 10% of the workstations.",
         "informational": "No finding got worse over the period."
       },
+      "lane": {
+        "new": "New defects",
+        "fixed": "Defects corrected",
+        "pcs": "Workstations counted",
+        "all": "{n} in all"
+      },
+      "why": {
+        "points": "{s}{n} {n|pt|pts}",
+        "title": "Why the score moved",
+        "lead": "{delta} on the {n} {n|workstation|workstations} seen at both ends. The part of each:",
+        "better": "{n} {n|rule|rules} better",
+        "rest": "The {n} others: {delta}.",
+        "flat": "{n} {n|workstation has|workstations have} the same score as before."
+      },
+      "noCompare": "Nothing to compare yet",
+      "more": "and {n} more",
+      "col": {
+        "risk": "Risk",
+        "rule": "Rule",
+        "fix": "Correction",
+        "machine": "Workstation",
+        "state": "State",
+        "lastScan": "Last scan",
+        "points": "change, points",
+        "worse": "Rules worse",
+        "better": "Rules better",
+        "score": "Score",
+        "change": "Change",
+        "rules": "ANSSI rules"
+      },
+      "loss": {
+        "what": "What the scan shows",
+        "when": "Appeared between two scans",
+        "who": "First seen"
+      },
       "then": "then",
       "unchanged": "No change",
       "worse": "{n} worse",
@@ -4663,21 +4698,8 @@
         "id": "Identifier {id}."
       },
       "matrix": {
-        "only": "Only rules with a defect"
-      },
-      "col": {
-        "rule": "Rule",
-        "fix": "Correction",
-        "risk": "Risk",
-        "machine": "Workstation",
-        "state": "State",
-        "lastScan": "Last scan",
-        "points": "change, points",
-        "worse": "Rules worse",
-        "better": "Rules better",
-        "score": "Score",
-        "change": "Change",
-        "rules": "ANSSI rules"
+        "rest": "Also show the {n} {n|rule|rules} without a defect",
+        "count": "In defect"
       },
       "replay": {
         "lost": "{pc}: new defect, {rules}",
@@ -4725,7 +4747,6 @@
         "defects": "{n} {n|defect|defects}",
         "rest": "The other workstations"
       },
-      "noCompare": "Nothing to compare yet",
       "sameHeld": "Unchanged on {n} comparable {n|workstation|workstations}",
       "same": "{delta} on {n} comparable {n|workstation|workstations}",
       "madeOf": "{a}% verified, {b}% to complete, {c}% in defect",
@@ -4810,10 +4831,16 @@
         "clean": "No defect was observed on the workstations scanned recently.",
         "silent": "{n} {n|workstation has|workstations have} not been scanned for more than {days} days: {names}. Please tell us when we can reach {n|it|them}, or whether {n|it is|they are} no longer used.",
         "bye": "Kind regards,",
-        "copy": "Copy the message"
+        "today": "ANSSI score today",
+        "then": "estimated, once corrected",
+        "someone": "Your customer",
+        "subject": "The security of your workstations, as of {date}",
+        "copy": "Copy the message",
+        "note": "Copied with its layout. Nothing is sent from here.",
+        "to": "To",
+        "re": "Subject"
       },
       "restFirst": "{n} other {n|defect is|defects are} in the rule by rule grid.",
-      "more": "and {n} more",
       "sig": {
         "together": {
           "t": "{n} workstations lost rule {rule} at the same time",

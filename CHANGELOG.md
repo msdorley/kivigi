@@ -22,6 +22,11 @@ only lists additions is a marketing document.
   with its curve and where the plan would take it, the next step, and a tile for
   each workstation with a ring of its 42 ANSSI rules. The action plan is a grid
   of corrections by workstation, and each signal comes with a small drawing.
+- **The rest of the dashboard says it in plain words:** under the curve, the
+  defects that appeared and were corrected at each date, and beside it the part
+  of each workstation in the change of the score; what got worse is named by the
+  defect, with its risk and the scans between which it appeared; the rule grid
+  starts with the rules in defect and counts them; wide screens are used.
 
 ### Added
 
@@ -35,7 +40,8 @@ only lists additions is a marketing document.
   - defects that open the way to one another on one workstation, as a
     hypothesis;
   - what the score is made of: verified, to complete, in defect;
-  - an update for the customer, ready to edit and copy.
+  - an update for the customer, laid out as an email, ready to edit and to copy
+    with its layout.
 - Each correction of the action plan says the points it brings alone, and opens
   on a picture of what the defect exposes and what the correction changes, with
   who, how long, restart and undo. The first ones are in the PDF.

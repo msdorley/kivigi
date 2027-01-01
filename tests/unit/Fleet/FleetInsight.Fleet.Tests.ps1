@@ -267,14 +267,48 @@ Describe 'The fleet at a glance' -Tag 'Fast' {
 
 Describe 'The message for the customer' -Tag 'Fast' {
 
-    It 'says what the page says, and is text' {
+    It 'says what the page says, and a customer name stays text' {
         $m = (New-FleetDriftModel -Aggregation (Get-Agg @((New-Pc '<b>x' ([ordered]@{ 2 = 'R8:ok' })), (New-Pc 'B' ([ordered]@{ 30 = 'R8:ok R34:ok'; 50 = 'R8:defect R34:ok' }))))).Model
         $html = ConvertTo-FleetDriftHtml -Model $m
-        $msg = [regex]::Match($html, '(?s)<textarea[^>]*>(.*?)</textarea>').Groups[1].Value
+        $msg = [regex]::Match($html, '(?s)<div id="msg"[^>]*>(.*?)</div></div></div></section>').Groups[1].Value
         $msg | Should -Match 'hygiene guide is 50%'
         $msg | Should -Match 'fell by 50 points on the 1 workstation '
         $msg | Should -Match 'about 100%'
         $msg | Should -Match '&lt;b&gt;x'
-        $msg | Should -Not -Match '<'
+        $msg | Should -Not -Match '<b>x'
+        $msg | Should -Not -Match '(?i)<(script|a|img|button)\b'
+    }
+}
+
+Describe 'What moved, and when' -Tag 'Fast' {
+
+    BeforeAll {
+        $script:Moved = (New-FleetDriftModel -Aggregation (Get-Agg @(
+            (New-Pc 'A' ([ordered]@{ 10 = 'R8:ok R34:ok R4:partial R31:ok'; 30 = 'R8:defect R34:ok R4:partial R31:ok'; 50 = 'R8:defect R34:defect R4:partial R31:ok' })),
+            (New-Pc 'B' ([ordered]@{ 12 = 'R8:defect R34:partial R4:partial R31:ok'; 52 = 'R8:ok R34:ok R4:partial R31:ok' })),
+            (New-Pc 'C' ([ordered]@{ 55 = 'R8:ok R34:ok R4:partial R31:ok' })),
+            (New-Pc 'D' ([ordered]@{ 12 = 'R8:ok R34:ok R4:partial R31:ok'; 52 = 'R8:ok R34:partial R4:partial R31:ok' }))))).Model
+        $script:MovedPage = ConvertTo-FleetDriftHtml -Model $script:Moved
+    }
+
+    It 'shares the change of the score between the workstations, and the parts add up to it' {
+        $box = [regex]::Match($script:MovedPage, '(?s)why2"><h3>.*?<div class="fw fw-nis2">').Value
+        $parts = @([regex]::Matches($box, '<li class="(up|dn)">.*?data-open="([^"]+)".*?<b>(.)([\d.]+)') | ForEach-Object {
+            [PSCustomObject]@{ Name = $_.Groups[2].Value; V = [double]::Parse($_.Groups[4].Value, [System.Globalization.CultureInfo]::InvariantCulture) * $(if ($_.Groups[1].Value -eq 'dn') { -1 } else { 1 }) } })
+        @($parts | ForEach-Object { $_.Name } | Sort-Object) | Should -Be @('A', 'B', 'D')
+        [math]::Abs(($parts | Measure-Object V -Sum).Sum - 100 * $script:Moved.posture.anssi.delta) | Should -BeLessThan 0.2
+    }
+
+    It 'dates a loss by the scan that first showed it' {
+        $row = [regex]::Match($script:MovedPage, '(?s)<li class="lo k3">(?:(?!</li>).)*<p>R34(?:(?!</li>).)*</li>').Value
+        $row | Should -Match 'data-open="A">A</button>[^<]*21'
+        $row | Should -Not -Match 'data-open="B"'
+    }
+
+    It 'puts the rules in defect first, with the number of workstations' {
+        $ids = @([regex]::Matches($script:MovedPage, '<tr( class="hd")?><th scope="row"[^>]*><span class="rid">(R\d+)<') | ForEach-Object { $_.Groups[2].Value + $(if ($_.Groups[1].Value) { '!' }) })
+        $ids | Should -Be @('R8!', 'R34!', 'R4')
+        $row = [regex]::Match($script:MovedPage, '(?s)<tr class="hd"><th scope="row"[^>]*><span class="rid">R8<.*?</tr>').Value
+        ([regex]::Match($row, '(?s)class="cn">(.*?)</td>').Groups[1].Value -replace '<[^>]+>', ' ') | Should -Match '^\s*1\s+/\s*4\b'
     }
 }
