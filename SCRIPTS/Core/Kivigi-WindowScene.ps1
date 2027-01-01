@@ -150,7 +150,7 @@ function New-Label {
     [void]$s.Children.Add((New-Text $Title '#0F1E36' 15 'Semi' -OneLine))
     if ($Sub) { [void]$s.Children.Add((New-Text $Sub '#56647A' 12.5 -OneLine)) }
     if ($Gauge) {
-        $line = New-Gauge -Key "s:$Gauge" -Words (New-Text '' '#56647A' 13) -Free $Free -Total $Total
+        $line = New-Gauge -Key "s:$Gauge" -Words (New-Text '' '#56647A' 12.5) -Free $Free -Total $Total
         $line.Margin = '0,7,0,5'; $line.Width = [math]::Min($Width, 190); $line.HorizontalAlignment = 'Left'
         [void]$s.Children.Add($line); [void]$s.Children.Add($App.Gauge["s:$Gauge"].Text)
     }
@@ -162,7 +162,7 @@ function New-Label {
 
 function New-DiskLabel {
     # A volume by the name Explorer gives it, then the disk it stands on.
-    param($Disk, [double]$Width, $Volume, [string]$Mark = '', [object[]]$Below = @())
+    param($Disk, [double]$Width, $Volume, [string]$Mark = '', [object[]]$Below = @(), [switch]$Short)
     $v = @($Disk.volumes | Where-Object { $null -ne $_ })
     if ($null -eq $Volume) { $Volume = @($v | Sort-Object { -not $_.size })[0]; $Below = @(@($v | Where-Object { $_ -ne $Volume }) + $Below) }
     $a = @{ Title = (Get-DiskName $Disk); Mark = $Mark; Width = $Width; Tip = (Format-Size $Disk.size); Note = '' }
@@ -170,6 +170,7 @@ function New-DiskLabel {
         $a.Title = Get-VolumeName $Volume ([bool]$Disk.outside); $a.Sub = Get-DiskModel $Disk
         if ($Volume.size) { $a.Gauge = $Volume.letter; $a.Free = $Volume.free; $a.Total = $Volume.size } else { $a.Note = L 'window.disk.nosize' 'Free space: not read' }
         $a.Lock = $Volume.encryption
+        if ($Short) { $a.Lock = ''; $a.Tip = "$($a.Sub)`n$($a.Tip)"; $a.Sub = '' }
     } else { $a.Note = Format-Size $Disk.size }
     $s = New-Label @a
     $rest = @($Below | Where-Object { $_ } | ForEach-Object { if ($_.letter) { $_.letter } else { $_ } })
@@ -308,7 +309,7 @@ function Show-Scene {
     # Cables first, so that they come out from under the PC.
     $slot = @{ Left = $null; Right = $null; More = @() }; $read = $null -ne $rec -and $null -ne $rec.disks
     if ($read) { $slot = Get-DriveSlot $rec }
-    $drives = @(); $lx = $dx + 266 * $k; $ly = $dy + 604 * $k; $rx = $dx + 1000 * $k; $ry = $dy + 720 * $k
+    $drives = @(); $lx = $dx + 266 * $k; $ly = $dy + 604 * $k; $rx = $dx + 980 * $k; $ry = $dy + 720 * $k
     foreach ($side in @('Left', 'Right')) {
         $d = $slot[$side]; $ox = if ($side -eq 'Left') { $lx } else { $rx }; $oy = if ($side -eq 'Left') { $ly } else { $ry }
         if ($null -eq $d) { continue }
@@ -353,7 +354,7 @@ function Show-Scene {
 
     # Names and figures, each tied to its part.
     $tag = New-Object System.Windows.Controls.Canvas; [void]$front.Children.Add($tag)
-    $rightX = $dx + 1108 * $k; $rightW = [math]::Min([double]230, $w - $rightX - 14); $leftW = [math]::Max(110, [math]::Min([double]220, $lx - $left - 40 * $k))
+    $rightX = $dx + 1072 * $k; $rightW = [math]::Min([double]230, $w - $rightX - 14); $leftW = [math]::Max(110, [math]::Min([double]220, $lx - $left - 40 * $k))
     $none = L 'window.fact.unknown' 'not read'; $broken = L 'window.fact.broken' 'could not be shown'
     $lead = {
         param($From, $To, $Bend)
@@ -362,7 +363,7 @@ function Show-Scene {
         Add-At $tag $c ($From[0] - 4.5) ($From[1] - 4.5)
     }
     if ($null -ne $rec) {
-        $cpuY = $dy + 484 * $k; $memY = $dy + 300 * $k
+        $cpuY = $dy + 484 * $k; $memY = $dy + 236 * $k
         # Nothing stands between this name and the bend of its line.
         $bend = $x - 226 * $k; $cpuW = [math]::Max($leftW, [math]::Min([double]260, $bend - $left - 24))
         $cpu = Invoke-Part 'processor in the drawing' {
@@ -381,30 +382,35 @@ function Show-Scene {
             } else { New-Label -Title (L 'window.live.memory.name' 'Memory') -Note $none -Width $rightW }
         } { New-Label -Title (L 'window.live.memory.name' 'Memory') -Note $broken -Width $rightW }
         Add-At $tag $mem $rightX $memY
-        & $lead (& $at 330 50 (-262 + 28)) @(($rightX - 12), ($memY + 10)) ($rightX - 78 * $k)
+        & $lead (& $at 330 50 (-262 + 28)) @(($rightX - 12), ($memY + 10)) ($rightX - 40 * $k)
         # Every volume inside, as many as there is room for; the others by letter.
         $mem.Measure((New-Object System.Windows.Size($rightW, 400)))
-        $diskY = [math]::Max($dy + 420 * $k, $memY + $mem.DesiredSize.Height + 14); $y2 = $diskY; $end = $ry - 24 * $k
+        $diskY = [math]::Max($dy + 356 * $k, $memY + $mem.DesiredSize.Height + 14); $y2 = $diskY; $end = $ry - 18 * $k; $short = $false
         $todo = @($inside | ForEach-Object { $d = $_; $n = @($d.volumes | Where-Object { $_ }); if ($n.Count -eq 0) { @{ Disk = $d; Volume = $null } } else { foreach ($q in $n) { @{ Disk = $d; Volume = $q } } } })
         $todo = @($todo | Sort-Object { -not ($_.Volume -and $_.Volume.system) }, { -not ($_.Volume -and $_.Volume.size) })
         for ($i = 0; $i -lt [math]::Max(1, $todo.Count); $i++) {
             $make = {
-                param([int]$From)
+                param([int]$From, [bool]$Short)
                 $below = @($todo | Select-Object -Skip ($From + 1) | ForEach-Object { if ($_.Volume) { $_.Volume } else { Get-DiskName $_.Disk } })
                 Invoke-Part 'disk in the drawing' {
                     if ($todo.Count -eq 0) { New-Label -Title (L 'window.live.disks' 'Disks') -Note $none -Width $rightW }
                     elseif ($null -eq $todo[$From].Volume) { New-DiskLabel $todo[$From].Disk $rightW -Below $below }
-                    else { New-DiskLabel $todo[$From].Disk $rightW -Volume $todo[$From].Volume -Below $below }
+                    else { New-DiskLabel $todo[$From].Disk $rightW -Volume $todo[$From].Volume -Below $below -Short:$Short }
                 } { New-Label -Title (L 'window.live.disks' 'Disks') -Note $broken -Width $rightW }
             }
-            # Would the next one fit, under this one without its "further down" line?
-            $disk = & $make $i; $disk.Measure((New-Object System.Windows.Size($rightW, 400))); $tall = $disk.DesiredSize.Height
-            $next = ($i + 1) -lt $todo.Count -and ($y2 + 2 * $tall + 6) -le $end
-            if ($next) { $rest = $disk.Children[$disk.Children.Count - 1]; $disk.Children.Remove($rest); $tall -= 22 }
+            # In full, or the name and the space only, or a letter on the line
+            # before: what fits above the drive at the foot of the drawing.
+            $size = { param($e) $e.Measure((New-Object System.Windows.Size($rightW, 400))); $e.DesiredSize.Height }
+            $disk = & $make $i $short; $tall = & $size $disk
+            if (($i + 1) -lt $todo.Count) {
+                $bare = $tall - 22; $fits = $false
+                foreach ($short in @($false, $true)) { if (($y2 + $bare + 12 + (& $size (& $make ($i + 1) $short))) -le $end) { $fits = $true; break } }
+                if ($fits) { $disk.Children.RemoveAt($disk.Children.Count - 1); $tall = $bare }
+            } else { $fits = $false }
             Add-At $tag $disk $rightX $y2; $y2 += $tall + 12
-            if (-not $next) { break }
+            if (-not $fits) { break }
         }
-        & $lead (& $at 356 143 (-262 + 14)) @(($rightX - 12), ($diskY + 10)) ($rightX - 60 * $k)
+        & $lead (& $at 356 143 (-262 + 14)) @(($rightX - 12), ($diskY + 10)) ($rightX - 28 * $k)
         foreach ($d in $drives) {
             Invoke-Part 'drive in the drawing' {
                 if ($d.Side -eq 'Left') { Add-At $tag (New-DiskLabel $d.Disk $leftW -Mark (Get-PlugMark $d.Disk)) $left ($dy + 596 * $k) }
@@ -436,7 +442,7 @@ function Show-Todo {
     $s = @($App.State.Scans); $diff = Get-WindowDifference -Scans $s
     if ($diff.Fixed.Count -gt 0) { [void]$ui.Todo.Children.Add((New-Text (L 'window.todo.fixed' 'Corrected since {date}: {rules}.' @{ date = (Format-Day $s[-2].At); rules = (@($diff.Fixed | ForEach-Object { "R$_" }) -join ', ') }) '#7FE3C2' 13.5 'Medium' '0,0,0,12')) }
     if ($all.Count -eq 0) { return }
-    [void]$ui.Todo.Children.Add((New-Text (L 'window.todo.title' 'In this order') '#A9C1E2' 13 'Semi' '0,0,0,8'))
+    [void]$ui.Todo.Children.Add((New-Text (L 'window.todo.title' 'To do, in this order') '#A9C1E2' 13 'Semi' '0,0,0,8'))
     $ui.Hero.Measure((New-Object System.Windows.Size($ui.PanelColumn.Width.Value, 4000)))
     $left = $ui.Scene.MinHeight - $ui.Hero.DesiredSize.Height - 40; $wide = $ui.PanelColumn.Width.Value - 64; $i = 0
     foreach ($x in $all) {

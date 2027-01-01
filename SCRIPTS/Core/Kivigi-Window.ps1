@@ -676,8 +676,9 @@ function Show-Hero {
 function Format-Size {
     param($Gb)
     if ($null -eq $Gb) { return (L 'window.fact.unknown' 'not read') }
-    # As Explorer writes it: 1 TB is 1024 GB.
-    if ([double]$Gb -ge 1000) { return (L 'window.size.tb' '{size} TB' @{ size = ([double]$Gb / 1024).ToString('0.0', $script:Culture) }) }
+    # As Explorer writes it: 1 TB is 1024 GB, and nothing is rounded up.
+    if ([double]$Gb -ge 1000) { return (L 'window.size.tb' '{size} TB' @{ size = ([math]::Floor([double]$Gb / 10.24) / 100).ToString('0.##', $script:Culture) }) }
+    if ([double]$Gb -ge 100) { $Gb = [math]::Floor([double]$Gb) }
     return (L 'window.fact.gb' '{size} GB' @{ size = ([double]$Gb).ToString($(if ([double]$Gb -ge 100) { '0' } else { '0.#' }), $script:Culture) })
 }
 
@@ -855,9 +856,9 @@ function Get-AdviceText {
         $c = Get-Correction; $auto = @($c.Auto | ForEach-Object { $_.Rule }); $first = @(@($n | Where-Object { $auto -contains $_ }) + $n)[0]
         $m = Get-Measure $first
         $how = if ($auto -contains $first) { L 'window.fix.by.auto' 'AutoFix' } elseif ($c.Cards.ContainsKey([int]$first)) { L 'window.fix.by.guide' 'Command guide' } else { L 'window.fix.by.report' 'By hand, see the report' }
-        if ($m.Time) { $how = L 'window.fix.about' '{how}, about {time}' @{ how = $how; time = $m.Time } }
+        if ($m.Time) { $how = L 'window.fix.about' '{how}, about {time}' @{ how = $how; time = ($m.Time -replace ' ', [string][char]0xA0) } }
         $go = @((L 'window.advice.go' '{rule}: {how}' @{ rule = "R$first"; how = $how }), "rule:$first")
-        $title = $m.Before; $why = $m.Risk
+        $title = $m.Before; $why = $m.Risk; if ($why -notmatch '[.!?]$') { $why += '.' }
     }
     switch ($Advice.Kind) {
         'stick' {
@@ -1192,6 +1193,8 @@ function Set-Layout {
     $ui.Body.LayoutTransform = New-Object System.Windows.Media.ScaleTransform($k, $k)
     $App.MiniRing = if ($tall) { 104 } else { 84 }
     $ui.PanelColumn.Width = Get-Length "$panel"
+    # A message stands over the drawing, never over the list of what to do.
+    $ui.Toast.Margin = New-Object System.Windows.Thickness(116, 0, ($panel + 20), 118)
     if ($null -ne $App.State) { Show-Page }
 }
 

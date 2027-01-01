@@ -5516,7 +5516,7 @@
     "scene.empty": "Un support branché apparaît ici",
     "scene.unread": "Supports externes : non lus",
     "todo.fixed": "Corrigé depuis le {date} : {rules}.",
-    "todo.title": "Dans cet ordre",
+    "todo.title": "À faire, dans cet ordre",
     "todo.less": "Voir moins",
     "todo.more": "Voir {count} de plus",
     "fix.one": "Corriger la règle {number}",

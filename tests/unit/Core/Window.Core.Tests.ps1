@@ -130,7 +130,7 @@ Describe 'The Kivigi window (Windows), numbers as in <Culture>' -Tag 'Slow' -Ski
             $n = Open-Window -Language 'fr' -Steps 'advice|say:before|shot:50-poste|plug:Seagate Portable|say:plugged|shot:51-poste-branche|view:1920x1040|say:big|shot:52-poste-grand|unplug:Seagate Portable|say:out'
         } finally { Remove-Item -LiteralPath $file }
         $w = Get-Words $n.before
-        foreach ($x in @('Intel Core i5-1340P', 'Samsung PM9A1', '212 Go libres sur 477 Go', 'Disque local \(C:\)', 'Lecteur USB \(E:\)', 'Chiffrez le support de Kivigi', '2 .crans', 'HP LaserJet M404', 'En direct, lu . \d\d:\d\d:\d\d', 'WD Elements n.est plus l.', '1 disque interne, 1 support externe\.')) { $w | Should -Match $x }
+        foreach ($x in @('Intel Core i5-1340P', 'Samsung PM9A1', '212 Go libres sur 476 Go', 'Disque local \(C:\)', 'Lecteur USB \(E:\)', 'Chiffrez le support de Kivigi', '2 .crans', 'HP LaserJet M404', 'En direct, lu . \d\d:\d\d:\d\d', 'WD Elements n.est plus l.', '1 disque interne, 1 support externe\.')) { $w | Should -Match $x }
         $w | Should -Not -Match 'Seagate'
         # The bars say what the words say: 9.4 of 16, 212.4 of 476.9, 41.8 of 57.3.
         foreach ($b in @(0.41, 0.55, 0.27)) { @($n.before.Bars) | Should -Contain $b }
@@ -148,8 +148,11 @@ Describe 'The Kivigi window (Windows), numbers as in <Culture>' -Tag 'Slow' -Ski
         $n = Open-Window @a -Steps 'view:1305x900|say:before|shot:70-deux-disques|plug:USB DISK 3.0,E:,GIGASTONE,117,80|say:plugged|shot:71-cle|view:1920x1040|say:big|shot:72-cle-grand|view:1100x700|say:small|shot:73-cle-petit|windows:storage|rule:15|say:go'
         foreach ($p in @('before', 'plugged', 'big', 'small')) {
             $w = Get-Words $n.$p
-            foreach ($x in @('Acer \(C:\)', 'PISO \(D:\)', 'ST2000LM015', 'Peu de place sur Acer \(C:\)', 'PISO \(D:\) a 464 Go libres, mais n.est pas chiffr', 'Un mot de passe devin. ouvre les dossiers partag')) { $w | Should -Match $x }
+            foreach ($x in @('Acer \(C:\)', 'PISO \(D:\)', 'ST2000LM015', '464 Go libres sur 1,81 To', 'Un mot de passe devin. ouvre les dossiers partag')) { $w | Should -Match $x }
         }
+        foreach ($p in @('before', 'plugged', 'big')) { foreach ($x in @('Peu de place sur Acer \(C:\)', 'PISO \(D:\) a 464 Go libres, mais n.est pas chiffr')) { Get-Words $n.$p | Should -Match $x } }
+        # Both disks in the drawing itself, at the size of an ordinary window.
+        foreach ($p in @('before', 'plugged', 'big')) { @($n.$p.Drawn) -join '|' | Should -Match 'Acer \(C:\).*PISO \(D:\)' }
         Get-Words $n.before | Should -Match 'Une cl. USB peut lancer un programme'
         $n.before.Todo[0] | Should -Be 'rule:10'
         foreach ($p in @('plugged', 'big', 'small')) { Get-Words $n.$p | Should -Match 'GIGASTONE \(E:\) est branch., et ici une cl. USB peut lancer un programme'; $n.$p.Todo[0] | Should -Be 'rule:15' }
@@ -188,7 +191,7 @@ Describe 'The Kivigi window (Windows), numbers as in <Culture>' -Tag 'Slow' -Ski
         $n = Open-Window -Language 'fr' -Steps 'view:1920x1040|spoil:processor|say:spoiled|shot:54-panne' -Faulty
         $w = Get-Words $n.spoiled
         $w | Should -Match "Processeur\n(impossible . afficher)"
-        foreach ($x in @('212 Go libres sur 477 Go', '41,8 Go libres sur 57,3 Go', 'HP LaserJet M404', 'En direct, lu . \d\d:\d\d:\d\d')) { $w | Should -Match $x }
+        foreach ($x in @('212 Go libres sur 476 Go', '41,8 Go libres sur 57,3 Go', 'HP LaserJet M404', 'En direct, lu . \d\d:\d\d:\d\d')) { $w | Should -Match $x }
         $n.spoiled.Said | Should -Match '^Une partie de cette page n.a pas pu s.afficher\. Le reste fonctionne\. Le d.tail est dans LOGS\\window\.log\.$'
         "$w $($n.spoiled.Said)" | Should -Not -Match 'many|Int32|Exception'
         Get-Content -LiteralPath (Join-Path $script:Stick 'LOGS\window.log') -Raw -Encoding UTF8 | Should -Match '\[processor.*many'

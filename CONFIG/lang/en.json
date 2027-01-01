@@ -5516,7 +5516,7 @@
     "scene.empty": "Plug in a drive: it appears here",
     "scene.unread": "External drives: not read",
     "todo.fixed": "Corrected since {date}: {rules}.",
-    "todo.title": "In this order",
+    "todo.title": "To do, in this order",
     "todo.less": "Show fewer",
     "todo.more": "Show {count} more",
     "fix.one": "Correct rule {number}",
