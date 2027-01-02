@@ -90,6 +90,8 @@ BeforeAll {
         'SCRIPTS\Templates\kivigi-window.xaml'
         'SCRIPTS\Templates\kivigi-machine.xaml'
         'SCRIPTS\Core\Kivigi-WindowScene.ps1'
+        'SCRIPTS\Core\Kivigi-WindowPart.ps1'
+        'SCRIPTS\Core\Kivigi-WindowScan.ps1'
         'SCRIPTS\Compliance\Build-ANSSIData.ps1'
         'SCRIPTS\Templates\anssi-diagnostic.html'
         'SCRIPTS\Templates\fleet-dashboard.html'

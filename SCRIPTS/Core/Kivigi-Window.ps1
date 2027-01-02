@@ -43,6 +43,7 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Sys
 $coreDir    = Join-Path $Root 'SCRIPTS\Core'
 $reportsDir = Join-Path $Root 'REPORTS'   # where every tool writes
 $progressFile = Join-Path $reportsDir 'window-scan.json'
+$logsDir    = Join-Path $Root 'LOGS'      # where the tools write what they read
 $faultLog   = Join-Path $(if ($OutputRoot) { $OutputRoot } else { $Root }) 'LOGS\window.log'
 $modelPath  = Join-Path $coreDir 'Kivigi-WindowModel.psm1'
 Import-Module $modelPath -DisableNameChecking
@@ -68,6 +69,8 @@ $App = @{
     Wide = $false; Tall = $false; Huge = $false; Layout = ''; MiniRing = 84; Rule = 0; Plugged = @{}; AllAdvice = $false; Levels = ''; Drawn = $false
     Note = $null; Progress = $null; BusySince = [datetime]::MinValue; LookAt = [datetime]::MinValue; Admin = $null
     Live = $null; LiveSpace = $null; LiveKey = ''; LiveAt = [datetime]::MinValue; FullAt = [datetime]::MinValue; Hardware = $null; HardwareAt = $null; Gauge = @{}; Seen = $null; Faults = @{}
+    Part = ''; Lift = ''; Spot = @{}; Advice = @()
+    Pick = 0; Halt = ''; Fresh = ''; LastRun = $null; ReadSign = ''; ReadClock = $null
 }
 
 # ============================================================
@@ -83,10 +86,10 @@ $ui = @{}
 foreach ($n in @('Root', 'Version', 'Test', 'TestText', 'FindTool', 'FindText', 'CapMin', 'CapMax', 'CapClose', 'Who', 'WhoPc', 'WhoClient', 'Body', 'NavHome',
         'NavHomeTitle', 'NavRead', 'NavReadTitle', 'NavFix', 'NavFixTitle', 'NavProve', 'NavProveTitle', 'NavTools', 'NavToolsTitle', 'Scroll', 'Scene',
         'PanelColumn', 'Stage', 'StageHome', 'SceneBack', 'Glass', 'RingBox', 'Ring', 'RingCount', 'LegendBox', 'RingText', 'Legend', 'SceneFront', 'Titles', 'Sub',
-        'Head', 'LiveDot', 'LiveText', 'Strip', 'MoreButton', 'StripItems', 'StageFix', 'FixArt', 'FixTitles', 'FixTabs', 'Hero', 'Note', 'NoteDot', 'NoteText',
+        'Head', 'LiveDot', 'LiveText', 'Strip', 'MoreButton', 'StripItems', 'StageFix', 'FixArt', 'FixTitles', 'FixTabs', 'StageRead', 'ReadArt', 'ReadTitles', 'ReadStrip', 'ReadPanel', 'FollowButton', 'Hero', 'Note', 'NoteDot', 'NoteText',
         'NoteLog', 'HeroKicker', 'HeroTitle', 'HeroText', 'HeroBusy', 'HeroSteps', 'HeroAct', 'HeroButton', 'HeroButtonText', 'OtherButton', 'WhyButton', 'Why',
-        'WhyList', 'Todo', 'FixPanel', 'Below', 'StepTitles', 'StepHead', 'StepSub', 'PageHome', 'LiveTitle', 'Cable', 'Inside', 'PcPicture', 'Outside',
-        'ThenText', 'PastTitle', 'PastNone', 'PastBox', 'Past', 'FirstScan', 'ListCard', 'ListTitle', 'List', 'Rules', 'CopySheet', 'PcTitle', 'PcFacts',
+        'WhyList', 'Todo', 'PartPanel', 'FixPanel', 'Below', 'StepTitles', 'StepHead', 'StepSub', 'PageHome', 'FirstCard', 'FirstTitle', 'FirstNote', 'Known',
+        'ThenText', 'PastTitle', 'PastBox', 'Past', 'FirstScan', 'ListCard', 'ListTitle', 'List', 'Rules', 'CopySheet', 'FullTitle', 'Full',
         'PageStep', 'Toast', 'ToastText', 'Veil', 'Dialog', 'DialogTitle', 'DialogText', 'DialogInput', 'DialogFoot', 'NoClient', 'DialogClose', 'DialogList')) {
     $ui[$n] = $win.FindName($n)
     if ($null -eq $ui[$n]) { throw "kivigi-window.xaml has no $n." }
@@ -147,6 +150,7 @@ function Get-VerdictName {
     }
 }
 
+function Get-SaidText { param($Said) if ($null -eq $Said) { return '' }; return "$(if ($script:French) { $Said.fr } else { $Said.en })" }
 function Get-RuleName { param([int]$Number) return (Get-LocaleString -Key "report.anssi.rules.R$Number.name" -Default "R$Number") }
 
 function Get-RuleTip {
@@ -634,7 +638,7 @@ function Show-Progress {
 function Show-Hero {
     $busy = [bool]$App.BusyTool
     Show-Note
-    $ui.HeroSteps.Visibility = if ($App.BusyTool -eq 'SCAN') { 'Visible' } else { 'Collapsed' }
+    $ui.HeroSteps.Visibility = if ($App.BusyTool -eq 'SCAN') { 'Visible' } else { 'Collapsed' }; $ui.FollowButton.Visibility = $ui.HeroSteps.Visibility
     $ui.HeroBusy.Visibility = if ($busy) { 'Visible' } else { 'Collapsed' }
     $ui.HeroAct.Visibility  = if ($busy) { 'Collapsed' } else { 'Visible' }
     if ($busy) {
@@ -667,8 +671,10 @@ function Show-Hero {
     }
 }
 
-# The drawings have a file of their own.
+# The drawings have a file of their own, and so do the parts of the PC.
 . (Join-Path $coreDir 'Kivigi-WindowScene.ps1')
+. (Join-Path $coreDir 'Kivigi-WindowPart.ps1')
+. (Join-Path $coreDir 'Kivigi-WindowScan.ps1')
 
 # ============================================================
 # THIS PC AND WHAT IS CONNECTED TO IT, LIVE
@@ -716,7 +722,8 @@ function Get-DiskKey { param($Disk) return "$($Disk.model)|$(@($Disk.volumes | W
 function Get-GaugeColor {
     # The same rule as the advice. Memory has no such rule: nine tenths.
     param([string]$Key, $Free, $Total)
-    $v = $null; if ($null -ne $App.Hardware) { $v = @($App.Hardware.disks | Where-Object { $_ -and -not $_.outside } | ForEach-Object { $_.volumes } | Where-Object { $_ -and $_.letter -eq $Key })[0] }
+    # s:, p: and t: say where the gauge stands, not which volume it is.
+    $Key = $Key -replace '^[spt]:(?=.)', ''; $v = $null; if ($null -ne $App.Hardware) { $v = @($App.Hardware.disks | Where-Object { $_ -and -not $_.outside } | ForEach-Object { $_.volumes } | Where-Object { $_ -and $_.letter -eq $Key })[0] }
     if ($null -eq $v) { return $(if ([double]$Free / [double]$Total -lt 0.1) { '#E5484D' } else { '#1A6BBC' }) }
     switch (Get-SpaceLevel $Free $Total ([bool]$v.system)) { 'full' { return '#E5484D' } 'tight' { return '#D98A00' } }
     return '#1A6BBC'
@@ -727,10 +734,11 @@ function Set-Gauge {
     param([string]$Key, $Free, $Total)
     if ($null -eq $Free -or -not $Total) { return }
     $used = [math]::Max([double]0, [math]::Min([double]1, 1 - [double]$Free / [double]$Total))
-    # The same figure may stand twice: in the drawing and on its card.
-    foreach ($g in @($App.Gauge[$Key], $App.Gauge["s:$Key"])) {
+    # The same figure may stand in the drawing, in the panel and in the list.
+    foreach ($g in @($App.Gauge[$Key], $App.Gauge["s:$Key"], $App.Gauge["p:$Key"], $App.Gauge["t:$Key"])) {
         if ($null -eq $g) { continue }
         $g.Text.Text = L 'window.live.free' '{free} free of {total}' @{ free = (Format-Size $Free); total = (Format-Size $Total) }
+        if ($null -eq $g.Bar) { continue }
         $g.Full.Width = New-Object System.Windows.GridLength([math]::Max([double]0.001, $used), [System.Windows.GridUnitType]::Star)
         $g.Rest.Width = New-Object System.Windows.GridLength([math]::Max([double]0.001, 1 - $used), [System.Windows.GridUnitType]::Star)
         $g.Bar.Background = Get-Brush (Get-GaugeColor $Key $Free $Total)
@@ -751,17 +759,33 @@ function New-Gauge {
     return $line
 }
 
+function Get-LockKey {
+    # The encryption of a volume, and why it is not known when it is not.
+    param($Volume)
+    $why = "$($Volume.why)"
+    if ($Volume.encryption -ne 'unread' -or -not $why) { return "$($Volume.encryption)" }
+    if ($why -eq 'refused' -and -not $App.State.Fact.IsAdmin) { $why = 'rights' }
+    return "unread-$why"
+}
+
 function New-LockLine {
-    param([string]$Lock)
+    param([string]$Lock, [switch]$Dark)
     $text = switch ($Lock) {
         'on'     { L 'window.live.crypt.on' 'Encrypted' }
         'off'    { L 'window.live.crypt.off' 'Not encrypted' }
         'locked' { L 'window.live.crypt.locked' 'Encrypted and locked' }
+        'paused' { L 'window.live.crypt.paused' 'Encrypted, protection suspended' }
+        'busy'   { L 'window.live.crypt.busy' 'Encryption not finished' }
+        'unread-rights'   { L 'window.live.crypt.rights' 'Encryption not read: administrator rights needed' }
+        'unread-refused'  { L 'window.live.crypt.refused' 'Encryption not read: Windows did not answer' }
+        'unread-dynamic'  { L 'window.live.crypt.dynamic' 'No BitLocker on a dynamic disk' }
+        'unread-unlisted' { L 'window.live.crypt.unlisted' 'Encryption not read: not in the BitLocker list' }
         default  { L 'window.live.crypt.unread' 'Encryption not read' }
     }
-    $row = New-Object System.Windows.Controls.StackPanel; $row.Orientation = 'Horizontal'; $row.Margin = '0,3,0,0'
-    $color = $(if ($Lock -eq 'off') { '#8A5200' } elseif ($Lock -in @('on', 'locked')) { '#0B6B52' } else { '#56647A' })
-    $k = New-Icon $(if ($Lock -eq 'off') { 'lock-open' } else { 'lock-keyhole' }) $color 13; $k.Margin = '0,0,5,0'
+    $row = New-Object System.Windows.Controls.DockPanel; $row.Margin = '0,3,0,0'
+    $color = $(if ($Lock -in @('off', 'paused', 'busy', 'unread-dynamic')) { '#8A5200' } elseif ($Lock -in @('on', 'locked')) { '#0B6B52' } else { '#56647A' })
+    if ($Dark) { $color = switch ($color) { '#8A5200' { '#FFC978' } '#0B6B52' { '#7FE3C2' } default { '#C5D5EA' } } }
+    $k = New-Icon $(if ($Lock -eq 'off') { 'lock-open' } else { 'lock-keyhole' }) $color 13; $k.Margin = '0,2,5,0'; $k.VerticalAlignment = 'Top'; [System.Windows.Controls.DockPanel]::SetDock($k, 'Left')
     [void]$row.Children.Add($k); [void]$row.Children.Add((New-Text $text $color 12.5))
     return $row
 }
@@ -769,56 +793,6 @@ function New-LockLine {
 function Get-ScreenName {
     param([object[]]$Screen)
     return @($Screen | ForEach-Object { if ($_.inside) { L 'window.live.screen.inside' 'Built-in screen' } elseif ($_.name) { $_.name } else { L 'window.live.screen.noname' 'Screen without a name' } })
-}
-
-function New-Tile {
-    # One thing in the PC or connected to it. Gauges: key, prefix, free, total.
-    param([string]$Icon, [string]$Title, [string]$Note, [string]$Sub = '', [object[]]$Gauges = @(), [string]$Lock = '', [string]$Mark = '', [switch]$Fresh, [switch]$Bad)
-    $b = New-Object System.Windows.Controls.Border
-    $b.Background = Get-Brush '#F4F7FB'; $b.CornerRadius = 11; $b.Padding = '12,9'; $b.Margin = '5'; $b.BorderThickness = 1.5
-    $b.BorderBrush = Get-Brush $(if ($Bad) { '#E5484D' } elseif ($Fresh) { '#14A37F' } else { '#E2E8F1' })
-    $d = New-Object System.Windows.Controls.DockPanel
-    $i = New-Icon $Icon '#1A6BBC' 24; $i.Margin = '0,1,11,0'; $i.VerticalAlignment = 'Top'
-    [System.Windows.Controls.DockPanel]::SetDock($i, 'Left'); [void]$d.Children.Add($i)
-    $s = New-Object System.Windows.Controls.StackPanel
-    $t = New-Text $Title '#0F1E36' 13.5 'Semi' -OneLine
-    [void]$s.Children.Add($t)
-    if ($Mark) { [void]$s.Children.Add((New-Text $Mark '#0B6B52' 12 'Semi' '0,1,0,0' -OneLine)) }
-    foreach ($x in @($Sub, $Note)) { if ($x) { [void]$s.Children.Add((New-Text $x '#56647A' 12.5 'Body' '0,1,0,0' -OneLine)) } }
-    foreach ($g in $Gauges) {
-        $words = New-Text '' '#56647A' 12.5 -OneLine
-        [void]$s.Children.Add((New-Gauge -Key $g.Key -Words $words -Free $g.Free -Total $g.Total))
-        $row = New-Object System.Windows.Controls.DockPanel
-        if ($g.Name) { $n = New-Text $g.Name '#0F1E36' 12.5 'Semi' '0,0,6,0'; [System.Windows.Controls.DockPanel]::SetDock($n, 'Left'); [void]$row.Children.Add($n) }
-        [void]$row.Children.Add($words); [void]$s.Children.Add($row)
-    }
-    if ($Lock) { [void]$s.Children.Add((New-LockLine $Lock)) }
-    [void]$d.Children.Add($s); $b.Child = $d
-    $b.ToolTip = @(@($Title, $Mark, $Sub, $Note) | Where-Object { $_ }) -join "`n"
-    if ($Fresh) { Start-Fade $b 0 600 }
-    return $b
-}
-
-function New-DiskTile {
-    param($Disk, [object[]]$Added = @(), [object[]]$Fresh = @())
-    $v = @($Disk.volumes | Where-Object { $null -ne $_ })
-    $read = @($v | Where-Object { $_.size })
-    $gauges = @($read | ForEach-Object { @{ Key = $_.letter; Name = $(if ($v.Count -gt 1) { $_.letter } else { '' }); Free = $_.free; Total = $_.size } })
-    # One word for the disk: the weakest of its volumes.
-    $lock = ''
-    foreach ($x in @('on', 'locked', 'unread', 'off')) { if (@($v | Where-Object { $_.encryption -eq $x }).Count -gt 0) { $lock = $x } }
-    $mark = ''
-    if ($Disk.own) { $mark = L 'window.live.own' 'The Kivigi drive' }
-    elseif ($Added -contains $Disk) { $mark = L 'window.live.new' 'New since the scan' }
-    $kind = if ($Disk.outside) { L 'window.live.kind.outside' 'External' } else { $Disk.kind }
-    $health = switch ($Disk.health) {
-        'good'    { L 'window.live.health.good' 'healthy' }
-        'warning' { L 'window.live.health.warning' 'Windows warns about it' }
-        'bad'     { L 'window.live.health.bad' 'faulty' }
-        default   { L 'window.live.health.unread' 'health not read' }
-    }
-    return (New-Tile -Icon $(if ($Disk.outside) { 'usb' } else { 'hard-drive' }) -Title (Get-DiskName $Disk) -Mark $mark -Sub $(if ($v.Count -gt 0) { Get-DiskModel $Disk } else { '' }) -Note (@(@($kind, (Format-Size $Disk.size), $health) | Where-Object { $_ }) -join ', ') `
-        -Gauges $gauges -Lock $lock -Fresh:($Fresh -contains $Disk) -Bad:($Disk.health -in @('warning', 'bad')))
 }
 
 function Get-PlugText {
@@ -895,7 +869,9 @@ function Get-AdviceText {
             if ($null -ne $r) {
                 $a = @{ disk = (Get-VolumeName $r $false); free = (& $gb $r.free) }
                 # Files must not leave an encrypted disk for an open one unnoticed.
-                $why += ' ' + $(if ($v.encryption -eq 'on' -and $r.encryption -eq 'off') { L 'window.advice.room.open' '{disk} has {free} free, but it is not encrypted.' $a } else { L 'window.advice.room.other' '{disk} has {free} free: files can move there.' $a })
+                $why += ' ' + $(if ($v.encryption -eq 'on' -and $r.why -eq 'dynamic') { L 'window.advice.room.dynamic' '{disk} has {free} free, but BitLocker cannot protect it.' $a }
+                    elseif ($v.encryption -eq 'on' -and $r.encryption -eq 'off') { L 'window.advice.room.open' '{disk} has {free} free, but it is not encrypted.' $a }
+                    elseif ($v.encryption -eq 'on' -and $r.encryption -eq 'unread') { L 'window.advice.room.unread' '{disk} has {free} free, but Kivigi does not know if it is encrypted.' $a } else { L 'window.advice.room.other' '{disk} has {free} free: files can move there.' $a })
             }
             $go = $space
         }
@@ -917,18 +893,14 @@ function Get-SpaceKey {
 
 function Show-Live {
     # Draws the PC again, when something came, went, or the page changed size.
-    $h = $App.Hardware
-    $ui.LiveTitle.Text = L 'window.live.title' 'This PC and what is connected to it'
-    foreach ($p in @($ui.Inside, $ui.Outside, $ui.PcPicture)) { $p.Children.Clear() }
-    $App.Gauge = @{}
+    $h = $App.Hardware; $App.Gauge = @{}
     if ($null -eq $h) {
-        $ui.LiveText.Text = L 'window.live.wait' 'Reading...'; $ui.Cable.Visibility = 'Collapsed'; $ui.ThenText.Visibility = 'Collapsed'
-        Show-Scene; Show-Todo
+        $ui.LiveText.Text = L 'window.live.wait' 'Reading...'; $ui.ThenText.Visibility = 'Collapsed'
+        Show-Scene; Show-Panel; Show-Full
         return
     }
-    $ui.Cable.Visibility = 'Visible'
     $then = $App.State.Hardware
-    $diff = Compare-HardwareDisk -Before $then -Now $h
+    $App.Added = @((Compare-HardwareDisk -Before $then -Now $h).Added)
     # What was plugged in while the window was open comes in gently.
     $fresh = @(); if ($null -ne $App.Seen) { $fresh = @((Compare-HardwareDisk -Before $App.Seen -Now $h).Added) }
     $App.Seen = $h
@@ -936,74 +908,11 @@ function Show-Live {
     foreach ($k in @($App.Plugged.Keys)) { if (@($h.disks | Where-Object { $_ -and $_.outside -and (Get-DiskKey $_) -eq $k }).Count -eq 0) { $App.Plugged.Remove($k) } }
     if (-not $App.BusyTool) { foreach ($d in @($fresh | Where-Object { $_.outside } | Select-Object -First 1)) { Show-Toast (Get-PlugText $d) 12 } }
 
-    # Inside.
-    $none = L 'window.fact.unknown' 'not read'; $broken = L 'window.fact.broken' 'could not be shown'
-    $in = @(); $out = @()
-    $in += @(Invoke-Part 'processor' {
-        if ($null -ne $h.processor) { New-Tile -Icon 'cpu' -Title $h.processor.name -Note (L 'window.live.cores' '{count} {count|core|cores}' @{ count = [int]$h.processor.cores }) }
-        else { New-Tile -Icon 'cpu' -Title (L 'window.live.processor' 'Processor') -Note $none }
-    } { New-Tile -Icon 'cpu' -Title (L 'window.live.processor' 'Processor') -Note $broken })
-    $in += @(Invoke-Part 'memory' {
-        if ($null -ne $h.memory) {
-            $g = @(); if ($null -ne $h.memory.free) { $g = @(@{ Key = 'memory'; Name = ''; Free = $h.memory.free; Total = $h.memory.total }) }
-            New-Tile -Icon 'memory-stick' -Title (L 'window.live.memory' 'Memory, {size}' @{ size = (Format-Size $h.memory.total) }) -Gauges $g
-        } else { New-Tile -Icon 'memory-stick' -Title (L 'window.live.memory.name' 'Memory') -Note $none }
-    } { New-Tile -Icon 'memory-stick' -Title (L 'window.live.memory.name' 'Memory') -Note $broken })
-    if ($null -eq $h.disks) { $in += New-Tile -Icon 'hard-drive' -Title (L 'window.live.disks' 'Disks') -Note $none }
-    foreach ($d in @($h.disks | Where-Object { $_ -and -not $_.outside })) { $in += @(Invoke-Part 'internal disk' { New-DiskTile $d $diff.Added $fresh } { New-Tile -Icon 'hard-drive' -Title "$($d.model)" -Note $broken }) }
-
-    # Connected.
-    foreach ($d in @($h.disks | Where-Object { $_ -and $_.outside })) { $out += @(Invoke-Part 'external drive' { New-DiskTile $d $diff.Added $fresh } { New-Tile -Icon 'usb' -Title "$($d.model)" -Note $broken }) }
-    if ($null -eq $h.disks) { $out += New-Tile -Icon 'usb' -Title (L 'window.live.external' 'External drives') -Note $none }
-    elseif (@($h.disks | Where-Object { $_.outside }).Count -eq 0) { $out += New-Tile -Icon 'usb' -Title (L 'window.live.nousb' 'No external drive') -Note (L 'window.live.nousb.note' 'One plugged in now would show here') }
-    $out += @(Invoke-Part 'screens' {
-        if ($null -eq $h.screens) { New-Tile -Icon 'monitor' -Title (L 'window.live.screens' 'Screens') -Note $none }
-        else {
-            $names = @(Get-ScreenName @($h.screens | Where-Object { $_ }))
-            if ($names.Count -eq 1) { New-Tile -Icon 'monitor' -Title $names[0] -Note (L 'window.live.screen' 'Screen') }
-            elseif ($names.Count -gt 1) { New-Tile -Icon 'monitor' -Title (L 'window.live.screen.count' '{count} screens' @{ count = $names.Count }) -Note ($names -join ', ') }
-        }
-    } { New-Tile -Icon 'monitor' -Title (L 'window.live.screens' 'Screens') -Note $broken })
-    $out += @(Invoke-Part 'printers' {
-        if ($null -eq $h.printers) { New-Tile -Icon 'printer' -Title (L 'window.live.printers' 'Printers') -Note $none }
-        else {
-            $names = @($h.printers | Where-Object { $_ } | ForEach-Object { $_.name })
-            if ($names.Count -eq 1) { New-Tile -Icon 'printer' -Title $names[0] -Note $(if ($h.printers[0].default) { L 'window.live.printer.default' 'Default printer' } else { L 'window.live.printer' 'Printer' }) }
-            elseif ($names.Count -gt 1) { New-Tile -Icon 'printer' -Title (L 'window.live.printer.count' '{count} printers' @{ count = $names.Count }) -Note ($names -join ', ') }
-        }
-    } { New-Tile -Icon 'printer' -Title (L 'window.live.printers' 'Printers') -Note $broken })
-    $out += @(Invoke-Part 'network drives' {
-        $shares = @($h.shares | Where-Object { $_ })
-        if ($shares.Count -gt 0) { New-Tile -Icon 'network' -Title (L 'window.live.shares' '{count} network {count|drive|drives}' @{ count = $shares.Count }) -Note (@($shares | ForEach-Object { "$($_.letter) $($_.path)" }) -join ', ') }
-    })
-    foreach ($x in @(@($ui.Inside, $in), @($ui.Outside, $out))) {
-        $n = @($x[1]).Count
-        $columns = if (-not $App.Wide) { 1 } elseif ($n -in @(1, 2, 4)) { [math]::Min(2, $n) } elseif ($App.Huge) { 3 } else { 2 }
-        # Each tile keeps its own height and goes to the column with the most room.
-        $x[0].ColumnDefinitions.Clear(); $stacks = @(); $heights = @()
-        for ($i = 0; $i -lt $columns; $i++) {
-            $x[0].ColumnDefinitions.Add((New-Object System.Windows.Controls.ColumnDefinition))
-            $s = New-Object System.Windows.Controls.StackPanel; $s.VerticalAlignment = 'Center'; [System.Windows.Controls.Grid]::SetColumn($s, $i)
-            [void]$x[0].Children.Add($s); $stacks += $s; $heights += [double]0
-        }
-        foreach ($e in $x[1]) {
-            $to = 0; for ($i = 1; $i -lt $columns; $i++) { if ($heights[$i] -lt $heights[$to]) { $to = $i } }
-            $e.Measure((New-Object System.Windows.Size(240, 1000))); $heights[$to] += $e.DesiredSize.Height
-            [void]$stacks[$to].Children.Add($e)
-        }
-    }
-
-    # The PC in the middle: a laptop when it has a screen of its own.
-    $laptop = @($h.screens | Where-Object { $_ -and $_.inside }).Count -gt 0
-    $disc = New-Object System.Windows.Controls.Border
-    $disc.Width = 92; $disc.Height = 92; $disc.CornerRadius = 46; $disc.Background = Get-Brush '#17365D'; $disc.BorderBrush = Get-Brush '#FFFFFF'; $disc.BorderThickness = 5
-    $disc.Child = New-Icon $(if ($laptop) { 'laptop' } else { 'monitor' }) '#FFFFFF' 44
-    [void]$ui.PcPicture.Children.Add($disc)
-    [void]$ui.PcPicture.Children.Add((New-Text $App.State.Fact.Hostname '#0F1E36' 13.5 'Semi' '4,7,4,0' -Center))
-    if ($App.State.Fact.Model) { [void]$ui.PcPicture.Children.Add((New-Text $App.State.Fact.Model '#56647A' 12 'Body' '4,0' -Center)) }
-
-    Invoke-Part 'advice' { Show-Todo }
-    $App.Levels = Get-SpaceKey $h
+    # The part that was chosen may have been taken out.
+    if ($App.Part -and $null -eq (Get-PartDisk $App.Part) -and $App.Part -notin $partName) { $App.Part = '' }
+    Update-Advice; $App.Levels = Get-SpaceKey $h
+    Invoke-Part 'advice' { Show-Panel }
+    Invoke-Part 'list' { Show-Full }
 
     # What the last scan saw, apart from what is there now.
     $ui.ThenText.Visibility = 'Collapsed'
@@ -1044,7 +953,7 @@ function Set-Pulse {
     }
     if ($App.Page -eq 'home') {
         Show-LiveTime; $levels = Get-SpaceKey $h
-        if ($levels -ne $App.Levels) { $App.Levels = $levels; Invoke-Part 'advice' { Show-Todo } }
+        if ($levels -ne $App.Levels) { Show-Live }
     }
 }
 
@@ -1082,7 +991,7 @@ function Watch-Hardware {
 }
 
 function Show-Home {
-    $st = $App.State; $s = @($st.Scans); $f = $st.Fact
+    $st = $App.State; $s = @($st.Scans)
     Show-Head; Show-Hero
     if ($s.Count -gt 0) {
         Add-Ring -Canvas $ui.Ring -Verdicts $s[-1].Verdicts -Dark -Explain
@@ -1091,22 +1000,23 @@ function Show-Home {
     } else {
         Add-Ring -Canvas $ui.Ring -Verdicts ('u' * 42) -Dark
         $ui.RingCount.Text = '?'
-        $ui.RingText.Text = L 'window.ring.never' 'never scanned'
+        $ui.RingText.Text = L 'window.ring.never' 'Not scanned yet'
     }
     [System.Windows.Automation.AutomationProperties]::SetName($ui.Ring, "$($ui.RingCount.Text) $($ui.RingText.Text)")
 
     Show-Detail; Show-Live
     $ui.Past.Children.Clear()
     $none = $s.Count -eq 0
-    $ui.PastNone.Visibility = if ($none) { 'Visible' } else { 'Collapsed' }
-    $ui.PastBox.Visibility  = if ($none) { 'Collapsed' } else { 'Visible' }
+    $ui.Known.Visibility = if ($none) { 'Collapsed' } else { 'Visible' }
+    $ui.FirstCard.Visibility = if ($none) { 'Visible' } else { 'Collapsed' }
+    if ($none) { return }
     $days = @($s | ForEach-Object { $_.At.Date })
     foreach ($x in $s) {
         $day = Format-Day $x.At
         if (@($days | Where-Object { $_ -eq $x.At.Date }).Count -gt 1) { $day = $x.At.ToString('d MMM HH:mm', $script:Culture) }
         [void]$ui.Past.Children.Add((New-MiniRing $x.Verdicts "$($x.Defects)" $day (Get-DefectText $x.Defects)))
     }
-    if (-not $none -and $s.Count -lt 4 -and $st.Next.Step -eq 'scan') {
+    if ($s.Count -lt 4 -and $st.Next.Step -eq 'scan') {
         [void]$ui.Past.Children.Add((New-MiniRing ('u' * 42) '' (L 'window.past.today' 'Today') (L 'window.past.todo' 'to scan')))
     }
     # The line joins the first ring to the last.
@@ -1115,20 +1025,6 @@ function Show-Home {
     $ui.PastBox.Children[0].Margin = New-Object System.Windows.Thickness($half, ($App.MiniRing / 2 - 1), $half, 0)
     $ui.PastBox.Children[0].Visibility = if ($n -gt 1) { 'Visible' } else { 'Hidden' }
 
-    $ui.PcFacts.Children.Clear()
-    $unknown = L 'window.fact.unknown' 'not read'
-    $more = @()
-    if ($App.Tall) { $more = @(@((L 'window.fact.model' 'Model'), $f.Model), @((L 'window.fact.serial' 'Serial number'), $f.Serial), @((L 'window.fact.bios' 'BIOS'), $f.Bios)) }
-    foreach ($r in $more + @(
-            @((L 'window.fact.windows' 'Windows'), $(if ($App.Tall -and $f.Windows -and $f.Build) { "$($f.Windows) ($($f.Build))" } else { $f.Windows })), @((L 'window.fact.address' 'Address'), $f.Address),
-            @((L 'window.fact.rights' 'Rights'), $(if ($f.IsAdmin) { L 'window.fact.admin' 'Administrator' } else { L 'window.fact.user' 'Standard user' })))) {
-        $line = New-Object System.Windows.Controls.Border
-        $line.BorderBrush = Get-Brush '#E2E8F1'; $line.BorderThickness = '0,1,0,0'; $line.Padding = '0,7'
-        $d = New-Object System.Windows.Controls.DockPanel
-        $k = New-Text $r[0] '#3B4A60' 13 'Body' '0,0,14,0'; [System.Windows.Controls.DockPanel]::SetDock($k, 'Left')
-        $v = New-Text $(if ($r[1]) { $r[1] } else { $unknown }) '#0F1E36' 13 'Semi' -OneLine; $v.TextAlignment = 'Right'; $v.ToolTip = $v.Text
-        [void]$d.Children.Add($k); [void]$d.Children.Add($v); $line.Child = $d; [void]$ui.PcFacts.Children.Add($line)
-    }
 }
 
 function New-FileRows {
@@ -1148,24 +1044,10 @@ function Show-Detail {
     # Below the drawing: the rules by theme, then the defects by name, or the
     # files to hand over.
     $s = @($App.State.Scans); $last = if ($s.Count -gt 0) { $s[-1] } else { $null }
-    foreach ($p in @($ui.Rules, $ui.List, $ui.FirstScan)) { $p.Children.Clear() }
-    $ui.ListCard.Visibility = 'Collapsed'; $ui.FirstScan.Visibility = 'Collapsed'
-    [void]$ui.Rules.Children.Add((New-Chapters -Verdicts $(if ($null -ne $last) { $last.Verdicts } else { 'u' * 42 })))
-    if ($null -eq $last) {
-        foreach ($x in @(
-                @('shield-check', (L 'window.first.security' 'Security'), (L 'window.first.security.note' 'The protections of this PC')),
-                @('laptop', (L 'window.first.health' 'Health'), (L 'window.first.health.note' 'Hardware, disks, updates')),
-                @('network', (L 'window.first.network' 'Network'), (L 'window.first.network.note' 'Addresses, DNS, connection')),
-                @('file-text', (L 'window.first.report' 'Report'), (L 'window.first.report.note' 'PDF, web page, command guide')))) {
-            $b = New-Object System.Windows.Controls.StackPanel
-            $b.Margin = '0,0,14,0'
-            $i = New-Icon $x[0] '#1A6BBC' 26; $i.HorizontalAlignment = 'Left'
-            [void]$b.Children.Add($i); [void]$b.Children.Add((New-Text $x[1] '#0F1E36' 14 'Semi' '0,9,0,1')); [void]$b.Children.Add((New-Text $x[2] '#56647A' 13))
-            [void]$ui.FirstScan.Children.Add($b)
-        }
-        $ui.FirstScan.Visibility = 'Visible'
-        return
-    }
+    foreach ($p in @($ui.Rules, $ui.List)) { $p.Children.Clear() }
+    $ui.ListCard.Visibility = 'Collapsed'
+    if ($null -eq $last) { Show-FirstScan; return }
+    [void]$ui.Rules.Children.Add((New-Chapters -Verdicts $last.Verdicts))
     if ($last.Defects -gt 0) {
         $ui.ListTitle.Text = L 'window.list.defects' 'What the last scan found'
         [void]$ui.List.Children.Add((New-DefectList -Verdicts $last.Verdicts -Most 9))
@@ -1208,9 +1090,8 @@ function Show-Step {
     $lastText = if ($null -ne $last) { L 'window.step.last' 'Last scan: {defects} on {date}.' @{ defects = (Get-DefectText $last.Defects); date = (Format-Day $last.At) } } else { L 'window.step.never' 'This PC has no scan on the stick yet.' }
     switch ($Page) {
         'read' {
-            $ui.StepHead.Text = L 'window.read.head' 'Diagnose'; $ui.StepSub.Text = $lastText
-            $go = New-RowButton -Tag 'tool:SCAN' -Icon 'search' -Title $toolText['SCAN'][0] -Note (L 'window.read.scan' 'Security, health and network in one go, filed under {client}' @{ client = (Get-ClientLabel) })
-            $main += New-Card (L 'window.read.main' 'The full scan') @($go)
+            # The scan has its own screen above: here, what it read and its tools.
+            $facts = Invoke-Part 'what was read' { New-ReadingCard }; if ($null -ne $facts) { [void]$ui.PageStep.Children.Add($facts) }
             $main += New-Card (L 'window.read.tools' 'One reading at a time') @($groups[0].Tools | ForEach-Object { New-ToolRow $_ })
             if ($App.Wide) { $side += New-Card '' @(New-Chapters -Verdicts $(if ($null -ne $last) { $last.Verdicts } else { 'u' * 42 })) }
         }
@@ -1256,12 +1137,12 @@ function Show-Page {
     $change = if ($App.State.HasClient) { L 'window.client.change' 'Change the customer' } else { L 'window.client.choose' 'Choose the customer' }
     $ui.Who.ToolTip = "$($ui.WhoClient.Text)`n$change"
     [System.Windows.Automation.AutomationProperties]::SetName($ui.Who, "$($ui.WhoPc.Text). $($ui.WhoClient.Text). $change")
-    # Two pages open on a drawing: home, and a defect to correct.
-    $isHome = $Page -eq 'home'; $isFix = $Page -eq 'fix' -and @(Get-DefectRule).Count -gt 0
+    # Three pages open on a drawing: home, the scan, and a defect to correct.
+    $isHome = $Page -eq 'home'; $isFix = $Page -eq 'fix' -and @(Get-DefectRule).Count -gt 0; $isRead = $Page -eq 'read'
     $show = { param($Element, $On) $Element.Visibility = if ($On) { 'Visible' } else { 'Collapsed' } }
-    & $show $ui.Scene ($isHome -or $isFix); & $show $ui.StageHome $isHome; & $show $ui.Hero $isHome; & $show $ui.StageFix $isFix; & $show $ui.FixPanel $isFix
-    & $show $ui.StepTitles (-not $isHome -and -not $isFix); & $show $ui.PageHome $isHome; & $show $ui.PageStep (-not $isHome)
-    if ($isHome) { Show-Home } else { Show-Step $Page; if ($isFix) { Show-FixScene } }
+    & $show $ui.Scene ($isHome -or $isFix -or $isRead); & $show $ui.StageRead $isRead; & $show $ui.ReadPanel $isRead; & $show $ui.StageHome $isHome; & $show $ui.Hero ($isHome -and -not $App.Part); & $show $ui.PartPanel ($isHome -and [bool]$App.Part); & $show $ui.StageFix $isFix; & $show $ui.FixPanel $isFix
+    & $show $ui.StepTitles (-not $isHome -and -not $isFix -and -not $isRead); & $show $ui.PageHome $isHome; & $show $ui.PageStep (-not $isHome)
+    if ($isHome) { Show-Home } else { Show-Step $Page; if ($isFix) { Show-FixScene }; if ($isRead) { Show-Read } }
 }
 
 # ============================================================
@@ -1379,7 +1260,8 @@ function Start-Tool {
     $more = @('-Tool', $Key)
     if ($App.State.HasClient -and $App.State.Client) { $more += @('-Client', ('"' + $App.State.Client + '"')) }
     $line = Get-LauncherArgument $more
-    $App.Started += $line; $App.Progress = $null; $App.Busy = $null
+    $App.Started += $line; $App.Progress = $null; $App.Busy = $null; $App.Fresh = ''; $App.Halt = ''; $App.Pick = 0
+    if ($Key -eq 'SCAN') { $App.LastRun = $null }
     Set-Note
     if (-not $NoRun) {
         # The window shows a scan step by step, so its console stays out of the
@@ -1393,13 +1275,14 @@ function Start-Tool {
             $App.Busy = Start-Process -FilePath 'powershell.exe' -ArgumentList $line -WindowStyle $(if ($scan) { 'Minimized' } else { 'Normal' }) -PassThru -ErrorAction Stop
         } catch {
             Set-Note 'bad' (L 'window.note.nostart' '{tool} did not start: {error}' @{ tool = $toolText[$Key][0]; error = $_.Exception.Message })
-            Show-Page 'home'
+            Show-Page 'home'; $ui.Scroll.ScrollToTop()
             return
         } finally { $env:KIVIGI_PROGRESS_FILE = $null }
     }
-    $App.BusyTool = $Key; $App.BusyCount = $App.State.ScanCount; $App.BusySince = Get-Date
+    $App.Part = ''; $App.BusyTool = $Key; $App.BusyCount = $App.State.ScanCount; $App.BusySince = Get-Date
     if ($Key -eq 'SCAN') { $win.TaskbarItemInfo.ProgressState = 'Indeterminate' }
-    Show-Page 'home'
+    # A scan has its own screen. Another tool is followed from home.
+    Show-Page $(if ($Key -eq 'SCAN') { 'read' } else { 'home' }); $ui.Scroll.ScrollToTop()
 }
 
 function Test-ToolRunning {
@@ -1410,6 +1293,11 @@ function Test-ToolRunning {
 function Set-ScanNote {
     # After a scan: finished, or stopped, and when.
     param($Progress)
+    $App.LastRun = if ($null -ne $Progress) { $Progress } else { [PSCustomObject]@{ State = 'stopped'; Steps = [object[]]@() } }
+    if ($App.Halt -eq 'sent' -and $App.LastRun.State -ne 'done') {
+        $App.LastRun.State = 'stopped'; Set-Note 'halt' (L 'window.note.halted' 'You stopped the scan at {at}. It has no result, and nothing was changed on this PC.' @{ at = (Format-Time (Get-Date)) })
+        return
+    }
     if ($null -ne $Progress -and $Progress.State -eq 'done') {
         Set-Note 'good' (L 'window.note.done' 'Scan finished at {at}, in {time}.' @{ at = (Format-Time $Progress.Ended); time = (Format-Length ($Progress.Ended - $Progress.Started).TotalSeconds) })
         return
@@ -1434,8 +1322,12 @@ function Resume-Scan {
 }
 
 function Complete-Tool {
-    if ($App.BusyTool -eq 'SCAN') { Set-ScanNote (Get-WindowProgress -Path $progressFile) }
-    $App.Busy = $null; $App.BusyTool = ''; $App.Progress = $null
+    if ($App.BusyTool -eq 'SCAN') {
+        Set-ScanNote (Get-WindowProgress -Path $progressFile)
+        # Asked for and said: it is not told again when the window opens next.
+        if ($App.Halt -eq 'sent') { Remove-Item -LiteralPath $progressFile -ErrorAction SilentlyContinue }
+    }
+    $App.Busy = $null; $App.BusyTool = ''; $App.Progress = $null; $App.Halt = ''
     Show-Hero; Start-Reading
 }
 
@@ -1487,12 +1379,15 @@ function Invoke-Action {
     if ($verb -eq 'close') { Close-Dialog; return }
     if ($null -eq $App.State) { return }
     switch ($verb) {
-        'page'    { $new = $value -ne $App.Page; Show-Page $value; $ui.Scroll.ScrollToTop(); if ($new) { Start-Fade $ui.Scroll 0 220 } }
+        'part'    { Select-Part $value }
+        'page'    { $App.Part = ''; $App.Pick = 0; $new = $value -ne $App.Page; Show-Page $value; $ui.Scroll.ScrollToTop(); if ($new) { Start-Fade $ui.Scroll 0 220 } }
         'down'    { $ui.Scroll.ScrollToVerticalOffset($ui.Scene.ActualHeight) }
         'rule'    { Select-Rule ([int]$value) }
+        'pick'    { Select-Pick ([int]$value) }
+        'stop'    { Stop-Scan $value }
         'tool'    { Close-Dialog; Start-Tool $value }
         'guide'   { Open-Guide $value }
-        'advice'  { $App.AllAdvice = -not $App.AllAdvice; Show-Todo }
+        'advice'  { $App.AllAdvice = -not $App.AllAdvice; Show-Todo; Show-Scene }
         'windows' { Open-Windows $value }
         'why'     { $App.WhyOpen = -not $App.WhyOpen; Show-Hero }
         'palette' { Open-Dialog 'palette' }
@@ -1531,6 +1426,7 @@ function Watch-Elevate {
 # FIXED TEXT AND EVENTS
 # ============================================================
 $win.TaskbarItemInfo    = New-Object System.Windows.Shell.TaskbarItemInfo
+$ui.FollowButton.Content = L 'window.busy.follow' 'Follow the scan'
 $ui.NoteLog.Content    = L 'window.note.log' 'Open the log'
 $ui.Version.Text       = $Version
 # A release carries its manifest. Anything else is a copy of the code, which may
@@ -1550,8 +1446,7 @@ $ui.FindText.Text      = L 'window.find' 'Find a tool'
 $ui.OtherButton.Content = L 'window.next.suggest.other' 'Choose another customer'
 $ui.WhyButton.Content  = L 'window.why' 'Why this step?'
 $ui.PastTitle.Text     = L 'window.past' 'This PC, scan after scan'
-$ui.PastNone.Text      = L 'window.past.none' 'Nothing yet. The first scan will show here, then each new one beside it.'
-$ui.PcTitle.Text       = L 'window.pc' 'This PC'
+$ui.FullTitle.Text     = L 'window.full' 'This PC in full, as a list'
 $ui.CopySheet.Content  = L 'window.sheet' 'Copy the details'
 $ui.NoClient.Content   = L 'window.client.skip' 'Go on without a customer'
 $ui.DialogClose.Content = L 'window.close' 'Close'
@@ -1561,7 +1456,7 @@ foreach ($p in @(@('CapMin', (L 'window.cap.min' 'Minimise')), @('CapMax', (L 'w
 # While the PC answers.
 $ui.Head.Text = [Environment]::MachineName; $ui.Sub.Text = L 'window.loading' 'Reading this PC...'
 $ui.HeroTitle.Text = L 'window.loading' 'Reading this PC...'; $ui.HeroAct.Visibility = 'Collapsed'; $ui.HeroBusy.Visibility = 'Visible'
-$ui.PastNone.Visibility = 'Collapsed'; $ui.PastBox.Visibility = 'Collapsed'; $ui.WhoPc.Text = [Environment]::MachineName
+$ui.Known.Visibility = 'Collapsed'; $ui.WhoPc.Text = [Environment]::MachineName
 Add-Ring -Canvas $ui.Ring -Verdicts ('u' * 42) -Dark
 
 $win.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent, [System.Windows.RoutedEventHandler]{
@@ -1569,6 +1464,8 @@ $win.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent, [Sy
     Invoke-Safely { Invoke-Action "$($e.OriginalSource.Tag)" }
 })
 $ui.DialogInput.Add_TextChanged({ if ($App.Dialog) { Invoke-Safely { Show-DialogList } } })
+$ui.Glass.Add_MouseLeftButtonUp({ Invoke-Safely { Invoke-Action 'part:pc' } })
+$ui.Glass.Add_MouseEnter({ Set-Glow 'pc' $true }); $ui.Glass.Add_MouseLeave({ Set-Glow 'pc' $false })
 $ui.Veil.Add_MouseLeftButtonDown({ param($from, $e) if ($e.OriginalSource -eq $ui.Veil) { Invoke-Safely { Close-Dialog } } })
 # The drawing is laid out again once the window stops changing size.
 $drawTimer = New-Object System.Windows.Threading.DispatcherTimer
@@ -1576,7 +1473,7 @@ $drawTimer.Interval = [TimeSpan]::FromMilliseconds(70)
 $drawTimer.Add_Tick({
     $drawTimer.Stop()
     if ($null -eq $App.State) { return }
-    Invoke-Safely { if ($App.Page -eq 'home') { Show-Todo; Show-Scene } elseif ($ui.StageFix.IsVisible) { Show-FixScene } }
+    Invoke-Safely { if ($App.Page -eq 'home') { if (-not $App.Part) { Show-Todo }; Show-Scene } elseif ($ui.StageFix.IsVisible) { Show-FixScene } elseif ($App.Page -eq 'read') { Show-ReadScene } }
 })
 $ui.Stage.Add_SizeChanged({ $drawTimer.Stop(); $drawTimer.Start() })
 $ui.PastBox.Add_SizeChanged({
@@ -1609,6 +1506,13 @@ $win.Add_PreviewKeyDown({
             }
             return
         }
+        if ($key -eq 'Escape' -and $App.Page -eq 'home' -and $App.Part) { Select-Part ''; $e.Handled = $true; return }
+        if ($key -eq 'Escape' -and $App.Page -eq 'read' -and $App.Pick) { Select-Pick 0; $e.Handled = $true; return }
+        # Left and right: the other rules.
+        if ($App.Page -eq 'read' -and -not $ctrl -and $key -in @('Left', 'Right') -and (Get-ReadMode) -eq 'result') {
+            $now = [int]$App.Pick
+            Select-Pick $(if ($key -eq 'Right') { $now % 42 + 1 } elseif ($now -lt 2) { 42 } else { $now - 1 }); $e.Handled = $true; return
+        }
         # Left and right: the other defects.
         if ($App.Page -eq 'fix' -and -not $ctrl -and $key -in @('Left', 'Right') -and $ui.StageFix.IsVisible) {
             $all = @(Get-DefectRule); $i = [array]::IndexOf($all, [int]$App.Rule) + $(if ($key -eq 'Right') { 1 } else { -1 })
@@ -1632,7 +1536,7 @@ $clock.Add_Tick({
             $App.LookAt = Get-Date
             $p = Get-WindowProgress -Path $progressFile
             if ($null -ne $p) { $App.Progress = $p }
-            if ($App.Page -eq 'home') { Show-Progress }
+            if ($App.Page -eq 'home') { Show-Progress } elseif ($App.Page -eq 'read') { Update-Read }
         }
         if ($App.BusyTool -and $null -ne $App.Busy -and -not (Test-ToolRunning)) { $App.LastTool = $App.BusyTool; Complete-Tool }
         if (Receive-Reading) {

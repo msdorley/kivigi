@@ -19,6 +19,10 @@ $art = @{
     'laptop' = @(-225, -271, 593, 609)
     'desktop' = @(-227, -307, 596, 662)
     'board' = @(-199, 268, 528, 317)
+    'cpu' = @(-199, 268, 528, 317)
+    'memory' = @(-199, 268, 528, 317)
+    'ssd' = @(-199, 268, 528, 317)
+    'hdd' = @(-199, 268, 528, 317)
     'stick' = @(-33, -18, 139, 96)
     'drive' = @(-77, -23, 173, 125)
     'new' = @(-114, -24, 247, 149)
@@ -144,10 +148,13 @@ function Get-GlassTransform {
 # ============================================================
 function New-Label {
     # What is written beside a part: name, gauge, figures, encryption.
-    param([string]$Title, [string]$Sub = '', [string]$Mark = '', [string]$Note = '', [string]$Gauge = '', $Free, $Total, [string]$Lock = '', [double]$Width = 200, [string]$Tip = '')
+    param([string]$Title, [string]$Sub = '', [string]$Mark = '', [string]$Note = '', [string]$Gauge = '', $Free, $Total, [string]$Lock = '', [double]$Width = 200, [string]$Tip = '', [object[]]$Points = @())
     $s = New-Object System.Windows.Controls.StackPanel; $s.Width = $Width
     if ($Mark) { [void]$s.Children.Add((New-Text $Mark '#0B6B52' 12.5 'Semi' '0,0,0,1' -OneLine)) }
-    [void]$s.Children.Add((New-Text $Title '#0F1E36' 15 'Semi' -OneLine))
+    # The numbers of the list of what to do stand before the name of the part.
+    $d = New-Object System.Windows.Controls.DockPanel
+    if ($Points.Count -gt 0 -and $Width -ge 150) { $b = New-BadgeRow $Points 20; $b.Margin = '0,0,6,0'; [void]$d.Children.Add($b) }
+    [void]$d.Children.Add((New-Text $Title '#0F1E36' 15 'Semi' -OneLine)); [void]$s.Children.Add($d)
     if ($Sub) { [void]$s.Children.Add((New-Text $Sub '#56647A' 12.5 -OneLine)) }
     if ($Gauge) {
         $line = New-Gauge -Key "s:$Gauge" -Words (New-Text '' '#56647A' 12.5) -Free $Free -Total $Total
@@ -162,15 +169,17 @@ function New-Label {
 
 function New-DiskLabel {
     # A volume by the name Explorer gives it, then the disk it stands on.
-    param($Disk, [double]$Width, $Volume, [string]$Mark = '', [object[]]$Below = @(), [switch]$Short)
+    param($Disk, [double]$Width, $Volume, [string]$Mark = '', [object[]]$Below = @(), [int]$Short = 0)
     $v = @($Disk.volumes | Where-Object { $null -ne $_ })
     if ($null -eq $Volume) { $Volume = @($v | Sort-Object { -not $_.size })[0]; $Below = @(@($v | Where-Object { $_ -ne $Volume }) + $Below) }
-    $a = @{ Title = (Get-DiskName $Disk); Mark = $Mark; Width = $Width; Tip = (Format-Size $Disk.size); Note = '' }
+    $a = @{ Title = (Get-DiskName $Disk); Mark = $Mark; Width = $Width; Tip = (Format-Size $Disk.size); Note = ''; Points = (Get-PartPoint (Get-PartKey $Disk) $Volume) }
     if ($null -ne $Volume) {
         $a.Title = Get-VolumeName $Volume ([bool]$Disk.outside); $a.Sub = Get-DiskModel $Disk
         if ($Volume.size) { $a.Gauge = $Volume.letter; $a.Free = $Volume.free; $a.Total = $Volume.size } else { $a.Note = L 'window.disk.nosize' 'Free space: not read' }
-        $a.Lock = $Volume.encryption
-        if ($Short) { $a.Lock = ''; $a.Tip = "$($a.Sub)`n$($a.Tip)"; $a.Sub = '' }
+        $a.Lock = Get-LockKey $Volume
+        # Shorter: without the model, then without the encryption.
+        if ($Short -gt 1) { $a.Lock = '' }
+        if ($Short) { $a.Tip = "$($a.Sub)`n$($a.Tip)"; $a.Sub = '' }
     } else { $a.Note = Format-Size $Disk.size }
     $s = New-Label @a
     $rest = @($Below | Where-Object { $_ } | ForEach-Object { if ($_.letter) { $_.letter } else { $_ } })
@@ -213,7 +222,7 @@ function Show-Glass {
         if ($n -eq 0) { continue }
         $row = New-Object System.Windows.Controls.StackPanel; $row.Orientation = 'Horizontal'; $row.Margin = '0,5'
         $dot = New-Object System.Windows.Controls.Border; $dot.Width = 12; $dot.Height = 12; $dot.CornerRadius = 3; $dot.Margin = '0,1,9,0'; $dot.Background = Get-Brush $ringDark[$k]
-        $word = if ($k -ceq 'h') { L 'window.scene.hidden' '{count} outside this PC' @{ count = $n } } else { Get-CountText $k $n }
+        $word = if ($k -ceq 'h') { L 'window.scene.hidden' '{count} outside this PC' @{ count = $n } } elseif ($s.Count -eq 0) { L 'window.scene.toread' '{count} rules to read' @{ count = $n } } else { Get-CountText $k $n }
         [void]$row.Children.Add($dot); [void]$row.Children.Add((New-Text $word '#FFFFFF' 14.5 'Medium')); [void]$ui.Legend.Children.Add($row)
     }
 }
@@ -223,19 +232,22 @@ function Show-Strip {
     param([double]$Room, [bool]$Small)
     $ui.StripItems.Children.Clear(); $h = $App.Hardware; $s = @($App.State.Scans); $items = @()
     $chip = {
-        param($Icon, $Title, $Note)
-        $p = New-Object System.Windows.Controls.StackPanel; $p.Orientation = 'Horizontal'; $p.Margin = '0,0,24,0'
+        param($Key, $Icon, $Title, $Note)
+        $p = New-Object System.Windows.Controls.StackPanel; $p.Orientation = 'Horizontal'
         $i = New-Icon $Icon '#1A6BBC' 20; $i.Margin = '0,0,10,0'; [void]$p.Children.Add($i)
+        $n = @(Get-PartPoint $Key); if ($n.Count -gt 0) { $b = New-BadgeRow $n 20; $b.Margin = '0,0,7,0'; [void]$p.Children.Add($b) }
         $t = New-Object System.Windows.Controls.StackPanel; $t.VerticalAlignment = 'Center'; $t.MaxWidth = 190
         [void]$t.Children.Add((New-Text $Title '#0F1E36' 13.5 'Medium' -OneLine)); if ($Note) { [void]$t.Children.Add((New-Text $Note '#56647A' 12.5 -OneLine)) }
-        [void]$p.Children.Add($t); $p.ToolTip = "$Title`n$Note"
-        $p
+        [void]$p.Children.Add($t)
+        $b = New-PartButton $Key $p "$Title. $Note"; $b.Margin = '0,0,6,0'; $b
     }
+    $f = $App.State.Fact
+    $items += & $chip 'pc' $(if (Test-Laptop) { 'laptop' } else { 'monitor' }) (L 'window.pc' 'This PC') $(if ($f.Windows) { "Windows $($f.Windows)" } else { "$($f.Model)" })
     if ($Small -and $null -ne $h) {
         foreach ($d in @($h.disks | Where-Object { $_ } | Sort-Object { -not $_.outside })) {
             $v = @($d.volumes | Where-Object { $_ -and $_.size } | Select-Object -First 1)
             $mark = Get-PlugMark $d
-            $items += & $chip $(if ($d.outside) { 'usb' } else { 'hard-drive' }) (Get-DiskName $d) $(if ($mark) { $mark } elseif ($v.Count -gt 0) { L 'window.live.free' '{free} free of {total}' @{ free = (Format-Size $v[0].free); total = (Format-Size $v[0].size) } } else { Format-Size $d.size })
+            $items += & $chip (Get-PartKey $d) $(if ($d.outside) { 'usb' } else { 'hard-drive' }) (Get-DiskName $d) $(if ($mark) { $mark } elseif ($v.Count -gt 0) { L 'window.live.free' '{free} free of {total}' @{ free = (Format-Size $v[0].free); total = (Format-Size $v[0].size) } } else { Format-Size $d.size })
         }
     }
     if (-not $Small) {
@@ -255,14 +267,14 @@ function Show-Strip {
         $screens = @($h.screens | Where-Object { $_ })
         if ($screens.Count -gt 0) {
             $names = @(Get-ScreenName $screens)
-            $items += if ($names.Count -eq 1) { & $chip 'monitor' $names[0] (L 'window.live.screen' 'Screen') } else { & $chip 'monitor' (L 'window.live.screen.count' '{count} screens' @{ count = $names.Count }) ($names -join ', ') }
+            $items += if ($names.Count -eq 1) { & $chip 'screens' 'monitor' $names[0] (L 'window.live.screen' 'Screen') } else { & $chip 'screens' 'monitor' (L 'window.live.screen.count' '{count} screens' @{ count = $names.Count }) ($names -join ', ') }
         }
         $printers = @($h.printers | Where-Object { $_ })
-        if ($printers.Count -eq 1) { $items += & $chip 'printer' $printers[0].name $(if ($printers[0].default) { L 'window.live.printer.default' 'Default printer' } else { L 'window.live.printer' 'Printer' }) }
-        elseif ($printers.Count -gt 1) { $items += & $chip 'printer' (L 'window.live.printer.count' '{count} printers' @{ count = $printers.Count }) (@($printers | ForEach-Object { $_.name }) -join ', ') }
-        foreach ($x in @($h.shares | Where-Object { $_ })) { $items += & $chip 'network' "$($x.letter) $($x.path)" (L 'window.scene.share' 'Network drive') }
+        if ($printers.Count -eq 1) { $items += & $chip 'printers' 'printer' $printers[0].name $(if ($printers[0].default) { L 'window.live.printer.default' 'Default printer' } else { L 'window.live.printer' 'Printer' }) }
+        elseif ($printers.Count -gt 1) { $items += & $chip 'printers' 'printer' (L 'window.live.printer.count' '{count} printers' @{ count = $printers.Count }) (@($printers | ForEach-Object { $_.name }) -join ', ') }
+        foreach ($x in @($h.shares | Where-Object { $_ })) { $items += & $chip 'shares' 'network' "$($x.letter) $($x.path)" (L 'window.scene.share' 'Network drive') }
     }
-    $ui.MoreButton.Measure((New-Object System.Windows.Size(400, 100))); $left = $Room - 44 - $ui.MoreButton.DesiredSize.Width
+    $ui.MoreButton.Measure((New-Object System.Windows.Size(400, 100))); $left = $Room - 44 - $ui.MoreButton.DesiredSize.Width - 18
     # What does not fit is counted: nothing is left out in silence.
     $in = 0
     foreach ($e in $items) {
@@ -280,13 +292,14 @@ function Show-Scene {
     param([object[]]$Fresh = @())
     $w = $ui.Stage.ActualWidth; $h = $ui.Scene.MinHeight
     if ($w -le 50 -or $h -le 50 -or $null -eq $App.State) { return }
-    $back = $ui.SceneBack; $front = $ui.SceneFront; $rec = $App.Hardware
+    $back = $ui.SceneBack; $front = $ui.SceneFront; $rec = $App.Hardware; $App.Spot = @{}
+    $held = Get-HeldPart; $pins = New-Object System.Windows.Controls.Canvas; $pins.IsHitTestVisible = $false   # above everything drawn
     $back.Children.Clear(); $front.Children.Clear()
     foreach ($k in @($App.Gauge.Keys | Where-Object { "$_" -like 's:*' })) { $App.Gauge.Remove($k) }
     $laptop = Test-Laptop; $pc = if ($laptop) { 'laptop' } else { 'desktop' }
     $k = [math]::Min([double]1.1, [math]::Min($w / 1372, ($h - 108) / 874)); $small = $k -lt 0.56
     $ui.Head.FontSize = [math]::Max([double]26, [math]::Min([double]46, 46 * $k))
-    Invoke-Part 'bar' { Show-Strip -Room ($w - 56) -Small $small }
+    Invoke-Part 'bar' { Show-Strip -Room ($w - 56) -Small $small }; $lid = $(if ($laptop) { 'M225,10 231,6.5 586,211.5 586,461.5 580,465 225,260Z' } else { 'M227,11 234.8,6.5 589.9,211.5 589.9,461.5 582,466 227,261Z' })
 
     if ($small) {
         $ui.Titles.MaxWidth = [math]::Max(220, $w - 250); $ui.Head.FontSize = 26
@@ -297,6 +310,9 @@ function Show-Scene {
         Add-Shade $back $x ($y + 225 * $s) (760 * $s) (300 * $s)
         [void](Add-Art $back $pc $x $y $s); $ui.Glass.Visibility = 'Visible'
         $ui.Glass.RenderTransform = Get-GlassTransform $x $y $s $laptop; Show-Glass $false
+        Add-Spot $back 'pc' $lid (L 'window.pc' 'This PC') ($x + $art[$pc][0] * $s) ($y + $art[$pc][1] * $s) $s
+        Add-Pin $pins (Get-PartPoint 'pc') ($x + 340 * $s) ($y - 74 * $s); [void]$front.Children.Add($pins)
+        Set-HeldPart $held
         return
     }
 
@@ -330,20 +346,34 @@ function Show-Scene {
     $first = -not $App.Drawn
     $inside = @(); if ($read) { $inside = @($rec.disks | Where-Object { $_ -and -not $_.outside } | Sort-Object { -not $_.system }) }
     if ($null -ne $rec) {
-        $board = Add-Art $back 'board' $x $y $s
+        $board = New-Object System.Windows.Controls.Canvas; [void]$back.Children.Add($board)
+        [void](Add-Art $board 'board' $x $y $s)
         $guides = foreach ($q in @(@(0, 262), @(410, 262), @(410, 0))) { $a = & $at $q[0] $q[1] 0; $b = & $at $q[0] $q[1] -262; Add-Line $back (Format-Path @('M', $a[0], $a[1], 'L', $b[0], $b[1])) '#8FA3BC' 1 @(3, 5) }
-        $words = New-Object System.Windows.Controls.Canvas; [void]$back.Children.Add($words)
-        $p = & $at 125 79 (-262 + 18.5); Add-TopText $words 'CPU' $p[0] $p[1] $s 15 '#43566F'
-        if ($inside.Count -gt 0 -and "$($inside[0].kind)" -match 'SSD|HDD') { $p = & $at 277 143 (-262 + 15); Add-TopText $words $Matches[0] $p[0] $p[1] $s 12 '#DCE7F5' }
+        # Each part by itself: the one chosen comes up from the board.
+        Add-BoardPart $board 'memory' 'memory' @(200, 352, 22, 74, 26) @(0, 0) (L 'window.live.memory.name' 'Memory')
+        Add-BoardPart $board 'cpu' 'cpu' @(72, 154, 48, 110, 19) @(0, 0) (L 'window.live.processor' 'Processor') 'CPU' @(125, 79, 18.5, 15, '#43566F')
+        # Every disk inside has its place, up to four: a PC has rarely more.
+        for ($i = [math]::Min($inside.Count, $diskSlot.Count) - 1; $i -ge 0; $i--) {
+            $d = $inside[$i]; $o = $diskSlot[$i]; $shape = if ("$($d.kind)" -match 'HDD') { 'hdd' } else { 'ssd' }; $word = if ("$($d.kind)" -match 'SSD|HDD') { $Matches[0] } else { '' }
+            $box = if ($shape -eq 'hdd') { @(258, 358, 116, 170, 20) } else { @(238, 376, 122, 164, 15) }
+            Add-BoardPart $board (Get-PartKey $d) $shape $box $o (Get-DiskName $d) $word $(if ($shape -eq 'hdd') { @(338, 150, 20, 11, '#FFFFFF') } else { @(277, 143, 15, 12, '#DCE7F5') })
+        }
     }
     [void](Add-Art $back $pc $x $y $s)
     $ui.Glass.Visibility = 'Visible'; $ui.Glass.RenderTransform = Get-GlassTransform $x $y $s $laptop; Show-Glass ($s -ge 0.74)
+    Add-Spot $back 'pc' $lid (L 'window.pc' 'This PC') ($x + $art[$pc][0] * $s) ($y + $art[$pc][1] * $s) $s
+    Add-Pin $pins (Get-PartPoint 'pc') ($x + 340 * $s) ($y - 74 * $s)
 
     foreach ($d in $drives) {
         Add-Shade $front ($d.X + 20 * $k) ($d.Y + 76 * $k) (230 * $k) (74 * $k) '#0F2746' 0.24
         $parts = @(); if ($d.New) { $parts += Add-Art $front 'new' ($d.X - $(if ($d.Kind -eq 'stick') { 6 * $k } else { 0 })) $d.Y ($k * $(if ($d.Kind -eq 'stick') { 0.9 } else { 1 })) }
-        $halo = @($parts); $parts += Add-Art $front $d.Kind $d.X $d.Y $k
-        if ($d.Disk.own -and $d.Kind -eq 'stick') { $p = Get-Spot 46 17 14.5; Add-TopText $front 'K' ($d.X + $p[0] * $k) ($d.Y + $p[1] * $k) $k 14 '#FFFFFF' }
+        $key = Get-PartKey $d.Disk
+        # The one chosen stands larger, and a little higher.
+        $kk = $k; $ex = $d.X; $ey = $d.Y; if ($App.Part -eq $key) { $kk = 1.16 * $k; $ex -= 5 * $k; $ey -= 16 * $k }
+        $halo = @($parts); $parts += Add-Art $front $d.Kind $ex $ey $kk
+        $b = $art[$d.Kind]; Add-Spot $front $key $(if ($d.Kind -eq 'stick') { 'M6.7,21 9,18 27,8 33,6.5 39,8.5 107,47.5 133,72 133,80 115,90 84,79.5 77,77.5 9.6,38.5 6.7,35.7Z' } else { 'M6.2,46 11,41 67,9 77,6 87,9 162,52 167,57 167,79 162,84 106,116 96,119 86,116 11,73 6.2,68Z' }) (Get-DiskName $d.Disk) ($ex + $b[0] * $kk) ($ey + $b[1] * $kk) $kk
+        Add-Pin $pins (Get-PartPoint $key) ($ex + $(if ($d.Kind -eq 'stick') { 30 } else { 20 }) * $kk) ($ey + $(if ($d.Kind -eq 'stick') { 2 } else { 0 }) * $kk)
+        if ($d.Disk.own -and $d.Kind -eq 'stick') { $p = Get-Spot 46 17 14.5; Add-TopText $front 'K' ($ex + $p[0] * $kk) ($ey + $p[1] * $kk) $kk 14 '#FFFFFF' }
         if ($d.Fresh) {
             foreach ($e in $d.Cable) { Start-Fade $e 250 500 }
             foreach ($e in $halo) { Start-Fade $e 600 500 }
@@ -353,27 +383,28 @@ function Show-Scene {
     if ($null -ne $rec -and $null -eq $slot.Right) { [void](Add-Art $front 'empty' $rx $ry $k) }
 
     # Names and figures, each tied to its part.
-    $tag = New-Object System.Windows.Controls.Canvas; [void]$front.Children.Add($tag)
+    $tag = New-Object System.Windows.Controls.Canvas; [void]$front.Children.Add($tag); [void]$front.Children.Add($pins)
     $rightX = $dx + 1072 * $k; $rightW = [math]::Min([double]230, $w - $rightX - 14); $leftW = [math]::Max(110, [math]::Min([double]220, $lx - $left - 40 * $k))
     $none = L 'window.fact.unknown' 'not read'; $broken = L 'window.fact.broken' 'could not be shown'
     $lead = {
-        param($From, $To, $Bend)
-        [void](Add-Line $tag (Format-Path @('M', $From[0], $From[1], 'L', $Bend, $To[1], 'L', $To[0], $To[1])) '#6F8CB0' 1.4)
+        param($From, $To, $Bend, [string]$Key)
+        $on = $Key -and $Key -eq $App.Part; if ($on) { $From = @($From[0], ($From[1] - $liftBy * $s)) }
+        [void](Add-Line $tag (Format-Path @('M', $From[0], $From[1], 'L', $Bend, $To[1], 'L', $To[0], $To[1])) $(if ($on) { '#1A6BBC' } else { '#6F8CB0' }) $(if ($on) { 2.4 } else { 1.4 }))
         $c = New-Object System.Windows.Shapes.Ellipse; $c.Width = 9; $c.Height = 9; $c.Fill = Get-Brush '#FFFFFF'; $c.Stroke = Get-Brush '#1A6BBC'; $c.StrokeThickness = 2.5
         Add-At $tag $c ($From[0] - 4.5) ($From[1] - 4.5)
     }
     if ($null -ne $rec) {
-        $cpuY = $dy + 484 * $k; $memY = $dy + 236 * $k
+        $cpuY = $dy + 484 * $k; $memY = $dy + 222 * $k
         # Nothing stands between this name and the bend of its line.
         $bend = $x - 226 * $k; $cpuW = [math]::Max($leftW, [math]::Min([double]260, $bend - $left - 24))
         $cpu = Invoke-Part 'processor in the drawing' {
             if ($null -ne $rec.processor) { New-Label -Title $rec.processor.name -Note (L 'window.live.cores' '{count} {count|core|cores}' @{ count = [int]$rec.processor.cores }) -Width $cpuW }
             else { New-Label -Title (L 'window.live.processor' 'Processor') -Note $none -Width $cpuW }
         } { New-Label -Title (L 'window.live.processor' 'Processor') -Note $broken -Width $cpuW }
-        Add-At $tag $cpu $left $cpuY
+        Add-Name $tag 'cpu' $cpu $left $cpuY
         $cpu.Measure((New-Object System.Windows.Size($cpuW, 200))); $long = [double]0
         foreach ($e in $cpu.Children) { $long = [math]::Max($long, [math]::Min($cpuW, $e.DesiredSize.Width)) }
-        & $lead (& $at 100 92 (-262 + 18)) @([math]::Min($bend - 6, $left + $long + 12), ($cpuY + 24)) $bend
+        & $lead (& $at 100 92 (-262 + 18)) @([math]::Min($bend - 6, $left + $long + 12), ($cpuY + 24)) $bend 'cpu'
         $mem = Invoke-Part 'memory in the drawing' {
             if ($null -ne $rec.memory) {
                 $a = @{ Title = (L 'window.live.memory' 'Memory, {size}' @{ size = (Format-Size $rec.memory.total) }); Width = $rightW }
@@ -381,40 +412,46 @@ function Show-Scene {
                 New-Label @a
             } else { New-Label -Title (L 'window.live.memory.name' 'Memory') -Note $none -Width $rightW }
         } { New-Label -Title (L 'window.live.memory.name' 'Memory') -Note $broken -Width $rightW }
-        Add-At $tag $mem $rightX $memY
-        & $lead (& $at 258 50 (-262 + 28)) @(($rightX - 12), ($memY + 10)) ($rightX - 40 * $k)
+        Add-Name $tag 'memory' $mem $rightX $memY
+        & $lead (& $at 258 50 (-262 + 28)) @(($rightX - 12), ($memY + 10)) ($rightX - 40 * $k) 'memory'
         # Every volume inside, as many as there is room for; the others by letter.
-        $mem.Measure((New-Object System.Windows.Size($rightW, 400)))
-        $diskY = [math]::Max($dy + 356 * $k, $memY + $mem.DesiredSize.Height + 14); $y2 = $diskY; $end = $ry - 18 * $k; $short = $false
+        $diskY = [math]::Max($dy + 330 * $k, $memY + $mem.DesiredSize.Height + 14); $y2 = $diskY; $end = $ry - 15 * $k; $short = 0
         $todo = @($inside | ForEach-Object { $d = $_; $n = @($d.volumes | Where-Object { $_ }); if ($n.Count -eq 0) { @{ Disk = $d; Volume = $null } } else { foreach ($q in $n) { @{ Disk = $d; Volume = $q } } } })
-        $todo = @($todo | Sort-Object { -not ($_.Volume -and $_.Volume.system) }, { -not ($_.Volume -and $_.Volume.size) })
+        $todo = @($todo | Sort-Object { [array]::IndexOf($inside, $_.Disk) }, { -not ($_.Volume -and $_.Volume.system) }, { -not ($_.Volume -and $_.Volume.size) }); $tied = @()
         for ($i = 0; $i -lt [math]::Max(1, $todo.Count); $i++) {
             $make = {
-                param([int]$From, [bool]$Short)
+                param([int]$From, [int]$Short)
                 $below = @($todo | Select-Object -Skip ($From + 1) | ForEach-Object { if ($_.Volume) { $_.Volume } else { Get-DiskName $_.Disk } })
                 Invoke-Part 'disk in the drawing' {
                     if ($todo.Count -eq 0) { New-Label -Title (L 'window.live.disks' 'Disks') -Note $none -Width $rightW }
                     elseif ($null -eq $todo[$From].Volume) { New-DiskLabel $todo[$From].Disk $rightW -Below $below }
-                    else { New-DiskLabel $todo[$From].Disk $rightW -Volume $todo[$From].Volume -Below $below -Short:$Short }
+                    else { New-DiskLabel $todo[$From].Disk $rightW -Volume $todo[$From].Volume -Below $below -Short $Short }
                 } { New-Label -Title (L 'window.live.disks' 'Disks') -Note $broken -Width $rightW }
             }
-            # In full, or the name and the space only, or a letter on the line
-            # before: what fits above the drive at the foot of the drawing.
+            # In full, or without the model, or the name and the space only, or a
+            # letter on the line before: what fits above the drive at the foot of the drawing.
             $size = { param($e) $e.Measure((New-Object System.Windows.Size($rightW, 400))); $e.DesiredSize.Height }
             $disk = & $make $i $short; $tall = & $size $disk
             if (($i + 1) -lt $todo.Count) {
                 $bare = $tall - 22; $fits = $false
-                foreach ($short in @($false, $true)) { if (($y2 + $bare + 12 + (& $size (& $make ($i + 1) $short))) -le $end) { $fits = $true; break } }
+                foreach ($short in @(0, 1, 2)) { if (($y2 + $bare + 12 + (& $size (& $make ($i + 1) $short))) -le $end) { $fits = $true; break } }
                 if ($fits) { $disk.Children.RemoveAt($disk.Children.Count - 1); $tall = $bare }
             } else { $fits = $false }
-            Add-At $tag $disk $rightX $y2; $y2 += $tall + 12
+            $key = if ($todo.Count -gt 0) { Get-PartKey $todo[$i].Disk } else { '' }
+            Add-Name $tag $key $disk $rightX $y2
+            # A line from each disk to the first of its volumes.
+            $n = if ($todo.Count -gt 0) { [array]::IndexOf($inside, $todo[$i].Disk) } else { 0 }
+            if ($tied -notcontains $n -and $n -lt $diskSlot.Count) {
+                $tied += $n; $o = $diskSlot[$n]
+                & $lead (& $at $(if ($n -eq 0) { 356 } else { 366 + $o[0] }) $(if ($n -eq 0) { 143 } else { 130 + $o[1] }) (-262 + 14)) @(($rightX - 12), ($y2 + 10)) ($rightX - (28 - 9 * $n) * $k) $key
+            }
+            $y2 += $tall + 12
             if (-not $fits) { break }
         }
-        & $lead (& $at 356 143 (-262 + 14)) @(($rightX - 12), ($diskY + 10)) ($rightX - 28 * $k)
         foreach ($d in $drives) {
             Invoke-Part 'drive in the drawing' {
-                if ($d.Side -eq 'Left') { Add-At $tag (New-DiskLabel $d.Disk $leftW -Mark (Get-PlugMark $d.Disk)) $left ($dy + 596 * $k) }
-                else { $rw = [math]::Min([double]230, $w - $rx - 120 * $k - 14); Add-At $tag (New-DiskLabel $d.Disk $rw -Mark (Get-PlugMark $d.Disk) -Below $slot.More) ($rx + 122 * $k) ($ry - 14 * $k) }
+                $key = Get-PartKey $d.Disk; if ($d.Side -eq 'Left') { Add-Name $tag $key (New-DiskLabel $d.Disk $leftW -Mark (Get-PlugMark $d.Disk)) $left ($dy + 596 * $k) }
+                else { $rw = [math]::Min([double]230, $w - $rx - 120 * $k - 14); Add-Name $tag $key (New-DiskLabel $d.Disk $rw -Mark (Get-PlugMark $d.Disk) -Below $slot.More) ($rx + 122 * $k) ($ry - 14 * $k) }
             }
         }
         if ($null -eq $slot.Right) {
@@ -425,9 +462,10 @@ function Show-Scene {
     if ($first -and $null -ne $rec) {
         # Once, when the window opens: the parts come out of the PC.
         $App.Drawn = $true
-        Start-Slide $board 0 (-262 * $s) 900; Start-Fade $words 800; Start-Fade $tag 800 500
+        Start-Slide $board 0 (-262 * $s) 900; Start-Fade $tag 800 500; Start-Fade $pins 1100 400
         foreach ($g in $guides) { Start-Fade $g 700 }
     }
+    $App.Lift = ''; Set-HeldPart $held
 }
 
 function Show-Todo {
@@ -437,30 +475,14 @@ function Show-Todo {
     if ($ui.Todo.IsKeyboardFocusWithin) { $f = [System.Windows.Input.Keyboard]::FocusedElement; if ($null -ne $f) { $held = "$($f.Tag)" } }
     $ui.Todo.Children.Clear()
     if ($App.BusyTool) { return }
-    $here = @($App.Hardware.disks | Where-Object { $_ -and $App.Plugged.ContainsKey((Get-DiskKey $_)) } | ForEach-Object { $_.volumes } | Where-Object { $_ } | ForEach-Object { $_.letter })
-    $all = @(Get-WindowAdvice -Scans $App.State.Scans -Now $App.Hardware -Before $App.State.Hardware -Records $App.State.Records -Plugged $here)
+    $all = @($App.Advice)
     $s = @($App.State.Scans); $diff = Get-WindowDifference -Scans $s
     if ($diff.Fixed.Count -gt 0) { [void]$ui.Todo.Children.Add((New-Text (L 'window.todo.fixed' 'Corrected since {date}: {rules}.' @{ date = (Format-Day $s[-2].At); rules = (@($diff.Fixed | ForEach-Object { "R$_" }) -join ', ') }) '#7FE3C2' 13.5 'Medium' '0,0,0,12')) }
-    if ($all.Count -eq 0) { return }
-    [void]$ui.Todo.Children.Add((New-Text (L 'window.todo.title' 'To do, in this order') '#A9C1E2' 13 'Semi' '0,0,0,8'))
+    if ($all.Count -gt 0) { [void]$ui.Todo.Children.Add((New-Text (L 'window.todo.title' 'To do, in this order') '#A9C1E2' 13 'Semi' '0,0,0,8')) }
     $ui.Hero.Measure((New-Object System.Windows.Size($ui.PanelColumn.Width.Value, 4000)))
     $left = $ui.Scene.MinHeight - $ui.Hero.DesiredSize.Height - 40; $wide = $ui.PanelColumn.Width.Value - 64; $i = 0
     foreach ($x in $all) {
-        $t = Get-AdviceText $x; $i++
-        $b = New-Object System.Windows.Controls.Button; $b.Style = $win.FindResource('RowOnDark'); $b.Tag = $t.Go
-        # Nothing to open: read, not pressed.
-        if (-not $t.Go) { $b.Focusable = $false; $b.IsHitTestVisible = $false }
-        [System.Windows.Automation.AutomationProperties]::SetName($b, "$i. $($t.Title). $($t.Why) $($t.Action)")
-        $d = New-Object System.Windows.Controls.DockPanel
-        $color = if ($x.Rank -lt 40) { '#D93A40' } elseif ($x.Rank -lt 70) { '#9A5B00' } else { '#2F6DB3' }
-        $r = New-Object System.Windows.Controls.Border; $r.Width = 28; $r.Height = 28; $r.CornerRadius = 14; $r.Background = Get-Brush $color; $r.Margin = '0,1,13,0'; $r.VerticalAlignment = 'Top'
-        $c = New-Text "$i" '#FFFFFF' 14 'Semi' -Center; $c.VerticalAlignment = 'Center'; $r.Child = $c
-        $p = New-Object System.Windows.Controls.StackPanel
-        [void]$p.Children.Add((New-Text $t.Title '#FFFFFF' 14.5 'Semi')); [void]$p.Children.Add((New-Text $t.Why '#C5D5EA' 13 'Body' '0,3,0,0'))
-        if ($t.Action) { [void]$p.Children.Add((New-Text $t.Action $(if ($t.Go) { '#8FC4FF' } else { '#A9C1E2' }) 13 'Semi' '0,4,0,0')) }
-        [void]$d.Children.Add($r)
-        if ($t.Go) { $k = New-Icon 'chevron-right' '#8FB0DA' 16; $k.Margin = '8,0,0,0'; [System.Windows.Controls.DockPanel]::SetDock($k, 'Right'); [void]$d.Children.Add($k) }
-        [void]$d.Children.Add($p); $b.Content = $d
+        $i++; $b = New-AdviceRow $x
         $b.Measure((New-Object System.Windows.Size($wide, 1000))); $left -= $b.DesiredSize.Height
         # The first two always; then as many as the first screen holds.
         if (-not $App.AllAdvice -and $i -gt 2 -and $left -lt 0) { $i--; break }
@@ -471,6 +493,7 @@ function Show-Todo {
         $b.Content = if ($App.AllAdvice) { L 'window.todo.less' 'Show fewer' } else { L 'window.todo.more' 'Show {count} more' @{ count = ($all.Count - $i) } }
         [void]$ui.Todo.Children.Add($b)
     }
+    if ($s.Count -eq 0 -and $left -gt 190) { [void]$ui.Todo.Children.Add((New-Promise)) }
     if ($held) { foreach ($b in $ui.Todo.Children) { if ($b -is [System.Windows.Controls.Button] -and "$($b.Tag)" -eq $held) { [void]$b.Focus(); break } } }
 }
 
@@ -570,7 +593,7 @@ function Show-FixScene {
     if ($w -le 50 -or $h -le 50 -or $all.Count -eq 0) { return }
     if ($all -notcontains $App.Rule) { $App.Rule = $all[0] }
     $n = [int]$App.Rule; $m = Get-Measure $n; $at = [array]::IndexOf($all, $n)
-    $found = "$(@(@($App.State.Scans)[-1].Corrections | Where-Object { $_.Rule -eq $n })[0].Detail)"
+    $found = Get-SaidText (@(@($App.State.Scans)[-1].Corrections | Where-Object { $_.Rule -eq $n })[0].Detail)
 
     # In words.
     $ui.FixTitles.Children.Clear()

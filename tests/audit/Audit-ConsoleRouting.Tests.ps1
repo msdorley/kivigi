@@ -141,7 +141,7 @@ BeforeDiscovery {
            CheckDefaults = $true; CheckOrphans = $true; MinCalls = 20 }
         # The window: its XAML holds no text, so every word is in its two scripts.
         # Body, Medium and Semi name its fonts.
-        @{ Name = 'window'; Prefix = 'window.'; Scripts = @('SCRIPTS\Core\Kivigi-Window.ps1', 'SCRIPTS\Core\Kivigi-WindowScene.ps1');
+        @{ Name = 'window'; Prefix = 'window.'; Scripts = @('SCRIPTS\Core\Kivigi-Window.ps1', 'SCRIPTS\Core\Kivigi-WindowScene.ps1', 'SCRIPTS\Core\Kivigi-WindowPart.ps1', 'SCRIPTS\Core\Kivigi-WindowScan.ps1');
            CheckDefaults = $true; CheckOrphans = $true; MinCalls = 120; Output = @('Show-Toast', 'New-Text', 'New-Notice', 'New-Card', 'New-RowButton');
            Keep = @('Body', 'Medium', 'Semi') }
         # The launcher's [T] menu, dot-sourced into the launcher: its lookup is TL

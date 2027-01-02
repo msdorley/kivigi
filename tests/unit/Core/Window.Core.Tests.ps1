@@ -43,11 +43,12 @@ Describe 'The Kivigi window (Windows), numbers as in <Culture>' -Tag 'Slow' -Ski
             }
             $rules = @(foreach ($c in $Letters.ToCharArray()) {
                 $i++
-                switch ("$c") { 'o' { @{ Id = "R$i"; Status = 'cv'; FindingClass = 'ok' } } 'd' { @{ Id = "R$i"; Status = 'pv'; FindingClass = 'defect'; Detail = [regex]::Unescape("$($said[$i])") } } 'p' { @{ Id = "R$i"; Status = 'pv'; FindingClass = 'gap' } } default { @{ Id = "R$i"; Status = 'hp'; FindingClass = 'hp' } } }
+                switch ("$c") { 'o' { @{ Id = "R$i"; Status = 'cv'; FindingClass = 'ok' } } 'd' { @{ Id = "R$i"; Status = 'pv'; FindingClass = 'defect'; Detail = ''; Meta = @{ fr = [regex]::Unescape("$($said[$i])"); en = "In English, rule $i." } } } 'p' { @{ Id = "R$i"; Status = 'pv'; FindingClass = 'gap' } } default { @{ Id = "R$i"; Status = 'hp'; FindingClass = 'hp' } } }
             })
             $id = "KVG-$($at.ToString('yyyyMMdd'))-$Name-001"
             $f = Join-Path $script:Stick 'scan.json'
-            @{ Report = @{ Id = $id; GeneratedAt = $at.ToString('o'); Client = $Client }; Machine = @{ Hostname = $Name; Serial = $Serial }; ModuleDetails = @(@{ Rules = $rules }) } |
+            $from = [object[]]@(foreach ($x in @('SecurityScan', 'PCHealth', 'NetRepair')) { @{ File = "${x}_${Name}_$($at.ToString('yyyyMMdd', [System.Globalization.CultureInfo]::InvariantCulture))_095500.json" } })
+            @{ Report = @{ Id = $id; GeneratedAt = $at.ToString('o'); Client = $Client; Sources = $from }; Machine = @{ Hostname = $Name; Serial = $Serial }; ModuleDetails = @(@{ Rules = $rules }) } |
                 ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $f -Encoding UTF8
             $null = Add-FleetScan -Root (Join-Path $script:Reports (Get-FleetStoreFolderName -Client $Client)) -Path $f
             foreach ($e in @('.pdf', '.html', '-guide.pdf')) { Set-Content -LiteralPath (Join-Path $script:Reports "$id$e") -Value 'test' }
@@ -61,7 +62,7 @@ Describe 'The Kivigi window (Windows), numbers as in <Culture>' -Tag 'Slow' -Ski
         Add-TestScan 'Garage Exemple'  'PC-ATELIER-1' 'SN-4' 30 '---po-pppoppoopop-popp------opop-ppo-o---p'
 
         function Open-Window {
-            param([string]$Steps, [string]$Language = 'en', [string]$Name = 'PC-VENTES-03', [string]$Serial = 'SN-1', [switch]$NotAdmin, [string]$Domain = '', [switch]$Live, [switch]$Desk, [switch]$Faulty)
+            param([string]$Steps, [string]$Language = 'en', [string]$Name = 'PC-VENTES-03', [string]$Serial = 'SN-1', [switch]$NotAdmin, [string]$Domain = '', [switch]$Live, [switch]$Desk, [string]$DataLock = '', [switch]$Faulty)
             $out = Join-Path $script:Stick 'notes.json'
             $log = Join-Path $script:Stick 'LOGS\window.log'
             foreach ($f in @($out, $log)) { if (Test-Path -LiteralPath $f) { Remove-Item -LiteralPath $f } }
@@ -69,6 +70,7 @@ Describe 'The Kivigi window (Windows), numbers as in <Culture>' -Tag 'Slow' -Ski
             if ($NotAdmin) { $a += '-NotAdmin' }
             if ($Live) { $a += '-Live' }
             if ($Desk) { $a += '-Desk' }
+            if ($DataLock) { $a += @('-DataLock', $DataLock) }
             if ($Domain) { $a += @('-Domain', $Domain) }
             if ($script:Pictures) { $a += @('-Pictures', $script:Pictures) }
             $ErrorActionPreference = 'Continue'
@@ -113,7 +115,7 @@ Describe 'The Kivigi window (Windows), numbers as in <Culture>' -Tag 'Slow' -Ski
         Get-Words $n.home | Should -Match '\nSN-1\n'
         foreach ($p in $n.PSObject.Properties) { $p.Value.Wide | Should -BeFalse -Because "$($p.Name) must fit in the window" }
         $n = Open-Window -Language 'fr' -Name 'PC-NOUVEAU' -Serial 'SN-9' -Steps 'view:1920x1040|say:new|shot:37-grand-nouveau|page:read|say:read'
-        Get-Words $n.new | Should -Match '42 non lues'
+        Get-Words $n.new | Should -Match '42 r.gles . lire'; Get-Words $n.new | Should -Match 'Ce que le premier relev. apporte'; Get-Words $n.new | Should -Not -Match '42 non lues|42 .carts'
         Get-Words $n.new | Should -Not -Match '\d .cart'
         $n = Open-Window -Name 'PC-DIRECTION' -Serial 'SN-3' -Steps 'view:1920x1040|say:clean|shot:38-large-clean-en'
         Get-Words $n.clean | Should -Match 'Files of the last scan'
@@ -133,7 +135,7 @@ Describe 'The Kivigi window (Windows), numbers as in <Culture>' -Tag 'Slow' -Ski
         foreach ($x in @('Intel Core i5-1340P', 'Samsung PM9A1', '212 Go libres sur 476 Go', 'Disque local \(C:\)', 'Lecteur USB \(E:\)', 'Chiffrez le support de Kivigi', '2 .crans', 'HP LaserJet M404', 'En direct, lu . \d\d:\d\d:\d\d', 'WD Elements n.est plus l.', '1 disque interne, 1 support externe\.')) { $w | Should -Match $x }
         $w | Should -Not -Match 'Seagate'
         # The bars say what the words say: 9.4 of 16, 212.4 of 476.9, 41.8 of 57.3.
-        foreach ($b in @(0.41, 0.55, 0.27)) { @($n.before.Bars) | Should -Contain $b }
+        foreach ($b in @(0.41, 0.55, 0.27)) { @($n.big.Bars) | Should -Contain $b }
         foreach ($p in @('plugged', 'big')) { Get-Words $n.$p | Should -Match 'Branch. . \d\d:\d\d'; Get-Words $n.$p | Should -Match 'Seagate Portable'; Get-Words $n.$p | Should -Match 'Lecteur USB \(F:\) n.est pas chiffr'; Get-Words $n.$p | Should -Match 'Nouveau depuis le relev' }
         Get-Words $n.out | Should -Not -Match 'Seagate'
         foreach ($p in $n.PSObject.Properties) { $p.Value.Wide | Should -BeFalse -Because "$($p.Name) must fit in the window"; Get-Words $p.Value | Should -Not -Match '\{\w+[}|]' }
@@ -161,10 +163,35 @@ Describe 'The Kivigi window (Windows), numbers as in <Culture>' -Tag 'Slow' -Ski
         @($n.go.Started) | Should -Be @('windows storage')
         Get-Words $n.go | Should -Match '.cart 3 sur 3'
         foreach ($p in $n.PSObject.Properties) { $p.Value.Wide | Should -BeFalse; Get-Words $p.Value | Should -Not -Match '\{\w+[}|]|report\.anssi|window\.\w' }
+        # Encryption that cannot be known says why, in the drawing and in the advice.
+        $n = Open-Window @a -DataLock 'unread-dynamic' -Steps 'view:1305x900|say:dynamic|shot:75-dynamique'
+        $n.dynamic.Drawn -join '|' | Should -Match 'PISO \(D:\).*Pas de BitLocker sur un disque dynamique'
+        Get-Words $n.dynamic | Should -Match 'mais BitLocker ne peut pas le prot'
+        $n = Open-Window @a -DataLock 'unread-unlisted' -Steps 'view:1305x900|plug:USB DISK 3.0,E:,GIGASTONE,117,80|say:unlisted|shot:76-pas-liste'
+        $n.unlisted.Drawn -join '|' | Should -Match 'PISO \(D:\).*absent de la liste de BitLocker'
+        Get-Words $n.unlisted | Should -Match 'mais Kivigi ne sait pas s.il est chiffr'
         # Another drive without room in the drawing is still named there.
         $n = Open-Window @a -Steps 'view:1305x900|plug:WDC WD10,F:,ARCHIVES,931,300|plug:USB DISK 3.0,E:,GIGASTONE,117,80|plug:Kingston,G:,VENTES,57,20|say:many|shot:74-beaucoup'
         foreach ($x in @('ARCHIVES \(F:\)', 'GIGASTONE \(E:\)', 'VENTES \(G:\)')) { Get-Words $n.many | Should -Match $x }
         Get-Words $n.many | Should -Match 'Aussi, plus bas.: .:'
+    }
+
+    It 'opens a part of the PC from the drawing: what it is, how it is, what to do' {
+        $a = @{ Language = 'fr'; Name = 'PC-NOUVEAU'; Serial = 'SN-9'; Desk = $true }
+        $n = Open-Window @a -Steps 'view:1305x900|plug:USB DISK 3.0,E:,GIGASTONE,117,80|say:home|shot:80-accueil|part:C:|wait:3|say:c|shot:81-disque-c|part:D:|wait:3|say:d|shot:82-disque-d|part:E:|wait:3|say:e|shot:83-cle|part:cpu|wait:3|say:cpu|shot:84-processeur|part:memory|wait:3|say:memory|shot:85-memoire|part:pc|wait:3|say:pc|shot:86-poste|part:|say:back|view:1920x1040|say:big|shot:87-accueil-grand|part:D:|wait:3|shot:88-disque-grand|down|wait:2|shot:89-bas-grand|view:1100x700|say:small|shot:90-petit|part:E:|unplug:USB DISK 3.0|say:gone'
+        # Every disk inside is a part of its own, and so is the stick.
+        foreach ($p in @('home', 'big')) { foreach ($k in @('cpu', 'memory', 'C:', 'D:', 'E:', 'pc')) { @($n.$p.Parts) | Should -Contain "part:$k" } }
+        # The first line of the list is about C:, and C: carries its number.
+        $n.home.Pins | Should -Contain 'C: 1'
+        Get-Words $n.c | Should -Match 'Disque interne\nAcer \(C:\)\n1 point . traiter'
+        Get-Words $n.c | Should -Match 'NVMe HFS512GEJ9X125N'; Get-Words $n.c | Should -Match 'Ouvrir le stockage de Windows'
+        Get-Words $n.d | Should -Match 'Disque interne\nPISO \(D:\)'; Get-Words $n.d | Should -Match 'ST2000LM015'
+        Get-Words $n.e | Should -Match 'Support externe\nGIGASTONE \(E:\)'; Get-Words $n.e | Should -Match 'GIGASTONE \(E:\) n.est pas chiffr'
+        Get-Words $n.cpu | Should -Match 'Intel Core i7-13620H\nC.urs\n10\n'
+        Get-Words $n.memory | Should -Match '43,7 Go libres sur 64 Go'
+        foreach ($x in @('Num.ro de s.rie\nSN-9', 'Copier la fiche', 'Ses r.glages ne sont pas encore lus')) { Get-Words $n.pc | Should -Match $x }
+        $n.back.Hero | Should -Match 'Choisissez'; $n.back.Part | Should -Be ''; $n.gone.Part | Should -Be ''
+        foreach ($p in $n.PSObject.Properties) { $p.Value.Wide | Should -BeFalse -Because "$($p.Name) must fit in the window"; Get-Words $p.Value | Should -Not -Match '\{\w+[}|]|window\.\w' }
     }
 
     It 'shows each defect before and after its correction, and what does it' {
@@ -231,7 +258,8 @@ Describe 'The Kivigi window (Windows), numbers as in <Culture>' -Tag 'Slow' -Ski
         $n.chosen.Hero | Should -Be 'Make the first scan.'
         @($n.busy.Started).Count | Should -Be 1
         $n.busy.Started[0] | Should -Match '-Tool SCAN -Client "Garage Exemple"$'
-        $n.busy.Hero | Should -Be 'Kivigi is reading this PC.'
+        $n.busy.Page | Should -Be 'read'; $n.busy.Panel -join "`n" | Should -Match 'The scan is starting'
+        $n.busy.Board -join "`n" | Should -Match 'Kivigi is reading this PC'
         @($n.second.Started).Count | Should -Be 1
         Get-Words $n.second | Should -Match 'still open'
     }
@@ -239,7 +267,8 @@ Describe 'The Kivigi window (Windows), numbers as in <Culture>' -Tag 'Slow' -Ski
     It 'shows the scan step by step, and says how it ended' {
         $progress = Join-Path $script:Reports 'window-scan.json'
         try {
-            $n = Open-Window -Language 'fr' -Name 'PC-COMPTA-01' -Serial 'SN-2' -Steps 'tool:SCAN|scan:running|say:run|shot:40-releve-en-cours|scan:stopped|say:stopped|shot:41-releve-arrete|tool:SCAN|say:again|scan:failed|say:failed|shot:42-releve-echoue'
+            $n = Open-Window -Language 'fr' -Name 'PC-COMPTA-01' -Serial 'SN-2' -Steps 'tool:SCAN|scan:running|say:read|shot:39-lecture|page:home|say:run|shot:40-releve-en-cours|scan:stopped|say:stopped|shot:41-releve-arrete|tool:SCAN|say:again|scan:failed|say:failed|shot:42-releve-echoue'
+            $n.run.Hero | Should -Match '^Kivigi lit'; Get-Words $n.run | Should -Match 'Suivre le relev'
             Get-Words $n.run | Should -Match '\nS.curit.\nfait en 41 s\n'
             Get-Words $n.run | Should -Match '\nR.seau\nen cours\n'
             Get-Words $n.run | Should -Match 'En cours depuis 1 min \d+ s'
@@ -254,10 +283,52 @@ Describe 'The Kivigi window (Windows), numbers as in <Culture>' -Tag 'Slow' -Ski
             $n = Open-Window -Name 'PC-COMPTA-01' -Serial 'SN-2' -Steps 'tool:SCAN|scan:running|say:a'
             $d = Get-Content -LiteralPath $progress -Raw -Encoding UTF8 | ConvertFrom-Json
             $d.process = $PID; $d.startedAt = (Get-Date).AddSeconds(5).ToString('o'); $d | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $progress -Encoding UTF8
-            (Open-Window -Name 'PC-COMPTA-01' -Serial 'SN-2' -Steps 'say:a').a.Hero | Should -Be 'Kivigi is reading this PC.'
+            (Open-Window -Name 'PC-COMPTA-01' -Serial 'SN-2' -Steps 'page:home|say:a').a.Hero | Should -Be 'Kivigi is reading this PC.'
             $d.process = 999999; $d | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $progress -Encoding UTF8
             Get-Words (Open-Window -Name 'PC-COMPTA-01' -Serial 'SN-2' -Steps 'say:a').a | Should -Match 'stopped before the end'
         } finally { Remove-Item -LiteralPath $progress -ErrorAction SilentlyContinue }
+    }
+
+    It 'follows the scan on its own screen: what is read, then the 42 rules' {
+        $progress = Join-Path $script:Reports 'window-scan.json'; $data = Join-Path $script:Reports 'report-data.json'
+        try {
+            $n = Open-Window -Language 'fr' -NotAdmin -Steps 'tool:SCAN|wait:3|say:start|shot:100-releve-debut|scan:running|say:live|shot:101-releve-lecture|view:1920x1040|shot:102-releve-lecture-grand|view:1100x700|scan:rules|wait:10|say:rules|shot:103-releve-regles|view:1920x1040|wait:4|shot:104-releve-regles-grand|view:1100x700|stop:ask|say:ask|shot:105-releve-arreter|stop:no|say:on|stop:ask|stop:yes|say:sent|scan:stopped|say:halted|shot:106-releve-arrete'
+            $n.start.Page | Should -Be 'read'; $n.start.Panel -join "`n" | Should -Match 'Le relev. d.marre'
+            # The facts come from what the tools wrote, and no verdict is given yet.
+            $live = $n.live.Board -join "`n"
+            $live | Should -Match 'D.marrage s.curis.'; $live | Should -Match 'non chiffr'; $live | Should -Match '88.% de sa capacit'; $live | Should -Match 'il y a 6 jours'
+            $live | Should -Match '4 points lus, 1 non lu\n'; $live | Should -Match 'Adresses, DNS'; $live | Should -Not -Match '.cart'
+            $n.live.Panel -join "`n" | Should -Match 'Il lit le r.seau'; $n.live.Panel -join "`n" | Should -Match 'Sans les droits d.administrateur'; $n.live.Blocks | Should -Be 0
+            $n.rules.Board -join "`n" | Should -Match '3 .carts trouv.s'; $n.rules.Panel -join "`n" | Should -Match 'Il .crit le rapport'; $n.rules.Blocks | Should -Be 0
+            # Stopping asks first.
+            $n.ask.Panel -join "`n" | Should -Match 'Arr.ter le relev..\?'; @($n.ask.Started).Count | Should -Be 1
+            $n.on.Panel -join "`n" | Should -Not -Match 'Continuer le relev'; @($n.sent.Started)[-1] | Should -Be 'stop'
+            $n.halted.Panel -join "`n" | Should -Match 'Vous avez arr.t. le relev. .'; $n.halted.Board -join "`n" | Should -Match 'Ce r.sultat date du'
+            Test-Path -LiteralPath $progress | Should -BeFalse
+            foreach ($p in $n.PSObject.Properties) { $p.Value.Wide | Should -BeFalse -Because "$($p.Name) must fit in the window" }
+            $n = Open-Window -Steps 'tool:SCAN|scan:failed|say:a|shot:107-failed-en'
+            $n.a.Panel -join "`n" | Should -Match 'Read before the end: Security, Network'; $n.a.Panel -join "`n" | Should -Match 'failed at'
+        } finally { Remove-Item -LiteralPath $progress, $data -ErrorAction SilentlyContinue }
+    }
+
+    It 'shows the result as 42 blocks, and opens the rule that is chosen' {
+        # The health file of that scan is no longer on the stick.
+        $logs = Join-Path $script:Stick 'LOGS'; $null = New-Item -ItemType Directory -Path $logs -Force; $day = (Get-Date).Date.AddDays(-14).ToString('yyyyMMdd', [System.Globalization.CultureInfo]::InvariantCulture)
+        @{ Checks = [object[]]@(@{ Check = 'Secure Boot'; Status = 'Pass' }, @{ Check = 'Real-Time Protection'; Status = 'Info' }) } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $logs "SecurityScan_PC-VENTES-03_${day}_095500.json") -Encoding UTF8
+        @{ Checks = [object[]]@(@{ Check = 'Internet (HTTP)'; Status = 'Pass' }, @{ Check = 'Firewall (Public)'; Status = 'Fail' }) } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $logs "NetRepair_PC-VENTES-03_${day}_095500.json") -Encoding UTF8
+        $n = Open-Window -Language 'fr' -Steps 'page:read|wait:8|say:result|shot:110-resultat|pick:10|say:ten|shot:111-regle-10|pick:10|say:back|view:1920x1040|wait:4|say:big|shot:112-resultat-grand|pick:17|shot:113-regle-17-grand|pick:1|say:hidden|down|wait:3|shot:114-ce-qui-a-ete-lu|view:900x640|pick:0|shot:115-petit|page:home|say:home'
+        $n.result.Blocks | Should -Be 42; $n.result.Board -join "`n" | Should -Match '4 .carts trouv.s'; $n.result.Board | Should -Contain 'R10'; $n.result.Board -join "`n" | Should -Match '16 hors de ce poste'
+        $p = $n.result.Panel -join "`n"; $p | Should -Match 'Depuis le relev. du'; $p | Should -Match 'Nouvel .cart'
+        $n.ten.Pick | Should -Be 10; $t = $n.ten.Panel -join "`n"; $t | Should -Match 'longueur minimale de 0'; $t | Should -Match 'Voir comment corriger'; $t | Should -Match '.cart'
+        $n.back.Pick | Should -Be 0; $n.back.Panel -join "`n" | Should -Match 'Depuis le relev'
+        $n.hidden.Panel -join "`n" | Should -Match 'Demandez au client'; $n.home.Pick | Should -Be 0
+        $t = $n.result.Text -join "`n"; $t | Should -Match 'autre antivirus'; $t | Should -Match "n.est plus sur la cl"; $t | Should -Match 'actif sur 0 r.seaux sur 1'
+        foreach ($p in $n.PSObject.Properties) { $p.Value.Wide | Should -BeFalse -Because "$($p.Name) must fit in the window"; $p.Value.Text -join "`n" | Should -Not -Match '\{\w+[}|]' }
+        $n = Open-Window -Name 'PC-NOUVEAU' -Serial 'SN-9' -Steps 'page:read|say:new|shot:116-never-en'
+        $n.new.Blocks | Should -Be 0; $n.new.Board -join "`n" | Should -Match 'has not been read yet'; $n.new.Board -join "`n" | Should -Not -Match '\d defect'
+        $n = Open-Window -Name 'PC-DIRECTION' -Serial 'SN-3' -Steps 'page:read|wait:8|say:clean|shot:117-clean-en'
+        $n.clean.Board -join "`n" | Should -Match 'No defect found'
+        (Open-Window -Steps 'page:read|pick:10|say:a').a.Panel | Should -Contain 'In English, rule 10.'
     }
 
     It 'sends to AutoFix only what AutoFix can correct, and to the guide for the rest' {

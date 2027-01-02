@@ -37,7 +37,7 @@ BeforeAll {
     }
     function New-Data {
         param([hashtable]$Detail)
-        return [PSCustomObject]@{ ModuleDetails = @([PSCustomObject]@{ Rules = @($Detail.Keys | ForEach-Object { [PSCustomObject]@{ Id = "R$_"; Detail = $Detail[$_] } }) }) }
+        return [PSCustomObject]@{ ModuleDetails = @([PSCustomObject]@{ Rules = @($Detail.Keys | ForEach-Object { [PSCustomObject]@{ Id = "R$_"; Detail = ''; Meta = [PSCustomObject]@{ fr = $Detail[$_]; en = $Detail[$_] } } }) }) }
     }
     function Get-Letters { param([int[]]$Defects) return (@(1..42 | ForEach-Object { if ($Defects -contains $_) { 'd' } else { 'o' } }) -join '') }
 }

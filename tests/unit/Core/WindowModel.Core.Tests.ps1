@@ -35,8 +35,54 @@ BeforeAll {
     $script:Now = [datetime]'2026-07-13T10:00:00'
 }
 
+Describe 'What a scan reads and says' -Tag 'Fast' {
+    BeforeAll {
+        $script:Logs = Join-Path ([System.IO.Path]::GetTempPath()) ('kvl-' + [guid]::NewGuid().ToString('N')); $null = New-Item -ItemType Directory -Path $script:Logs
+        function Set-Log { param([string]$Name, [object[]]$Checks) $f = Join-Path $script:Logs $Name; @{ Checks = [object[]]$Checks } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $f -Encoding UTF8; return $f }
+        function Get-Fact { param($Reading, [string]$Id) $f = @($Reading.Facts | Where-Object { $_.Id -eq $Id })[0]; return "$($f.State) $($f.Value)".Trim() }
+    }
+    AfterAll { Remove-Item -LiteralPath $script:Logs -Recurse -Force -ErrorAction SilentlyContinue }
+
+    It 'finds the files of this PC only, from the start of the scan on' {
+        $a = Set-Log 'SecurityScan_PC-A_20260713_100000.json' @(); $null = Set-Log 'PCHealth_PC-AB_20260713_100000.json' @(); $old = Set-Log 'NetRepair_PC-A_20260712_100000.json' @()
+        (Get-Item -LiteralPath $old).LastWriteTime = (Get-Date).AddDays(-1)
+        $x = Get-WindowLog -LogsDir $script:Logs -Hostname 'PC-A' -Since (Get-Date).AddMinutes(-5)
+        @($x.Keys) -join ',' | Should -Be 'security'; $x.security | Should -Be $a
+        (Get-WindowLog -LogsDir $script:Logs -Hostname 'PC-A').Count | Should -Be 2
+        (Get-WindowLog -LogsDir (Join-Path $script:Logs 'none') -Hostname 'PC-A').Count | Should -Be 0
+    }
+    It 'says not read for what the tool could not read, and never off' {
+        $r = Get-WindowReading -Id 'security' -Path (Set-Log 'a.json' @(@{ Check = 'Secure Boot'; Status = 'Undetermined' }, @{ Check = 'BitLocker C: (OperatingSystem)'; Status = 'Fail' }))
+        Get-Fact $r 'secureboot' | Should -Be 'unread'; Get-Fact $r 'antivirus' | Should -Be 'unread'; Get-Fact $r 'encryption' | Should -Be 'off'
+        $r.Total | Should -Be 2; $r.Unread | Should -Be 1
+    }
+    It 'reads health and network' {
+        $r = Get-WindowReading -Id 'health' -Path (Set-Log 'b.json' @(@{ Item = 'SMART - Disk 0'; Status = 'Critical' }, @{ Item = 'Battery Health'; Status = 'Pass'; Detail = '87.5% capacity' }, @{ Item = 'Uptime'; Status = 'Pass'; Detail = '6.2 days' }))
+        Get-Fact $r 'smart' | Should -Be 'off'; Get-Fact $r 'battery' | Should -Be 'on 87'; Get-Fact $r 'uptime' | Should -Be 'on 6'
+        $r = Get-WindowReading -Id 'network' -Path (Set-Log 'c.json' @(@{ Check = 'Firewall (Domain)'; Status = 'Pass' }, @{ Check = 'Firewall (Public)'; Status = 'Fail' }))
+        Get-Fact $r 'firewall' | Should -Be 'off 1/2'; Get-Fact $r 'internet' | Should -Be 'unread'; Get-Fact $r 'dns' | Should -Be 'unread'
+    }
+    It 'gives nothing for a file that is missing or not finished' {
+        Get-WindowReading -Id 'security' -Path (Join-Path $script:Logs 'none.json') | Should -BeNullOrEmpty
+        $f = Join-Path $script:Logs 'half.json'; Set-Content -LiteralPath $f -Value '{ "Checks": [ { "Che'
+        Get-WindowReading -Id 'security' -Path $f | Should -BeNullOrEmpty
+    }
+    It 'gives the verdicts of this scan only, never those of the scan before' {
+        $f = Join-Path $script:Logs 'report-data.json'
+        @{ Report = @{ GeneratedAt = '2026-07-13T10:00:00' }; Machine = @{}; ModuleDetails = @(@{ Rules = @(@{ Id = 'R1'; Status = 'pv'; FindingClass = 'defect' }) }) } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $f -Encoding UTF8
+        Get-WindowFreshVerdict -Path $f -Since (Get-Date).AddMinutes(-1) | Should -Match '^du{41}$'
+        Get-WindowFreshVerdict -Path $f -Since (Get-Date).AddMinutes(1) | Should -Be ''
+    }
+    It 'gives what the report says of each rule, in both languages, from the sample of the repository' {
+        $d = Get-Content -LiteralPath (Join-Path $script:RepoRoot 'SCRIPTS/Compliance/report-data.sample.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+        $x = Get-WindowDetail -Data $d
+        $x.Count | Should -Be 42; $x[4].en | Should -Match 'access denied'; $x[4].fr | Should -Not -Be $x[4].en
+        @($x | Where-Object { $null -eq $_ -or -not $_.fr -or -not $_.en }).Count | Should -Be 0
+    }
+}
+
 Describe 'Numbers in the code of the window' -Tag 'Fast' {
-    It 'are never read in the language of the PC (<_>)' -ForEach @('Kivigi-Window.ps1', 'Kivigi-WindowScene.ps1', 'Kivigi-WindowModel.psm1', 'Kivigi-Hardware.psm1') {
+    It 'are never read in the language of the PC (<_>)' -ForEach @('Kivigi-Window.ps1', 'Kivigi-WindowScene.ps1', 'Kivigi-WindowPart.ps1', 'Kivigi-WindowScan.ps1', 'Kivigi-WindowModel.psm1', 'Kivigi-Hardware.psm1') {
         # ConvertFromString refuses 0.43 on a French Windows, where it is 0,43.
         $code = [System.IO.File]::ReadAllText((Join-Path (Split-Path (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent) -Parent) "SCRIPTS/Core/$_"))
         $code | Should -Not -Match '\.ConvertFromString\('
